@@ -22,6 +22,7 @@ import { gcCommand } from '../shared/commands'
 import { CopyCommand } from '../shared/CopyCommand'
 import { Nothing } from '../shared/Panel'
 import { Pill } from '../shared/StatePill'
+import { useCityStream } from '../useCityStream'
 import { GAS_CITY_KEY } from '../useGasCity'
 import { outcomeText, sessionState, settingsText, speaker, writeHint } from './sessionText'
 import { useStickToEnd } from './useStickToEnd'
@@ -40,6 +41,9 @@ export function SessionDialog({ opened, onClose }: { opened: SessionRow; onClose
     placeholderData: keepPreviousData, staleTime: 0, retry: false,
   })
   const session = look?.session ?? opened
+  // The transcript stream does not include terminal output. Retain the
+  // existing screen snapshot interval even on a connected stream.
+  const live = useCityStream(opened.id, session.live === true && session.state !== 'closed', refetch)
   // The list knows the title of the bead, the session only its ID.
   const bead = session.active_bead?.id === opened.active_bead?.id ? opened.active_bead : session.active_bead
   const { label, tone } = sessionState(look ?? { session: opened, is_busy: null })
@@ -59,6 +63,7 @@ export function SessionDialog({ opened, onClose }: { opened: SessionRow; onClose
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
               <Dialog.Header className="min-w-0 truncate border-0 p-0">{nameOf(session)}</Dialog.Header>
               <Pill tone={tone}>{label}</Pill>
+              {live && <span className="text-xs text-(--color-fg-muted)">Live updates</span>}
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <ActionMenu label="More for this session" actions={sessionActions(city.path, session)} />

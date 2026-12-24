@@ -39,6 +39,7 @@ export function DeliveryView({ delivery }: { delivery: Delivery }) {
         <p className="font-medium">
           {isRunning ? `Sending to ${target}: ${results.size.toLocaleString()} of ${issues.length.toLocaleString()}` : error ? '' : `${sent.toLocaleString()} of ${countIssues(issues.length)} sent to ${target}`}
         </p>
+        {shipment.formula && <p>Workflow formula · {shipment.formula.name}</p>}
         {isStopping && <p className="text-(--color-fg-muted)">The issue under way is finished first.</p>}
         {!isRunning && sent > 0 && (
           <p className="mt-1 text-(--color-fg-muted)">

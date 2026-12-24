@@ -316,10 +316,10 @@ describe('other situations', () => {
     expect(findButton('Load the overview')).toBeUndefined()
   })
 
-  it('does not look for a city inside WSL and call it missing', async () => {
+  it('shows distribution-specific guidance for an empty WSL registry', async () => {
     useProjectStore.setState({ activeProject: '\\\\wsl.localhost\\Ubuntu\\home\\dev\\shop' })
     await show({ ...running, list_gas_cities: { ...none, gc: noGc } })
-    expect(text()).toContain('BeadSpec+ cannot show this city yet')
+    expect(text()).toContain('No city found in this distribution')
     expect(text()).not.toContain('Gas City is not installed')
   })
 
@@ -412,4 +412,32 @@ describe('the badge on a rig', () => {
     expect(findButton(/^Rig of/)).toBeUndefined()
     expect(text()).toContain('The open project is not part of this city.')
   })
+})
+
+it('loads one report at a time and requires confirmation before a service restart', async () => {
+  const calls = await show({
+    ...running,
+    read_city_report: ({ report }: { report: string }) => ({
+      info: running.list_city_mail.info, truncated: false,
+      rows: [{ cells: report === 'services' ? [['service_name', 'mailbox'], ['state', 'running']] : [['city', 'demo-city']] }],
+    }),
+    run_city_operation: null,
+  })
+  expect(calls.some(call => call.command === 'read_city_report')).toBe(false)
+  await openTab('Health')
+  await click(button('Services'))
+  expect(text()).toContain('mailbox')
+  await click(button('Restart service…'))
+  expect(calls.some(call => call.command === 'run_city_operation')).toBe(false)
+  await click(button('Confirm restart service'))
+  expect(calls.filter(call => call.command === 'run_city_operation').map(call => call.args))
+    .toEqual([{ cityPath: CITY, action: 'restart_service', id: 'mailbox', value: '' }])
+})
+
+it('does not request new reports or start processes for an offline city', async () => {
+  const calls = await show(stopped)
+  await openTab('Waits & loops')
+  await openTab('Health')
+  expect(text()).toContain('Connect to a running local city')
+  expect(calls.some(call => call.command === 'read_city_report')).toBe(false)
 })

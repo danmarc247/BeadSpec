@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { CityMatch, DispatchIssue, DispatchPlan, DispatchTarget, DispatchTargets } from '../../../bindings'
+import type { CityFormulaSelection, CityMatch, DispatchIssue, DispatchPlan, DispatchTarget, DispatchTargets } from '../../../bindings'
 import { useSetAppState } from '../../../contexts/HashStateContext'
 import { useActiveProject } from '../../../hooks/useProject'
 import { commands, unwrap } from '../../../ipc'
@@ -12,12 +12,14 @@ import { Button } from '../../ui/Button'
 import { Choice } from '../../ui/Choice'
 import { Dialog } from '../../ui/Dialog'
 import { Skeleton } from '../../ui/Skeleton'
+import { useCityFormulas } from '../formulas/useCityFormulas'
 import { CopyCommand } from '../shared/CopyCommand'
 import { folderOf, shellCommand } from '../shared/commands'
 import { Fold } from '../shared/Panel'
 import { Pill } from '../shared/StatePill'
 import { TONE_BOX, type Tone } from '../shared/tone'
 import { GAS_CITY_KEY, useProjectCity } from '../useGasCity'
+import { FormulaPicker, missingInput } from './FormulaPicker'
 import { DeliveryView } from './DeliveryView'
 import {
   capacityText, chosenAtFirst, costText, countIssues, dispatchCommands, leftOutText, pausedText, permissionText, waitsText,
@@ -38,6 +40,7 @@ function OpenDispatchDialog({ request }: { request: DispatchRequest }) {
   const context = useProjectCity(project)
   const [cityPath, setCityPath] = useState<string | null>(null)
   const [targetName, setTargetName] = useState<string | null>(null)
+  const [formula, setFormula] = useState<CityFormulaSelection | null>(null)
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null)
   const { delivery, send, stop, retry } = useDelivery()
 
@@ -55,6 +58,8 @@ function OpenDispatchDialog({ request }: { request: DispatchRequest }) {
   })
 
   const agents = targets.data?.targets ?? []
+  const catalogue = useCityFormulas(!delivery && agents.length && targets.data?.info.state === 'running' ? targets.data.info.city_path : null, targets.data?.rig ?? null)
+  const formulas = catalogue.data?.formulas ?? []
   const target = agents.find(agent => agent.name === targetName) ?? (agents.length === 1 ? agents[0] : undefined)
   const chosen = picked ?? chosenAtFirst(plan.data?.issues ?? [])
   const sending = (plan.data?.issues ?? []).filter(issue => issue.state !== 'left_out' && chosen.has(issue.id))
@@ -64,7 +69,7 @@ function OpenDispatchDialog({ request }: { request: DispatchRequest }) {
   const isHere = active === project
   useEffect(() => { if (isWaiting && !isHere) closeCityDispatch() }, [isWaiting, isHere])
 
-  const missing = !target ? 'Choose an agent first.' : sending.length === 0 ? 'Choose at least one issue.' : null
+  const missing = !target ? 'Choose an agent first.' : sending.length === 0 ? 'Choose at least one issue.' : missingInput(formulas.find(f => f.name === formula?.name), formula)
   const openCity = (gasCityTab: string) => {
     closeCityDispatch()
     setState({ view: 'gascity', gasCityTab })
@@ -88,12 +93,14 @@ function OpenDispatchDialog({ request }: { request: DispatchRequest }) {
         </Dialog.Header>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 text-sm text-(--color-fg)">
           {delivery ? <DeliveryView delivery={delivery} /> : (
-            <Place project={project} context={context} remote={context.data?.remote ?? false} cities={cities} city={city} onCity={path => { setCityPath(path); setTargetName(null) }} targets={targets}>
+            <Place project={project} context={context} remote={context.data?.remote ?? false} cities={cities} city={city} onCity={path => { setCityPath(path); setTargetName(null); setFormula(null) }} targets={targets}>
               {found => (
                 <>
                   <Agents targets={found} target={target} onChoose={setTargetName} />
                   {/* Above the issues, so that no long list pushes the cost out of sight. */}
                   {target && <Consequences target={target} paused={pausedText(found, target)} />}
+                  <FormulaPicker formulas={formulas} selection={formula} onChange={setFormula} />
+                  {catalogue.isError && <p className="text-xs text-(--color-fg-muted)">The formula list is unavailable. You can still use the agent default.</p>}
                   <Issues
                     plan={plan.data} error={plan.error} onRetry={() => void plan.refetch()} chosen={chosen}
                     onToggle={id => {
@@ -108,7 +115,7 @@ function OpenDispatchDialog({ request }: { request: DispatchRequest }) {
                         <p className="text-xs text-(--color-fg-muted)">
                           BeadSpec+ sends these requests to the Gas City service on this computer. In a terminal they are:
                         </p>
-                        <CopyCommand command={dispatchCommands(found.info.city_path, target.name, title, sending.map(issue => issue.id)).join('\n')} />
+                        <CopyCommand command={dispatchCommands(found.info.city_path, target.name, title, sending.map(issue => issue.id), formula).join('\n')} />
                       </div>
                     </Fold>
                   )}
@@ -125,9 +132,9 @@ function OpenDispatchDialog({ request }: { request: DispatchRequest }) {
               <Button
                 variant="primary"
                 disabled={missing !== null || !city}
-                onClick={() => send({ project, city: city!.city_path, target: target!.name, title, issues: sending })}
+                onClick={() => send({ project, city: city!.city_path, target: target!.name, title, formula, issues: sending })}
               >
-                {sending.length > 0 ? `Send ${countIssues(sending.length)}` : 'Send'}
+                {sending.length > 0 ? `Send ${countIssues(sending.length)}` : 'Send'}{formula && ` with ${formula.name}`}
               </Button>
             </>
           )}

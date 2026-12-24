@@ -24,6 +24,18 @@ model = "a-model-of-your-account"
 
 **Agents cost money while they work.** We found no spending limit in Gas City, so set one with your model provider.
 
+## Find out what is running
+
+Open **Health** in a running local city. Start with **Readiness** if an agent will not start, or **Services** if a background process stops answering. A service can be restarted individually. **Database maintenance** shows the last run and asks before starting garbage collection. **Doctor checks** runs a diagnostic without requesting repairs. The reliability report groups session outcomes, and the trace shows records from the last hour if tracing was enabled.
+
+Under **Agents**, expand **Session and tools** to see a worker’s skills and MCP servers, change its provider or start a session. Session details let you rename a session, keep it awake or change its permission mode. Check the provider’s permission settings before granting more access. In **Rigs**, you can register the open project, change the default branch and remove a rig from the city.
+
+**Waits & loops** lists what each session depends on and when a reminder expires. For a loop waiting on a manual decision, approve the result, ask for another iteration or stop the loop. Each operation names the target and needs confirmation. In **Convoys**, inspect unassigned work, add or remove an issue, close a convoy or land a completed one.
+
+**Formulas** lists the workflows available to a city or rig. Existing city-local formulas can be edited. The editor checks the original again before saving. Two simultaneous saves can still race. Pack and rig overrides are read-only here.
+
+In WSL, open a project in the target distribution to discover its cities and rigs. Live local supervisor controls are unavailable over WSL and SSH. **Remote cities** uses saved HTTPS contexts for status and, where supported, pause and resume. Use the CLI for special certificates, credential helpers or signed writes.
+
 ## Send work to a city
 
 **Send to Gas City…** hands issues to an agent. You find it:
@@ -35,7 +47,7 @@ The project must be a rig of a city that is running on this computer. For a proj
 
 ![Sending the issues of a change to a city](../../public/screenshots/gas-city-send.webp)
 
-The dialog shows the agents of the project, and which issues are sent:
+Choose a workflow formula to attach its steps to the issues, or keep the agent default. Fill in any required inputs. The dialog shows which issues are sent.
 
 | Shown as | Meaning |
 |---|---|
@@ -55,7 +67,7 @@ An issue that was sent cannot be called back from BeadSpec+.
 
 ## Look into a session
 
-Click the name of an agent on the map in **Overview**, or **Look at the session** in **Agents**. The window shows what the agent does and refreshes every 5 seconds:
+Click the name of an agent on the map in **Overview**, or **Look at the session** in **Agents**. Activity and sessions listen for live updates. Periodic snapshots keep the terminal current and cover interruptions to the stream. The session window shows the following details.
 
 - **Conversation:** what was said, by you, by Gas City and by the agent. Long texts are folded.
 - **Terminal:** the last lines of its terminal, and the command to open it yourself.
@@ -85,11 +97,13 @@ The menu with three dots has the rest:
 
 Pausing happens at once and can be undone. Everything that lets agents work again, or that stops them in the middle of something, asks first and shows the `gc` command.
 
-In **Mail** you can answer a message, mark it as read and write to an agent that has a session. A sent message cannot be taken back.
+In **Mail** you can answer a message, mark it as read and write to an agent that has a session. Open the thread to see related messages. You can archive or permanently delete a message addressed to you. A sent message cannot be taken back.
 
 These buttons need a city that runs on this computer. For a city over SSH, BeadSpec+ shows the commands instead.
 
 ## Orders and workflow runs
+
+Choose **Show order history** on an order to check past exit codes, durations and errors.
 
 **Orders** shows when each order on a clock runs in the next 24 hours, its last result, and orders that are off. The times are calculated from the schedule and the clock of this computer.
 

@@ -1,3 +1,4 @@
+import { RemoteCities } from './contexts/RemoteCities'
 import type { ComponentType } from 'react'
 import type { IconName } from '../ui/Icon'
 import { AboutTab } from './about/AboutTab'
@@ -6,6 +7,8 @@ import { AgentsTab } from './agents/AgentsTab'
 import { ChatTab } from './chat/ChatTab'
 import { ConvoysTab } from './convoys/ConvoysTab'
 import { MailTab } from './mail/MailTab'
+import { FormulasTab } from './formulas/FormulasTab'
+import { HealthTab, WaitsTab } from './operations/Operations'
 import { OrdersTab } from './orders/OrdersTab'
 import { OverviewTab } from './overview/OverviewTab'
 import { PacksTab } from './packs/PacksTab'
@@ -29,9 +32,13 @@ export const CITY_TABS: readonly CityTab[] = [
   { id: 'rigs', label: 'Rigs', icon: 'Building', Component: RigsTab },
   { id: 'convoys', label: 'Convoys', icon: 'Truck', Component: ConvoysTab },
   { id: 'orders', label: 'Orders', icon: 'CalendarClock', Component: OrdersTab },
+  { id: 'formulas', label: 'Formulas', icon: 'Workflow', Component: FormulasTab },
+  { id: 'waits', label: 'Waits & loops', icon: 'Clock', Component: WaitsTab },
+  { id: 'health', label: 'Health', icon: 'HeartPulse', Component: HealthTab },
   { id: 'mail', label: 'Mail', icon: 'Mail', Component: MailTab },
   { id: 'packs', label: 'Packs', icon: 'Package', Component: PacksTab },
   { id: 'chat', label: 'Chat', icon: 'MessageSquare', Component: ChatTab, chat: true },
   { id: 'activity', label: 'Activity', icon: 'Activity', Component: ActivityTab },
+  { id: 'contexts', label: 'Remote cities', icon: 'Globe', Component: RemoteCities },
   { id: 'about', label: 'What is Gas City?', icon: 'CircleHelp', Component: AboutTab },
 ]

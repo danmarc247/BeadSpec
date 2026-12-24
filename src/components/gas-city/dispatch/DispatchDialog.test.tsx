@@ -44,6 +44,12 @@ async function open(more: Record<string, (args: Record<string, unknown>) => unkn
     get_gas_city_context: () => context,
     plan_city_dispatch: () => plan,
     get_dispatch_targets: () => targets,
+    list_city_formulas: () => ({ info: targets.info, total: 1, formulas: [{
+      name: 'review', description: 'Check the patch', variables: [
+        { name: 'scope', required: true, description: 'Files to check', default_value: null, choices: ['changed', 'all'] },
+      ],
+    }] }),
+    send_city_formula: () => SENT,
     create_city_convoy: () => 'w-cv1',
     send_issue_to_city: () => SENT,
     get_city_convoy: () => ({
@@ -57,7 +63,7 @@ async function open(more: Record<string, (args: Record<string, unknown>) => unkn
   await renderApp(<HashStateProvider><DispatchDialog /></HashStateProvider>)
   await act(async () => openCityDispatch({ project: PROJECT, change: 'map', issues: [], title: 'map' }))
   await settle()
-  const changes = () => calls.filter(({ command }) => /^(create_city_convoy|send_issue_to_city)$/.test(command))
+  const changes = () => calls.filter(({ command }) => /^(create_city_convoy|send_issue_to_city|send_city_formula)$/.test(command))
   return { calls, changes }
 }
 
@@ -88,6 +94,43 @@ describe('sending work to a city', () => {
     expect(text()).toContain('Web/writer is paused.')
     await click(findButton('Cancel')!)
     expect(changes()).toEqual([])
+  })
+
+  it('confirms a rig formula and requires its inputs before sending anything', async () => {
+    const { changes, calls } = await open()
+    await choose('web/builder')
+    await settle()
+    expect(calls.find(call => call.command === 'list_city_formulas')?.args).toEqual({ cityPath: CITY, rig: 'web' })
+    const select = async (position: number, value: string) => {
+      const field = document.querySelectorAll('select')[position]
+      await act(async () => {
+        field.value = value
+        field.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+    }
+    await select(0, 'review')
+    const send = findButton('Send 3 issues with review') as HTMLButtonElement
+    expect(send.disabled).toBe(true)
+    expect(text()).toContain('Enter a value for scope.')
+    await select(1, 'changed')
+    expect(send.disabled).toBe(false)
+    expect(text()).toContain('--on review --var scope=changed')
+    expect(changes()).toEqual([])
+    await click(send)
+    await settle()
+    expect(changes().map(call => call.command)).toEqual(['create_city_convoy', ...Array(3).fill('send_city_formula')])
+    expect(changes()[1].args).toEqual({
+      projectPath: PROJECT, cityPath: CITY, target: 'web/builder', issueId: 'w-1', formula: { name: 'review', vars: { scope: 'changed' } },
+    })
+  })
+
+  it('preserves ordinary dispatch when the supervisor has no catalogue', async () => {
+    const { changes } = await open({ list_city_formulas: () => { throw 'unsupported' } })
+    await choose('web/builder')
+    await settle()
+    expect(text()).toContain('The formula list is unavailable.')
+    await click(findButton('Send 3 issues')!)
+    expect(changes().filter(call => call.command === 'send_issue_to_city')).toHaveLength(3)
   })
 
   it('sends the chosen issues one by one in one convoy, then follows them', async () => {

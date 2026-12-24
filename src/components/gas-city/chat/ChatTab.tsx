@@ -19,6 +19,8 @@ import { CopyCommand } from '../shared/CopyCommand'
 import { Panel } from '../shared/Panel'
 import { ChannelForm, ChannelList } from './Channels'
 import { ChatActionDialog } from './ChatAction'
+import { DiscordGuide } from './DiscordGuide'
+import { ExternalChat } from './ExternalChat'
 import { ChatSetup } from './ChatSetup'
 import { ChatStatePill, ProblemNote } from './ChatStatus'
 import { useCityChat, useWording } from './useChat'
@@ -47,6 +49,7 @@ export function ChatTab() {
             {!chat.blocker && (chat.slack.state === 'not_set_up' || !chat.discord) && <Another chat={chat} />}
           </>
         : <Introduction chat={chat} />}
+      <ExternalChat chat={chat} />
       <ChatSetup chat={chat} />
     </>
   )
@@ -210,6 +213,10 @@ function Discord({ pack }: { pack: ChatPack }) {
         <p>The city has the Discord pack. BeadSpec+ shows whether it runs. Its settings are changed in a terminal.</p>
         {pack.service_reason && <p className="font-mono text-xs [overflow-wrap:anywhere]">{pack.service_reason}</p>}
         <OpenPage size="sm" url="https://github.com/gastownhall/gascity-packs/tree/main/discord">Open the Discord pack</OpenPage>
+        <details className="w-full">
+          <summary className="mb-3 cursor-pointer">Set up a Discord channel</summary>
+          <DiscordGuide />
+        </details>
       </div>
     </Panel>
   )

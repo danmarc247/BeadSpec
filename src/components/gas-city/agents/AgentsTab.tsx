@@ -1,3 +1,4 @@
+import { Inspect, Operations } from '../operations/Operations'
 import { useState } from 'react'
 import type { AgentRow, CityAgents, SessionRow } from '../../../bindings'
 import { formatRelative } from '../../../lib/format/date'
@@ -54,6 +55,7 @@ function AgentList({ data, search, stuck, onSearch }: AgentListProps) {
         </p>
         <SearchField label="Search agents" value={search} onChange={onSearch} />
       </div>
+      <Operations options={['create_agent']} />
       <Truncated shown={data.agents.length} total={data.total} what="agents" />
       {own.length === 0 && (
         <Panel title="Agents">
@@ -105,6 +107,14 @@ function AgentRows({ agents, stuck, known }: { agents: AgentRow[]; stuck: Readon
               {canChange && !agent.housekeeping && <ActionMenu label={`Actions for ${shortName(agent)}`} actions={[agentAction(city.path, agent)]} />}
             </div>
           </div>
+          {canChange && !agent.housekeeping && <details className="mt-2">
+            <summary className="cursor-pointer text-xs text-(--color-fg-muted)">Session and tools</summary>
+            <div className="mt-2 space-y-2">
+              <Operations id={agent.name} options={['new_session', 'change_provider', 'delete_agent']} />
+              <Inspect report="skills" subject={agent.name} />
+              <Inspect report="mcp" subject={agent.name} />
+            </div>
+          </details>}
           {agent.session && <SessionFacts session={agent.session} />}
         </li>
       ))}
@@ -140,6 +150,7 @@ function SessionFacts({ session }: { session: SessionRow }) {
           {session.attached && ', open in a terminal'}
         </summary>
         <div data-tour="gas-city-session" data-tour-item={session.id} className="mt-2 space-y-3">
+          <Operations id={session.id} options={['rename_session', 'pin', 'unpin', 'permission_mode']} />
           <CopyCommand label="Read the last lines of its terminal" command={gcCommand(city.path, 'session', 'peek', session.id)} />
           <CopyCommand label="Join its terminal (starts it if it is asleep)" command={gcCommand(city.path, 'session', 'attach', session.id)} />
         </div>

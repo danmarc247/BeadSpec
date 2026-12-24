@@ -26,7 +26,7 @@ export function SetupGuide({ gc, unsure, more }: { gc: GasCityList['gc']; unsure
   const inWsl = place?.kind === 'wsl'
   // The report takes a moment. The address of the project can say it at once.
   const onWindows = tools?.os === 'windows' || /^[A-Za-z]:[\\/]/.test(project ?? '')
-  if (onWindows && !gc.found) {
+  if (onWindows && !inWsl && !gc.found) {
     return (
       <SetupPage
         {...page} title="Gas City does not run on Windows"
@@ -44,12 +44,12 @@ export function SetupGuide({ gc, unsure, more }: { gc: GasCityList['gc']; unsure
       title={inWsl ? 'Gas City inside WSL' : !gc.found ? 'Gas City is not installed' : unsure ? 'No city found' : 'You have no city yet'}
       where={place?.where ?? 'on this computer'}
       notice={inWsl ? (
-        <SetupNotice title="BeadSpec+ cannot show this city yet">
-          You can set up and use Gas City inside WSL, but BeadSpec+ does not find a city there yet. {manager ? 'It still works there.' : 'Use gc in a WSL terminal to look at it.'}
+        <SetupNotice title="No city found in this distribution">
+          Run the setup commands inside this WSL distribution. BeadSpec+ reads its own Gas City registry and project folders there.
         </SetupNotice>
       ) : !gc.found && gc.note ? <SetupNotice title="BeadSpec+ looked for Gas City">{gc.note}</SetupNotice> : undefined}
     >
-      {gc.found && !inWsl
+      {gc.found
         ? <SetupStep number={1} done title={`Gas City is installed${gc.version ? `, version ${gc.version}` : ''}`} />
         : <InstallStep number={1} id="gc" name="Gas City" project={project} />}
       <SetupStep number={2} title={<>Create a <Term id="city">city</Term>, in a folder of its own</>}>

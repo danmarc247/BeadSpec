@@ -1,3 +1,4 @@
+import { Inspect } from '../operations/Operations'
 import { useState } from 'react'
 import type { CityOrders, OrderRow } from '../../../bindings'
 import { formatAbsolute, formatRelative } from '../../../lib/format/date'
@@ -96,6 +97,7 @@ function Order({ order, next }: { order: OrderRow; next: number | null }) {
       {canChange && order.enabled && (
         <Button size="sm" className="mt-2" leadingIcon={<Icon name="Play" size="sm" />} aria-label={`Run now… ${order.name}`} onClick={() => setRunning(true)}>Run now…</Button>
       )}
+      <Inspect report="history" subject={order.name} />
       {isRunning && <RunOrder order={order} onClose={() => setRunning(false)} />}
       {didFail(order) && <CopyCommand className="mt-2 max-w-xl" label="See its last runs" command={gcCommand(city.path, 'order', 'history', order.name)} />}
     </li>

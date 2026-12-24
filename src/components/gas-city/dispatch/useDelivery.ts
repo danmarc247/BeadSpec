@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { DispatchIssue, SendResult } from '../../../bindings'
+import type { CityFormulaSelection, DispatchIssue, SendResult } from '../../../bindings'
 import { invalidateProjectData } from '../../../hooks/projectInvalidation'
 import { commands, unwrap } from '../../../ipc'
 import { errorMessage } from '../../../lib/errorMessage'
@@ -11,6 +11,7 @@ export interface Shipment {
   city: string
   target: string
   title: string
+  formula: CityFormulaSelection | null
   issues: readonly DispatchIssue[]
 }
 
@@ -53,7 +54,11 @@ export function useDelivery() {
       if (isStopped.current) break
       show()
       try {
-        results.set(id, await unwrap(commands.sendIssueToCity(shipment.project, shipment.city, shipment.target, id)))
+        const { project, city, target, formula } = shipment
+        const result = formula
+          ? commands.sendCityFormula(project, city, target, id, formula)
+          : commands.sendIssueToCity(project, city, target, id)
+        results.set(id, await unwrap(result))
       } catch (error) {
         results.set(id, { outcome: 'refused', reason: null, message: errorMessage(error) })
       }

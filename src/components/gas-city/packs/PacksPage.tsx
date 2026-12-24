@@ -14,6 +14,7 @@ import { PackChangeDialog, type PackRequest } from './PackChangeDialog'
 import { PackDetails } from './PackDetails'
 import { packRows } from './packModel'
 import { RegistryList } from './RegistryList'
+import { RegistrySettings } from './RegistrySettings'
 import { useCatalogue, useCityPacks, useNewestContents, useOpenPack } from './usePacks'
 
 const NO_PACKS: CityPack[] = []
@@ -50,6 +51,7 @@ export function PacksPage({ city, gc }: { city: CitySummary | null; gc: GcInstal
   return (
     <div className="space-y-5" data-tour="packs">
       <Introduction />
+      {gc.found && city?.state !== 'remote' && <RegistrySettings />}
       {city && <InThisCity city={city} gc={gc} query={cityPacks} rows={rows} onOpen={openPack} onChange={setChange} />}
       {dialog}
       {query.isPending ? <PageSkeleton label="Loading the registry" />

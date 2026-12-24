@@ -85,12 +85,26 @@ The tab names the cause and has the button for the repair.
 
 ## Discord
 
-The [Discord pack](https://github.com/gastownhall/gascity-packs/tree/main/discord) of Gas City has no licence at the moment. BeadSpec+ therefore contains none of its files and runs none of its commands. The setup shows the command that adds the pack, for you to run, and links to its page. After that, the tab shows whether the pack is installed and running.
+Choose **Set up chat → Discord**. If the [Discord pack](https://github.com/gastownhall/gascity-packs/tree/main/discord) is already installed, expand **Set up a Discord channel**. BeadSpec+ generates commands for you to review and run on the city host. It does not bundle or run the pack.
+
+1. Copy the application ID and public key from the Discord Developer Portal. Enable Developer Mode in Discord to copy the server and channel IDs.
+2. Enter those four values and the exact Gas City session name. Set `DISCORD_TOKEN_FILE` in your terminal to the absolute path of a protected bot token file. Keep the token out of the form.
+3. Review the import command. It replaces the default bot’s allowed server and channel lists with the IDs you entered. Preserve any other required entries before running it.
+4. Restart the gateway, bind the room and use **Check gateway**. Invite the bot to the channel and mention it. Check the named session for the message.
 
 - Python 3.11 or newer has to be on the computer of the city.
 - Pass the bot token as a file, as its page describes. Other programs can read a token in a command.
 - Set the lists of allowed servers, channels and roles. An empty list limits nothing.
 - Messages, mentions and channels need no public address. The command `/gc fix` does.
+
+## Other messaging adapters
+
+Open **Chat → External conversations → Manage routes** for an adapter registered with a running local city. The [Gas City messaging API](https://github.com/gastownhall/gascity/blob/v1.5.3/docs/reference/api.md) uses its own routing table. Use the Discord guide above for the Discord pack’s room bindings.
+
+- Enter the provider, public account ID, scope and conversation ID. Choose a room, direct message or thread. Use the parent ID if the adapter requires it.
+- **Connect** assigns an unbound conversation to an agent or session. An agent route can wake the agent after a restart. **Hand off** replaces an existing destination with the agent you choose.
+- To inspect a session, enter its ID and use **Find routes**. Gas City 1.5.3 requires a session ID for this lookup. **Disconnect route** removes only the matching conversation and destination. You can also enter the route and destination yourself and choose **Disconnect**.
+- Review the city, conversation and destination before confirming. People who can post in the conversation can give work to the agent.
 
 ::: info What this is based on
 Checked in December 2026 against the source code of Gas City 1.5.3 and of the two packs, with stand-ins for Slack. It was not tried with a real workspace.

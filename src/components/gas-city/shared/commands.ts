@@ -1,3 +1,5 @@
+import { parseWslPath } from '../../../lib/projectPath'
+
 /**
  * Quotes one argument for a POSIX shell, or for PowerShell and cmd when it is a
  * Windows path. Double quotes still expand some characters, so an argument with
@@ -11,10 +13,12 @@ export function quoteArg(arg: string): string {
 
 /** The folder without the SSH part. Commands for a remote city run on its host. */
 export function folderOf(address: string): string {
-  return address.replace(/^ssh:\/\/[^/]+/, '')
+  return parseWslPath(address)?.linuxPath ?? address.replace(/^ssh:\/\/[^/]+/, '')
 }
 
 export function hostOf(address: string): string | null {
+  const wsl = parseWslPath(address)
+  if (wsl) return 'WSL (' + wsl.distro + ')'
   return /^ssh:\/\/([^/]+)/.exec(address)?.[1] ?? null
 }
 

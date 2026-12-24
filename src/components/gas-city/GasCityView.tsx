@@ -1,3 +1,4 @@
+import { RemoteCities } from './contexts/RemoteCities'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { openUrl } from '@tauri-apps/plugin-opener'
@@ -69,7 +70,7 @@ export function GasCityView() {
     return (
       <div data-tour="gas-city" className="@container flex h-full flex-col">
         {list.data.problems.length > 0 && <div className="p-5 pb-0"><Problems title="BeadSpec+ could not read the list of cities." problems={list.data.problems} /></div>}
-        <div className="min-h-0 flex-1"><SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} more={<><PacksLink onOpen={() => setState({ gasCityTab: 'packs', gasCityPack: undefined })} /><AboutTab /></>} /></div>
+        <div className="min-h-0 flex-1"><SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} more={<><RemoteCities /><PacksLink onOpen={() => setState({ gasCityTab: 'packs', gasCityPack: undefined })} /><AboutTab /></>} /></div>
       </div>
     )
   }
@@ -145,8 +146,8 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
           {tabs.map(({ id, Component }) => (
             <Tabs.Content key={id} value={id} data-tour={`gas-city-${id}`} className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto max-w-6xl space-y-4 p-5">
-                {id !== 'about' && <CityBanner />}
-                {(city.state !== 'missing' || id === 'about') && <Component />}
+                {id !== 'about' && id !== 'contexts' && <CityBanner />}
+                {(city.state !== 'missing' || id === 'about' || id === 'contexts') && <Component />}
               </div>
             </Tabs.Content>
           ))}

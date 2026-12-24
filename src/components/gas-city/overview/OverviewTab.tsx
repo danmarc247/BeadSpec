@@ -1,3 +1,4 @@
+import { Inspect } from '../operations/Operations'
 import type { AttentionItem, AttentionKind, CityOverview, CityState, OrderRow, WorkingItem } from '../../../bindings'
 import { cn } from '../../../lib/cn'
 import { formatRelative } from '../../../lib/format/date'
@@ -45,6 +46,7 @@ export function OverviewTab() {
               <Attention tour="gas-city-stuck" title="Stuck or failing" icon="TriangleAlert" items={[...data.stuck, ...failedOrders]} total={data.stuck_total + failedOrders.length} nothing={nothingStuck(city.state, data.info.partial, orders.isLoading)} />
             )}
           </div>
+          {live && <Inspect report="waits" />}
           <CityMap places={places} stuck={stuck} loading={agents.isPending} known={live || !agents.data?.info.needs_details} />
           <Others items={data.working} />
           {live && (

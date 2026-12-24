@@ -1,3 +1,4 @@
+import { Inspect, Operations } from '../operations/Operations'
 import { useState } from 'react'
 import type { CityMail, MailRow } from '../../../bindings'
 import { cn } from '../../../lib/cn'
@@ -127,6 +128,8 @@ function Message({ group: { newest: message, earlier } }: { group: Repeated<Mail
         </details>
       )}
       <footer className="space-y-3 border-t border-(--color-border) pt-4">
+        <Inspect report="thread" subject={message.bead.id} />
+        {message.for_you && <Operations id={message.bead.id} options={['archive_mail', 'delete_mail']} />}
         {message.for_you && <AnswerMail message={message} unread={unread} />}
         <p className="flex items-center gap-2 text-xs text-(--color-fg-muted)">
           <Term id="mail">Mail</Term> is stored as a bead: <BeadButton bead={{ ...message.bead, title: null }} />

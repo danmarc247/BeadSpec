@@ -1,3 +1,4 @@
+import { Operations } from '../operations/Operations'
 import type { CityRigs, RigRow } from '../../../bindings'
 import { useActiveProject } from '../../../hooks/useProject'
 import { cn } from '../../../lib/cn'
@@ -74,6 +75,7 @@ function RigCard({ rig }: { rig: RigRow }) {
       {canChange && !rig.hq && rig.suspended !== null && (
         <div className="mt-auto"><ActionButton action={rigAction(city.path, rig)} about={rig.name} size="sm" /></div>
       )}
+      {!rig.hq && <Operations id={rig.name} options={['change_branch', 'remove_rig']} />}
       {rig.also_in.length > 0 && <Warning icon="Copy">Also a rig of {rig.also_in.join(', ')}. Agents of both cities may work on the same beads.</Warning>}
     </li>
   )
@@ -115,6 +117,7 @@ function AddRig({ rigs }: { rigs: RigRow[] }) {
   return (
     <Panel title={outside ? 'Add the open project to this city' : 'Add another project'} icon="Plus">
       <div className="space-y-2 p-4">
+        {outside && <Operations id={project} options={['add_rig']} />}
         <CopyCommand command={gcCommand(city.path, 'rig', 'add', folder)} />
         <p className="text-xs text-(--color-fg-muted)">This changes the project: it sets up Beads there{gitViews ? ', edits .gitignore and may make a commit' : ' and may change other project files'}.</p>
       </div>

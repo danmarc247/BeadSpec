@@ -1,3 +1,4 @@
+import { Inspect, Operations } from '../operations/Operations'
 import { useId, useState } from 'react'
 import type { CityConvoys, ConvoyRow } from '../../../bindings'
 import { formatRelative } from '../../../lib/format/date'
@@ -39,6 +40,7 @@ function ConvoyList({ data, search, onSearch }: { data: CityConvoys; search: str
         </p>
         {data.convoys.length > 0 && <SearchField label="Search convoys" value={search} onChange={onSearch} />}
       </div>
+      <Inspect report="stranded" />
       <Truncated shown={data.convoys.length} total={data.total} what="convoys" />
       {found.length > 0 && <ul className="space-y-2">{found.map(convoy => <Convoy key={convoy.bead.id} convoy={convoy} />)}</ul>}
       {found.length === 0 && !data.info.needs_details && (
@@ -114,6 +116,7 @@ function ConvoyBeads({ id, started }: { id: string; started: string | null }) {
               )}
             {data.truncated && <p className="text-xs text-(--color-fg-muted)">Only the first {data.members.length} beads are shown.</p>}
             <div className="flex flex-wrap items-end justify-between gap-3">
+              <Operations id={id} options={['add_item', 'remove_item', 'land', 'close_convoy']} />
               <CopyCommand label="The same in a terminal" command={gcCommand(city.path, 'convoy', 'status', id)} />
               {started && <p className="text-xs text-(--color-fg-muted)">Started {formatRelative(started)}</p>}
             </div>

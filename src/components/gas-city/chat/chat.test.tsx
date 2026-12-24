@@ -270,3 +270,60 @@ describe('the setup', () => {
     expect(calls.filter(({ command }) => /preview|run_chat|save_slack/.test(command))).toEqual([])
   })
 })
+
+describe('external conversations', () => {
+  it('builds a Discord room setup with both allowlists and no token field', async () => {
+    const calls = await show('discord')
+    await type(field('Application ID'), '123456789012345678')
+    await type(field('Public key'), 'a'.repeat(64))
+    await type(field('Server ID'), '223456789012345678')
+    await type(field('Channel ID'), '323456789012345678')
+    await type(field('Named session'), 'agent;echo')
+    expect(text()).not.toContain('discord import-app')
+    await type(field('Named session'), 'sky')
+    expect(text()).toContain('--guild-allowlist 223456789012345678 --channel-allowlist 323456789012345678')
+    expect(text()).toContain('--bot-token-file "${DISCORD_TOKEN_FILE:?Set DISCORD_TOKEN_FILE first}"')
+    expect(text()).toContain('discord bind-room --guild-id 223456789012345678 323456789012345678 sky')
+    expect(calls.filter(({ command }) => /run_chat|change_city_binding/.test(command))).toEqual([])
+  })
+
+  it('requires confirmation before replacing a conversation destination', async () => {
+    const chat = await inspected('new')
+    const calls = await show('new', { changeCityBinding: () => null })
+    await click(button('Manage routes'))
+    await type(field('Provider'), 'telegram')
+    await type(field('Conversation ID'), 'group-42')
+    await click(button('Hand off…'))
+    expect(text()).toContain('This replaces the current destination')
+    const changes = () => calls.filter(({ command }) => command === 'change_city_binding')
+    expect(changes()).toHaveLength(0)
+    await click(button('Cancel'))
+    expect(changes()).toHaveLength(0)
+    await click(button('Hand off…'))
+    await click(button('Hand off'))
+    expect(changes()).toHaveLength(1)
+    expect(changes()[0].args).toMatchObject({
+      cityPath: CITY_PATH, change: { action: 'handoff', target: 'agent', name: chat.agents[0],
+        conversation: { provider: 'telegram', account_id: 'default', conversation_id: 'group-42', kind: 'room' } },
+    })
+  })
+
+  it('looks up routes by session and disconnects only the selected conversation', async () => {
+    const conversation = { account_id: 'default', scope_id: 'harbor', provider: 'telegram', conversation_id: '42', kind: 'thread', parent_conversation_id: '12' }
+    const calls = await show('new', {
+      listCityBindings: () => [{ id: 'b1', conversation, session_id: 's1', agent_name: '' }],
+      changeCityBinding: () => null,
+    })
+    await click(button('Manage routes'))
+    expect(calls.some(({ command }) => command === 'list_city_bindings')).toBe(false)
+    await type(field('Session ID'), 's1')
+    await click(button('Find routes'))
+    expect(calls.find(({ command }) => command === 'list_city_bindings')?.args).toEqual({ cityPath: CITY_PATH, sessionId: 's1' })
+    await click(button('Disconnect route'))
+    expect(text()).toContain('thread 42 in 12')
+    await click(button('Disconnect'))
+    expect(calls.find(({ command }) => command === 'change_city_binding')?.args).toEqual({
+      cityPath: CITY_PATH, change: { action: 'unbind', target: 'session', name: 's1', conversation },
+    })
+  })
+})

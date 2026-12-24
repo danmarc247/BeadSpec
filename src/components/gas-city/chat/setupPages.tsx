@@ -19,6 +19,7 @@ import { gcCommand } from '../shared/commands'
 import { CopyCommand } from '../shared/CopyCommand'
 import { AgentSelect, ChannelForm, ChannelList } from './Channels'
 import { PlanText, ResultText } from './ChatAction'
+import { DiscordGuide } from './DiscordGuide'
 import { Conversation } from './Conversation'
 import { ProblemNote, Progress } from './ChatStatus'
 import { SlackValuesForm, useSlackValues } from './SlackValuesForm'
@@ -352,12 +353,15 @@ export function DiscordPage({ chat }: PageProps) {
           <p>This changes pack.toml and packs.lock of the city. Run it on: {chat.environment_label}.</p>
           <CopyCommand className="w-full" command={gcCommand(city.path, 'import', 'add', DISCORD_PACK, '--name', 'discord')} />
         </SetupStep>
-        <SetupStep number={3} title="Enter the app">
+        <SetupStep number={3} title="Limit who can send messages">
           <Notes>
             <li>Pass the bot token as a file, as the page describes. A token in the command itself can be read by other programs.</li>
             <li>Set the lists of allowed servers and channels. Without them, everyone who can write to the bot can give work to the agents.</li>
             <li>To read messages without a mention, Discord needs the Message Content Intent.</li>
           </Notes>
+        </SetupStep>
+        <SetupStep number={4} title="Connect a channel to a named session">
+          <DiscordGuide />
         </SetupStep>
       </ol>
       <p className="mt-6 text-sm text-(--color-fg-muted)">The Chat tab shows whether the pack is installed and running.</p>

@@ -9,6 +9,7 @@ import { CitySection } from '../shared/CitySection'
 import { matches } from '../shared/matches'
 import { Nothing } from '../shared/Panel'
 import { SearchField } from '../shared/SearchField'
+import { useCityStream } from '../useCityStream'
 import { useActivity } from '../useGasCity'
 import { eventIcon, eventText } from './eventText'
 
@@ -16,6 +17,7 @@ export function ActivityTab() {
   const [routine, setRoutine] = useState(false)
   const [search, setSearch] = useState('')
   const query = useActivity(routine)
+  const live = useCityStream(null, query.data?.info.state === 'running', query.refetch)
   return (
     <CitySection query={query} what="activity">
       {data => (
@@ -25,6 +27,7 @@ export function ActivityTab() {
               <input type="checkbox" checked={routine} onChange={event => setRoutine(event.target.checked)} className="h-4 w-4 accent-(--color-accent)" />
               Show housekeeping{!routine && data.hidden > 0 && ` (${data.hidden} hidden)`}
             </label>
+            {live && <span className="text-xs text-(--color-fg-muted)">Live updates</span>}
             <SearchField label="Search activity" value={search} onChange={setSearch} />
           </div>
           <Timeline data={data} search={search} />

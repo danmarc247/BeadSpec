@@ -54,9 +54,13 @@ test('the tabs work with the arrow keys and fit in a narrow window', async ({ pa
     ['Rigs', 'tidepool'],
     ['Convoys', 'Clearer messages for skippers'],
     ['Orders', 'Run the slow tests and file a bead for each failure'],
+    ['Formulas', 'Fix an issue and ask another agent to review it.'],
+    ['Waits & loops', 'Sessions resume when'],
+    ['Health', 'City health'],
     ['Mail', 'Text messages need a paid provider.'],
     ['Packs', 'is a ready-made addition to a city'],
     ['Activity', 'The tide service answered 503'],
+    ['Remote cities', 'Saved contexts'],
     ['What is Gas City?', 'How the parts fit together'],
   ]) {
     await page.keyboard.press('ArrowRight')
@@ -76,9 +80,13 @@ test('remains usable in a 520px window across every tab', async ({ page, openDem
     ['Rigs', 'tidepool'],
     ['Convoys', 'Clearer messages for skippers'],
     ['Orders', 'Run the slow tests and file a bead for each failure'],
+    ['Formulas', 'Fix an issue and ask another agent to review it.'],
+    ['Waits & loops', 'Sessions resume when'],
+    ['Health', 'City health'],
     ['Mail', 'Text messages need a paid provider.'],
     ['Packs', 'is a ready-made addition to a city'],
     ['Activity', 'The tide service answered 503'],
+    ['Remote cities', 'Saved contexts'],
     ['What is Gas City?', 'How the parts fit together'],
   ]) {
     await openTab(page, name)
