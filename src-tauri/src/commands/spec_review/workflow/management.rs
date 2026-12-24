@@ -58,7 +58,8 @@ fn arguments<'a>(operation: &str, value: &'a str) -> Result<Vec<&'a str>, String
         }
         "unregister" if named(value) => vec!["store", "unregister", value, "--json"],
         "forget" if named(value) => vec!["workset", "remove", value, "--yes", "--json"],
-        "update" if value.is_empty() => vec!["update"],
+        "update" if matches!(value, "" | "unanswered") => vec!["update"],
+        "update" if value == "force" => vec!["update", "--force"],
         "core" if value.is_empty() => vec!["config", "profile", "core"],
         "schema" if named(value) => vec![
             "schema",
@@ -216,7 +217,14 @@ pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<
         "forget" => registration(&cli.json(&["workset", "list", "--json"]).await?, name, true)?,
         "workset" => json!({"additionalFolders": member_paths}),
         "export" => cli.json(&["context", "--json"]).await?,
-        "update" => cli.json(&["update", "--dry-run", "--json"]).await?,
+        "update" => {
+            let plan: Vec<&str> = args
+                .iter()
+                .copied()
+                .chain(["--dry-run", "--json"])
+                .collect();
+            cli.json(&plan).await?
+        }
         "preset" => Value::String(read_preset(dir, name)?),
         "core" => {
             let config = cli.json(&["config", "list", "--json"]).await?;
@@ -228,7 +236,8 @@ pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<
         detail["root"]["path"].is_string()
     } else {
         operation != "update"
-            || (detail["asks"] == false
+            // Without a terminal nothing is asked, so the answer has to be chosen before.
+            || ((detail["asks"] == false || name == "unanswered")
                 && detail["failures"].as_array().is_some_and(Vec::is_empty)
                 && detail["changes"].is_array())
     };
@@ -345,6 +354,8 @@ mod tests {
         }
         assert!(arguments("remove", "team").is_err());
         assert!(arguments("update", "--force").is_err());
+        assert_eq!(arguments("update", "unanswered").unwrap(), ["update"]);
+        assert_eq!(arguments("update", "force").unwrap(), ["update", "--force"]);
         assert!(arguments("custom", "name").is_err());
         assert_eq!(
             arguments("preset", "quality").unwrap(),
@@ -367,6 +378,51 @@ mod tests {
         assert!(member_arguments(&data, &["unknown"]).is_err());
         assert!(member_arguments(&data, &["../elsewhere"]).is_err());
         assert!(registration(&data, "local", true).is_err());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn an_update_that_would_ask_needs_an_answer_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("openspec")).unwrap();
+        let program = root.join("openspec-fake");
+        crate::test_programs::write_program(
+            &program,
+            r#"#!/bin/sh
+case "$*" in
+  "update --dry-run --json") echo '{"asks":true,"changes":[],"failures":[]}' ;;
+  "update --force --dry-run --json") echo '{"asks":false,"changes":[],"failures":[]}' ;;
+  *) echo "ran $*" ;;
+esac
+"#,
+        );
+        let cli = OpenSpec::Local {
+            program,
+            dir: root.into(),
+        };
+        let preview = |answer: &'static str| {
+            let cli = &cli;
+            async move {
+                let text = manage(cli, "preview-update", answer).await.unwrap();
+                serde_json::from_str::<Value>(&text).unwrap()
+            }
+        };
+        let asking = preview("").await;
+        assert_eq!(asking["allowed"], false);
+        let token = asking["token"].as_str().unwrap();
+        assert!(manage(&cli, "update", &format!("#{token}")).await.is_err());
+
+        for (answer, ran) in [
+            ("unanswered", "ran update"),
+            ("force", "ran update --force"),
+        ] {
+            let chosen = preview(answer).await;
+            assert_eq!(chosen["allowed"], true);
+            let token = chosen["token"].as_str().unwrap();
+            let result = manage(&cli, "update", &format!("{answer}#{token}")).await;
+            assert_eq!(result.unwrap(), ran);
+        }
     }
 
     #[tokio::test]

@@ -6,6 +6,7 @@
 pub mod files;
 pub mod store;
 pub mod workflow;
+mod yaml;
 
 use std::io::Write;
 use std::path::Path;

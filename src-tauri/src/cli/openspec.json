@@ -182,8 +182,8 @@
    "usage": "openspec update [options] [path]",
    "examples": [],
    "risk": "change",
-   "mode": "run",
-   "why": "",
+   "mode": "terminal",
+   "why": "It can ask where the skills belong and whether to replace edited files or remove old ones. Without a terminal it uses its default answers.",
    "scope": "project",
    "json": true,
    "passthrough": false,
@@ -206,7 +206,7 @@
      "default": null,
      "help": "Rewrite current skills and discard affected global skill edits without prompting",
      "risk": "destructive",
-     "mode": null,
+     "mode": "run",
      "choices": []
     },
     {
@@ -218,7 +218,7 @@
      "default": null,
      "help": "Report what the update would change without writing anything",
      "risk": null,
-     "mode": null,
+     "mode": "run",
      "choices": []
     },
     {

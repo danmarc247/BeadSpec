@@ -35,7 +35,7 @@ If you have no OpenSpec folder yet, choose one or more coding tools on the setup
 For an existing local project, choose **OpenSpec tools → Manage OpenSpec**. Every action has a review step. Changing your selection discards that review.
 
 - **Set up project tools** accepts the full OpenSpec 2.4.2 list. Pick tools one by one to combine them, remove a selection with **×**, or select **All supported tools**. The app skips GitHub Copilot cloud setup.
-- **Update instructions** shows a dry run. Check for changes outside this project, including global settings. If OpenSpec requires input, run the update in your terminal.
+- **Update instructions** shows a dry run. Check for changes outside this project, including global settings. If OpenSpec would ask something first, the questions are listed with what happens without an answer. Update without an answer, replace edited files and remove old ones, or answer in a terminal.
 - **Create a schema** starts with proposal, specs, design and tasks. **Copy spec-driven** makes an editable copy of the standard workflow. Both leave the default unchanged.
 - **Link a local preset** reads `openspec-presets/presets/NAME.yaml` in your project and shows it for review. Only link a trusted preset. Its instructions can include automatic actions, and later edits take effect immediately. See [OpenSpec presets](https://openspec.dev/docs/presets).
 - **Register this project as a store** gives this planning folder a local ID. OpenSpec may create `.openspec-store/store.yaml`. **Forget a store** removes its registration and leaves files in place. Projects that depend on the store may need to register it again.
@@ -133,7 +133,7 @@ If T3 Code is switched on under **Settings → Agent environments**, **Open as d
 
 The tab **Clean up** helps to put away what is done. It changes nothing until you confirm it.
 
-**Finished changes** lists the changes whose tasks are all ticked and whose issues are all closed, with the result of the check. A change with errors cannot be archived. Select one or more changes and choose **Archive**. A preview shows what each one changes in the main specs. BeadSpec+ then archives them one after another and shows a result for each. If one fails, the others continue. Archiving cannot be undone in BeadSpec+; in a Git project you can go back to the last commit. In SSH projects BeadSpec+ lists the changes but does not archive them.
+**Finished changes** lists the changes whose tasks are all ticked and whose issues are all closed, with the result of the check. A change with errors cannot be archived. Select one or more changes and choose **Archive**. A preview shows what each one changes in the main specs. BeadSpec+ then archives them one after another and shows a result for each. If one fails, the others continue. The preview works on a copy, also when the project links [presets](https://openspec.dev/docs/presets) from another folder. Archiving cannot be undone in BeadSpec+; in a Git project you can go back to the last commit. In SSH projects BeadSpec+ lists the changes but does not archive them.
 
 If the epic of an archived change is still open, BeadSpec+ offers to close it.
 

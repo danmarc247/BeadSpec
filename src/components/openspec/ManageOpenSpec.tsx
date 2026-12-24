@@ -3,8 +3,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { invalidateSpecs } from '../../hooks/useSpecReview'
 import { commands, unwrap } from '../../ipc'
 import toolIds from '../../lib/openspec/toolIds.json'
+import type { UpdateAnswer, UpdatePlan } from '../../lib/openspec/updatePlan'
 import { Button } from '../ui/Button'
 import { Notice } from './parts'
+import { UpdateQuestions } from './UpdateQuestions'
 
 const ACTIONS = [
   ['init', 'Set up project tools', 'Create the OpenSpec folder if missing and install the chosen tools’ skills in this project. Existing agent instructions may change.'],
@@ -34,6 +36,12 @@ async function registrations(project: string, worksets: boolean) {
 }
 
 const FIELD = 'mt-1 block w-full rounded-md border border-(--color-border-control) bg-(--color-bg) p-2 text-sm text-(--color-fg)'
+/** The plan of an update that would ask something first. */
+const asking = (preview: Preview | null) => {
+  const plan = preview?.detail as Partial<UpdatePlan> | null | undefined
+  return preview?.allowed === false && plan?.asks && !plan.failures?.length ? plan as UpdatePlan : null
+}
+
 interface Preview { token: string; command: string; allowed: boolean; detail: unknown }
 
 export function ManageOpenSpec({ project, setup = false, onSetup, onBusy }: {
@@ -46,6 +54,8 @@ export function ManageOpenSpec({ project, setup = false, onSetup, onBusy }: {
   const [members, setMembers] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState<Preview | null>(null)
+  const [questions, setQuestions] = useState<UpdatePlan | null>(null)
+  const [answer, setAnswer] = useState<UpdateAnswer | null>(null)
   const [result, setResult] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [operation, label, description] = ACTIONS.find(([id]) => id === selected) ?? ACTIONS[0]
@@ -57,8 +67,8 @@ export function ManageOpenSpec({ project, setup = false, onSetup, onBusy }: {
     enabled: forget || operation === 'workset', gcTime: 0, retry: false, refetchOnWindowFocus: false,
   })
   const choices = registry.data?.filter(item => NAME.test(item.id) && item.id.length <= 64)
-  const value = operation === 'init' ? tool : operation === 'export' ? `${name}.code-workspace` : operation === 'workset' ? [name, ...members].join(',') : named || forget ? name : ''
-  const valid = forget ? !!choices?.some(item => item.id === name) : !named || NAME.test(name)
+  const value = operation === 'init' ? tool : operation === 'export' ? `${name}.code-workspace` : operation === 'workset' ? [name, ...members].join(',') : operation === 'update' ? answer ?? '' : named || forget ? name : ''
+  const valid = questions && !answer ? false : forget ? !!choices?.some(item => item.id === name) : !named || NAME.test(name)
   const picked = tool === 'none' || tool === 'all' ? [] : tool.split(',')
 
   const reset = () => { setError(null); setPreview(null); setResult(null) }
@@ -70,10 +80,15 @@ export function ManageOpenSpec({ project, setup = false, onSetup, onBusy }: {
     try {
       if (!preview) {
         const raw = await unwrap(commands.manageOpenSpec(project, `preview-${operation}`, value))
-        setPreview(JSON.parse(raw) as Preview)
+        const next = JSON.parse(raw) as Preview
+        const asked = operation === 'update' && !answer ? asking(next) : null
+        if (asked) setQuestions(asked)
+        else setPreview(next)
       } else {
         const output = await unwrap(commands.manageOpenSpec(project, operation, `${value}#${preview.token}`))
         setResult(output)
+        setQuestions(null)
+        setAnswer(null)
         void invalidateSpecs(client, project)
         void client.invalidateQueries({ queryKey: ['spec-schemas', project] })
         void client.invalidateQueries({ queryKey: ['openspec-registrations', project] })
@@ -92,7 +107,7 @@ export function ManageOpenSpec({ project, setup = false, onSetup, onBusy }: {
     <div className="space-y-3">
       {!setup && (
         <label className="block">Action
-          <select className={FIELD} disabled={busy} value={operation} onChange={event => { reset(); setSelected(event.target.value); setName(''); setMembers([]) }}>
+          <select className={FIELD} disabled={busy} value={operation} onChange={event => { reset(); setSelected(event.target.value); setName(''); setMembers([]); setQuestions(null); setAnswer(null) }}>
             {ACTIONS.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
           </select>
         </label>
@@ -153,12 +168,13 @@ export function ManageOpenSpec({ project, setup = false, onSetup, onBusy }: {
         </label>
       )}
       <p>{operation === 'init' && tool === 'none' ? 'Create the OpenSpec folder and project settings without installing agent skills.' : description}</p>
+      {questions && <UpdateQuestions project={project} plan={questions} answer={answer} disabled={busy} onAnswer={next => { reset(); setAnswer(next) }} />}
       {preview && (
         <Notice tone="warning">
           <p>Review the command in <code>{project}</code>.</p>
           <code className="block py-2 select-text">{preview.command}</code>
           {preview.detail != null && <pre className="max-h-60 overflow-auto whitespace-pre-wrap text-xs select-text [overflow-wrap:anywhere]">{typeof preview.detail === 'string' ? preview.detail : JSON.stringify(preview.detail, null, 2)}</pre>}
-          {!preview.allowed && <p>OpenSpec needs input or reported a problem. Review the details and use the terminal.</p>}
+          {!preview.allowed && <p>OpenSpec reported a problem. Read the details, then try again.</p>}
         </Notice>
       )}
       {error && <Notice role="alert" tone="danger">{error}</Notice>}

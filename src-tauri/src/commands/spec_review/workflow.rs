@@ -7,7 +7,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Manager};
 
-use super::{blocking, check_change_name, store};
+use super::{blocking, check_change_name, store, yaml};
 use crate::bd::runner::{lacks_node, spawn_managed_with_limit, SpawnError};
 use crate::settings::AppSettings;
 use crate::ssh::SshWorkspace;
@@ -371,11 +371,41 @@ fn copy_for_archive(project: &Path, change: &str, target: &Path) -> Result<Strin
                 hash.update([0]);
                 hash.update(bytes.len().to_le_bytes());
                 hash.update(&bytes);
+                let is_config = dir == openspec
+                    && matches!(
+                        entry.file_name().to_str(),
+                        Some("config.yaml" | "config.yml")
+                    );
+                let bytes = if is_config {
+                    with_absolute_presets(bytes, &source)?
+                } else {
+                    bytes
+                };
                 std::fs::write(target.join(&path), bytes).map_err(|error| failed(&path, error))?;
             }
         }
     }
     Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// Linked preset folders are outside `openspec`, so a copy finds them only by their full path.
+fn with_absolute_presets(config: Vec<u8>, folder: &Path) -> Result<Vec<u8>, String> {
+    let Ok(text) = String::from_utf8(config.clone()) else {
+        return Ok(config);
+    };
+    let unreadable = |error: String| {
+        format!("Cannot read the presets in openspec/config.yaml, which the preview needs: {error}. Archive this change with “openspec archive” instead.")
+    };
+    let Some(mut links) = yaml::read_setting(&text, "presets").map_err(unreadable)? else {
+        return Ok(config);
+    };
+    for link in links.as_array_mut().into_iter().flatten() {
+        if let Some(path) = link.get_mut("path").filter(|path| path.is_string()) {
+            *path = presets::absolute(folder, path.as_str().unwrap_or_default()).into();
+        }
+    }
+    let changed = yaml::replace_setting(&text, "presets", Some(&links)).map_err(unreadable)?;
+    Ok(changed.into_bytes())
 }
 
 /// Empty folders are enough for OpenSpec to notice that a name is taken.
@@ -700,6 +730,7 @@ pub async fn manage_open_spec(
 }
 
 mod custom;
+mod presets;
 
 /// Preview a fixed local operation, or apply the matching confirmation.
 #[tauri::command]
@@ -1059,6 +1090,29 @@ mod tests {
     }
 
     #[test]
+    fn the_copy_finds_linked_preset_folders() {
+        let project = harbor();
+        let config = "schema: spec-driven\npresets:\n  - path: ../shared/rules\n    use: [quality]\n  - path: /opt/presets\n    use: [security]\n";
+        write(project.path(), "openspec/config.yaml", config);
+        let copy = tempfile::tempdir().unwrap();
+        copy_for_archive(project.path(), "add-keys", copy.path()).unwrap();
+        let copied = std::fs::read_to_string(copy.path().join("openspec/config.yaml")).unwrap();
+        let links = yaml::read_setting(&copied, "presets").unwrap().unwrap();
+        let folder = project.path().join("openspec").join("../shared/rules");
+        assert_eq!(links[0]["path"], *folder.to_string_lossy());
+        assert_eq!(links[1]["path"], "/opt/presets");
+        assert_eq!(links[0]["use"][0], "quality");
+        assert_eq!(
+            std::fs::read_to_string(project.path().join("openspec/config.yaml")).unwrap(),
+            config
+        );
+
+        write(project.path(), "openspec/config.yaml", "presets: *shared\n");
+        let error = copy_for_archive(project.path(), "add-keys", copy.path()).unwrap_err();
+        assert!(error.contains("Cannot read the presets"), "{error}");
+    }
+
+    #[test]
     fn finds_new_changed_and_retired_specs() {
         let (before, after) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         for (root, id, text) in [
@@ -1228,6 +1282,46 @@ mod tests {
             std::fs::read_to_string(root.join("openspec/specs/auth/spec.md")).unwrap(),
             after
         );
+    }
+
+    #[tokio::test]
+    #[ignore = "requires the OpenSpec CLI on PATH"]
+    async fn real_cli_previews_a_change_with_a_linked_local_preset() {
+        let project = harbor();
+        let root = project.path();
+        write(
+            root,
+            "rules/presets/quality.yaml",
+            "schema: spec-driven\ncontext: Be careful\n",
+        );
+        write(
+            root,
+            "openspec/config.yaml",
+            "presets:\n  - path: ../rules\n    use: [quality]\n",
+        );
+        write(
+            root,
+            "openspec/changes/add-keys/.openspec.yaml",
+            "schema: spec-driven\npreset: quality\n",
+        );
+        let scratch = tempfile::tempdir().unwrap();
+        let openspec = OpenSpec::Local {
+            program: find_openspec("").unwrap(),
+            dir: root.to_owned(),
+        };
+        let seen = preview(&openspec, "add-keys", scratch.path())
+            .await
+            .unwrap();
+        assert_eq!(seen.refusal, None);
+        archive(
+            &openspec,
+            "add-keys",
+            &seen.fingerprint,
+            true,
+            scratch.path(),
+        )
+        .await
+        .unwrap();
     }
 
     /// Two changes add to the same spec. The second preview has to be made after the first

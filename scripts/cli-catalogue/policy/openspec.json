@@ -597,8 +597,12 @@
     "risk": "read"
    }
   ],
-  "mode": "run",
-  "why": "",
+  "mode": "terminal",
+  "why": "It can ask where the skills belong and whether to replace edited files or remove old ones. Without a terminal it uses its default answers.",
+  "runFlags": [
+   "--force",
+   "--dry-run"
+  ],
   "secretFlags": [],
   "view": "openspec"
  },

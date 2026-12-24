@@ -129,16 +129,42 @@ describe('OpenSpec management', () => {
     expect(calls[calls.length - 1]?.args).toMatchObject({ operation: 'export', value: 'fleet.code-workspace#t' })
   })
 
-  it('does not apply an update that needs terminal input', async () => {
-    mockCommands({
+  it('shows what an update would ask and passes on the answer', async () => {
+    const asks = { asks: true, changes: [], failures: [], notes: [{ code: 'legacy-artifacts', message: '' }] }
+    const calls = mockCommands({
       inspect_open_spec: () => '{}',
-      manage_open_spec: () => JSON.stringify({ command: 'openspec update', allowed: false, detail: { asks: true } }),
+      manage_open_spec: ({ operation, value }) => operation === 'update' ? 'Updated'
+        : JSON.stringify({ command: `openspec update ${value}`, allowed: value !== '', detail: { ...asks, asks: value !== 'force' }, token: 't' }),
     })
     await renderApp(<WorkspaceTools project={project} onClose={() => {}} />)
     await selectTool('manage')
     await changeSelect(document.querySelectorAll('select')[1]!, 'update')
     await click(button('Review action'))
-    expect(document.body.textContent).toContain('OpenSpec needs input')
+    expect(document.body.textContent).toContain('Remove files that an older OpenSpec version created?')
+    expect(button('Review action').hasAttribute('disabled')).toBe(true)
+    expect(button('Answer in a terminal')).toBeTruthy()
+    await click(document.querySelector('input[type=radio][value=force]')!)
+    await click(button('Review action'))
+    await click(button('Confirm · Update instructions'))
+    expect(document.body.textContent).toContain('Updated')
+    expect(document.body.textContent).not.toContain('OpenSpec would ask')
+    expect(calls.filter(call => call.command === 'manage_open_spec').map(call => call.args)).toEqual([
+      { projectPath: project, operation: 'preview-update', value: '' },
+      { projectPath: project, operation: 'preview-update', value: 'force' },
+      { projectPath: project, operation: 'update', value: 'force#t' },
+    ])
+  })
+
+  it('does not run an update that would fail', async () => {
+    mockCommands({
+      inspect_open_spec: () => '{}',
+      manage_open_spec: () => JSON.stringify({ command: 'openspec update', allowed: false, detail: { asks: true, changes: [], failures: [{ tool: 'codex', error: 'No access' }] } }),
+    })
+    await renderApp(<WorkspaceTools project={project} onClose={() => {}} />)
+    await selectTool('manage')
+    await changeSelect(document.querySelectorAll('select')[1]!, 'update')
+    await click(button('Review action'))
+    expect(document.body.textContent).toContain('No access')
     expect(button('Confirm · Update instructions').hasAttribute('disabled')).toBe(true)
   })
 

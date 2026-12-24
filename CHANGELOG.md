@@ -49,6 +49,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - Issue IDs in the output of a check are links for every ID prefix, and the ID of a child issue opens the child instead of its parent. Words such as `UTF-8` are no longer links
 - Open tabs, their close buttons and the title of an issue can be used with the keyboard
 - **Accessibility:** names, lists, links and small buttons in the setup, Learn, Progress, OpenSpec, Code changes and the agent environments are fixed after a check of every view against WCAG 2.2 AA. The bar of the issue counts is only a picture now; the numbers next to it filter
+- **OpenSpec archive preview** works when the project links presets from another folder. **Update instructions** lists what OpenSpec would ask and passes on the answer, or opens the update in a terminal
 
 ## [0.4.2] - 2026-12-24
 
