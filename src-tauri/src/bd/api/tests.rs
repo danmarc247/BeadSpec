@@ -59,6 +59,7 @@ esac
                 _tether: None,
                 #[cfg(windows)]
                 _leash: None,
+                proxy_before: None,
                 capabilities: ["issues.create", "issues.list"]
                     .into_iter()
                     .map(str::to_owned)

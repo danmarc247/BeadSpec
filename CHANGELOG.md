@@ -69,6 +69,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - After switching projects, no change, tracker entry or memory filter of the last project stays open
 - Links to the guide open the pages of this repository
 - A dragged tab shows its title instead of its ID
+- Closing a project no longer ends the database process that another BeadSpec window, its MCP server or your own `bd serve` still uses
 
 ### Security
 - Tauri 2.13.1 and current Rust libraries fix known vulnerabilities, among them one that let a window of the app read data meant for another window (GHSA-w28w-mhc8-qvjv). The unused updater, which pointed to the original project, is removed
