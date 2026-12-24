@@ -10,7 +10,8 @@ export function BeadButton({ bead, label, className }: { bead: BeadLink; label?:
   const text = label ?? bead.title ?? bead.id
   const content = (
     <>
-      {text !== bead.id && <span className="min-w-0 truncate">{text}</span>}
+      {/* The space separates title and id for speech input and screen readers. It takes no room. */}
+      {text !== bead.id && <><span className="min-w-0 truncate">{text}</span>{' '}</>}
       <span className="shrink-0 font-mono text-2xs text-(--color-fg-muted)">{bead.id}</span>
     </>
   )

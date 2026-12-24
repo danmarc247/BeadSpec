@@ -52,6 +52,8 @@ export function ViewSwitcher() {
                 ].join(' ')}
               >
                 {v.label}
+                {/* The space separates name and number for speech input. It takes no room. */}
+                {v.id === 'needs-you' && waiting > 0 && ' '}
                 {v.id === 'needs-you' && waiting > 0 && (
                   <span className="inline-flex items-center gap-1">
                     <span className="size-1.5 rounded-full bg-(--color-warning)" />
