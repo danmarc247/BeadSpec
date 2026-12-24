@@ -12,6 +12,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Copy prompt** for an OpenSpec change: a text to explore, draft or build it with any coding agent, with its files, open tasks and issues. It is shown before it is copied, and BeadSpec starts no agent
 - **Try the sample project:** opens an invented project in the whole window, without any tool installed. It is in the setup, on the page without a project, on the page for a project that cannot be opened, and in the command palette. Nothing in it is saved
 - The issue list shows each **workflow run** as one row with its progress. The row opens to show the steps, and a switch above the list shows every step separately
+- Formulas with variables can be started from **Health → Formulas**: a form checks the values, and a preview lists the issues before they are created
 - **Import to Beads** shows a preview of the issues, their labels and their order before it creates them. Tasks can be left out, the order can be changed, and changed or removed tasks are listed. The import can be undone
 - **Changes since you last looked:** issues and plans that others changed have a dot, with what changed. The list can be limited to them, and all can be marked as seen. **Progress** says what was finished, started and added since your last visit
 - **Board:** issues as cards in columns by status, assignee, priority or plan. Cards move by mouse, keyboard or menu, with undo. The tab is hidden at first for project managers
@@ -34,7 +35,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Flag for decision** is no longer in the header of an issue. Use **Ask a person to decide** in its menu
 
 ### Fixed
-- Issue IDs in the output of a check or a formula are links for every ID prefix, and the ID of a child issue opens the child instead of its parent. Words such as `UTF-8` are no longer links
+- Issue IDs in the output of a check are links for every ID prefix, and the ID of a child issue opens the child instead of its parent. Words such as `UTF-8` are no longer links
 - Open tabs, their close buttons and the title of an issue can be used with the keyboard
 - **Accessibility:** names, lists, links and small buttons in the setup, Learn, Progress, OpenSpec, Code changes and the agent environments are fixed after a check of every view against WCAG 2.2 AA. The bar of the issue counts is only a picture now; the numbers next to it filter
 

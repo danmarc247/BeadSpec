@@ -6,6 +6,7 @@ pub mod bd_mol;
 pub mod chat;
 pub mod editors;
 pub mod external;
+pub mod formulas;
 pub mod gascity;
 pub mod gitnexus;
 pub mod issue_changes;

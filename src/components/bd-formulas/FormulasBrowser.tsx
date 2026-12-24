@@ -1,94 +1,32 @@
 import { useState, useCallback, useEffect } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
-import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { useActiveProject } from '../../hooks/useProject'
 import { useViewFilters } from '../../hooks/useViewFilters'
 import { NoMatches } from '../filters/NoMatches'
 import { ViewFilterBar } from '../filters/ViewFilterBar'
-import { TextWithIssues } from '../shared/TextWithIssues'
-import { formulaFacts, formulaFilters } from './formulaFilters'
+import { canStart, formulaFacts, formulaFilters } from './formulaFilters'
 import { parseFormulaList } from './types'
 import type { Formula } from './types'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
-import { PourConfirmDialog } from './PourConfirmDialog'
+import { StartFormulaDialog } from './StartFormulaDialog'
 import { HelpLink } from '../help/HelpLink'
-
-// ── Types ─────────────────────────────────────────────────────────────────────
-
-interface CommandOutput {
-  stdout: string
-  stderr: string
-  exit_code: number
-}
-
-interface PourResult {
-  output: CommandOutput
-  formulaName: string
-}
 
 // ── Formula Card ──────────────────────────────────────────────────────────────
 
-interface FormulaCardProps {
-  formula: Formula
-  isPouring: boolean
-  pourResult: PourResult | null
-  onPour: (name: string) => void
-}
-
-function FormulaCard({ formula, isPouring, pourResult, onPour }: FormulaCardProps) {
-  const ownResult = pourResult?.formulaName === formula.name ? pourResult : null
-  const succeeded = ownResult && ownResult.output.exit_code === 0
-  const failed = ownResult && ownResult.output.exit_code !== 0
-  const combinedOutput = ownResult
-    ? [ownResult.output.stdout, ownResult.output.stderr].filter(Boolean).join('\n').trim()
-    : null
-
+function FormulaCard({ formula, onStart }: { formula: Formula; onStart: (name: string) => void }) {
   return (
-    <div data-formula={formula.name} className="border border-(--color-border) rounded-lg bg-(--color-surface) overflow-hidden">
-      <div className="px-4 py-3 flex items-start gap-3">
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-(--color-fg) font-mono">{formula.name}</p>
-          {formula.description && (
-            <p className="text-xs text-(--color-fg-muted) mt-0.5 leading-4">{formula.description}</p>
-          )}
-          <p className="text-xs text-(--color-fg-muted) mt-1.5">{formulaFacts(formula)}</p>
-        </div>
-        <Button
-          variant="secondary"
-          size="xs"
-          onClick={() => onPour(formula.name)}
-          disabled={isPouring}
-          className="shrink-0 border-(--color-accent) bg-(--color-accent)/10 px-3 hover:bg-(--color-accent)/20"
-        >
-          {isPouring && ownResult === null ? 'Waiting…' : 'Pour'}
-        </Button>
+    <div data-formula={formula.name} className="border border-(--color-border) rounded-lg bg-(--color-surface) px-4 py-3 flex items-start gap-3">
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-(--color-fg) font-mono break-words">{formula.name}</p>
+        {formula.description && (
+          <p className="text-xs text-(--color-fg-muted) mt-0.5 leading-4">{formula.description}</p>
+        )}
+        <p className="text-xs text-(--color-fg-muted) mt-1.5">{formulaFacts(formula)}</p>
       </div>
-
-      {/* Pour output */}
-      {ownResult && combinedOutput && (
-        <div className={[
-          'px-4 py-3 border-t',
-          failed ? 'border-(--color-danger)/40 bg-(--color-danger-subtle)' : 'border-(--color-border) bg-(--color-bg)',
-        ].join(' ')}>
-          {failed && (
-            <div className="flex items-center gap-1.5 mb-2">
-              <Icon name="X" size="sm" className="flex-shrink-0 text-(--color-danger-fg)" />
-              <span className="text-2xs text-(--color-danger-fg) font-medium">Pour failed (exit {ownResult.output.exit_code})</span>
-            </div>
-          )}
-          {succeeded && (
-            <div className="flex items-center gap-1.5 mb-2">
-              <Icon name="Check" size="sm" className="flex-shrink-0 text-(--color-success-fg)" />
-              <span className="text-2xs text-(--color-success-fg) font-medium">Pour succeeded</span>
-            </div>
-          )}
-          <pre className="text-xs text-(--color-fg-muted) whitespace-pre-wrap font-mono leading-5 max-h-48 overflow-y-auto">
-            <TextWithIssues>{combinedOutput}</TextWithIssues>
-          </pre>
-        </div>
-      )}
+      {canStart(formula)
+        ? <Button size="sm" aria-label={`Start ${formula.name}`} onClick={() => onStart(formula.name)}>Start</Button>
+        : <span className="shrink-0 text-xs text-(--color-fg-subtle)">Used by other formulas</span>}
     </div>
   )
 }
@@ -109,14 +47,11 @@ export function FormulasBrowser() {
 }
 
 function ProjectFormulas({ project }: { project: string }) {
-  const queryClient = useQueryClient()
   const [formulas, setFormulas] = useState<Formula[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [rawErrorOutput, setRawErrorOutput] = useState<string | null>(null)
   const [bdNotFound, setBdNotFound] = useState(false)
-  const [isPouring, setIsPouring] = useState(false)
-  const [pendingPour, setPendingPour] = useState<string | null>(null)
-  const [pourResult, setPourResult] = useState<PourResult | null>(null)
+  const [starting, setStarting] = useState<string | null>(null)
   const [hasLoaded, setHasLoaded] = useState(false)
   const view = useViewFilters('formulas', formulaFilters, formulas)
 
@@ -153,47 +88,9 @@ function ProjectFormulas({ project }: { project: string }) {
     }
   }, [hasLoaded, loadFormulas])
 
-  const handlePourRequest = useCallback((name: string) => {
-    setPendingPour(name)
-    setPourResult(null)
-  }, [])
-
-  const handlePourConfirm = useCallback(async () => {
-    if (!pendingPour) return
-    const name = pendingPour
-    setPendingPour(null)
-    setIsPouring(true)
-
-    try {
-      const stdout = await unwrap(commands.bdFormulaPour(project, name))
-      const output: CommandOutput = { stdout, stderr: '', exit_code: 0 }
-      setPourResult({ output, formulaName: name })
-      void invalidateProjectData(queryClient, project)
-    } catch (err) {
-      const msg = typeof err === 'string' ? err : 'Unknown error'
-      setPourResult({
-        formulaName: name,
-        output: { stdout: '', stderr: msg, exit_code: -1 },
-      })
-    }
-
-    setIsPouring(false)
-  }, [project, pendingPour, queryClient])
-
-  const handlePourCancel = useCallback(() => {
-    setPendingPour(null)
-  }, [])
-
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Confirmation dialog */}
-      {pendingPour && (
-        <PourConfirmDialog
-          formulaName={pendingPour}
-          onConfirm={handlePourConfirm}
-          onCancel={handlePourCancel}
-        />
-      )}
+      {starting && <StartFormulaDialog project={project} name={starting} onClose={() => setStarting(null)} />}
 
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-(--color-border) flex-shrink-0">
@@ -202,7 +99,7 @@ function ProjectFormulas({ project }: { project: string }) {
             <h2 className="text-base font-semibold text-(--color-fg)">Formulas</h2>
             <HelpLink topic="beads.formulas" />
           </div>
-          <p className="text-xs text-(--color-fg-muted) mt-0.5">Pour bd formulas into the connected project</p>
+          <p className="text-xs text-(--color-fg-muted) mt-0.5">Templates for repeated work. Starting one creates its issues.</p>
         </div>
         <Button
           variant="secondary"
@@ -262,13 +159,7 @@ function ProjectFormulas({ project }: { project: string }) {
         ) : (
           <div className="space-y-2">
             {view.rows.map(formula => (
-              <FormulaCard
-                key={formula.name}
-                formula={formula}
-                isPouring={isPouring}
-                pourResult={pourResult}
-                onPour={handlePourRequest}
-              />
+              <FormulaCard key={formula.name} formula={formula} onStart={setStarting} />
             ))}
           </div>
         )}

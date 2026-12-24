@@ -36,12 +36,16 @@ Lists what Ruflo saved about recent runs of coding agents. Click a session to se
 
 The Formulas tab lists the `bd` workflow formulas available for the connected project (`bd formula list`). A formula is a reusable template that creates issues for a workflow.
 
-**To pour a formula:**
-1. Find the formula you want in the list
-2. Click **Pour**
-3. Confirm in the dialog that appears
-4. Output from `bd mol pour <name>` is shown inline after execution
+**To start a formula:**
+1. Find the formula in the list and click **Start**
+2. Fill in the values. Each one shows its description, and a default is filled in already. BeadSpec checks required values, choices, whole numbers and patterns while you type
+3. Read the preview. It lists the issues that `bd` would create, and changes with the values
+4. Click **Create … issues**
 
-If the pour fails, the error output is shown in red. If it succeeds, the project has the issues that the formula created, and their IDs in the output are links to them.
+The new issues get the labels of the current branch, worktree and repository. **Open it** shows the issue that holds the run. In **Issues**, [the run is one row](./task-list.md#workflow-runs).
+
+Values that you typed are kept when you close the dialog, until the formula is started. If no answer comes back from `bd`, the dialog says that the issues may exist. Look for them before you start the formula again.
+
+Two kinds of formulas have no **Start** button: expansions and aspects. They change the steps of other formulas. A formula can also recommend temporary issues (`bd mol wisp`). BeadSpec says so, and creates permanent ones.
 
 Click **Refresh** to reload the list after formulas were added elsewhere.

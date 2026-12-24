@@ -150,8 +150,7 @@ pub(crate) async fn run_subprocess(
 // directly.  Binary paths come from validated AppSettings state only.
 //
 // Read ops (preflight, doctor, lint, stale, orphans, formula_list, human_list)
-// use a 10-second timeout.  Write ops (formula_pour, human_respond,
-// human_dismiss) use a 30-second timeout.
+// use a 10-second timeout.  Write ops (human_respond, human_dismiss) use a 30-second timeout.
 
 async fn run_project_bd(
     project_id: &str,
@@ -227,20 +226,6 @@ pub async fn bd_formula_list(
         &["formula", "list", "--json"],
     )
     .await
-}
-
-/// Run `bd mol pour <formula_name>` in the given project. Write op — 30s timeout.
-///
-/// Returns an error when [`is_valid_formula_name`] refuses the name.
-#[tauri::command]
-pub async fn bd_formula_pour(
-    project_id: String,
-    formula_name: String,
-    _settings: State<'_, Arc<Mutex<AppSettings>>>,
-    registry: State<'_, Arc<ProjectRegistry>>,
-) -> Result<String, String> {
-    let args = formula_pour_args(&formula_name)?;
-    run_project_bd(&project_id, registry.inner(), &args).await
 }
 
 /// The answer goes in `--response=` so that text starting with a dash stays text. As a plain
@@ -359,25 +344,6 @@ pub async fn get_git_refs_for_issue(
 
 // ── Validation helpers (exported for tests) ───────────────────────────────────
 
-/// Returns `true` if `name` is a safe formula identifier: letters and digits of any language,
-/// hyphens, underscores and dots. The first character is a letter, a digit or an underscore,
-/// because `bd` would read `--dry-run` as an option and `..` as a folder.
-pub fn is_valid_formula_name(name: &str) -> bool {
-    name.starts_with(|c: char| c.is_alphanumeric() || c == '_')
-        && name
-            .chars()
-            .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.'))
-}
-
-fn formula_pour_args(name: &str) -> Result<[&str; 3], String> {
-    if !is_valid_formula_name(name) {
-        return Err(format!(
-            "invalid formula_name '{name}': only letters, digits, hyphens, underscores and dots are allowed, and no hyphen or dot at the start"
-        ));
-    }
-    Ok(["mol", "pour", name])
-}
-
 /// Returns `true` if `id` is a safe Beads issue ID: alphanumeric characters, hyphens,
 /// underscores and dots (child issues are numbered `demo-86e.1`), and not a flag.
 pub fn is_valid_issue_id(id: &str) -> bool {
@@ -433,7 +399,7 @@ pub async fn get_dolt_history_for_issue(
 
 #[cfg(test)]
 mod ipc_allowlist_tests {
-    use super::{formula_pour_args, is_valid_issue_id};
+    use super::is_valid_issue_id;
 
     #[test]
     fn native_diff_maps_added_modified_removed_and_filters_issue_id() {
@@ -452,52 +418,7 @@ mod ipc_allowlist_tests {
 
     // ── (a) Disallowed args are rejected ─────────────────────────────────────
 
-    /// Shell metacharacters and path-traversal sequences must fail formula name
-    /// validation, and so must names that `bd` would read as an option.
-    #[test]
-    fn formula_name_rejects_metacharacters() {
-        let dangerous = [
-            "../etc/passwd",
-            "foo; rm -rf /",
-            "$(whoami)",
-            "foo`bar`",
-            "foo|bar",
-            "foo&bar",
-            "foo>bar",
-            "foo<bar",
-            "foo bar",  // space
-            "",         // empty
-            "foo\nbar", // newline
-            "--dry-run",
-            "-h",
-            "..",
-        ];
-        for name in &dangerous {
-            assert!(
-                formula_pour_args(name).is_err(),
-                "expected formula_pour_args({name:?}) to fail"
-            );
-        }
-    }
-
-    /// Safe identifiers must pass formula name validation.
-    #[test]
-    fn formula_name_accepts_safe_identifiers() {
-        let safe = [
-            "my-formula",
-            "formula_v2",
-            "v1.0.0",
-            "UPPERCASE",
-            "abc123",
-            "_draft",
-            "prüfung",
-        ];
-        for name in &safe {
-            assert_eq!(formula_pour_args(name), Ok(["mol", "pour", *name]));
-        }
-    }
-
-    /// Shell metacharacters and path-traversal sequences must also fail issue
+    /// Shell metacharacters and path-traversal sequences must fail issue
     /// ID validation.
     #[test]
     fn issue_id_rejects_metacharacters() {
@@ -597,13 +518,11 @@ mod ipc_allowlist_tests {
         // Reference the command symbols so the compiler verifies their existence.
         // Their signatures are:
         //   bd_preflight(project_id: String, settings: State<'_, Arc<Mutex<AppSettings>>>, registry: State<'_, Arc<ProjectRegistry>>) -> Result<String, String>
-        //   bd_formula_pour(project_id: String, formula_name: String, settings: ..., registry: ...) -> Result<String, String>
         //   ruflo_memory_search(project_path: String, query: String, settings: ...) -> Result<Vec<MemoryHit>, String>
         //
         // None accept `binary_path` — if they did, this file would fail to
         // compile due to the type mismatch in the Tauri command macro.
         let _ = super::bd_preflight as fn(_, _, _) -> _;
-        let _ = super::bd_formula_pour as fn(_, _, _, _) -> _;
         let _ = crate::commands::ruflo_memory::ruflo_memory_search as fn(_, _, _) -> _;
 
         // binary_path cannot be renderer-supplied: enforced by typed IPC signatures

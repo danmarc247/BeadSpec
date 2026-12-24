@@ -10,6 +10,7 @@ import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
 import { createAgentAppHandlers } from './agentApps'
 import { createAgentsHandlers } from './agents'
+import { createFormulaHandlers } from './formulas'
 import { createIssueChangeHandlers } from './issueChanges'
 import { createLocationHandlers } from './locations'
 import { createNeedsYouHandlers } from './needsYou'
@@ -210,12 +211,6 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       needsBd()
       return JSON.stringify(scenario === 'empty' ? [] : FORMULAS)
     },
-    bdFormulaPour: (_path, name) => {
-      const { steps, description } = FORMULAS.find(formula => formula.name === name) ?? fail(`formula '${name}' not found`)
-      const root = project.create(name, description, null, 'epic')
-      for (let step = 1; step <= steps; step++) project.create(`${name}, step ${step}`, null, null, 'task')
-      return `✓ Poured mol: created ${steps + 1} issues\n  Root issue: ${root}\n  Phase: liquid (persistent in the issue database)\n`
-    },
 
     // Ruflo
     rufloVersionProbe: () => { needsRuflo(); return 'ruflo 3.1.0' },
@@ -263,6 +258,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
 
     ...createIssueChangeHandlers(options, project),
     ...createToolActionHandlers(project),
+    ...createFormulaHandlers(project),
     ...createTraceHandlers(options, project),
     ...createGitnexusHandlers(
       scenario === 'openspec-only' || scenario === 'gascity-only' || scenario === 'beads-only' ? 'off' : gitnexus,

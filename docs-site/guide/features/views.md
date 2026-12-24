@@ -69,5 +69,5 @@ See [Health & Formulas](./health-and-formulas.md) for details.
 
 - **Checks** runs `bd` diagnostics on the project and says what they found: the Beads setup, incomplete descriptions, forgotten issues, and issues that look finished but are still open. The checks run when the tab is opened, and again with **Check again**.
 - **Worker findings** lists issues that background workers filed.
-- **Formulas** lists the `bd` workflow formulas of the project. **Pour** runs a formula after a confirmation and shows its output.
+- **Formulas** lists the `bd` workflow formulas of the project. **Start** asks for the values of a formula, shows the issues it would create, and creates them.
 - **Sessions** and **Reviews** show what coding agents saved about their runs, and the reviews they wrote.

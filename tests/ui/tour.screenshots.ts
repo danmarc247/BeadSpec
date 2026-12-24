@@ -112,6 +112,12 @@ const openImport = async (page: Page, change: string) => {
   await page.locator('[data-testid="change-card"]').filter({ hasText: change }).getByRole('button', { name: /^Import/ }).click()
 }
 
+async function openFormula(page: Page, name: string) {
+  await openHealthTab(page, 'Formulas')
+  await page.getByRole('button', { name: `Start ${name}` }).click()
+  await expect(dialog(page).getByRole('region', { name: 'Preview' })).toBeVisible()
+}
+
 const openChange = async (page: Page, change: string, tab?: string) => {
   await openView(page, 'OpenSpec')
   await page.getByRole('button', { name: `Review ${change}` }).click()
@@ -447,15 +453,6 @@ const VIEWS: Stop[] = [
     prepare: async page => {
       await openHealthTab(page, 'Formulas')
       await expect(page.getByText('berth-inspection').first()).toBeVisible()
-    },
-  },
-  {
-    name: 'health-formula-poured',
-    prepare: async page => {
-      await openHealthTab(page, 'Formulas')
-      await page.getByRole('button', { name: 'Pour' }).first().click()
-      await dialog(page).getByRole('button', { name: 'Pour' }).click()
-      await expect(page.getByRole('button', { name: 'harbor-n1' })).toBeVisible()
     },
   },
   {
@@ -1448,9 +1445,27 @@ const DIALOGS: Stop[] = [
   {
     name: 'start-workflow',
     prepare: async page => {
-      await openHealthTab(page, 'Formulas')
-      await page.getByRole('button', { name: 'Pour', exact: true }).first().click()
-      await expect(dialog(page)).toBeVisible()
+      await openFormula(page, 'berth-inspection')
+      await dialog(page).getByLabel('berth (required)').fill('A7')
+      await dialog(page).getByLabel('diver').selectOption('Yes')
+      await expect(dialog(page).getByText('Creates 8 issues')).toBeVisible()
+    },
+  },
+  {
+    name: 'start-workflow-problem',
+    prepare: async page => {
+      await openFormula(page, 'berth-inspection')
+      await dialog(page).getByLabel('berth (required)').fill('pier 7')
+      await dialog(page).getByLabel('days').fill('soon')
+      await expect(dialog(page).getByRole('alert')).toHaveCount(2)
+    },
+  },
+  {
+    name: 'start-workflow-done',
+    prepare: async page => {
+      await openFormula(page, 'incident-review')
+      await dialog(page).getByRole('button', { name: 'Create 4 issues' }).click()
+      await expect(dialog(page)).toContainText('incident-review was started')
     },
   },
   {

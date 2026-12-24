@@ -295,6 +295,15 @@ export class DemoProject {
     return { done: boxes.filter(box => /x/i.test(box)).length, total: boxes.length }
   }
 
+  /** Adds issues that are linked to each other. */
+  addAll(tasks: readonly DemoTask[]) {
+    for (const task of tasks) this.insert(task)
+    for (const task of tasks) {
+      for (const id of task.dependencies) this.get(id).dependents.push(task.id)
+    }
+    this._revision += 1
+  }
+
   private insert(task: DemoTask) {
     this.tasks.set(task.id, task)
     for (const label of task.labels) this.index(label, task.id)

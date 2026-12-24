@@ -5,6 +5,7 @@
 //! project, so a test changes only issues that it created itself.
 
 use beadspec_lib::bd::api::{BeadsDataSource, JournalRecord, LiveUpdateMode, Transport};
+use beadspec_lib::commands::formulas::{self, FormulaValue, FormulaVariableKind};
 use beadspec_lib::commands::issue_changes::{change_all, IssueChange, SeenIssue};
 use beadspec_lib::commands::openspec::{
     get_change_progress, import, list_changes, read_change_artifact,
@@ -405,6 +406,142 @@ async fn work_that_was_put_off_comes_back_after_bd_has_opened_it() {
     assert!(git.unwrap().success());
     project.write(&["delete", &id, "--force"]).await;
     source.stop().await;
+}
+
+fn formula_values(values: &[(&str, &str)]) -> Vec<FormulaValue> {
+    values
+        .iter()
+        .map(|(name, value)| FormulaValue {
+            name: (*name).into(),
+            value: (*value).into(),
+        })
+        .collect()
+}
+
+#[tokio::test]
+#[ignore = "run `bun run test:integration`"]
+async fn a_formula_with_values_is_previewed_and_started() {
+    let project = Project::open().await;
+    let folder = Path::new(&project.path).join(".beads/formulas");
+    std::fs::create_dir_all(&folder).unwrap();
+    let files = [
+        (
+            "berth-inspection.formula.toml",
+            include_str!("fixtures/berth-inspection.formula.toml"),
+        ),
+        (
+            "winter-inspection.formula.toml",
+            "formula = \"winter-inspection\"\nextends = [\"berth-inspection\"]\ntype = \"workflow\"\nversion = 1\n",
+        ),
+    ];
+    for (file, text) in files {
+        std::fs::write(folder.join(file), text).unwrap();
+    }
+
+    // The variables come from the formula it extends.
+    let form = formulas::read(&project.source, "winter-inspection")
+        .await
+        .unwrap();
+    let variable = |name: &str| {
+        form.variables
+            .iter()
+            .find(|variable| variable.name == name)
+            .unwrap()
+    };
+    assert_eq!(variable("berth").description, "Number of the berth");
+    assert_eq!(variable("berth").pattern.as_deref(), Some("^[A-Z][0-9]+$"));
+    assert_eq!(variable("season").choices, ["spring", "autumn"]);
+    assert_eq!(variable("days").kind, FormulaVariableKind::Number);
+    assert_eq!(variable("days").default.as_deref(), Some("14"));
+    assert_eq!(variable("diver").kind, FormulaVariableKind::YesNo);
+    assert!(!variable("signer").declared);
+
+    // What the form calls required is what bd refuses to go without.
+    let required: Vec<_> = form
+        .variables
+        .iter()
+        .filter(|variable| variable.required)
+        .map(|variable| variable.name.as_str())
+        .collect();
+    assert_eq!(required, ["berth", "notes"]);
+    let error = formulas::preview(&project.source, "winter-inspection", &[])
+        .await
+        .unwrap_err();
+    assert!(
+        error.contains("berth") && error.contains("notes"),
+        "{error}"
+    );
+    assert!(!error.contains("signer"), "{error}");
+
+    let name = "berth-inspection";
+    let wrong = formula_values(&[("berth", "a7"), ("notes", "x")]);
+    let error = formulas::preview(&project.source, name, &wrong)
+        .await
+        .unwrap_err();
+    assert!(error.contains("does not match pattern"), "{error}");
+
+    // Text that a shell, an option parser or the parser of the preview could trip over.
+    let notes = "--dry-run \"quoted\" $HOME `id`\n  - second (from here)";
+    let values = formula_values(&[
+        ("berth", "A7"),
+        ("notes", notes),
+        ("diver", "true"),
+        ("season", ""),
+    ]);
+    let before = project.source.list_issues().await.unwrap().len();
+    let preview = formulas::preview(&project.source, name, &values)
+        .await
+        .unwrap();
+    assert_eq!(preview.output, None);
+    let titles: Vec<_> = preview
+        .issues
+        .iter()
+        .map(|issue| (issue.depth, issue.title.as_str()))
+        .collect();
+    let noted = format!("Note: {notes}");
+    assert_eq!(titles[0], (0, name));
+    for expected in [
+        (1, "Inspect berth A7 for spring"),
+        (1, "Send a diver to berth A7"),
+        (1, noted.as_str()),
+        (2, "Write the report within 14 days"),
+    ] {
+        assert!(titles.contains(&expected), "{expected:?} in {titles:?}");
+    }
+    let after = project.source.list_issues().await.unwrap().len();
+    assert_eq!(after, before, "a preview creates nothing");
+
+    let labels = ["branch:main".to_owned(), "repo:harbor".to_owned()];
+    let started = formulas::start(&project.source, name, &values, &labels)
+        .await
+        .unwrap();
+    assert_eq!(started.label_problem, None);
+    assert_eq!(started.issues as usize, preview.issues.len());
+
+    // The list folds them under one row, because they all name the same run.
+    let snapshot = project.source.snapshot().await.unwrap();
+    let run: Vec<_> = snapshot
+        .rows()
+        .filter(|row| row.task.run_id.as_deref() == Some(started.id.as_str()))
+        .collect();
+    let mut expected: Vec<_> = preview.issues.iter().map(|issue| &issue.title).collect();
+    let mut created: Vec<_> = run.iter().map(|row| &row.task.title).collect();
+    expected.sort();
+    created.sort();
+    assert_eq!(created, expected);
+    for row in &run {
+        for label in &labels {
+            assert!(row.task.labels.contains(label), "{} {label}", row.task.id);
+        }
+    }
+
+    // The other tests expect the issues of the sample only.
+    let mut ids: Vec<&str> = run.iter().map(|row| row.task.id.as_str()).collect();
+    ids.sort_by_key(|id| *id == started.id);
+    for id in ids {
+        project.write(&["delete", id, "--force"]).await;
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 #[tokio::test]

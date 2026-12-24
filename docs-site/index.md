@@ -28,7 +28,7 @@ features:
     details: Issues open as tabs. The workspace can be split into panes, and tabs can be dragged between them.
   - icon: 🏥
     title: Health & Formulas
-    details: Runs the bd diagnostics (doctor, lint, stale, orphans, preflight) and pours bd workflow formulas.
+    details: Runs the bd diagnostics (doctor, lint, stale, orphans, preflight) and starts bd workflow formulas.
   - icon: 📝
     title: OpenSpec
     details: Lists change proposals, their documents and the progress of their tasks. Optional.

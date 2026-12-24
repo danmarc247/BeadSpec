@@ -52,6 +52,8 @@ pub(super) fn effect_of(args: &[&str]) -> Effect {
         | ("formula", "list" | "show")
         | ("vc", "status") => Effect::None,
         ("doctor", _) if !args.contains(&"--fix") => Effect::None,
+        ("cook", _) if !args.contains(&"--persist") => Effect::None,
+        ("mol", "pour") if args.contains(&"--dry-run") => Effect::None,
         ("comments", sub) if sub != "add" => Effect::None,
         ("sql", _) if args.contains(&DATABASE_HASH) => Effect::None,
         (

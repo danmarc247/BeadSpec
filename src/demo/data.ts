@@ -52,7 +52,7 @@ const formula = (name: string, type: string, steps: number, vars: number, descri
   ({ name, type, description, source: `${folder}/.beads/formulas/${name}.formula.toml`, steps, vars })
 /** Printed by `bd formula list --json`. */
 export const FORMULAS = [
-  formula('berth-inspection', 'workflow', 5, 1, 'Inspect a berth, file defects and plan the repairs'),
+  formula('berth-inspection', 'workflow', 4, 4, 'Inspect a berth, file defects and plan the repairs'),
   formula('incident-review', 'workflow', 3, 0, 'Timeline, causes and follow-up issues'),
   formula('release-checklist', 'workflow', 4, 1, 'Tag, build, publish and announce a release'),
   formula('review-steps', 'expansion', 0, 0, 'Adds a review and a fix step after a step'),

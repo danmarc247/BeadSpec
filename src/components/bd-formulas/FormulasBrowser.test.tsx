@@ -44,6 +44,15 @@ describe('FormulasBrowser', () => {
     expect(listed()).toEqual(['mol-do-work', 'release-checklist', 'weekly-triage'])
   })
 
+  it('offers to start only what makes sense alone', async () => {
+    await open(recorded)
+    const kinds = recorded.filter(({ type }) => type === 'expansion' || type === 'aspect').map(({ name }) => name)
+    expect(kinds.length).toBeGreaterThan(0)
+    expect(findAll('button', /^Start /).map(button => button.getAttribute('aria-label')?.slice(6)).sort())
+      .toEqual(recorded.map(({ name }) => name).filter(name => !kinds.includes(name)).sort())
+    expect(document.body.textContent).toContain('Used by other formulas')
+  })
+
   it('sorts by number of steps', async () => {
     await open(recorded)
     await click(find('button', 'Sort: Name'))

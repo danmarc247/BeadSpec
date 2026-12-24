@@ -129,23 +129,25 @@ describe('a session', () => {
   })
 })
 
-describe('pouring a formula', () => {
-  it('links the issues it made as soon as they are in the list', async () => {
-    let poured = false
+describe('starting a formula', () => {
+  it('opens the new run, and reads the list again', async () => {
+    let started = false
     const app = await open({
       list_tasks: () => {
-        const tasks = issues('harbor-w01', ...poured ? ['harbor-mol-pb6'] : [])
-        return { tasks, total_count: tasks.length, revision: poured ? 2 : 1 }
+        const tasks = issues('harbor-w01', ...started ? ['harbor-mol-pb6'] : [])
+        return { tasks, total_count: tasks.length, revision: started ? 2 : 1 }
       },
       bd_formula_list: () => JSON.stringify([{ name: 'release', type: 'workflow', steps: 2, vars: 0 }]),
-      // Recorded from bd 1.4.1.
-      bd_formula_pour: () => { poured = true; return '✓ Poured mol: created 3 issues\n  Root issue: harbor-mol-pb6\n  Phase: liquid (persistent in the issue database)\n' },
+      read_formula: () => ({ description: '', temporary: false, variables: [] }),
+      preview_formula: () => ({ issues: [{ title: 'release', depth: 0 }, { title: 'Tag it', depth: 1 }], output: null }),
+      start_formula: () => { started = true; return { id: 'harbor-mol-pb6', issues: 2, label_problem: null } },
     }, 'formulas')
-    await click(find('button', 'Pour'))
-    await click(find('[role=dialog] button', 'Pour'))
+    await click(find('button', 'Start release'))
     await settle(5)
-    expect(text()).toContain('Pour succeeded')
-    await click(find('pre button', 'harbor-mol-pb6'))
+    await click(find('[role=dialog] button', 'Create 2 issues'))
+    await settle(5)
+    expect(text()).toContain('2 issues')
+    await click(find('[role=dialog] button', 'Open it'))
     expect(app.activeTab()).toBe('harbor-mol-pb6')
   })
 })

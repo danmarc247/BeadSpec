@@ -36,3 +36,6 @@ export function formulaFacts({ type, steps, vars, location }: Formula): string {
     location === 'shared' && 'Shared',
   ].filter(Boolean).join(' · ')
 }
+
+/** The other two types change the steps of a formula. Started alone, they create an issue without content. */
+export const canStart = ({ type }: Formula) => type !== 'expansion' && type !== 'aspect'

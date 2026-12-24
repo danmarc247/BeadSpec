@@ -28,6 +28,19 @@ fn effect_of_distinguishes_reads_journaled_writes_and_unjournaled_writes() {
     );
     assert_eq!(effect_of(&["dep", "add", "B-1", "B-2"]), Effect::Journaled);
     assert_eq!(effect_of(&["import", "file.jsonl"]), Effect::Unjournaled);
+    assert_eq!(effect_of(&["cook", "release", "--json"]), Effect::None);
+    assert_eq!(
+        effect_of(&["cook", "release", "--persist"]),
+        Effect::Unjournaled
+    );
+    assert_eq!(
+        effect_of(&["mol", "pour", "release", "--dry-run"]),
+        Effect::None
+    );
+    assert_eq!(
+        effect_of(&["mol", "pour", "release", "--json"]),
+        Effect::Unjournaled
+    );
 }
 
 #[test]

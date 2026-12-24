@@ -1,0 +1,64 @@
+formula = "berth-inspection"
+description = "Inspect a berth, file defects and plan the repairs"
+type = "workflow"
+version = 1
+
+[vars.berth]
+description = "Number of the berth"
+required = true
+pattern = "^[A-Z][0-9]+$"
+
+[vars.season]
+description = "Season of the inspection"
+default = "spring"
+enum = ["spring", "autumn"]
+
+[vars.days]
+description = "Days until the report is due"
+default = "14"
+type = "int"
+
+[vars.diver]
+description = "Whether a diver checks the piles under water"
+default = "false"
+type = "bool"
+
+# Without `required`: bd asks for it all the same, because there is no default.
+[vars.notes]
+description = "Remarks for the inspector"
+
+[[steps]]
+id = "inspect"
+title = "Inspect berth {{berth}} for {{season}}"
+
+[[steps]]
+id = "dive"
+title = "Send a diver to berth {{berth}}"
+condition = "{{diver}}"
+needs = ["inspect"]
+
+[[steps]]
+id = "note"
+title = "Note: {{notes}}"
+
+[[steps]]
+id = "defects"
+title = "File the defects"
+type = "epic"
+needs = ["inspect"]
+
+[[steps.children]]
+id = "photo"
+title = "Photograph each defect"
+
+[[steps.children]]
+id = "report"
+title = "Write the report within {{days}} days"
+needs = ["photo"]
+
+[[steps]]
+id = "approve"
+title = "Approve the repairs, signed by {{signer}}"
+needs = ["defects"]
+[steps.gate]
+type = "human"

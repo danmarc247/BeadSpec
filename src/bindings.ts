@@ -76,12 +76,9 @@ export const commands = {
 	bdOrphans: (projectId: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("bd_orphans", { projectId }, options)),
 	/** Run `bd formula list --json` in the given project. Read op — 10s timeout. */
 	bdFormulaList: (projectId: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("bd_formula_list", { projectId }, options)),
-	/**
-	 * Run `bd mol pour <formula_name>` in the given project. Write op — 30s timeout.
-	 * 
-	 * Returns an error when [`is_valid_formula_name`] refuses the name.
-	 */
-	bdFormulaPour: (projectId: string, formulaName: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("bd_formula_pour", { projectId, formulaName }, options)),
+	readFormula: (projectPath: string, name: string, options?: InvokeOptions) => typedError<FormulaForm, string>(__TAURI_INVOKE("read_formula", { projectPath, name }, options)),
+	previewFormula: (projectPath: string, name: string, values: FormulaValue[], options?: InvokeOptions) => typedError<FormulaPreview, string>(__TAURI_INVOKE("preview_formula", { projectPath, name, values }, options)),
+	startFormula: (projectPath: string, name: string, values: FormulaValue[], labels: string[], options?: InvokeOptions) => typedError<StartedFormula, string>(__TAURI_INVOKE("start_formula", { projectPath, name, values, labels }, options)),
 	/** Search the notes of a project by meaning. */
 	rufloMemorySearch: (projectPath: string, query: string, options?: InvokeOptions) => typedError<MemoryHit[], string>(__TAURI_INVOKE("ruflo_memory_search", { projectPath, query }, options)),
 	/** The newest `limit` notes, without their texts. */
@@ -1988,6 +1985,69 @@ export type FocusView =
 /**  What GitNexus knows about the code. */
 "code_flows" | "activity" | "health";
 
+export type FormulaForm_Deserialize = {
+	description: string,
+	/**  The author recommends temporary issues ("vapor"), and starting creates permanent ones. */
+	temporary: boolean,
+	variables: FormulaVariable_Deserialize[],
+};
+
+export type FormulaForm = {
+	description: string,
+	/**  The author recommends temporary issues ("vapor"), and starting creates permanent ones. */
+	temporary: boolean,
+	variables: FormulaVariable[],
+};
+
+export type FormulaPreview_Deserialize = {
+	issues: PlannedIssue[],
+	/**  What bd printed, when the issues cannot be read from it. */
+	output?: string | null,
+};
+
+export type FormulaPreview = {
+	issues: PlannedIssue[],
+	/**  What bd printed, when the issues cannot be read from it. */
+	output: string | null,
+};
+
+export type FormulaValue = {
+	name: string,
+	value: string,
+};
+
+export type FormulaVariableKind = "text" | "number" | "yes_no";
+
+export type FormulaVariable_Deserialize = {
+	name: string,
+	description: string,
+	default?: string | null,
+	/**  The only values allowed. Empty when any value is. */
+	choices: string[],
+	/**  Regular expression in the syntax of Go. It may match any part of the value. */
+	pattern?: string | null,
+	kind: FormulaVariableKind,
+	/**  bd does not start the formula without a value. */
+	required: boolean,
+	/**  False for a name that a step uses and the formula does not explain. */
+	declared: boolean,
+};
+
+export type FormulaVariable = {
+	name: string,
+	description: string,
+	default: string | null,
+	/**  The only values allowed. Empty when any value is. */
+	choices: string[],
+	/**  Regular expression in the syntax of Go. It may match any part of the value. */
+	pattern: string | null,
+	kind: FormulaVariableKind,
+	/**  bd does not start the formula without a value. */
+	required: boolean,
+	/**  False for a name that a step uses and the formula does not explain. */
+	declared: boolean,
+};
+
 export type FoundEditor = {
 	id: string,
 	name: string,
@@ -2880,6 +2940,12 @@ export type PlanArtifact = {
 	files: string[],
 };
 
+export type PlannedIssue = {
+	title: string,
+	/**  0 for the issue that holds the run, 1 for its steps. */
+	depth: number,
+};
+
 export type ProcessDetail_Deserialize = {
 	id: string,
 	name: string,
@@ -3699,6 +3765,22 @@ export type SpecReview = {
 	/**  Accepted requirements by key. */
 	accepted: { [key in string]: Acceptance },
 	comments: ReviewComment[],
+};
+
+export type StartedFormula_Deserialize = {
+	/**  The issue that holds the run. */
+	id: string,
+	issues: number,
+	/**  Why the new issues have no labels of the workspace. */
+	label_problem?: string | null,
+};
+
+export type StartedFormula = {
+	/**  The issue that holds the run. */
+	id: string,
+	issues: number,
+	/**  Why the new issues have no labels of the workspace. */
+	label_problem: string | null,
 };
 
 export type StateCounts = {

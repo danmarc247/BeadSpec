@@ -121,7 +121,7 @@ Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 `get_shortcut_status`, `register_quick_capture_shortcut`, `validate_binary_path`
 
 **External bd tools**
-`bd_preflight`, `bd_doctor`, `bd_lint`, `bd_stale`, `bd_orphans`, `bd_formula_list`, `bd_formula_pour`
+`bd_preflight`, `bd_doctor`, `bd_lint`, `bd_stale`, `bd_orphans`, `bd_formula_list`, `read_formula`, `preview_formula`, `start_formula`
 
 **Ruflo (optional)**
 `ruflo_version_probe`, `ruflo_memory_list`, `ruflo_memory_text`, `ruflo_memory_search`, `ruflo_memory_store`, `ruflo_memory_delete`, `read_ruflo_events`. All of them run Ruflo through `src-tauri/src/ruflo.rs`, in the project folder.

@@ -31,7 +31,8 @@ export function describeSaveProblem({ message, mayExist }: SaveProblem): string 
     : `Not created: ${message} Your text is kept.`
 }
 
-const LOST = /uncertain|timed? ?out|connection|error sending request/i
+/** Whether bd may have done its work although its answer did not arrive. */
+export const isAnswerLost = (message: string) => /uncertain|timed? ?out|connection|error sending request/i.test(message)
 
 /**
  * What every form for new issues shares: checking the title and creating the issue once.
@@ -59,7 +60,7 @@ export function useIssueForm(project: string | null, draft: IssueDraft) {
       return id
     } catch (error) {
       const message = errorMessage(error)
-      setFailure({ message, mayExist: LOST.test(message) })
+      setFailure({ message, mayExist: isAnswerLost(message) })
       return null
     } finally {
       busy.current = false

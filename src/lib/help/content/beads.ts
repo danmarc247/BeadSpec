@@ -133,13 +133,14 @@ Closing an issue reports the work as finished. It does not replace a review. Bea
       kind: 'explain',
       title: 'Formulas: work from a template',
       text: {
-        manager: 'A formula is a template for work that is repeated, such as a release. Using it creates all its issues in the right order. You find formulas under Health.',
-        developer: 'A formula is a workflow template with steps, variables and dependencies. Pouring it creates real issues in your project. Health > Formulas lists them and asks before it pours one.',
+        manager: 'A formula is a template for work that is repeated, such as a release. Starting it creates all its issues in the right order. Under Health > Formulas you fill in the values, such as a version, and see the issues before they are created.',
+        developer: 'A formula is a workflow template with steps, variables and dependencies. Pouring it creates real issues in your project. Health > Formulas asks for the variables, checks them, and shows a dry run before it pours one.',
       },
       keywords: ['template', 'recipe', 'workflow', 'pour', 'molecule'],
       related: ['beadspec.health', 'gas-city.orders'],
       commands: [
         { command: 'bd formula list', does: 'Lists the formulas.', changes: null },
+        { command: 'bd mol pour <formula> --var <name>=<value> --dry-run', does: 'Lists the issues it would create.', changes: null },
         { command: 'bd mol pour <formula>', does: 'Creates its issues.', changes: 'Adds issues to the project.' },
       ],
       source: { label: 'Formulas', url: `${DOCS}/workflows/formulas` },
