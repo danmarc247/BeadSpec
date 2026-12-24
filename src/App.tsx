@@ -21,6 +21,7 @@ import { useTrackerGuide } from './components/trackers/guideStore'
 import { useTrackerSetup } from './components/trackers/setupStore'
 import { useAddProject } from './stores/addProject'
 import { useChangeDialog } from './stores/changeDialog'
+import { useChangePrompt } from './stores/changePrompt'
 import { useLearnStore } from './stores/learn'
 import { useNewIssue } from './stores/newIssue'
 import { useOnboarding } from './stores/onboarding'
@@ -32,6 +33,8 @@ const NewIssueDialog = onDemand(async () => (await import('./components/new-issu
   { useWanted: () => useNewIssue(state => state.openFor !== null) })
 const LearnDialog = onDemand(async () => (await import('./components/learn/LearnDialog')).LearnDialog,
   { useWanted: () => useLearnStore(state => state.open) })
+const ChangePromptDialog = onDemand(async () => (await import('./components/openspec/ChangePromptDialog')).ChangePromptDialog,
+  { useWanted: () => useChangePrompt(state => state.about !== null) })
 const SampleProject = onDemand(async () => (await import('./components/learn/SampleProject')).SampleProject,
   { useWanted: () => useSampleProject(state => state.open) })
 const Onboarding = onDemand(async () => (await import('./components/onboarding/Onboarding')).Onboarding,
@@ -74,6 +77,7 @@ export default function App() {
             <ActionKeys />
             <ChangeDialog />
             <NewIssueDialog />
+            <ChangePromptDialog />
             <ConnectingOverlay />
             <SettingsDialog />
             <LearnDialog />

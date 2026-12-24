@@ -5,7 +5,7 @@ import { ENVIRONMENT_IDS, type EnvironmentId, type Product } from './types'
 const TITLE_LIMIT = 300
 
 /** One visible line. Hidden characters could carry instructions that nobody sees. */
-function visibleLine(text: string): string {
+export function visibleLine(text: string): string {
   const line = text.replace(/[\p{C}\p{Zl}\p{Zp}\s]+/gu, ' ').trim()
   const characters = Array.from(line)
   return characters.length > TITLE_LIMIT ? `${characters.slice(0, TITLE_LIMIT).join('')}…` : line

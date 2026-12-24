@@ -1001,6 +1001,14 @@ const DIALOGS: Stop[] = [
     },
   },
   {
+    name: 'openspec-prompt',
+    prepare: async page => {
+      await openChange(page, 'add-berth-reservations')
+      await page.getByRole('button', { name: 'Copy prompt' }).click()
+      await expect(page.getByTestId('change-prompt')).toBeVisible()
+    },
+  },
+  {
     name: 'openspec-archive',
     prepare: async page => {
       await openChange(page, 'rotate-webhook-keys', 'Overview')

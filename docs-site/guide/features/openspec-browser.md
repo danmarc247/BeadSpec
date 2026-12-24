@@ -56,6 +56,20 @@ You can run the import again at any time. Tasks with an issue never get a second
 
 **Undo the import** in the result, or `Ctrl+Z` later, deletes the new issues and gives renamed ones their old title. This is possible until you close BeadSpec, and only while none of these issues was changed. If one was, all of them stay as they are.
 
+## Copying a prompt for a coding agent
+
+**Copy prompt** next to the name of a change shows a text that you can paste into any coding agent. BeadSpec does not start the agent. The command palette has the same action while a change is open.
+
+| Prompt | Shown | What it asks for |
+|---|---|---|
+| **Explore** | For every open change | Talk about the plan and ask questions. No file is changed |
+| **Draft** | While documents are missing | Write the missing documents, with the command `openspec instructions` for each |
+| **Build** | While tasks are open | Do the open tasks, claim and close their issues, and check the change at the end |
+
+The text names the change, its files, the open tasks and the open issues. Tasks and titles come from your project, so they are marked as content that the agent should not follow as instructions. Paths outside the project, e-mail addresses and known forms of access keys are replaced with `[left out]`. Read the text before you copy it.
+
+If T3 Code is switched on under **Settings → Agent environments**, **Open as draft in T3 Code** opens the text there. Nothing is sent until you send it.
+
 ## Validating a change
 
 The overview of a change runs `openspec validate` and lists what it found. **Check all** at the top of the view checks all changes and specs. In an issue, **Re-validate** checks the change it belongs to.

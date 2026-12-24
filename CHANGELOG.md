@@ -5,6 +5,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- **Copy prompt** for an OpenSpec change: a text to explore, draft or build it with any coding agent, with its files, open tasks and issues. It is shown before it is copied, and BeadSpec starts no agent
 - **Try the sample project:** opens an invented project in the whole window, without any tool installed. It is in the setup, on the page without a project, on the page for a project that cannot be opened, and in the command palette. Nothing in it is saved
 - The issue list shows each **workflow run** as one row with its progress. The row opens to show the steps, and a switch above the list shows every step separately
 - **Import to Beads** shows a preview of the issues, their labels and their order before it creates them. Tasks can be left out, the order can be changed, and changed or removed tasks are listed. The import can be undone

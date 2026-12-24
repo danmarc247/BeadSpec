@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { Task, TaskDetail } from '../../bindings'
-import { useSetAppState } from '../../contexts/HashStateContext'
+import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
 import { useFeatureFlag, useSettings } from '../../contexts/SettingsContext'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { projectRef, useIssueChanges } from '../../hooks/useIssueChanges'
@@ -15,6 +15,7 @@ import type { IssueInfo } from '../../lib/issueChanges'
 import { useChangeHistory } from '../../stores/changeHistory'
 import { draftKey, getDraft, startDraft } from '../../stores/descriptionDrafts'
 import { openHelp, topicPage } from '../../stores/help'
+import { openChangePrompt } from '../../stores/changePrompt'
 import { openLearn } from '../../stores/learn'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import { openAddProject } from '../../stores/addProject'
@@ -77,6 +78,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
   const git = useModuleSettingsStore(state => state.enableGitCodeViews)
   const role = useModuleSettingsStore(state => state.role)
   const viewTopic = useViewTopic()
+  const openChange = useAppStateValue(state => state.openspec?.change) ?? null
   const actor = settings.actor.trim()
 
   const read = (given?: readonly IssueInfo[]): ActionContext => {
@@ -87,6 +89,8 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
     const fromSelection = given === undefined && selected.length > 0
     const issues = given ?? (fromSelection ? selected
       : project && inWorkView && current.project === project && current.id ? loadedIssues(client, project, [current.id]) : NO_ISSUES)
+
+    const change = project && activeView === 'changes' ? openChange : null
 
     const showIssue = (id: string) => {
       openTask(id)
@@ -139,6 +143,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       show: setState,
       openSettings: (section, setting) => section ? showSettings(section, setting) : openSettingsDialog(),
       openHelp: () => openHelp(topicPage(viewTopic)),
+      showPrompt: () => { if (project && change) setTimeout(() => openChangePrompt(project, change)) },
       openLearn: () => openLearn(),
       openSample: () => setTimeout(openSampleProject),
       openShortcuts: () => openHelp({ kind: 'shortcuts' }),
@@ -156,6 +161,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       audience: role,
       actor,
       views: reachable,
+      change,
       issues,
       fromSelection,
       canUndo: useChangeHistory.getState().entries.length > 0,

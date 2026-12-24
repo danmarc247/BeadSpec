@@ -85,6 +85,11 @@ export const APP_ACTIONS: readonly Action[] = [
     unavailable: ({ project }) => (project ? null : 'Open a project first.'),
     run: ({ services }) => services.newIssue(),
   },
+  {
+    id: 'change.prompt', group: 'app', label: 'Copy a prompt for this change', icon: 'ClipboardCopy', level: 'A', undo: 'nothing',
+    module: 'openspec', keywords: 'openspec agent explore draft build claude codex', applies: ({ change }) => change !== null,
+    run: ({ services }) => services.showPrompt(),
+  },
   ...VIEWS,
   ...SUB_VIEWS,
   {

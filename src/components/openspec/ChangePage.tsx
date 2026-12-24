@@ -5,6 +5,7 @@ import { isRemote, useChangeReview, useChangeValidation, useReviewActions } from
 import { useOpenPlanNews } from '../../hooks/useUnseen'
 import { listChanges } from '../../ipc'
 import { planNewsSentence } from '../../lib/unseen'
+import { openChangePrompt } from '../../stores/changePrompt'
 import { useGitViews } from '../../stores/moduleSettings'
 import { CodeChanges } from '../code-changes/CodeChanges'
 import { Button } from '../ui/Button'
@@ -54,6 +55,11 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
           <h2 className="min-w-0 truncate font-mono text-sm font-semibold text-(--color-fg)">{change}</h2>
           <HelpLink topic="openspec.change" />
           {isArchived && <Chip>Archived</Chip>}
+          {review.source && !isArchived && (
+            <Button size="xs" variant="ghost" data-tour="openspec-copy-prompt" leadingIcon={<Icon name="ClipboardCopy" size="sm" />} onClick={() => openChangePrompt(project, change)}>
+              Copy prompt
+            </Button>
+          )}
           <Tabs.List className="ml-auto border-b-0 pt-1.5" aria-label="Parts of the change">
             <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
             <Tabs.Trigger value="requirements">

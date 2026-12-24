@@ -37,6 +37,8 @@ export interface ActionServices {
   show: (state: Partial<AppHashState>) => void
   openSettings: (section?: string, setting?: string) => void
   openHelp: () => void
+  /** Shows a prompt for a coding agent about the open change. */
+  showPrompt: () => void
   openLearn: () => void
   openSample: () => void
   openShortcuts: () => void
@@ -54,6 +56,8 @@ export interface ActionContext {
   /** The user's own name in Beads. */
   actor: string
   views: readonly ViewItem[]
+  /** The OpenSpec change on screen. */
+  change: string | null
   /** What the action is about: the ticked issues, or the open one. */
   issues: readonly IssueInfo[]
   /** Whether the issues are the ticked ones. */

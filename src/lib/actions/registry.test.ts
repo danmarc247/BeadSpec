@@ -13,13 +13,13 @@ const issue = (id: string, more: Partial<IssueInfo> = {}): IssueInfo =>
 const services = (): ActionServices => ({
   apply: vi.fn(), review: vi.fn(), claim: vi.fn(), undo: vi.fn(), markAllSeen: vi.fn(), openIssue: vi.fn(), editDescription: vi.fn(),
   writeComment: vi.fn(), toggleSelected: vi.fn(), copy: vi.fn(), newIssue: vi.fn(), show: vi.fn(), openSettings: vi.fn(),
-  openHelp: vi.fn(), openLearn: vi.fn(), openSample: vi.fn(), openShortcuts: vi.fn(), switchProject: vi.fn(), addProject: vi.fn(), openSetup: vi.fn(), refresh: vi.fn(),
+  openHelp: vi.fn(), showPrompt: vi.fn(), openLearn: vi.fn(), openSample: vi.fn(), openShortcuts: vi.fn(), switchProject: vi.fn(), addProject: vi.fn(), openSetup: vi.fn(), refresh: vi.fn(),
 })
 
 const context = (more: Partial<ActionContext> = {}): ActionContext => ({
   project: { path: '/projects/harbor', name: 'harbor' }, hasBeads: true,
   modules: { openspec: true, gascity: true, git: true, ruflo: true, tracker: true }, audience: 'developer', actor: 'me',
-  views: ALL_VIEWS, issues: [issue('H-1')], fromSelection: false, canUndo: true,
+  views: ALL_VIEWS, change: null, issues: [issue('H-1')], fromSelection: false, canUndo: true,
   today: new Date(2026, 11, 23), known: () => ({ assignees: ['ann'], labels: ['dock'] }), services: services(), ...more,
 })
 
@@ -29,6 +29,13 @@ describe('the action list', () => {
     unique(ACTIONS.map(action => action.id))
     for (const audience of ['manager', 'developer'] as const) unique(ACTIONS.map(action => actionLabel(action, audience)))
     unique(ACTIONS.flatMap(action => action.shortcut ?? []))
+  })
+
+  it('offers a prompt only while a change is open', () => {
+    const prompt = findAction('change.prompt')
+    expect(offer(prompt, context())).toBeNull()
+    expect(offer(prompt, context({ change: 'add-berth-reservations' }))).toMatchObject({ reason: null })
+    expect(offer(prompt, context({ change: 'add-berth-reservations', modules: { ...context().modules, openspec: false } }))).toBeNull()
   })
 
   it('gives no single key to an action that has to be confirmed', () => {
