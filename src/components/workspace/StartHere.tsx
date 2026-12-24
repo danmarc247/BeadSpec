@@ -13,6 +13,7 @@ import { openLearn } from '../../stores/learn'
 import { openAddProject } from '../../stores/addProject'
 import { openNewIssue } from '../../stores/newIssue'
 import { openSetup } from '../../stores/onboarding'
+import { openSampleProject } from '../../stores/sampleProject'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
@@ -41,6 +42,7 @@ export function StartHere({ paneId, isRoot }: { paneId: string; isRoot: boolean 
             <Actions>
               <Button variant="primary" onClick={() => openAddProject()}>Add a project</Button>
               <Button onClick={openSetup}>Open the setup</Button>
+              {!isSample() && <Button onClick={openSampleProject}>Try the sample project</Button>}
             </Actions>
           </>
         ) : hasBeads ? (

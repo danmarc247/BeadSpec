@@ -45,6 +45,8 @@ The sample is the whole app in a frame of its own, with the backend of the [brow
 - `src/sample/storage.ts` keeps its settings in memory, apart from those of the reader.
 - `src/lib/learn/sample.ts` is what the Learn page and the sample agree on.
 
+`src/components/learn/SampleProject.tsx` shows the same sample in the whole window, without steps. `openSampleProject()` opens it.
+
 `bun run dev` and `bun run demo` serve it below `/sample/`. `bun run build:web` builds both.
 
 ## Open an introduction from elsewhere

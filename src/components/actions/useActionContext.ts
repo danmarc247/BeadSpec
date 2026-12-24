@@ -19,6 +19,7 @@ import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSe
 import { openAddProject } from '../../stores/addProject'
 import { openSetup } from '../../stores/onboarding'
 import { openNewIssue } from '../../stores/newIssue'
+import { openSampleProject } from '../../stores/sampleProject'
 import { useSelection } from '../../stores/selection'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { useViews } from '../layout/useViews'
@@ -136,6 +137,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       openSettings: (section, setting) => section ? showSettings(section, setting) : openSettingsDialog(),
       openHelp: () => openHelp(topicPage(viewTopic)),
       openLearn: () => openLearn(),
+      openSample: () => setTimeout(openSampleProject),
       openShortcuts: () => openHelp({ kind: 'shortcuts' }),
       switchProject: () => useProjectStore.getState().setSwitcherOpen(true),
       // The palette gives the focus back when it closes, so the dialog comes after that.

@@ -37,6 +37,12 @@ Before you start a real Gas City, read [Before you start a city](./gas-city.md#b
 
 The sample is a second BeadSpec inside the window, with the invented project Harbor. It cannot reach your projects, and it starts no agents.
 
+## Open the sample project
+
+**Try the sample project** opens Harbor in the whole window, without the steps of an introduction. You find it on the project page of the setup, on the page that is shown while no project is open or when a project cannot be opened, and in the command palette.
+
+A bar at the top says that this is the sample. **Back to my project** closes it, and **Start again** resets it. Nothing is saved: every opening starts with the same data. `F6` moves between the bar and the sample.
+
 ## Two wordings
 
 **Project manager** and **Developer** at the top change the wording without leaving the step. The wording for project managers is about progress, and has no commands and no introduction to GitNexus. Learn starts with the role from [Settings](./settings.md); choosing another wording here changes only Learn.

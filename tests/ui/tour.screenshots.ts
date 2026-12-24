@@ -1211,6 +1211,18 @@ const DIALOGS: Stop[] = [
   { name: 'learn-step-gas-city', prepare: page => openStep(page, 'Project manager', 'Gas City: several agents at once', 6) },
   { name: 'learn-step-gitnexus', prepare: page => openStep(page, 'Developer', 'GitNexus: the map of the code', 3) },
   { name: 'learn-step-agents', prepare: page => openStep(page, 'Developer', 'Coding agents: give them work and check it', 2) },
+  {
+    name: 'sample-project',
+    prepare: async page => {
+      await loaded(page)
+      await page.keyboard.press('ControlOrMeta+k')
+      await page.keyboard.type('sample project')
+      await page.keyboard.press('Enter')
+      const sample = page.frameLocator('iframe')
+      await sample.locator(`[data-issue-row="${ISSUE.id}"]`).click({ timeout: 45_000 })
+      await expect(sample.getByText('Two clerks can reserve the same berth')).toBeVisible()
+    },
+  },
   { name: 'learn-step-trackers', prepare: page => openStep(page, 'Project manager', 'Jira and other trackers: issues from outside', 2) },
 ]
 

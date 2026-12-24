@@ -24,6 +24,7 @@ import { useChangeDialog } from './stores/changeDialog'
 import { useLearnStore } from './stores/learn'
 import { useNewIssue } from './stores/newIssue'
 import { useOnboarding } from './stores/onboarding'
+import { useSampleProject } from './stores/sampleProject'
 
 const ChangeDialog = onDemand(async () => (await import('./components/actions/ChangeDialog')).ChangeDialog,
   { useWanted: () => useChangeDialog(state => state.request !== null) })
@@ -31,6 +32,8 @@ const NewIssueDialog = onDemand(async () => (await import('./components/new-issu
   { useWanted: () => useNewIssue(state => state.openFor !== null) })
 const LearnDialog = onDemand(async () => (await import('./components/learn/LearnDialog')).LearnDialog,
   { useWanted: () => useLearnStore(state => state.open) })
+const SampleProject = onDemand(async () => (await import('./components/learn/SampleProject')).SampleProject,
+  { useWanted: () => useSampleProject(state => state.open) })
 const Onboarding = onDemand(async () => (await import('./components/onboarding/Onboarding')).Onboarding,
   // The setup covers the window from its first moment.
   { useWanted: () => useOnboarding(state => state.open), fallback: <div className="fixed inset-0 z-50 bg-(--color-bg)" /> })
@@ -78,6 +81,7 @@ export default function App() {
             <AddProjectDialog />
             <TrackerSetup />
             <TrackerGuide />
+            <SampleProject />
             <TestDataBadge />
           </DensityProvider>
         </HashStateProvider>

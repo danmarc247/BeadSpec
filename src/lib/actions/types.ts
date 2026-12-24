@@ -37,6 +37,7 @@ export interface ActionServices {
   openSettings: (section?: string, setting?: string) => void
   openHelp: () => void
   openLearn: () => void
+  openSample: () => void
   openShortcuts: () => void
   switchProject: () => void
   addProject: () => void

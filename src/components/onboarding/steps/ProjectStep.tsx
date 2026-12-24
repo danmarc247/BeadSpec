@@ -5,8 +5,10 @@ import { useAddToProjects, useProjectList } from '../../../hooks/useProjectList'
 import { commands, unwrap } from '../../../ipc'
 import { errorMessage } from '../../../lib/errorMessage'
 import { projectBaseName } from '../../../lib/projectPath'
+import { isSample } from '../../../lib/learn/sample'
 import { openAddProject } from '../../../stores/addProject'
 import { useModuleSettingsStore } from '../../../stores/moduleSettings'
+import { openSampleProject } from '../../../stores/sampleProject'
 import { useCityList } from '../../gas-city/useGasCity'
 import { cityProjects } from '../../projects/cityProjects'
 import { Notice } from '../../projects/Problem'
@@ -96,6 +98,7 @@ export function ProjectStep() {
           <Button leadingIcon={<Icon name="FolderOpen" size="sm" />} onClick={() => openAddProject()}>Choose a folder</Button>
           <Button leadingIcon={<Icon name="Server" size="sm" />} onClick={() => openAddProject({ source: 'ssh' })}>Connect over SSH</Button>
           {gasCity && projects.length === 0 && !looking && <Button leadingIcon={<Icon name="Building2" size="sm" />} onClick={() => openAddProject({ source: 'gascity' })}>Look in Gas City</Button>}
+          {!isSample() && <Button leadingIcon={<Icon name="FlaskConical" size="sm" />} onClick={openSampleProject}>Try the sample project</Button>}
         </div>
       </div>
     </StepPage>

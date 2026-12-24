@@ -94,7 +94,10 @@ export const APP_ACTIONS: readonly Action[] = [
   { id: 'app.setup', group: 'app', label: 'Set up BeadSpec', icon: 'WandSparkles', level: 'A', undo: 'nothing', keywords: 'onboarding wizard welcome first start role tools', run: ({ services }) => services.openSetup() },
   { id: 'app.refresh', group: 'app', label: 'Refresh', icon: 'RefreshCw', shortcut: 'refresh', level: 'A', undo: 'nothing', keywords: 'reload', run: ({ services }) => services.refresh() },
   { id: 'app.help', group: 'app', label: 'Help', icon: 'CircleHelp', shortcut: 'help', level: 'A', undo: 'nothing', keywords: 'guide explain glossary words', run: ({ services }) => services.openHelp() },
-  ...(isSample() ? [] : [{ id: 'app.learn', group: 'app', label: 'Learn', icon: 'GraduationCap', level: 'A', undo: 'nothing', keywords: 'introduction tutorial tools explain how beads openspec gas city work together', run: ({ services }) => services.openLearn() } satisfies Action]),
+  ...(isSample() ? [] : [
+    { id: 'app.learn', group: 'app', label: 'Learn', icon: 'GraduationCap', level: 'A', undo: 'nothing', keywords: 'introduction tutorial tools explain how beads openspec gas city work together', run: ({ services }) => services.openLearn() },
+    { id: 'app.sample', group: 'app', label: 'Try the sample project', icon: 'FlaskConical', level: 'A', undo: 'nothing', keywords: 'demo example harbor test', run: ({ services }) => services.openSample() },
+  ] satisfies Action[]),
   { id: 'app.shortcuts', group: 'app', label: 'Keyboard shortcuts', icon: 'Keyboard', level: 'A', undo: 'nothing', keywords: 'keys help', run: ({ services }) => services.openShortcuts() },
   { id: 'app.settings', group: 'app', label: 'Settings', icon: 'Settings', shortcut: 'settings', level: 'A', undo: 'nothing', keywords: 'preferences options', run: ({ services }) => services.openSettings() },
   { id: 'app.codingAgents', group: 'app', label: 'Set up coding agents', icon: 'Bot', level: 'A', undo: 'nothing', keywords: 'claude codex opencode antigravity pi mcp skill', run: ({ services }) => services.openSettings('Coding agents') },

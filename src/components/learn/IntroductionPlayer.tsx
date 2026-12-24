@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSettings } from '../../contexts/SettingsContext'
 import { cn } from '../../lib/cn'
 import { findTopic, wordingFor, type HelpAudience, type Wording } from '../../lib/help'
@@ -11,6 +11,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Tooltip } from '../ui/Tooltip'
 import { SampleFrame } from './SampleFrame'
+import { useFrameKey } from './sampleStart'
 import { useSample } from './useSample'
 
 /** One introduction: the steps on the left, the app with the sample project on the right. */
@@ -29,7 +30,6 @@ export function IntroductionPlayer({ id, audience }: { id: IntroductionId; audie
   // The reader starts at the text, also after moving to another step.
   useEffect(() => { heading.current?.focus() }, [step.id, isAtEnd])
 
-  // The way between the two halves for the keyboard. The sample is a window of its own, so both listen.
   const { frame, status } = sample
 
   // A window that opens in the sample takes the focus, but the reader is still at the text.
@@ -39,23 +39,7 @@ export function IntroductionPlayer({ id, audience }: { id: IntroductionId; audie
     heading.current?.focus()
   }, [status, frame])
 
-  useEffect(() => {
-    const inner = status === 'ready' ? frame.current?.contentWindow : null
-    const swap = (event: KeyboardEvent) => {
-      if (event.key !== 'F6') return
-      event.preventDefault()
-      if (event.view === inner) {
-        window.focus()
-        heading.current?.focus()
-      } else inner?.focus()
-    }
-    window.addEventListener('keydown', swap)
-    inner?.addEventListener('keydown', swap)
-    return () => {
-      window.removeEventListener('keydown', swap)
-      inner?.removeEventListener('keydown', swap)
-    }
-  }, [frame, status])
+  useFrameKey(frame, status, useCallback(() => heading.current?.focus(), []))
 
   const goTo = (target: number) => {
     setAtEnd(false)
@@ -99,7 +83,9 @@ export function IntroductionPlayer({ id, audience }: { id: IntroductionId; audie
       </div>
       <SampleFrame
         frame={sample.frame} frameKey={sample.frameKey} address={sample.address} status={sample.status}
-        note={intro.sample} onRestart={sample.restart}
+        note={['Changes here do not affect your own projects.', intro.sample].filter(Boolean).join(' ')}
+        restart={{ label: 'Start step again', onClick: sample.restart }}
+        failure="You can read the steps without it. Your own project is not affected."
       />
     </div>
   )

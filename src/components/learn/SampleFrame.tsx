@@ -3,7 +3,7 @@ import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
-import type { SampleStatus } from './useSample'
+import type { SampleStatus } from './sampleStart'
 
 /** The app needs this width. In a narrower window it is drawn smaller. */
 const MIN_WIDTH = 860
@@ -13,12 +13,16 @@ interface SampleFrameProps {
   frameKey: string
   address: string
   status: SampleStatus
-  note?: string
-  onRestart: () => void
+  /** What a change in the sample means. */
+  note: string
+  restart: { label: string; onClick: () => void }
+  back?: { label: string; onClick: () => void }
+  /** What still works when the sample does not start. */
+  failure: string
 }
 
 /** The real app on the sample project, in a frame of its own. */
-export function SampleFrame({ frame, frameKey, address, status, note, onRestart }: SampleFrameProps) {
+export function SampleFrame({ frame, frameKey, address, status, note, restart, back, failure }: SampleFrameProps) {
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   useEffect(() => {
@@ -34,9 +38,10 @@ export function SampleFrame({ frame, frameKey, address, status, note, onRestart 
       <div className="flex shrink-0 items-start gap-x-3 border-b border-(--color-border) px-4 py-2 text-xs text-(--color-fg-muted)">
         <Icon name="FlaskConical" size="sm" className="mt-1 shrink-0" />
         <p className="min-w-0 flex-1 py-0.5">
-          <span className="font-medium text-(--color-fg)">Sample project Harbor.</span> Changes here do not affect your own projects.{note && ` ${note}`}
+          <span className="font-medium text-(--color-fg)">Sample project Harbor.</span> {note}
         </p>
-        <Button size="xs" variant="ghost" className="-my-0.5 shrink-0" disabled={status === 'starting' || status === 'moving'} onClick={onRestart}>Start step again</Button>
+        <Button size="xs" variant="ghost" className="-my-0.5 shrink-0" disabled={status === 'starting' || status === 'moving'} onClick={restart.onClick}>{restart.label}</Button>
+        {back && <Button data-sample-back size="xs" className="-my-0.5 shrink-0" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={back.onClick}>{back.label}</Button>}
       </div>
       <div ref={setBox} className="relative min-h-0 flex-1 overflow-hidden">
         {status !== 'failed' && (
@@ -55,7 +60,7 @@ export function SampleFrame({ frame, frameKey, address, status, note, onRestart 
           </p>
         )}
         {status === 'failed' && (
-          <ErrorState title="The sample project did not open" description="You can read the steps without it. Your own project is not affected." retry={onRestart} />
+          <ErrorState title="The sample project did not open" description={failure} retry={restart.onClick} />
         )}
       </div>
     </section>

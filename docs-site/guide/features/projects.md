@@ -8,7 +8,7 @@ The first time BeadSpec opens, a short setup asks one thing per page:
 
 1. **How you work.** "I plan and follow progress" starts with Progress and leaves out everything about code. "I write code" starts with the work that is ready and shows all parts.
 2. **How the work moves.** One piece of work in six steps, from the plan to the result. For details, see [What each tool does](../how-the-tools-fit.md).
-3. **Your project.** Choose one that was found, or add another one. You can go on without a project.
+3. **Your project.** Choose one that was found, or add another one. You can go on without a project, or [try the sample project](./learn.md#open-the-sample-project).
 4. **Tools.** What each tool does and stores, whether it is installed where the project is, and what is needed. Only Beads is. **More** opens the help next to the page.
 5. **Parts.** Switches for OpenSpec, Gas City, and Git and code. From here you can also connect an [issue tracker](./issue-trackers.md) and, as a developer, set up your coding agents and see what works with your [agent environments](../agent-environments.md).
 6. **A next step** that fits your role.

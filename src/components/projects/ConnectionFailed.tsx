@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { openLastProject, useProjectStore, type ConnectionFailure } from '../../hooks/useProject'
 import { connectionProblem } from '../../lib/connectionProblem'
+import { isSample } from '../../lib/learn/sample'
 import { projectBaseName } from '../../lib/projectPath'
+import { openSampleProject } from '../../stores/sampleProject'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
 import { openSettingsPage } from '../settings/SettingsDialog'
 import { Button } from '../ui/Button'
@@ -42,6 +44,11 @@ export function ConnectionFailed({ failure }: { failure: ConnectionFailure }) {
           <Step icon="FolderOpen" title="Open another project" text="Choose one from your list, or add one">
             <Button variant="secondary" onClick={() => setSwitcherOpen(true)}>Choose</Button>
           </Step>
+          {!isSample() && (
+            <Step icon="FlaskConical" title="Try the sample project" text="An invented project that needs no tools and no connection">
+              <Button variant="secondary" onClick={openSampleProject}>Open sample</Button>
+            </Step>
+          )}
         </div>
 
         <details className="text-sm">
