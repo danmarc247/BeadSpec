@@ -181,7 +181,7 @@ pub(super) async fn customize(cli: &OpenSpec, action: &str, value: &str) -> Resu
         return Err("The request is too large.".into());
     }
     let input: Input = serde_json::from_str(value).map_err(|_| "Invalid customization options.")?;
-    if let Some(op @ ("configuration" | "template")) = action.strip_prefix("read-") {
+    if let Some(op @ ("configuration" | "document" | "template")) = action.strip_prefix("read-") {
         let (_, text) = document(&root, &input, op)?;
         return Ok(json!({"text": text,"original":hex_hash(text.as_bytes())}).to_string());
     }
@@ -351,6 +351,37 @@ mod tests {
             input.name = bad.into();
             assert!(document(&root, &input, "document").is_err());
         }
+    }
+
+    /// The three steps of the page, with the fields that it sends.
+    #[tokio::test]
+    async fn a_change_document_is_loaded_reviewed_and_saved() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("openspec/changes/add-login/tasks.md");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "- [ ] 1.1 Old").unwrap();
+        let cli = OpenSpec::Local {
+            program: tmp.path().join("missing"),
+            dir: tmp.path().into(),
+        };
+        let mut input = json!({"name":"tasks.md","source":"add-login","workflows":[]});
+        let file: Value = serde_json::from_str(
+            &customize(&cli, "read-document", &input.to_string())
+                .await
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(file["text"], "- [ ] 1.1 Old");
+        input["text"] = "- [ ] 1.1 New".into();
+        input["original"] = file["original"].clone();
+        let preview = customize(&cli, "preview-document", &input.to_string())
+            .await
+            .unwrap();
+        input["token"] = serde_json::from_str::<Value>(&preview).unwrap()["token"].clone();
+        customize(&cli, "document", &input.to_string())
+            .await
+            .unwrap();
+        assert_eq!(fs::read_to_string(path).unwrap(), "- [ ] 1.1 New");
     }
 
     #[tokio::test]
