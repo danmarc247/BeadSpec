@@ -1,0 +1,6 @@
+Import state has 1 issue(s):
+  [error] cache-worktree-dirty pack:tide (file:///work/src/tide-packs//tide-review)
+      issue: cached repository has local worktree changes
+      commit: caabc711d97c69ba543bfb4b10d81fd9f7f57f3d
+      path: /home/demo/.gc/cache/repos/93aad09d67f3a83b05f3bac7b7399b0ad462f44141b4a0d7a141b561062f4b60
+      repair: run "gc import install"

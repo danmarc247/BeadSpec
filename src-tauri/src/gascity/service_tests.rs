@@ -184,9 +184,12 @@ case "$1 $2" in
   "convoy list") cat '{cli}/convoy-list.json';;
   "convoy status") cat '{cli}/convoy-status.json';;
   "mail inbox") cat '{cli}/mail-inbox.json';;
+  "import status") cat '{packs}/import-status.json';;
+  "import check") cat '{packs}/check-dirty.txt'; exit 1;;
   *) echo '{{"ok":false}}'; exit 1;;
 esac
 "#,
+                packs = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/gascity/packs"),
                 log = self.path("gc.log"),
             ),
         );
@@ -1048,4 +1051,29 @@ async fn both_views_list_the_workers_that_do_not_get_on() {
             "each task once: {stuck:?}"
         );
     }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn the_packs_of_a_stopped_city_are_read_without_starting_it() {
+    let machine = Machine::new(1, true);
+    machine.install_gc("supervisor-status");
+    let packs = machine.gas_city().packs(&machine.city()).await.unwrap();
+    assert_eq!(packs.packs.len(), 4);
+    assert!(packs.checked && !packs.info.needs_details && !packs.info.partial);
+    assert_eq!(packs.issues[0].pack.as_deref(), Some("tide"));
+    let asked = machine.gc_calls();
+    let of_packs: Vec<_> = asked
+        .iter()
+        .filter(|call| call.contains("import"))
+        .collect();
+    assert_eq!(of_packs.len(), 2, "{asked:?}");
+}
+
+#[tokio::test]
+async fn the_packs_of_a_city_without_gc_are_unknown() {
+    let machine = Machine::new(1, true);
+    let packs = machine.gas_city().packs(&machine.city()).await.unwrap();
+    assert!(packs.packs.is_empty() && !packs.checked && packs.info.partial);
+    assert_eq!(packs.info.problems.len(), 1, "{:?}", packs.info.problems);
 }

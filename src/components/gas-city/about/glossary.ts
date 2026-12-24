@@ -24,7 +24,7 @@ export const GLOSSARY = [
   { id: 'order', term: 'Order', also: ['schedule', 'cron', 'trigger', 'automation'], meaning: 'Work that Gas City starts automatically: every few minutes, at a set time, or when something happens.' },
   { id: 'mail', term: 'Mail', also: ['message', 'inbox', 'human'], meaning: 'Messages between agents and people. Mail to “human” is for you.' },
   { id: 'supervisor', term: 'Supervisor', also: ['daemon', 'background', 'controller'], meaning: 'The one background program on a computer that looks after all its cities. It must run for agents to work.' },
-  { id: 'pack', term: 'Pack', also: ['bundle', 'plugin'], meaning: 'A ready-made set of agents, formulas and orders that you can add to a city.' },
+  { id: 'pack', term: 'Pack', also: ['bundle', 'plugin'], meaning: 'A ready-made set of agents, formulas, orders and commands that you can add to a city.' },
 ] as const satisfies readonly GlossaryTerm[]
 
 export type TermId = (typeof GLOSSARY)[number]['id']

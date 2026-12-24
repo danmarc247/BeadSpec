@@ -1,0 +1,79 @@
+{
+  "schema_version": "1",
+  "ok": true,
+  "root": "/work/harborline",
+  "packs_lock_path": "/work/harborline/packs.lock",
+  "packs_lock_sha256": "c4266bf7b97f3e89313a8b9ff4448e88595750cdacb62a33159bc2c7f6be4bb9",
+  "imports": [
+    {
+      "name": "default-rig:lint",
+      "source": "file:///work/src/tide-packs//harbor-lint",
+      "constraint": "0.3.0",
+      "kind": "remote",
+      "pin": {
+        "version": "0.3.0",
+        "commit": "8406962dcb00550e581ad8041f1c64c5674d9c36",
+        "fetched": "2026-12-23T07:41:34Z"
+      }
+    },
+    {
+      "name": "pack:bd",
+      "source": "https://github.com/gastownhall/gascity/tree/main/examples/bd",
+      "constraint": "sha:5618ef7125124542c1765d6cfe50dfcd975b126a",
+      "kind": "remote",
+      "pin": {
+        "version": "sha:5618ef7125124542c1765d6cfe50dfcd975b126a",
+        "commit": "5618ef7125124542c1765d6cfe50dfcd975b126a",
+        "fetched": "2026-12-23T07:30:32Z"
+      }
+    },
+    {
+      "name": "pack:core",
+      "source": "https://github.com/gastownhall/gascity/tree/main/internal/bootstrap/packs/core",
+      "constraint": "sha:5618ef7125124542c1765d6cfe50dfcd975b126a",
+      "kind": "remote",
+      "pin": {
+        "version": "sha:5618ef7125124542c1765d6cfe50dfcd975b126a",
+        "commit": "5618ef7125124542c1765d6cfe50dfcd975b126a",
+        "fetched": "2026-12-23T07:30:32Z"
+      }
+    },
+    {
+      "name": "rig:web:tide",
+      "source": "file:///work/src/tide-packs//tide-review",
+      "constraint": "1.0.0",
+      "kind": "remote",
+      "pin": {
+        "version": "1.0.0",
+        "commit": "31b9cb184fbaa5ea097201d1c9578b328b462ac1",
+        "fetched": "2026-12-23T07:39:29Z"
+      }
+    }
+  ],
+  "locked_packs": [
+    {
+      "source": "file:///work/src/tide-packs//harbor-lint",
+      "version": "0.3.0",
+      "commit": "8406962dcb00550e581ad8041f1c64c5674d9c36",
+      "fetched": "2026-12-23T07:41:34Z"
+    },
+    {
+      "source": "file:///work/src/tide-packs//tide-review",
+      "version": "1.0.0",
+      "commit": "31b9cb184fbaa5ea097201d1c9578b328b462ac1",
+      "fetched": "2026-12-23T07:39:29Z"
+    },
+    {
+      "source": "https://github.com/gastownhall/gascity/tree/main/examples/bd",
+      "version": "sha:5618ef7125124542c1765d6cfe50dfcd975b126a",
+      "commit": "5618ef7125124542c1765d6cfe50dfcd975b126a",
+      "fetched": "2026-12-23T07:30:32Z"
+    },
+    {
+      "source": "https://github.com/gastownhall/gascity/tree/main/internal/bootstrap/packs/core",
+      "version": "sha:5618ef7125124542c1765d6cfe50dfcd975b126a",
+      "commit": "5618ef7125124542c1765d6cfe50dfcd975b126a",
+      "fetched": "2026-12-23T07:30:32Z"
+    }
+  ]
+}

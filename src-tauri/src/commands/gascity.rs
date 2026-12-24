@@ -1,5 +1,6 @@
 //! Tauri commands for Gas City. All of them only read, except for the answers at the end.
 use crate::gascity::model::*;
+use crate::gascity::packs::{model::*, Packs};
 use crate::gascity::GasCity;
 use std::sync::Arc;
 use tauri::State;
@@ -114,6 +115,30 @@ pub async fn get_city_usage(city_path: String, gas: Gas<'_>) -> Result<CityUsage
 #[tauri::command]
 pub async fn list_city_runs(city_path: String, gas: Gas<'_>) -> Result<CityRuns, String> {
     gas.runs(&city_path).await
+}
+
+/// The packs a city uses and what is wrong with them. Starts nothing.
+#[tauri::command]
+pub async fn list_city_packs(city_path: String, gas: Gas<'_>) -> Result<CityPacks, String> {
+    gas.packs(&city_path).await
+}
+
+/// The public registry of packs. It is asked at most once an hour, or now with `refresh`.
+#[tauri::command]
+pub async fn get_pack_catalogue(
+    refresh: bool,
+    packs: State<'_, Packs>,
+) -> Result<PackCatalogue, String> {
+    Ok(packs.catalogue(refresh).await)
+}
+
+/// What each pack adds, read from its public repository without running anything of it.
+#[tauri::command]
+pub async fn read_pack_contents(
+    wanted: Vec<PackRef>,
+    packs: State<'_, Packs>,
+) -> Result<Vec<PackLookup>, String> {
+    Ok(packs.contents(wanted).await)
 }
 
 /// What waits for a person. Empty for a city that is not running.

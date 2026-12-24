@@ -55,6 +55,7 @@ test('the tabs work with the arrow keys and fit in a narrow window', async ({ pa
     ['Convoys', 'Clearer messages for skippers'],
     ['Orders', 'Run the slow tests and file a bead for each failure'],
     ['Mail', 'Text messages need a paid provider.'],
+    ['Packs', 'is a ready-made addition to a city'],
     ['Activity', 'The tide service answered 503'],
     ['What is Gas City?', 'How the parts fit together'],
   ]) {
@@ -76,6 +77,7 @@ test('remains usable in a 520px window across every tab', async ({ page, openDem
     ['Convoys', 'Clearer messages for skippers'],
     ['Orders', 'Run the slow tests and file a bead for each failure'],
     ['Mail', 'Text messages need a paid provider.'],
+    ['Packs', 'is a ready-made addition to a city'],
     ['Activity', 'The tide service answered 503'],
     ['What is Gas City?', 'How the parts fit together'],
   ]) {

@@ -1,0 +1,225 @@
+//! What the page about packs shows.
+use crate::gascity::model::SectionInfo;
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+/// The public list of packs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackCatalogue {
+    pub packs: Vec<CataloguePack>,
+    /// When the registry was read. `None` when it never was.
+    pub read_at: Option<String>,
+    /// Why `packs` is an older copy, or empty.
+    pub problem: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct CataloguePack {
+    /// Unique in the registry, such as `slack-full` or `someone/their-pack`.
+    pub name: String,
+    /// The name that `gc import add` gets. Agents and commands of the pack start with it.
+    pub import_name: String,
+    pub description: String,
+    pub source: String,
+    pub publisher: Option<String>,
+    /// Maintained by the makers of Gas City.
+    pub maintained: bool,
+    pub featured: bool,
+    /// Newest first. Withdrawn versions are left out.
+    pub releases: Vec<PackRelease>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackRelease {
+    pub version: String,
+    pub commit: String,
+    pub hash: Option<String>,
+    pub description: Option<String>,
+}
+
+/// One pack at one commit.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+pub struct PackRef {
+    pub source: String,
+    pub commit: String,
+    /// The SHA-256 in the registry, to compare the files with.
+    pub hash: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum PackProblem {
+    /// `git` is not installed.
+    NoGit,
+    /// No connection, or the server did not answer.
+    Unreachable,
+    /// The repository or the commit does not exist any more.
+    Gone,
+    /// Not in a public repository, or its files make no sense.
+    Unreadable,
+}
+
+/// What is in a pack, or why that is not known.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackLookup {
+    pub source: String,
+    pub commit: String,
+    pub contents: Option<PackContents>,
+    pub problem: Option<PackProblem>,
+    /// The words of `git`, for the technical details.
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackContents {
+    pub name: Option<String>,
+    pub requires_gc: Option<String>,
+    /// Whether the files are the ones in the registry. `None` without a hash to compare.
+    pub hash_matches: Option<bool>,
+    /// SHA-256 of the folder, computed the way Gas City does.
+    pub hash: String,
+    pub agents: Vec<PackAgent>,
+    pub orders: Vec<PackOrder>,
+    pub formulas: Vec<PackFormula>,
+    pub commands: Vec<PackPart>,
+    pub skills: Vec<PackPart>,
+    pub services: Vec<PackPart>,
+    /// Checks that `gc doctor` runs.
+    pub checks: Vec<PackPart>,
+    /// Other packs that this one brings in.
+    pub imports: Vec<PackImport>,
+    /// Everything of the pack that can run on the computer.
+    pub runs: Vec<PackRun>,
+    pub readme: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackPart {
+    pub name: String,
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackAgent {
+    pub name: String,
+    pub description: Option<String>,
+    /// `city` or `rig`: one for the city, or one for each rig.
+    pub scope: Option<String>,
+    pub provider: Option<String>,
+    /// The city starts it and keeps it running.
+    pub always_on: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackOrder {
+    pub name: String,
+    pub description: Option<String>,
+    pub trigger: Option<String>,
+    pub when: Option<String>,
+    pub formula: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackFormula {
+    pub name: String,
+    pub description: Option<String>,
+    /// A building block of other formulas. It cannot be started.
+    pub internal: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackImport {
+    pub name: String,
+    pub source: String,
+    /// Known when the pack names it, or when it is in the same repository.
+    pub commit: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum RunMoment {
+    /// Some seconds after the pack was added to a running city, and at every start of the city.
+    AtOnce,
+    /// An agent that the city keeps running. It uses the AI account.
+    AlwaysOn,
+    /// When its order is due.
+    Schedule,
+    /// Again and again while the city runs.
+    Repeatedly,
+    /// When an agent starts or ends, or by the coding tool while it works.
+    WithAgent,
+    /// Only when a person or an agent asks for it.
+    OnRequest,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum RunKind {
+    Service,
+    Agent,
+    Order,
+    AllAgents,
+    Runtime,
+    Provider,
+    McpServer,
+    Hook,
+    Command,
+    Check,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackRun {
+    pub moment: RunMoment,
+    pub kind: RunKind,
+    pub name: String,
+    /// The exact command, or the setting it comes from.
+    pub command: String,
+    pub file: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", content = "rig", rename_all = "snake_case")]
+pub enum PackScope {
+    City,
+    /// One project of the city.
+    Rig(String),
+    /// Given to every rig that is added from now on.
+    NewRigs,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct CityPack {
+    /// The name in the city, which is not always the one in the registry.
+    pub name: String,
+    pub scope: PackScope,
+    pub source: String,
+    /// The versions that an update may choose from, such as `^0.1`.
+    pub constraint: Option<String>,
+    /// `None` when Gas City did not write down which version it uses.
+    pub version: Option<String>,
+    pub commit: Option<String>,
+    /// A folder on the computer of the city, which has no versions.
+    pub local: bool,
+    /// Every city has it, and cannot work without it.
+    pub built_in: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityPacks {
+    pub info: SectionInfo,
+    pub packs: Vec<CityPack>,
+    /// What is wrong with the packs, in the words of `gc import check`.
+    pub issues: Vec<PackIssue>,
+    /// Whether `gc import check` answered.
+    pub checked: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackIssue {
+    /// Such as `missing-cache`.
+    pub code: String,
+    /// Name and scope of the pack in `CityPack`. `None` when it is about all.
+    pub pack: Option<String>,
+    pub scope: Option<PackScope>,
+    pub text: String,
+}

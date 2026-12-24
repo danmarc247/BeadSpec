@@ -61,6 +61,7 @@ export default defineConfig({
           { text: 'Issue Trackers', link: '/guide/features/issue-trackers' },
           { text: 'Connect an Issue Tracker', link: '/guide/features/connect-issue-tracker' },
           { text: 'Gas City', link: '/guide/features/gas-city' },
+          { text: 'Gas City Packs', link: '/guide/features/packs' },
           { text: 'OpenSpec Browser', link: '/guide/features/openspec-browser' },
           { text: 'Ruflo Memory', link: '/guide/features/ruflo-memory' },
           { text: 'Coding Agents', link: '/guide/coding-agents' },

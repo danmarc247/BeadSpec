@@ -1,6 +1,6 @@
 # Gas City
 
-[Gas City](https://docs.gascity.com) runs several coding agents and hands them issues. BeadSpec shows its cities, agents and mail, and changes a city only when you answer something in [Needs you](./needs-you.md). For what it does next to the other tools, see [How the Tools Fit](../how-the-tools-fit.md#gas-city).
+[Gas City](https://docs.gascity.com) runs several coding agents and hands them issues. BeadSpec shows its cities, agents and mail, and changes a city only when you answer something in [Needs you](./needs-you.md). For what it does next to the other tools, see [How the Tools Fit](../how-the-tools-fit.md#gas-city), and for additions to a city [Packs](./packs.md).
 
 Without Gas City or without a city, the view shows [the steps to set it up](../integrations.md#the-setup-page-of-a-tool).
 

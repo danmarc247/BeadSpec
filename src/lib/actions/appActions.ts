@@ -40,7 +40,7 @@ function subView(view: TopLevelView, id: string, label: string, icon: IconName, 
   }
 }
 
-const city = (tab: string, label: string, icon: IconName) => subView('gascity', tab, label, icon, { gasCityTab: tab })
+const city = (tab: string, label: string, icon: IconName) => subView('gascity', tab, label, icon, { gasCityTab: tab, gasCityPack: undefined })
 
 const SUB_VIEWS: SimpleAction[] = [
   {
@@ -60,6 +60,7 @@ const SUB_VIEWS: SimpleAction[] = [
   city('convoys', 'Gas City: convoys', 'Truck'),
   city('orders', 'Gas City: orders', 'CalendarClock'),
   city('mail', 'Gas City: mail', 'Mail'),
+  city('packs', 'Gas City: packs', 'Package'),
   city('activity', 'Gas City: activity', 'Activity'),
   city('about', 'What is Gas City?', 'CircleHelp'),
 ]

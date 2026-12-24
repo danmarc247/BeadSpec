@@ -1,0 +1,112 @@
+schema = 1
+featured_pack_keys = ["gascity-packs--gascity", "gascity-packs--gastown", "gascity-packs--bmad", "gascity-packs--slack-full"]
+
+[[pack]]
+  pack_key = "direct--cacc-twin-team"
+  registry = "direct"
+  name = "cacc-twin-team"
+  tier = "community"
+  publisher = "wespd"
+  description = "Claude Fable mayor + GPT-5.6 Sol workers for the standard gascity roles."
+  source = "https://github.com/wespd/cacc-twin-team/tree/644e108835906675a1e62bfb6f9fa5caaa8d31bf"
+  source_kind = "git"
+
+  [[pack.release]]
+    version = "0.1.1"
+    ref = "main"
+    commit = "644e108835906675a1e62bfb6f9fa5caaa8d31bf"
+    hash = "sha256:7299fd70fcbce254b0d784d7401d78af9b218f632fe5ad6ca683d579132ab5b6"
+    description = "Claude Fable mayor + GPT-5.6 Sol workers for the standard gascity roles."
+
+[[pack]]
+  pack_key = "gascity-packs--gascity"
+  registry = "gascity-packs"
+  name = "gascity"
+  tier = "maintained"
+  publisher = "Gas City"
+  description = "Gas City planning and implementation workflow pack."
+  source = "https://github.com/gastownhall/gascity-packs/tree/main/gascity"
+  source_kind = "git"
+
+  [[pack.release]]
+    version = "0.1.1"
+    ref = "main"
+    commit = "788b6e8ec224a8951c728ef6da74dab8bc04d474"
+    hash = "sha256:d97b8830f959a688f4cb3c61497f630adc4815bb76c11afefb2907f3163a7796"
+    description = "Refresh Gas City planning pack release pin."
+
+  [[pack.release]]
+    version = "0.1.2"
+    ref = "main"
+    commit = "5fc675b85d4ae0ebca2f17cb027a24b03f2832f8"
+    hash = "sha256:b4a2acd95938731742c631105a77ebebe703888e9b4d1d543ce1ee0af7b4097f"
+    description = "Mark pack test scripts executable (aligns the release hash with the extension-derived modes used by module embeds)."
+
+  [[pack.release]]
+    version = "0.1.3"
+    ref = "main"
+    commit = "af1640917a24f88126c37a1e3697a619b731cc0f"
+    hash = "sha256:505f414c4ac6909a07dde95237a84995a7d99a280141d0abb3b4d5f43712c59f"
+    description = "Align build-basic review expansion and artifact guidance with graph.v2 validation."
+
+  [[pack.release]]
+    version = "0.1.4"
+    ref = "main"
+    commit = "99464ed9240b1f6e6b7ab1d351f67016e1a973ff"
+    hash = "sha256:12cd31ffae96b1dbef8e7e16a84903b47fc49098abb2fe8a1a7df62d6e042b6e"
+    description = "Normalize legacy work option metadata in task creation."
+
+  [[pack.release]]
+    version = "0.1.6"
+    ref = "main"
+    commit = "3b3b89f2011e06d84459aa7bea1552382f13930a"
+    hash = "sha256:149772065f9f2862965146e74d853d17e432628f57d25a4386bbef0fb6744e33"
+    description = "Release graph.v2 review/build prompt fixes validated by gascity RC gates."
+
+  [[pack.release]]
+    version = "0.1.7"
+    ref = "main"
+    commit = "5bf643ca55bd20f080994cc31414ee4596015a0c"
+    hash = "sha256:7393797bcb064030eef5f0c024d120a4edae29c06d8104465426855f5837771e"
+    description = "Route every shipped bead command through gc, so role workers, workflow pages and check scripts reach graph steps on split-store cities (no raw bd), and carry the graph.v2 prompt, check-script and workflow fixes on main since 0.1.6."
+
+[[pack]]
+  pack_key = "gascity-packs--slack-mini"
+  registry = "gascity-packs"
+  name = "slack-mini"
+  tier = "maintained"
+  publisher = "Gas City"
+  description = "Minimal Slack mention bridge and outbound message pack for Gas City."
+  source = "https://github.com/gastownhall/gascity-packs/tree/main/slack-mini"
+  source_kind = "git"
+
+  [[pack.release]]
+    version = "0.1.0"
+    ref = "main"
+    commit = "788b6e8ec224a8951c728ef6da74dab8bc04d474"
+    hash = "sha256:fff2523a9ab32e0812815c8d2addb08e6349d3885052d095bd76600eec87921a"
+    description = "Initial Slack mini pack release with canonical content hash."
+
+  [[pack.release]]
+    version = "0.1.1"
+    ref = "main"
+    commit = "ea4066504ef753c0b4e8bcc73aea2d447c964969"
+    hash = "sha256:59996bf0c9dcdedf72a3f058cb13cfb421042fc4099d7beb5d03900523800324"
+    description = "Socket Mode transport for ingress-free installs, a checked-in run.sh that rebuilds a missing adapter binary, and install docs for the git import."
+
+[[pack]]
+  pack_key = "direct--tommy-ca--pstack"
+  registry = "direct"
+  name = "tommy-ca/pstack"
+  tier = "community"
+  publisher = "tommy-ca"
+  description = "PStack is a Gas City methodology pack for principle-driven software change. It keeps durable execution in Gas City and Beads while adding a complete 21-principle policy layer, evidence schemas, providerless roles, and composable methods/pro"
+  source = "https://github.com/tommy-ca/gascity-packs/tree/6e089ef4c28f8f885f95da38482d5cb95d319148/pstack"
+  source_kind = "git"
+
+  [[pack.release]]
+    version = "0.1.0"
+    ref = "feat/pstack-pack-honesty"
+    commit = "6e089ef4c28f8f885f95da38482d5cb95d319148"
+    hash = "sha256:16b4699aae825b8554f72535d1325310e316541d2c305571797a8298559d500a"
+    description = "Publish tommy-ca/pstack 0.1.0."

@@ -1,0 +1,5 @@
+Import state has 1 issue(s):
+  [error] missing-lockfile
+      issue: packs.lock is missing for declared remote imports
+      path: /work/harborline/packs.lock
+      repair: run "gc import install"

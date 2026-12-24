@@ -27,6 +27,7 @@ export const CITY_TAB_TOPICS: Record<string, TopicId | undefined> = {
   convoys: 'gas-city.convoys',
   orders: 'gas-city.orders',
   mail: 'gas-city.mail',
+  packs: 'gas-city.packs',
   activity: 'gas-city.agents',
   about: 'gas-city.what',
 }

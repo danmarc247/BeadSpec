@@ -642,6 +642,37 @@ const VIEWS: Stop[] = [
     },
   },
   {
+    name: 'city-packs',
+    prepare: async page => {
+      await openCityTab(page, 'Packs')
+      await expect(page.getByRole('list', { name: 'Packs', exact: true }).getByText('8 commands').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'city-pack',
+    prepare: async page => {
+      await openCityTab(page, 'Packs')
+      await page.getByRole('list', { name: 'Packs', exact: true }).getByRole('button', { name: 'slack-full', exact: true }).click()
+      await expect(page.getByRole('heading', { level: 2, name: 'slack-full' })).toBeVisible()
+    },
+  },
+  {
+    name: 'city-packs-broken',
+    query: { packs: 'broken' },
+    prepare: async page => {
+      await openCityTab(page, 'Packs')
+      await expect(page.getByText('Something is wrong with the packs of this city')).toBeVisible()
+    },
+  },
+  {
+    name: 'city-packs-offline',
+    query: { packs: 'unreachable' },
+    prepare: async page => {
+      await openCityTab(page, 'Packs')
+      await expect(page.getByText('The list of packs is not available')).toBeVisible()
+    },
+  },
+  {
     name: 'city-activity',
     prepare: async page => {
       await openCityTab(page, 'Activity')

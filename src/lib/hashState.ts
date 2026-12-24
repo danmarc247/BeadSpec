@@ -30,6 +30,7 @@ export interface AppHashState {
   openspec?: OpenSpecState
   gasCity?: string    // folder of the selected Gas City
   gasCityTab?: string // tab id from gas-city/tabs.ts
+  gasCityPack?: string // open pack, by its name in the registry
   trackerRow?: string // selected entry of the issue tracker view: `bead:<id>` or `issue:<key>`
   workspaceScope?: 'off'  // omit from hash when 'on' (default); include as 'off' when disabled
   systemItems?: 'on'      // omit from hash when hidden (default)
@@ -52,6 +53,7 @@ export const NEW_PROJECT_STATE = {
   openspec: undefined,
   gasCity: undefined,
   gasCityTab: undefined,
+  gasCityPack: undefined,
   trackerRow: undefined,
   workspaceScope: undefined,
   systemItems: undefined,

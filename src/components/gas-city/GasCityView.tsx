@@ -12,6 +12,7 @@ import { Popover } from '../ui/Popover'
 import { Skeleton } from '../ui/Skeleton'
 import { Tabs } from '../ui/Tabs'
 import { AboutTab } from './about/AboutTab'
+import { PacksPage } from './packs/PacksPage'
 import { CityBanner } from './CityBanner'
 import { CityContext, type Consent } from './shared/cityContext'
 import { Problems } from './shared/Problems'
@@ -28,7 +29,7 @@ export function GasCityView() {
   const project = useActiveProject()
   const list = useCityList(project)
   const context = useProjectCity(project)
-  const { state } = useAppState()
+  const { state, setState } = useAppState()
 
   if (list.isPending || (project !== null && context.isPending)) {
     return (
@@ -43,16 +44,41 @@ export function GasCityView() {
     return <ErrorState title="Could not look for Gas City" description={String(list.error)} retry={() => void list.refetch()} />
   }
   const city = chooseCity(list.data.cities, state.gasCity, context.data)
+  if (!city && state.gasCityTab === 'packs') {
+    return (
+      <div className="@container h-full overflow-y-auto">
+        <div className="mx-auto max-w-6xl space-y-5 p-5">
+          {state.gasCityPack === undefined && (
+            <header className="space-y-2">
+              <Button variant="link" size="sm" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={() => setState({ gasCityTab: undefined })}>Set up Gas City</Button>
+              <h2 className="text-lg font-semibold">Packs for Gas City</h2>
+              <p className="text-sm text-(--color-fg-muted)">There is no city yet to add a pack to. You can already look at what there is.</p>
+            </header>
+          )}
+          <PacksPage city={null} gc={list.data.gc} />
+        </div>
+      </div>
+    )
+  }
   if (!city) {
     return (
       <div data-tour="gas-city" className="@container flex h-full flex-col">
         {list.data.problems.length > 0 && <div className="p-5 pb-0"><Problems title="BeadSpec could not read the list of cities." problems={list.data.problems} /></div>}
-        <div className="min-h-0 flex-1"><SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} more={<AboutTab />} /></div>
+        <div className="min-h-0 flex-1"><SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} more={<><PacksLink onOpen={() => setState({ gasCityTab: 'packs', gasCityPack: undefined })} /><AboutTab /></>} /></div>
       </div>
     )
   }
   // The key forgets the consent to start databases when another city is chosen.
   return <City key={city.path} city={city} list={list.data} project={context.data ?? null} updatedAt={list.dataUpdatedAt} />
+}
+
+function PacksLink({ onOpen }: { onOpen: () => void }) {
+  return (
+    <section aria-label="Packs" className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-(--color-surface) p-4 shadow-(--shadow-panel)">
+      <p className="max-w-2xl text-sm text-(--color-fg-muted)"><strong className="font-medium text-(--color-fg)">Packs</strong> are ready-made teams, recipes and connections for a city, for example to Slack or GitHub.</p>
+      <Button size="sm" leadingIcon={<Icon name="Package" size="sm" />} onClick={onOpen}>Look at the packs</Button>
+    </section>
+  )
 }
 
 /** The chosen city, else the project's, else one that runs. */
@@ -72,7 +98,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
   // It covered a city that was off. When it stops again, the databases would too.
   if (city.state === 'running' && consent !== 'none') allow('none')
   const dashboardUrl = list.supervisor.dashboard_url
-  const openTab = (tab: string) => setState({ gasCityTab: tab })
+  const openTab = (tab: string) => setState({ gasCityTab: tab, gasCityPack: undefined })
   const active = CITY_TABS.find(tab => tab.id === state.gasCityTab) ?? CITY_TABS[0]
 
   return (

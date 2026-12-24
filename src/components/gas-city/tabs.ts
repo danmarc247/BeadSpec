@@ -7,6 +7,7 @@ import { ConvoysTab } from './convoys/ConvoysTab'
 import { MailTab } from './mail/MailTab'
 import { OrdersTab } from './orders/OrdersTab'
 import { OverviewTab } from './overview/OverviewTab'
+import { PacksTab } from './packs/PacksTab'
 import { RigsTab } from './rigs/RigsTab'
 
 export interface CityTab {
@@ -26,6 +27,7 @@ export const CITY_TABS: readonly CityTab[] = [
   { id: 'convoys', label: 'Convoys', icon: 'Truck', Component: ConvoysTab },
   { id: 'orders', label: 'Orders', icon: 'CalendarClock', Component: OrdersTab },
   { id: 'mail', label: 'Mail', icon: 'Mail', Component: MailTab },
+  { id: 'packs', label: 'Packs', icon: 'Package', Component: PacksTab },
   { id: 'activity', label: 'Activity', icon: 'Activity', Component: ActivityTab },
   { id: 'about', label: 'What is Gas City?', icon: 'CircleHelp', Component: AboutTab },
 ]

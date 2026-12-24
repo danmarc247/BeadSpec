@@ -96,6 +96,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `commits` | Number of extra generated commits that name `harbor-9k2.2`, such as `60` |
 | `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `leftovers` | `off`, `on` (finished OpenSpec changes and issues that look forgotten, for **Clean up**) |
+| `packs` | Packs of the city and the registry: `some`, `none` (only the built-in ones), `broken` (a changed download), `saved` (no connection, older list), `unreachable` (no connection and no list), `no-git` |
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `needs` | `default`, `none`, `failing`: what waits in **Needs you** |
 | `ruflo` | `on`, `off` |
@@ -129,6 +130,7 @@ The code is in `src/demo/`:
 | `project.ts` | Issue and OpenSpec data in memory, loaded from `test-data/harbor/` |
 | `filterTasks.ts` | Filter rules of `list_tasks`, checked against Rust with `test-data/list-tasks-cases.json` |
 | `finishedWork.ts` | Agents that finish work, for the notifications |
+| `packs.ts` | Packs of the registry and of the invented city |
 | `gascity.ts`, `gitnexus.ts`, `traceability.ts` | The invented Gas City, code index, and commits with their pull requests |
 | `locations.ts` | Folders, hosts and WSL distributions for adding a project |
 | `trackers.ts` | The issue tracker, from the same data as the mock servers |

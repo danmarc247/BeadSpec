@@ -12,15 +12,17 @@ mod detect;
 mod host;
 pub mod model;
 mod needs_you;
+pub mod packs;
 mod read;
 mod workers;
 
 pub use host::LocalTools;
 
+use crate::bd::runner::ManagedOutput;
 use api::{Api, ApiCity};
 use chrono::Utc;
 use detect::CityFiles;
-use host::Host;
+use host::{GcFailure, Host, GC_TIMEOUT};
 use model::*;
 use read::{count, flag, list, number, text, Reader, MAX_EVENTS, MAX_HIGHLIGHTS, MAX_ROWS};
 use serde_json::Value;
@@ -183,6 +185,18 @@ impl City {
             Ok(value) => Answer::Cli(value),
             Err(failure) => Answer::Failed(failure.message),
         }
+    }
+
+    /// Like `quiet`, for commands of gc that answer with text.
+    async fn gc_text(&self, args: &[&str]) -> Result<ManagedOutput, GcFailure> {
+        let path = self.files.path.as_str();
+        if !self.files.exists {
+            let message = format!("{path} has no city.toml");
+            return Err(GcFailure { message });
+        }
+        let args = [&["--city", path], args].concat();
+        let gc = self.gc.as_deref();
+        self.host.gc_output(gc, Some(path), &args, GC_TIMEOUT).await
     }
 
     /// Asks again whether the city runs, because `state` can be some seconds old.

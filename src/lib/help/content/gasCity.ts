@@ -97,6 +97,22 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       source: { label: 'Orders', url: `${DOCS}/tutorials/07-orders` },
     },
     {
+      id: 'gas-city.packs',
+      kind: 'explain',
+      title: 'What is a pack?',
+      text: {
+        manager: 'A pack is a ready-made addition to a city, for example a team of agents with a fixed way of working, or a connection to Slack. The Packs tab lists what there is, what each one adds and whether it starts something automatically. Agents of a pack use the same paid account as the others.',
+        developer: 'A pack is a folder with a pack.toml: agents, formulas, orders, commands, skills and background services. The city imports it from a Git repository at a fixed commit. Its scripts run with your rights, without a sandbox. The Packs tab reads the files at that commit and lists every command that can run, before you add it.',
+      },
+      keywords: ['pack', 'plugin', 'extension', 'registry', 'import', 'add', 'install', 'slack', 'discord', 'github'],
+      related: ['gas-city.orders', 'gas-city.agents', 'gas-city.sandbox', 'gas-city.cost'],
+      commands: [
+        { command: 'gc import status', does: 'Lists the packs of a city and their versions.', changes: null },
+        { command: 'gc import check', does: 'Checks whether their files are complete and unchanged.', changes: null },
+      ],
+      source: { label: 'Registry of packs', url: 'https://registry.gascity.com' },
+    },
+    {
       id: 'gas-city.mail',
       kind: 'explain',
       title: 'Mail from agents',

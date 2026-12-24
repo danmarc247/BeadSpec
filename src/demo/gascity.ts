@@ -6,6 +6,7 @@ import { groupRepeated, timesText } from '../lib/gas-city/repeated'
 import { PROJECTS, PROJECT_PATH, REMOTE_PROJECT, hoursAgo } from './data'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
+import { createPackHandlers } from './packs'
 import type { DemoProject } from './project'
 
 // An invented city, "port-city", that works on the demo projects.
@@ -68,9 +69,10 @@ const EVENTS: Array<Pick<CityEventRow, 'kind' | 'actor' | 'subject' | 'detail'> 
 type GasCityHandlers = Pick<CommandHandlers,
   | 'getGasCityContext' | 'listGasCities' | 'getCityOverview' | 'listCityAgents' | 'listCityRigs' | 'listCityConvoys'
   | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'>
+  & ReturnType<typeof createPackHandlers>
 
 /** The Gas City commands, answered from the invented city above and the demo's issues. */
-export function createGasCityHandlers(option: DemoOptions['gascity'], project: DemoProject): GasCityHandlers {
+export function createGasCityHandlers(option: DemoOptions['gascity'], packs: DemoOptions['packs'], project: DemoProject): GasCityHandlers {
   const exists = option !== 'none' && option !== 'not-installed'
   const state: CityState = option === 'off' ? 'supervisor_off' : option === 'starting' ? 'starting' : 'running'
   const live = state === 'running'
@@ -163,6 +165,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], project: D
   })
 
   return {
+    ...createPackHandlers(packs, path => info(path, 'files')),
     getGasCityContext: path => {
       const rig = exists ? RIGS.find(({ path: folder }) => folder === path) : undefined
       const role = exists && path === CITY_PATH ? 'city' : rig ? 'rig' : 'none'

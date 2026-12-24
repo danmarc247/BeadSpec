@@ -8,7 +8,7 @@ use std::time::Duration;
 /// Enough for any configuration file; larger files are cut off, not refused.
 const MAX_FILE_BYTES: usize = 512 * 1024;
 const MAX_GC_OUTPUT: usize = 8 * 1024 * 1024;
-const GC_TIMEOUT: Duration = Duration::from_secs(40);
+pub(crate) const GC_TIMEOUT: Duration = Duration::from_secs(40);
 /// Calls from the app must not count as the user's own gc usage.
 const NO_TRACKING: [(&str, &str); 2] = [("DO_NOT_TRACK", "1"), ("GC_DISABLE_USAGE_METRICS", "1")];
 
@@ -239,15 +239,17 @@ impl Host {
             full.extend(["--city", city]);
         }
         full.extend(args);
-        let output = self.gc_output(gc, city, &full).await?;
+        let output = self.gc_output(gc, city, &full, GC_TIMEOUT).await?;
         parse_gc_output(&output, args)
     }
 
-    async fn gc_output(
+    /// Runs `gc` with these arguments in the folder of the city.
+    pub(crate) async fn gc_output(
         &self,
         gc: Option<&Path>,
         city: Option<&str>,
         args: &[&str],
+        timeout: Duration,
     ) -> Result<ManagedOutput, GcFailure> {
         let failure = |message: String| GcFailure { message };
         match self {
@@ -266,7 +268,7 @@ impl Host {
                     &gc.to_string_lossy(),
                     args,
                     &folder,
-                    GC_TIMEOUT,
+                    timeout,
                     &env,
                     MAX_GC_OUTPUT,
                 )
@@ -279,7 +281,7 @@ impl Host {
                 let output = remote
                     .with_path(city.unwrap_or("/"))
                     .map_err(failure)?
-                    .run(&full)
+                    .run_with_timeout(&full, timeout)
                     .await
                     .map_err(failure)?;
                 if output.exit_code == Some(127) {

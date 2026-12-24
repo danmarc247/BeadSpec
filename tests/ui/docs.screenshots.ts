@@ -304,6 +304,14 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'gas-city-packs',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await openTab(page, 'Packs')
+      await expect(page.getByRole('list', { name: 'Packs', exact: true }).getByText('8 commands').first()).toBeVisible()
+    },
+  },
+  {
     name: 'command-palette',
     prepare: async page => {
       await expect(issueRow(page, ISSUE.title)).toBeVisible()

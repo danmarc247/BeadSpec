@@ -101,6 +101,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
   const locations = createLocationHandlers(options, capabilities)
   const cityHandlers = createGasCityHandlers(
     scenario === 'openspec-only' || scenario === 'beads-only' || (options.has === 'nothing' && gascity === 'running') ? 'none' : gascity,
+    options.packs,
     project,
   )
 
