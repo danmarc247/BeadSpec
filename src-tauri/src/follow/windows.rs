@@ -26,7 +26,11 @@ fn name_file(data_dir: &Path) -> PathBuf {
 }
 
 fn create(name: &str, first: bool) -> io::Result<NamedPipeServer> {
-    let text: Vec<u16> = OWNER_ONLY.encode_utf16().chain([0]).collect();
+    create_with(OWNER_ONLY, name, first)
+}
+
+fn create_with(rule: &str, name: &str, first: bool) -> io::Result<NamedPipeServer> {
+    let text: Vec<u16> = rule.encode_utf16().chain([0]).collect();
     let mut descriptor: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
     // SAFETY: `text` ends with a zero, and `descriptor` receives memory that is freed below.
     let converted = unsafe {
@@ -117,3 +121,7 @@ pub async fn connect(data_dir: &Path) -> io::Result<Option<NamedPipeClient>> {
     }
     Err(ErrorKind::TimedOut.into())
 }
+
+#[cfg(test)]
+#[path = "windows_tests.rs"]
+mod tests;
