@@ -22,6 +22,7 @@ import { openLearn } from '../../stores/learn'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import { openAddProject } from '../../stores/addProject'
 import { openSetup } from '../../stores/onboarding'
+import { openCityDispatch } from '../../stores/cityDispatch'
 import { openNewIssue } from '../../stores/newIssue'
 import { openSampleProject } from '../../stores/sampleProject'
 import { useSelection } from '../../stores/selection'
@@ -150,6 +151,13 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
         } finally {
           void invalidateProjectData(client, project)
         }
+      },
+      sendToCity: targets => {
+        if (!project || targets.length === 0) return
+        const [first] = targets
+        const title = targets.length === 1 ? first.title : `${first.title} and ${targets.length - 1} more`
+        // The menu gives the focus back when it closes, so the dialog comes after that.
+        setTimeout(() => openCityDispatch({ project, change: null, issues: targets.map(({ id }) => id), title }))
       },
       openIssue: openTask,
       editDescription: async issue => {

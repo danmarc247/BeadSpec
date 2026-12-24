@@ -1032,6 +1032,29 @@ const DIALOGS: Stop[] = [
     },
   },
   {
+    name: 'gas-city-send',
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await page.getByRole('button', { name: 'Review add-berth-reservations' }).click()
+      await openTab(page, 'Overview')
+      await page.getByRole('button', { name: 'Send to Gas City…' }).click()
+      await dialog(page).getByRole('radio', { name: /^harbor\/coder/ }).check({ force: true })
+      await expect(dialog(page).getByText(/can cost money/)).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city-sent',
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await page.getByRole('button', { name: 'Review add-berth-reservations' }).click()
+      await openTab(page, 'Overview')
+      await page.getByRole('button', { name: 'Send to Gas City…' }).click()
+      await dialog(page).getByRole('radio', { name: /^harbor\/coder/ }).check({ force: true })
+      await dialog(page).getByRole('button', { name: /^Send \d+/ }).click()
+      await expect(dialog(page).getByText('Taken by harbor/coder-3')).toBeVisible({ timeout: 15_000 })
+    },
+  },
+  {
     name: 'gitnexus-status',
     prepare: async page => {
       await page.getByRole('button', { name: /^GitNexus/ }).click()

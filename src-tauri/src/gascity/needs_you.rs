@@ -63,7 +63,7 @@ fn scope(run: &Value) -> Option<(String, String)> {
 }
 
 impl City {
-    fn writable(&self) -> Result<(&Api, &str), String> {
+    pub(super) fn writable(&self) -> Result<(&Api, &str), String> {
         match &self.api {
             Some((api, name)) => Ok((api, name)),
             None => Err(format!("{} is not running", self.files.name)),

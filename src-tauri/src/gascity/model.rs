@@ -1,4 +1,5 @@
 //! UI-ready shapes returned by the Gas City commands.
+use crate::progress::ItemRef;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -514,4 +515,104 @@ pub enum SessionAnswer {
     Sent,
     /// The question is gone, or another one took its place. Nothing was sent.
     NotWaiting,
+}
+
+/// Whether an agent of a city can take an issue that is handed over now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum DispatchState {
+    Ready,
+    /// Can be sent, and starts once the issues before it are done.
+    Waits,
+    /// Not sent, because no agent would take it.
+    LeftOut,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum LeftOutReason {
+    Missing,
+    Closed,
+    /// Holds other issues, which are listed in its place.
+    Group,
+    /// A person or an agent has it already.
+    Taken,
+    /// Waits for the answer of a person.
+    Question,
+    Blocked,
+    PutOff,
+    /// Carries a label that keeps Gas City away from it.
+    Held,
+    /// A record that Beads or Gas City keeps for itself.
+    System,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct DispatchIssue {
+    pub id: String,
+    pub title: String,
+    pub status: String,
+    pub issue_type: String,
+    pub priority: i32,
+    pub assignee: Option<String>,
+    pub state: DispatchState,
+    pub reason: Option<LeftOutReason>,
+    pub waits_for: Vec<ItemRef>,
+    /// The agent it was handed to before.
+    pub sent_to: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct DispatchPlan {
+    /// What starts now, then what waits, then what is left out.
+    pub issues: Vec<DispatchIssue>,
+    /// How many issues did not fit in the list.
+    pub more: u32,
+}
+
+/// An agent or a pool of agents that can take issues of one project.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct DispatchTarget {
+    /// The full name that gc routes to.
+    pub name: String,
+    /// How many can run at the same time. `None` when gc does not say.
+    pub max: Option<u32>,
+    pub running: u32,
+    pub busy: u32,
+    pub suspended: bool,
+    pub provider: Option<String>,
+    /// Start settings of the provider. An agent can have its own, which gc does not list.
+    pub permission_mode: Option<String>,
+    pub effort: Option<String>,
+    /// The agent works without asking for permission.
+    pub unrestricted: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct DispatchTargets {
+    pub info: SectionInfo,
+    /// `None` when the project is the city itself.
+    pub rig: Option<String>,
+    pub city_suspended: bool,
+    pub rig_suspended: bool,
+    pub targets: Vec<DispatchTarget>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum SendOutcome {
+    /// gc took it. An agent starts on it later.
+    Sent,
+    /// The issue has changed since the preview, and nothing was sent.
+    LeftOut,
+    Refused,
+    /// No answer came back, so it may have arrived.
+    Unsure,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct SendResult {
+    pub outcome: SendOutcome,
+    pub reason: Option<LeftOutReason>,
+    pub message: Option<String>,
 }

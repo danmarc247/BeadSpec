@@ -74,7 +74,7 @@ pub(crate) fn is_bookkeeping(bead: &Value) -> bool {
 
 const BUILT_IN_PACKS: [&str; 4] = ["core", "bd", "dolt", "maintenance"];
 
-fn split_rig(name: &str) -> (Option<&str>, &str) {
+pub(crate) fn split_rig(name: &str) -> (Option<&str>, &str) {
     match name.split_once('/') {
         Some((rig, rest)) => (Some(rig), rest),
         None => (None, name),
@@ -88,7 +88,7 @@ pub(crate) fn is_built_in_agent(name: &str) -> bool {
         .is_some_and(|(pack, _)| BUILT_IN_PACKS.contains(&pack))
 }
 
-fn without_slot(name: &str) -> &str {
+pub(crate) fn without_slot(name: &str) -> &str {
     match name.rsplit_once('-') {
         Some((base, slot)) if !slot.is_empty() && slot.bytes().all(|b| b.is_ascii_digit()) => base,
         _ => name,

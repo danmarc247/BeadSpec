@@ -177,6 +177,14 @@ export const commands = {
 	/** `false` when the reply was sent, but the message is still marked as unread. */
 	replyToCityMail: (cityPath: string, mailId: string, rig: string | null, subject: string, body: string, options?: InvokeOptions) => typedError<boolean, string>(__TAURI_INVOKE("reply_to_city_mail", { cityPath, mailId, rig, subject, body }, options)),
 	markCityMail: (cityPath: string, mailId: string, rig: string | null, read: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("mark_city_mail", { cityPath, mailId, rig, read }, options)),
+	/** What handing over a change, or the given issues, would do. Reads only the project. */
+	planCityDispatch: (projectPath: string, change: string | null, issues: string[], options?: InvokeOptions) => typedError<DispatchPlan, string>(__TAURI_INVOKE("plan_city_dispatch", { projectPath, change, issues }, options)),
+	/** The agents of a city that work on this project. */
+	getDispatchTargets: (projectPath: string, cityPath: string, options?: InvokeOptions) => typedError<DispatchTargets, string>(__TAURI_INVOKE("get_dispatch_targets", { projectPath, cityPath }, options)),
+	/** Groups issues in a convoy and returns its ID. Starts no agent. */
+	createCityConvoy: (projectPath: string, cityPath: string, title: string, issues: string[], options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("create_city_convoy", { projectPath, cityPath, title, issues }, options)),
+	/** Hands one issue to an agent, which works on the account of the user and can cost money. */
+	sendIssueToCity: (projectPath: string, cityPath: string, target: string, issueId: string, options?: InvokeOptions) => typedError<SendResult, string>(__TAURI_INVOKE("send_issue_to_city", { projectPath, cityPath, target, issueId }, options)),
 	getNeedsYou: (projectPath: string, options?: InvokeOptions) => typedError<NeedsYou, string>(__TAURI_INVOKE("get_needs_you", { projectPath }, options)),
 	listWaitingWork: (projectPath: string, options?: InvokeOptions) => typedError<WaitingItem[], string>(__TAURI_INVOKE("list_waiting_work", { projectPath }, options)),
 	/** Comments by others after your own last one, on open issues. */
@@ -1705,6 +1713,107 @@ export type DifferenceKind =
 /**  Several tasks or issues fit, or the issues of one task disagree. */
 "unclear";
 
+export type DispatchIssue_Deserialize = {
+	id: string,
+	title: string,
+	status: string,
+	issue_type: string,
+	priority: number,
+	assignee?: string | null,
+	state: DispatchState,
+	reason?: LeftOutReason | null,
+	waits_for: ItemRef[],
+	/**  The agent it was handed to before. */
+	sent_to?: string | null,
+};
+
+export type DispatchIssue = {
+	id: string,
+	title: string,
+	status: string,
+	issue_type: string,
+	priority: number,
+	assignee: string | null,
+	state: DispatchState,
+	reason: LeftOutReason | null,
+	waits_for: ItemRef[],
+	/**  The agent it was handed to before. */
+	sent_to: string | null,
+};
+
+export type DispatchPlan_Deserialize = {
+	/**  What starts now, then what waits, then what is left out. */
+	issues: DispatchIssue_Deserialize[],
+	/**  How many issues did not fit in the list. */
+	more: number,
+};
+
+export type DispatchPlan = {
+	/**  What starts now, then what waits, then what is left out. */
+	issues: DispatchIssue[],
+	/**  How many issues did not fit in the list. */
+	more: number,
+};
+
+/**  Whether an agent of a city can take an issue that is handed over now. */
+export type DispatchState = "ready" | 
+/**  Can be sent, and starts once the issues before it are done. */
+"waits" | 
+/**  Not sent, because no agent would take it. */
+"left_out";
+
+/**  An agent or a pool of agents that can take issues of one project. */
+export type DispatchTarget_Deserialize = {
+	/**  The full name that gc routes to. */
+	name: string,
+	/**  How many can run at the same time. `None` when gc does not say. */
+	max?: number | null,
+	running: number,
+	busy: number,
+	suspended: boolean,
+	provider?: string | null,
+	/**  Start settings of the provider. An agent can have its own, which gc does not list. */
+	permission_mode?: string | null,
+	effort?: string | null,
+	/**  The agent works without asking for permission. */
+	unrestricted: boolean,
+};
+
+/**  An agent or a pool of agents that can take issues of one project. */
+export type DispatchTarget = {
+	/**  The full name that gc routes to. */
+	name: string,
+	/**  How many can run at the same time. `None` when gc does not say. */
+	max: number | null,
+	running: number,
+	busy: number,
+	suspended: boolean,
+	provider: string | null,
+	/**  Start settings of the provider. An agent can have its own, which gc does not list. */
+	permission_mode: string | null,
+	effort: string | null,
+	/**  The agent works without asking for permission. */
+	unrestricted: boolean,
+};
+
+export type DispatchTargets_Deserialize = {
+	info: SectionInfo,
+	/**  `None` when the project is the city itself. */
+	rig?: string | null,
+	city_suspended: boolean,
+	rig_suspended: boolean,
+	targets: DispatchTarget_Deserialize[],
+};
+
+export type DispatchTargets = {
+	info: SectionInfo,
+	/**  `None` when the project is the city itself. */
+	rig: string | null,
+	city_suspended: boolean,
+	rig_suspended: boolean,
+	targets: DispatchTarget[],
+};
+
 /**  A single row from `dolt_diff` for the issues table. */
 export type DoltRevision_Deserialize = {
 	diff_type: string,
@@ -2374,6 +2483,18 @@ export type LatestCheck =
 /**  Asks for everything. */
 "now";
 
+export type LeftOutReason = "missing" | "closed" | 
+/**  Holds other issues, which are listed in its place. */
+"group" | 
+/**  A person or an agent has it already. */
+"taken" | 
+/**  Waits for the answer of a person. */
+"question" | "blocked" | "put_off" | 
+/**  Carries a label that keeps Gas City away from it. */
+"held" | 
+/**  A record that Beads or Gas City keeps for itself. */
+"system";
+
 export type LineKind = "context" | "added" | "removed";
 
 /**  The fact that links a commit or pull request. */
@@ -2482,6 +2603,8 @@ export type MailRow_Deserialize = {
 	created_at?: string | null,
 	read: boolean,
 	for_you: boolean,
+	/**  Where the message is kept. Needed to answer it. */
+	rig?: string | null,
 };
 
 export type MailRow = {
@@ -3302,6 +3425,26 @@ export type SeenIssue = {
 	value: string | null,
 	/**  What else the choice was based on, if anything. */
 	shown: Shown | null,
+};
+
+export type SendOutcome = 
+/**  gc took it. An agent starts on it later. */
+"sent" | 
+/**  The issue has changed since the preview, and nothing was sent. */
+"left_out" | "refused" | 
+/**  No answer came back, so it may have arrived. */
+"unsure";
+
+export type SendResult_Deserialize = {
+	outcome: SendOutcome,
+	reason?: LeftOutReason | null,
+	message?: string | null,
+};
+
+export type SendResult = {
+	outcome: SendOutcome,
+	reason: LeftOutReason | null,
+	message: string | null,
 };
 
 export type SessionAnswer = 

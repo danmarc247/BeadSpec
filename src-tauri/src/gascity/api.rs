@@ -9,6 +9,9 @@ const TIMEOUT: Duration = Duration::from_secs(12);
 /// For the one answer that asks every store about every order. It took 12
 /// seconds on a busy computer, and nothing waits for it.
 const ORDER_CHECK_TIMEOUT: Duration = Duration::from_secs(45);
+/// Changes write to several stores. The slowest recorded ones took 15 seconds, and giving
+/// up earlier would leave open whether the change arrived.
+const CHANGE_TIMEOUT: Duration = Duration::from_secs(45);
 const MAX_RESPONSE: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -99,7 +102,9 @@ impl Api {
         let mut request = self.client.request(method, url);
         if changes {
             // The supervisor answers 403 to a change without this header.
-            request = request.header("X-GC-Request", "beadspec");
+            request = request
+                .header("X-GC-Request", "beadspec")
+                .timeout(CHANGE_TIMEOUT);
         }
         if path.ends_with(&["orders", "check"]) {
             request = request.timeout(ORDER_CHECK_TIMEOUT);
@@ -243,6 +248,7 @@ mod tests {
         assert_eq!(change.url().path(), "/v0/city/my%20city/mail");
         assert_eq!(change.headers()["X-GC-Request"], "beadspec");
         assert_eq!(change.headers()["content-type"], "application/json");
+        assert_eq!(change.timeout(), Some(&CHANGE_TIMEOUT));
         let read = api
             .request(Method::GET, &path, &[("limit", "5")], None)
             .unwrap();

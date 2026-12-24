@@ -1077,3 +1077,130 @@ async fn the_packs_of_a_city_without_gc_are_unknown() {
     assert!(packs.packs.is_empty() && !packs.checked && packs.info.partial);
     assert_eq!(packs.info.problems.len(), 1, "{:?}", packs.info.problems);
 }
+
+fn receiving_city() -> Routes {
+    let mut routes = running_city();
+    routes.extend([
+        (
+            "/v0/city/demo-city/providers/public",
+            200,
+            r#"{"items":[{"name":"fakeai","display_name":"Fake non-AI provider"}]}"#.into(),
+        ),
+        (
+            "/v0/city/demo-city/sling",
+            200,
+            r#"{"status":"slung","target":"alpha/worker","bead":"al-1","mode":"direct"}"#.into(),
+        ),
+        (
+            "/v0/city/demo-city/convoys",
+            201,
+            r#"{"id":"al-gf4","title":"Map polish","status":"open","issue_type":"convoy"}"#.into(),
+        ),
+    ]);
+    // The recorded list of convoys answers the same address.
+    let list = routes
+        .iter()
+        .position(|(path, ..)| path.ends_with("/convoys"));
+    routes.remove(list.unwrap());
+    routes
+}
+
+fn issues(rows: &Value) -> crate::bd::snapshot::IssueSnapshot {
+    crate::bd::snapshot::IssueSnapshot::from_values(rows.as_array().unwrap())
+}
+
+#[tokio::test]
+async fn issues_go_to_an_agent_of_their_own_project() {
+    let (machine, server) = live_machine(receiving_city()).await;
+    let (gas, city, project) = (machine.gas_city(), machine.city(), machine.path("alpha"));
+    let found = gas.dispatch_targets(&project, &city).await.unwrap();
+    assert_eq!(found.rig.as_deref(), Some("alpha"));
+    assert!(!found.city_suspended && !found.rig_suspended);
+    assert_eq!(found.targets.len(), 1);
+    assert_eq!(
+        (found.targets[0].running, found.targets[0].max),
+        (2, Some(2))
+    );
+    assert_eq!(
+        found.targets[0].provider.as_deref(),
+        Some("Fake non-AI provider")
+    );
+    assert!(server.changes.lock().unwrap().is_empty());
+
+    let ids = ["al-1".to_owned(), "al-2".to_owned()];
+    let convoy = gas
+        .create_convoy(&project, &city, " Map polish ", &ids)
+        .await;
+    assert_eq!(convoy.as_deref(), Ok("al-gf4"));
+    let now = issues(&serde_json::json!([
+        {"id": "al-1", "title": "One", "status": "open", "issue_type": "task", "priority": 2},
+        {"id": "al-2", "title": "Two", "status": "closed", "issue_type": "task", "priority": 2}]));
+    let send = |target: &'static str, id: &'static str| {
+        let (gas, project, city, now) = (&gas, &project, &city, &now);
+        async move { gas.send_issue(project, city, target, id, now, 0.0).await }
+    };
+    let sent = send("alpha/worker", "al-1").await.unwrap();
+    assert_eq!(sent.outcome, SendOutcome::Sent);
+    // Closed since the preview.
+    let late = send("alpha/worker", "al-2").await.unwrap();
+    assert_eq!(
+        (late.outcome, late.reason),
+        (SendOutcome::LeftOut, Some(LeftOutReason::Closed))
+    );
+    assert!(send("beta/reviewer", "al-1").await.is_err());
+    assert!(send("mayor", "al-1").await.is_err());
+    assert!(send("--force", "al-1").await.is_err());
+    assert_eq!(
+        *server.changes.lock().unwrap(),
+        [
+            (
+                "/v0/city/demo-city/convoys".to_owned(),
+                serde_json::json!({"title": "Map polish", "rig": "alpha", "items": ids})
+            ),
+            (
+                "/v0/city/demo-city/sling".to_owned(),
+                serde_json::json!({"target": "alpha/worker", "bead": "al-1", "no_convoy": true})
+            ),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_refusal_and_an_unknown_result_are_told_apart() {
+    for (status, outcome) in [(400, SendOutcome::Refused), (500, SendOutcome::Unsure)] {
+        let mut routes = receiving_city();
+        routes.retain(|(path, ..)| !path.ends_with("/sling"));
+        routes.push((
+            "/v0/city/demo-city/sling",
+            status,
+            r#"{"detail":"bead \"al-1\" not found in store rig:alpha"}"#.into(),
+        ));
+        let (machine, _server) = live_machine(routes).await;
+        let now = issues(&serde_json::json!([
+            {"id": "al-1", "title": "One", "status": "open", "issue_type": "task", "priority": 2}]));
+        let (project, city) = (machine.path("alpha"), machine.city());
+        let result = machine
+            .gas_city()
+            .send_issue(&project, &city, "alpha/worker", "al-1", &now, 0.0)
+            .await
+            .unwrap();
+        assert_eq!(result.outcome, outcome);
+        assert!(result.message.unwrap().contains("not found in store"));
+    }
+}
+
+#[tokio::test]
+async fn nothing_is_sent_to_a_city_that_does_not_run_or_does_not_have_the_project() {
+    let machine = Machine::new(1, true);
+    let (gas, city, project) = (machine.gas_city(), machine.city(), machine.path("alpha"));
+    let found = gas.dispatch_targets(&project, &city).await.unwrap();
+    assert!(found.targets.is_empty() && found.info.state != CityState::Running);
+    let ids = ["al-1".to_owned()];
+    assert!(gas
+        .create_convoy(&project, &city, "Map", &ids)
+        .await
+        .is_err());
+    let elsewhere = machine.path("home");
+    let refused = gas.dispatch_targets(&elsewhere, &city).await.unwrap_err();
+    assert!(refused.contains("not part of the city"), "{refused}");
+}

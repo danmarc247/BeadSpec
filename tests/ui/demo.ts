@@ -60,6 +60,9 @@ export const openView = (page: Page, name: string) => mainNav(page)
 
 /** Row of the issue list. Its accessible name also holds the status, id, labels and priority. */
 export const issueRow = (page: Page, title: string) => page.getByLabel('Issues').getByRole('button', { name: title })
+/** Nothing moves any more. Colours cannot be measured while a dialog fades in. */
+export const still = (page: Page) => page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running'))
+
 export const openTab = (page: Page, name: string) => page.getByRole('tab', { name }).click()
 /** Tabs of the workspace, as opposed to the tabs inside an open issue. */
 export const workspaceTabs = (page: Page) =>

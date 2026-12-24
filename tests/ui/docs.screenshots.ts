@@ -321,6 +321,18 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'gas-city-send',
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await page.getByRole('button', { name: 'Review add-berth-reservations' }).click()
+      await openTab(page, 'Overview')
+      await page.getByRole('button', { name: 'Send to Gas City…' }).click()
+      const send = page.getByRole('dialog', { name: /^Send to Gas City/ })
+      await send.getByRole('radio', { name: /^harbor\/coder/ }).check({ force: true })
+      await expect(send.getByText(/can cost money/)).toBeVisible()
+    },
+  },
+  {
     name: 'command-palette',
     prepare: async page => {
       await expect(issueRow(page, ISSUE.title)).toBeVisible()
