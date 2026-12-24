@@ -485,7 +485,11 @@ impl IssueSnapshot {
         let titles = self.titles.get_or_init(|| {
             TitleIndex::new(self.rows().map(|row| {
                 let is_issue = !row.is_deleted() && !row.task.is_system;
-                is_issue.then_some(row.task.title.as_str()).unwrap_or("")
+                if is_issue {
+                    row.task.title.as_str()
+                } else {
+                    ""
+                }
             }))
         });
         let matches = titles.similar(title);

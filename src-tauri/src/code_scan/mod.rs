@@ -145,7 +145,7 @@ pub struct WebPlace {
 
 impl WebPlace {
     /// `None` when the project is not on github.com or GitHub does not have the commit yet.
-    pub async fn of(workspace: &Workspace) -> Option<Self> {
+    pub(crate) async fn of(workspace: &Workspace) -> Option<Self> {
         let repository = crate::traceability::github_repository(workspace).await?;
         let commit = crate::traceability::pushed_commit(workspace).await?;
         let folder = crate::traceability::folder_in_repository(workspace).await?;

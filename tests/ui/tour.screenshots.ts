@@ -1634,6 +1634,24 @@ const DIALOGS: Stop[] = [
       await expect(page.getByText('How progress is counted')).toBeVisible()
     },
   },
+  ...[
+    { name: 'progress', view: 'Progress' },
+    { name: 'openspec', view: 'OpenSpec' },
+    { name: 'code-flows', view: 'Code flows' },
+    { name: 'reviews', view: 'Health', tab: 'Reviews' },
+    { name: 'sessions', view: 'Health', tab: 'Sessions' },
+    { name: 'worker-findings', view: 'Health', tab: 'Worker findings' },
+  ].map(({ name, view, tab }): Stop => ({
+    name: `filters-narrow-${name}`,
+    viewport: { width: 720, height: 720 },
+    prepare: async page => {
+      await openView(page, view)
+      if (tab) await openTab(page, tab)
+      const bar = page.locator('[data-tour="view-filters"]')
+      await bar.getByRole('textbox').fill('re')
+      await expect(bar.getByRole('status')).toHaveText(/ of /)
+    },
+  })),
   {
     name: 'code-scan-start',
     prepare: async page => { await openCodeScan(page) },

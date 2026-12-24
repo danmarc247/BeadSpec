@@ -22,7 +22,7 @@ In a project without Beads, the views OpenSpec, Gas City and Code flows appear o
 
 ## Search and filters
 
-Progress, Needs you, Activity, Memory, Code flows, OpenSpec, the tracker and the tabs of Health have the same bar above their list:
+Progress, Needs you, Activity, Memory, Code flows, OpenSpec, the tracker and the lists in Health have the same bar above their list:
 
 - **Search** finds rows that contain every word, in any order. Upper case and accents make no difference. `Escape` clears it.
 - **Filters** show how many rows each value has. The arrow keys move between the values, and `Space` selects one.

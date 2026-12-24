@@ -323,13 +323,40 @@ impl Run {
         }
     }
 
+    /// The path with the named folder that it starts from, which can start from another one.
+    fn below_its_base(&self, location: &Location, project: &ProjectPlace) -> Option<String> {
+        let mut path = decoded_path(filled(location.uri.as_deref())?);
+        let mut next = location.uri_base_id.as_ref();
+        // Each folder at most once, also when they name each other.
+        for _ in 0..self.original_uri_base_ids.len() {
+            if is_absolute(&path) {
+                break;
+            }
+            let Some(base) = next.and_then(|id| self.original_uri_base_ids.get(id)) else {
+                break;
+            };
+            if let Some(folder) = filled(base.uri.as_deref()).map(decoded_path) {
+                let joined = format!("{}/{path}", folder.trim_end_matches('/'));
+                // The root of the disk or of another computer says nothing about the project.
+                if is_absolute(&folder)
+                    && below(&joined, &project.root.replace('\\', "/")).is_none()
+                {
+                    break;
+                }
+                path = joined;
+            }
+            next = base.uri_base_id.as_ref();
+        }
+        Some(path)
+    }
+
     /// The path in the project. Paths elsewhere stay as they are.
     fn file(&self, location: &Location, project: &ProjectPlace) -> Option<String> {
         let location = match (&location.uri, at(&self.artifacts, location.index)) {
             (None, Some(artifact)) => artifact.location.as_ref()?,
             _ => location,
         };
-        let path = decoded_path(filled(location.uri.as_deref())?);
+        let path = self.below_its_base(location, project)?;
         if !is_absolute(&path) {
             let path = tidy(&path);
             let own = path.strip_prefix(project.in_repository.as_str());

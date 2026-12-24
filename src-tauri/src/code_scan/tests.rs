@@ -140,6 +140,28 @@ fn finds_the_file_in_the_project() {
     });
     assert_eq!(file_of("", listed, &here).unwrap(), "src/b.ts");
 
+    // A path can start at a folder that has a name, which can start at another one.
+    let named = |base: &str| {
+        let run = json!({
+            "originalUriBaseIds": {
+                "ROOT": {"uri": "file:///home/runner/work/harbor/"},
+                "WEB": {"uri": "apps/web/", "uriBaseId": "ROOT"},
+                "HERE": {"uri": "file:///work/harbor/lib/"},
+                "DISK": {"uri": "file:///"},
+                "LOOP": {"uri": "x/", "uriBaseId": "LOOP"},
+            },
+            "results": [{"message": {"text": "m"}, "locations":
+                [{"physicalLocation": {"artifactLocation": {"uri": "a.ts", "uriBaseId": base}}}]}]
+        });
+        file_of("", run, &here).unwrap()
+    };
+    assert_eq!(named("ROOT"), "a.ts");
+    assert_eq!(named("WEB"), "apps/web/a.ts");
+    assert_eq!(named("HERE"), "lib/a.ts");
+    assert_eq!(named("DISK"), "a.ts");
+    assert_eq!(named("%SRCROOT%"), "a.ts");
+    assert!(named("LOOP").ends_with("a.ts"));
+
     let windows = ProjectPlace {
         root: r"C:\Work\Harbor".into(),
         in_repository: String::new(),
