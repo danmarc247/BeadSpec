@@ -221,10 +221,8 @@ pub struct ClosedPlan {
     pub name: String,
     pub folder: String,
     pub slug: String,
-    /// ISO date (`YYYY-MM-DD`) parsed from the archived folder prefix, if present.
+    /// The local date (`YYYY-MM-DD`) at the start of the archived folder's name, if present.
     pub closed_on: Option<String>,
-    /// Epoch ms of `closed_on` (UTC noon) for period comparison, if parsed.
-    pub closed_on_ms: Option<f64>,
     pub items: u32,
     pub left_open: u32,
 }
@@ -326,7 +324,7 @@ pub(crate) fn parse_ts_ms(ts: &str) -> Option<f64> {
 }
 
 /// Parse a leading `YYYY-MM-DD-` date prefix from an archived change folder name.
-fn parse_archive_date(folder: &str) -> (Option<String>, Option<f64>) {
+fn parse_archive_date(folder: &str) -> Option<String> {
     let bytes = folder.as_bytes();
     let is_prefix = bytes.len() > 11
         && bytes[0..4].iter().all(u8::is_ascii_digit)
@@ -335,15 +333,8 @@ fn parse_archive_date(folder: &str) -> (Option<String>, Option<f64>) {
         && bytes[7] == b'-'
         && bytes[8..10].iter().all(u8::is_ascii_digit)
         && bytes[10] == b'-';
-    if !is_prefix {
-        return (None, None);
-    }
-    let date_str = &folder[..10];
-    let iso = format!("{date_str}T12:00:00Z");
-    match parse_ts_ms(&iso) {
-        Some(ms) => (Some(date_str.to_owned()), Some(ms)),
-        None => (None, None),
-    }
+    let date = is_prefix.then(|| &folder[..10])?;
+    parse_ts_ms(&format!("{date}T12:00:00Z")).map(|_| date.to_owned())
 }
 
 /// The slot that a timestamp falls into. `slot_starts` holds sorted boundaries, any distance
@@ -907,15 +898,13 @@ pub fn aggregate(
     let mut closed_plans: Vec<ClosedPlan> = archived_changes
         .iter()
         .map(|change| {
-            let (closed_on, closed_on_ms) = parse_archive_date(&change.name);
             let (item_count, left_open) =
                 archived_counts.get(&change.slug).copied().unwrap_or((0, 0));
             ClosedPlan {
                 name: humanize_slug(&change.slug),
                 folder: change.name.clone(),
                 slug: change.slug.clone(),
-                closed_on,
-                closed_on_ms,
+                closed_on: parse_archive_date(&change.name),
                 items: item_count,
                 left_open,
             }

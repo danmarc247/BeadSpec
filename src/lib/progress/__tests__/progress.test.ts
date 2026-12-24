@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { ProgressOverview, ProgressPiece, SlotCount, StateCounts } from '../../../bindings'
+import { localDay } from '../../format/date'
 import { HOUR_MS, MINUTE_MS } from '../../format/duration'
 import {
   buildCombinedTrend,
@@ -11,7 +12,7 @@ import {
   isUnderOnePct,
 } from '../measures'
 import { computeForecast } from '../forecast'
-import { buildSlotStarts, clockHour, PERIOD_IDS, progressWindow, slotsUntil, type ProgressPeriod } from '../time'
+import { buildSlotStarts, clockHour, closedHeading, PERIOD_IDS, progressWindow, slotsUntil, type ProgressPeriod } from '../time'
 import { untilLabel } from '../words'
 import {
   DEFAULT_PROGRESS_FILTERS,
@@ -299,13 +300,40 @@ describe('periods', () => {
     expect([planned(3), planned(23), planned(30), planned(3, 1)]).toEqual([true, true, false, false])
   })
 
-  it('list a closed plan by its date, because it has no time', () => {
-    const closed = (day: string) => ({
-      name: day, folder: `${day}-x`, slug: 'x', closed_on: day, closed_on_ms: Date.parse(`${day}T12:00:00Z`), items: 1, left_open: 0,
+  describe('of closed plans', () => {
+    const HOME = process.env.TZ
+    afterEach(() => {
+      if (HOME === undefined) delete process.env.TZ
+      else process.env.TZ = HOME
     })
-    const plans = makeOverview([piece], { closed_plans: ['2026-12-23', '2026-12-22', '2026-12-17', '2026-10-01'].map(closed) })
-    const listed = (period: ProgressPeriod) => computeOverviewSummary(plans, [0], windowOf(period)).closedInPeriod.length
-    expect(PERIOD_IDS.map(listed)).toEqual([1, 1, 2, 3, 3])
+    const closed = (day: string) => ({
+      name: day, folder: `${day}-x`, slug: 'x', closed_on: day, items: 1, left_open: 0,
+    })
+    const plans = (days: string[]) => makeOverview([piece], { closed_plans: days.map(closed) })
+
+    it('list a closed plan by its date, because it has no time', () => {
+      const overview = plans(['2026-12-23', '2026-12-22', '2026-12-17', '2026-10-01'])
+      const listed = (period: ProgressPeriod) => computeOverviewSummary(overview, [0], windowOf(period)).closedInPeriod.length
+      expect(PERIOD_IDS.map(listed)).toEqual([1, 1, 2, 3, 3])
+    })
+
+    it.each<[zone: string, now: string, period: ProgressPeriod, heading: string, days: string[]]>([
+      // The evening of 23 December, when it is already the 24th in UTC.
+      ['America/Los_Angeles', '2026-12-24T01:30:00Z', '1h', 'Closed today', ['2026-12-23']],
+      ['America/Los_Angeles', '2026-12-24T06:30:00Z', '6h', 'Closed today', ['2026-12-23']],
+      ['America/Los_Angeles', '2026-12-24T06:30:00Z', '24h', 'Closed since yesterday', ['2026-12-23', '2026-12-22']],
+      // The night and morning of 24 December, when it is still the 23rd in UTC.
+      ['Asia/Tokyo', '2026-12-23T16:30:00Z', '1h', 'Closed today', ['2026-12-24']],
+      ['Asia/Tokyo', '2026-12-24T00:30:00Z', '6h', 'Closed today', ['2026-12-24']],
+      ['Asia/Tokyo', '2026-12-23T16:30:00Z', '24h', 'Closed since yesterday', ['2026-12-24', '2026-12-23']],
+    ])('agree with their heading in %s at %s for %s', (zone, now, period, heading, days) => {
+      process.env.TZ = zone
+      const at = Date.parse(now)
+      const window = progressWindow(buildSlotStarts(at), period, at)
+      const overview = plans(['2026-12-24', '2026-12-23', '2026-12-22', '2026-12-21'].filter(day => day <= localDay(new Date(at))))
+      expect(closedHeading(window)).toBe(heading)
+      expect(computeOverviewSummary(overview, [0], window).closedInPeriod.map(plan => plan.closed_on)).toEqual(days)
+    })
   })
 })
 

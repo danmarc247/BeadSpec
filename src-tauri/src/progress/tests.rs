@@ -502,7 +502,6 @@ fn plans_error_falls_back_to_labels_without_false_unknown_labels_and_rejects_bad
     );
     assert_eq!(overview2.closed_plans.len(), 1);
     assert_eq!(overview2.closed_plans[0].closed_on, None);
-    assert_eq!(overview2.closed_plans[0].closed_on_ms, None);
 }
 
 #[test]

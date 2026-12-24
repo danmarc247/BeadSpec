@@ -26,6 +26,9 @@ export function formatDayOrTime(ts: DateInput): string {
   return format(date, isToday(date) ? 'h:mm a' : 'MMM d, yyyy')
 }
 
+/** The day of a date in local time, as YYYY-MM-DD. */
+export const localDay = (date: Date) => format(date, 'yyyy-MM-dd')
+
 /** A day given as YYYY-MM-DD, which is a local day and not midnight in Greenwich. */
 export function formatDay(day: string): string {
   return formatAbsolute(`${day}T00:00`)

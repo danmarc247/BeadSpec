@@ -9,6 +9,7 @@ import type {
   StuckCause,
 } from '../bindings'
 import { ADDED_LATER_MINUTES } from '../bindings'
+import { localDay } from '../lib/format/date'
 import { HOUR_MS, MINUTE_MS } from '../lib/format/duration'
 import type { DemoOptions } from './options'
 import type { DemoProject } from './project'
@@ -373,11 +374,8 @@ const EMPTY_SERIES: ProgressSeries = {
   slots: [],
 }
 
-/** An archived change: OpenSpec records only the date, and the backend reads it as noon in UTC. */
-function closedAgo(nowMs: number, hours: number): Pick<ClosedPlan, 'closed_on' | 'closed_on_ms'> {
-  const day = new Date(nowMs - hours * HOUR_MS).toISOString().slice(0, 10)
-  return { closed_on: day, closed_on_ms: Date.parse(`${day}T12:00:00Z`) }
-}
+/** An archived change: OpenSpec records only the local date. */
+const closedAgo = (nowMs: number, hours: number) => localDay(new Date(nowMs - hours * HOUR_MS))
 
 export function buildDemoProgressOverview(
   options: DemoOptions,
@@ -503,7 +501,7 @@ export function buildDemoProgressOverview(
           name: 'Vessel history pages',
           folder: '2026-10-02-vessel-history-pages',
           slug: 'vessel-history-pages',
-          ...closedAgo(nowMs, 3.2),
+          closed_on: closedAgo(nowMs, 3.2),
           items: 9,
           left_open: 0,
         },
@@ -511,7 +509,7 @@ export function buildDemoProgressOverview(
           name: 'Old partner interface removed',
           folder: '2026-09-11-remove-soap-endpoint',
           slug: 'remove-soap-endpoint',
-          ...closedAgo(nowMs, 130),
+          closed_on: closedAgo(nowMs, 130),
           items: 4,
           left_open: 1,
         },

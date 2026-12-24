@@ -891,10 +891,8 @@ export type ClosedPlan = {
 	name: string,
 	folder: string,
 	slug: string,
-	/**  ISO date (`YYYY-MM-DD`) parsed from the archived folder prefix, if present. */
+	/**  The local date (`YYYY-MM-DD`) at the start of the archived folder's name, if present. */
 	closed_on: string | null,
-	/**  Epoch ms of `closed_on` (UTC noon) for period comparison, if parsed. */
-	closed_on_ms: number | null,
 	items: number,
 	left_open: number,
 };

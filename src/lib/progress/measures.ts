@@ -9,6 +9,7 @@ import type {
   StateCounts,
   StuckCause,
 } from '../../bindings'
+import { localDay } from '../format/date'
 import { DAY_MS } from '../format/duration'
 import { clockHour, isInRange, PERIODS, slotsUntil, type ProgressWindow, type SlotRange } from './time'
 
@@ -332,11 +333,9 @@ export function computeOverviewSummary(
     finishedInPeriod === 0
 
   // Closed plans within the selected period.
-  // They carry a date without a time (at noon in UTC here), so the whole first day counts.
-  const cutoffMs = Math.floor((window.now - PERIODS[window.period].ms) / DAY_MS) * DAY_MS
-  const closedInPeriod = overview.closed_plans.filter(
-    (plan) => plan.closed_on_ms !== null && plan.closed_on_ms >= cutoffMs,
-  )
+  // They carry a local date without a time, so the whole first day counts.
+  const firstDay = localDay(new Date(window.now - PERIODS[window.period].ms))
+  const closedInPeriod = overview.closed_plans.filter((plan) => plan.closed_on !== null && plan.closed_on >= firstDay)
 
   // Outside-plan figures.
   const outsideOpen =

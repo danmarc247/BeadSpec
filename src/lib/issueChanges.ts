@@ -1,6 +1,6 @@
 import type { CloseRefusal, IssueChange, SeenIssue, Shown, Task } from '../bindings'
 import { HOUR_MS } from './format/duration'
-import { formatUntil } from './format/date'
+import { formatUntil, localDay } from './format/date'
 import { priorityLabel } from './priority'
 import { statusLabel } from './status'
 
@@ -90,9 +90,7 @@ export function noUndoReason(issues: readonly IssueInfo[], change: IssueChange):
 
 /** The day `days` after `from` in local time, as YYYY-MM-DD. */
 export function dayAfter(from: Date, days: number): string {
-  const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + days)
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+  return localDay(new Date(from.getFullYear(), from.getMonth(), from.getDate() + days))
 }
 
 /** The times and days that putting off offers by name. */
