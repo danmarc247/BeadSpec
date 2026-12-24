@@ -32,6 +32,12 @@ export function missing(command: CliCommand, draft: CliDraft): string | null {
   return empty.length ? `Enter ${empty.map(arg => `“${labelOf(arg.name)}”`).join(' and ')} first.` : null
 }
 
+/** Whether the command, with these options, needs a terminal. */
+export function opensTerminal(command: CliCommand, draft: CliDraft): boolean {
+  const inUse = command.flags.filter(flag => draft.flags[flag.name] && draft.flags[flag.name] !== 'false')
+  return inUse.some(flag => flag.mode === 'terminal') || (command.mode === 'terminal' && !inUse.some(flag => flag.mode === 'run'))
+}
+
 export function toRequest(program: CliProgram, command: CliCommand, draft: CliDraft, place: CliPlace): CliRequest_Deserialize {
   return {
     program,

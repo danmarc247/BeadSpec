@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { CitySummary, GasCityContext, GcInstall } from '../../../bindings'
+import { useActiveProject } from '../../../hooks/useProject'
+import type { CliPlace } from '../../cli/form'
 
 /**
  * What the user allowed while this view is open. Reading a city that is not
@@ -23,6 +25,12 @@ export function useCity(): CityContextValue {
   const value = useContext(CityContext)
   if (!value) throw new Error('useCity needs a CityContext')
   return value
+}
+
+/** Where the commands of this city run. */
+export function useCityPlace(): CliPlace {
+  const { city } = useCity()
+  return { projectPath: useActiveProject(), cityPath: city.path }
 }
 
 /** Without gc, only a city that answers through its API shows more than its files. */

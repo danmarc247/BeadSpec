@@ -1,16 +1,16 @@
 import { useId, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import type { CliArgument, CliCommand, CliFlag, CliPreview, CliProgram } from '../../bindings'
 import { commands, unwrap } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
-import { useCliRuns } from '../../stores/cliRuns'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
 import { Pill } from '../gas-city/shared/StatePill'
 import { Notice } from '../openspec/parts'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Field, TextInput } from '../ui/Field'
-import { NO_DRAFT, RISKS, isLongText, labelOf, missing, toRequest, type CliDraft, type CliPlace } from './form'
+import { NO_DRAFT, RISKS, isLongText, labelOf, missing, opensTerminal, toRequest, type CliDraft, type CliPlace } from './form'
+import { useCommandRun, type CommandQuestion } from './useCommandRun'
 
 const VIEWS: Record<string, string> = {
   overview: 'Overview', agents: 'Agents', rigs: 'Rigs', convoys: 'Convoys', orders: 'Orders', formulas: 'Formulas', waits: 'Waits & loops',
@@ -31,54 +31,24 @@ interface CommandFormProps {
 /** The arguments and options of one command, and the way to run it. */
 export function CommandForm({ program, command, place, rigs, onOpenView }: CommandFormProps) {
   const id = useId()
-  const queryClient = useQueryClient()
-  const { add, end } = useCliRuns.getState()
+  const { check, terminal, run, question, setQuestion, line, setLine } = useCommandRun(program, command)
   const [draft, setDraft] = useState<CliDraft>(NO_DRAFT)
   const [rig, setRig] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
-  const [question, setQuestion] = useState<CliPreview | null>(null)
-  const [line, setLine] = useState<string | null>(null)
   const request = () => toRequest(program, command, draft, { ...place, rig })
-  const inUse = command.flags.filter(flag => draft.flags[flag.name] && draft.flags[flag.name] !== 'false')
-  const isTerminal = inUse.some(flag => flag.mode === 'terminal') || (command.mode === 'terminal' && !inUse.some(flag => flag.mode === 'run'))
-
-  const run = async (preview: CliPreview) => {
-    setQuestion(null)
-    add({ token: preview.token, name: `${program} ${command.path.join(' ')}`, line: preview.command, state: 'running' })
-    try {
-      const outcome = await unwrap(commands.runCliCommand(request(), preview.token))
-      end(preview.token, { state: 'ended', outcome })
-    } catch (error) {
-      end(preview.token, { state: 'failed', error: errorMessage(error) })
-    }
-    // Any part of the app can show what the command has changed, also when it failed halfway.
-    if (preview.risk !== 'read') void queryClient.invalidateQueries()
-  }
-  const look = useMutation({
-    mutationFn: () => unwrap(commands.previewCliCommand(request())),
-    onSuccess: preview => {
-      setLine(preview.command)
-      if (command.mode === 'agent') return
-      if (preview.mode === 'terminal' || preview.asks) setQuestion(preview)
-      else void run(preview)
-    },
-  })
-  const openTerminal = useMutation({
-    mutationFn: (token: string) => unwrap(commands.openCliInTerminal(request(), token)),
-    onSettled: () => setQuestion(null),
-  })
+  const isTerminal = opensTerminal(command, draft)
   const start = () => {
     const reason = missing(command, draft)
     setProblem(reason)
-    openTerminal.reset()
-    if (!reason) look.mutate()
+    terminal.reset()
+    if (!reason) check.mutate(request())
   }
   const change = (kind: 'args' | 'flags', name: string, value: string) => {
     setLine(null)
     setDraft(now => ({ ...now, [kind]: { ...now[kind], [name]: value } }))
   }
   const options = command.flags.map(flag => (
-    <Option key={flag.name} id={`${id}-${flag.name}`} flag={flag} value={draft.flags[flag.name] ?? ''} onChange={value => change('flags', flag.name, value)} />
+    <OptionField key={flag.name} id={`${id}-${flag.name}`} flag={flag} value={draft.flags[flag.name] ?? ''} onChange={value => change('flags', flag.name, value)} />
   ))
   const view = command.view ? VIEWS[command.view] : undefined
 
@@ -110,28 +80,21 @@ export function CommandForm({ program, command, place, rigs, onOpenView }: Comma
       ))}
       <InstalledHelp program={program} command={command} address={place.context ? null : place.cityPath ?? place.projectPath} />
       {problem && <p role="alert" className="text-(--color-danger-fg)">{problem}</p>}
-      {look.error && <Notice tone="danger" role="alert">{errorMessage(look.error)}</Notice>}
-      <Button type="submit" variant={command.risk === 'read' && command.mode === 'run' ? 'primary' : 'secondary'} loading={look.isPending}>
+      {check.error && <Notice tone="danger" role="alert">{errorMessage(check.error)}</Notice>}
+      <Button type="submit" variant={command.risk === 'read' && command.mode === 'run' ? 'primary' : 'secondary'} loading={check.isPending}>
         {command.mode === 'agent' ? 'Show command' : isTerminal ? 'Open in terminal…' : command.risk === 'read' ? 'Run' : 'Review…'}
       </Button>
-      {openTerminal.isSuccess && <p role="status">The command is open in your terminal.</p>}
-      {openTerminal.error && <Notice tone="danger" role="alert">{errorMessage(openTerminal.error)}</Notice>}
-      {line && (command.mode === 'agent' || openTerminal.isError) && <CopyCommand command={line} />}
+      {terminal.isSuccess && <p role="status">The command is open in your terminal.</p>}
+      {terminal.error && <Notice tone="danger" role="alert">{errorMessage(terminal.error)}</Notice>}
+      {line && (command.mode === 'agent' || terminal.isError) && <CopyCommand command={line} />}
       {question && (
-        <Dialog.Root open onOpenChange={open => { if (!open && !openTerminal.isPending) setQuestion(null) }}>
+        <Dialog.Root open onOpenChange={open => { if (!open && !terminal.isPending) setQuestion(null) }}>
           <Dialog.Content size="form">
             <Dialog.Header>{command.title}?</Dialog.Header>
-            <Dialog.Body className="space-y-3 [overflow-wrap:anywhere]">
-              <p className="flex flex-wrap items-center gap-2"><Pill tone={RISKS[question.risk].tone}>{RISKS[question.risk].label}</Pill>{RISKS[question.risk].explains}</p>
-              <CopyCommand command={question.command} />
-              <p>It runs in <code>{question.folder}</code>{question.host ? <> on <strong>{question.host}</strong></> : ' on this computer'}, with your rights.</p>
-              {question.notes.map(note => <Notice key={note} tone="warning">{note}</Notice>)}
-            </Dialog.Body>
+            <Dialog.Body><QuestionText preview={question.preview} /></Dialog.Body>
             <Dialog.Footer>
-              <Button disabled={openTerminal.isPending} onClick={() => setQuestion(null)}>Cancel</Button>
-              {question.mode === 'terminal'
-                ? <Button variant="primary" loading={openTerminal.isPending} onClick={() => openTerminal.mutate(question.token)}>Open terminal</Button>
-                : <Button variant={question.risk === 'destructive' ? 'danger' : 'primary'} onClick={() => void run(question)}>Run command</Button>}
+              <Button disabled={terminal.isPending} onClick={() => setQuestion(null)}>Cancel</Button>
+              <QuestionButton question={question} isOpening={terminal.isPending} onRun={() => void run(question)} onTerminal={() => terminal.mutate(question)} />
             </Dialog.Footer>
           </Dialog.Content>
         </Dialog.Root>
@@ -140,9 +103,27 @@ export function CommandForm({ program, command, place, rigs, onOpenView }: Comma
   )
 }
 
+/** What will run, where, and what to know before. */
+export function QuestionText({ preview }: { preview: CliPreview }) {
+  return (
+    <div className="space-y-3 [overflow-wrap:anywhere]">
+      <p className="flex flex-wrap items-center gap-2"><Pill tone={RISKS[preview.risk].tone}>{RISKS[preview.risk].label}</Pill>{RISKS[preview.risk].explains}</p>
+      <CopyCommand command={preview.command} />
+      <p>It runs in <code>{preview.folder}</code>{preview.host ? <> on <strong>{preview.host}</strong></> : ' on this computer'}, with your rights.</p>
+      {preview.notes.map(note => <Notice key={note} tone="warning">{note}</Notice>)}
+    </div>
+  )
+}
+
+export function QuestionButton({ question: { preview }, isOpening, onRun, onTerminal }: { question: CommandQuestion; isOpening: boolean; onRun: () => void; onTerminal: () => void }) {
+  return preview.mode === 'terminal'
+    ? <Button variant="primary" loading={isOpening} onClick={onTerminal}>Open terminal</Button>
+    : <Button variant={preview.risk === 'destructive' ? 'danger' : 'primary'} onClick={onRun}>Run command</Button>
+}
+
 interface FieldProps { id: string; value: string; onChange: (value: string) => void }
 
-function ArgumentField({ id, argument, value, onChange }: FieldProps & { argument: CliArgument }) {
+export function ArgumentField({ id, argument, value, onChange }: FieldProps & { argument: CliArgument }) {
   const label = `${labelOf(argument.name)}${argument.required ? '' : ' (optional)'}`
   const isLong = argument.many || isLongText(argument.name)
   return (
@@ -154,7 +135,7 @@ function ArgumentField({ id, argument, value, onChange }: FieldProps & { argumen
   )
 }
 
-function Option({ id, flag, value, onChange }: FieldProps & { flag: CliFlag }) {
+export function OptionField({ id, flag, value, onChange }: FieldProps & { flag: CliFlag }) {
   const risk = flag.risk && <Pill tone={RISKS[flag.risk].tone}>{RISKS[flag.risk].label}</Pill>
   if (flag.kind === 'switch') {
     const isOn = value === '' ? flag.default === 'true' : value === 'true'

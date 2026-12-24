@@ -1,0 +1,143 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import type { CliCommand, CliOutcome, CliProgram } from '../../bindings'
+import { commands } from '../../ipc'
+import { errorMessage } from '../../lib/errorMessage'
+import { useCliRuns } from '../../stores/cliRuns'
+import { CopyCommand } from '../gas-city/shared/CopyCommand'
+import { Notice } from '../openspec/parts'
+import { Button, type ButtonProps } from '../ui/Button'
+import { Dialog } from '../ui/Dialog'
+import { ArgumentField, OptionField, QuestionButton, QuestionText } from './CommandForm'
+import { missing, opensTerminal, toRequest, type CliDraft, type CliPlace } from './form'
+import { RunResult } from './RunResult'
+import { useCommandRun } from './useCommandRun'
+
+interface CommandActionProps extends Pick<ButtonProps, 'variant' | 'size' | 'className' | 'disabled' | 'leadingIcon'> {
+  program: CliProgram
+  /** The command without the program, such as `rig remove`. */
+  command: string
+  place: CliPlace
+  /** Values that are known here. They are not asked for. */
+  preset?: Partial<CliDraft>
+  /** Arguments and options to ask for, by name. Others stay at what the program uses. */
+  fields?: readonly string[]
+  /** Explains the command here. Otherwise its own description is shown. */
+  intro?: ReactNode
+  /** The command ended without an error. */
+  onDone?: (outcome: CliOutcome) => void
+  /** The button. Ends with “…” when something is asked. */
+  children: ReactNode
+}
+
+/** A button for one command of the list, in the place where it is needed. */
+export function CommandAction({ program, command, place, preset, fields = [], intro, onDone, children, ...button }: CommandActionProps) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button size="sm" {...button} onClick={() => setOpen(true)}>{children}</Button>
+      {open && <CommandDialog {...{ program, command, place, preset, fields, intro, onDone }} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+type CommandDialogProps = Pick<CommandActionProps, 'program' | 'command' | 'place' | 'preset' | 'fields' | 'intro' | 'onDone'> & { onClose: () => void }
+
+/** The same without the button, for a menu or a dialog that opens it. */
+export function CommandDialog({ command: name, ...props }: CommandDialogProps) {
+  const list = useQuery({ queryKey: ['cli-commands', props.program], queryFn: () => commands.listCliCommands(props.program), staleTime: Infinity })
+  const command = list.data?.commands.find(other => other.path.join(' ') === name)
+  if (command) return <Steps command={command} {...props} />
+  return (
+    <Dialog.Root open onOpenChange={open => { if (!open) props.onClose() }}>
+      <Dialog.Content size="form">
+        <Dialog.Header>{props.program} {name}</Dialog.Header>
+        <Dialog.Body>
+          {list.isPending
+            ? <p role="status">Reading the commands…</p>
+            : <Notice tone="danger" role="alert">{list.error ? errorMessage(list.error) : 'BeadSpec+ does not know this command.'}</Notice>}
+        </Dialog.Body>
+      </Dialog.Content>
+    </Dialog.Root>
+  )
+}
+
+/** Fields, then the question, then the result, all in one dialog. */
+function Steps({ program, command, place, preset, fields = [], intro, onDone, onClose }: Omit<CommandDialogProps, 'command'> & { command: CliCommand }) {
+  const id = useId()
+  const [entered, setEntered] = useState<CliDraft>({ args: {}, flags: {} })
+  const [problem, setProblem] = useState<string | null>(null)
+  const { check, terminal, run, question, setQuestion, line, token, reset } = useCommandRun(program, command, outcome => {
+    if (outcome.end === 'finished' && outcome.exit_code === 0) onDone?.(outcome)
+  })
+  const result = useCliRuns(state => state.runs.find(other => other.token === token))
+  const draft: CliDraft = { args: { ...entered.args, ...preset?.args }, flags: { ...entered.flags, ...preset?.flags } }
+  const args = command.args.filter(argument => fields.includes(argument.name))
+  const flags = command.flags.filter(flag => fields.includes(flag.name))
+  const hasFields = args.length + flags.length > 0
+  const isTerminal = opensTerminal(command, draft)
+  const isBusy = check.isPending || terminal.isPending
+  const change = (kind: 'args' | 'flags', name: string, value: string) => setEntered(now => ({ ...now, [kind]: { ...now[kind], [name]: value } }))
+  const start = () => {
+    const reason = missing(command, draft)
+    setProblem(reason)
+    if (!reason) check.mutate(toRequest(program, command, draft, place))
+  }
+  // With nothing to enter, the question is the first step.
+  const wasStarted = useRef(false)
+  useEffect(() => {
+    if (hasFields || wasStarted.current) return
+    wasStarted.current = true
+    start()
+  })
+  const back = () => { reset(); setProblem(null) }
+  const about = <div className="text-(--color-fg-muted)">{intro ?? <p className="whitespace-pre-line">{command.description.split('\n\n')[0]}</p>}</div>
+  const isOver = result !== undefined || terminal.isSuccess
+
+  return (
+    <Dialog.Root open onOpenChange={open => { if (!open && !isBusy) onClose() }}>
+      <Dialog.Content size="form">
+        <Dialog.Header>{command.title}</Dialog.Header>
+        <Dialog.Body className="space-y-4">
+          {result ? <RunResult run={result} open />
+            : terminal.isSuccess ? <p role="status">The command is open in your terminal.</p>
+            : question ? <>{!hasFields && about}<QuestionText preview={question.preview} /></>
+            : (
+              <form id={id} className="space-y-4" onSubmit={event => { event.preventDefault(); start() }}>
+                {about}
+                {args.map(argument => (
+                  <ArgumentField key={argument.name} id={`${id}-arg-${argument.name}`} argument={argument} value={entered.args[argument.name] ?? ''} onChange={value => change('args', argument.name, value)} />
+                ))}
+                {flags.map(flag => (
+                  <OptionField key={flag.name} id={`${id}-${flag.name}`} flag={flag} value={entered.flags[flag.name] ?? ''} onChange={value => change('flags', flag.name, value)} />
+                ))}
+                {problem && <p role="alert" className="text-(--color-danger-fg)">{problem}</p>}
+                {check.error && <Notice tone="danger" role="alert">{errorMessage(check.error)}</Notice>}
+                {terminal.error && <Notice tone="danger" role="alert">{errorMessage(terminal.error)}</Notice>}
+                {line && (command.mode === 'agent' || terminal.isError) && <CopyCommand command={line} />}
+              </form>
+            )}
+          {isTerminal && command.why && !isOver && <Notice tone="info">{command.why}</Notice>}
+        </Dialog.Body>
+        <Dialog.Footer>
+          {isOver ? (
+            <>
+              {hasFields && result?.state !== 'running' && <Button onClick={back}>Back</Button>}
+              <Button variant="primary" onClick={onClose}>Close</Button>
+            </>
+          ) : question ? (
+            <>
+              <Button disabled={isBusy} onClick={() => (hasFields ? setQuestion(null) : onClose())}>{hasFields ? 'Back' : 'Cancel'}</Button>
+              <QuestionButton question={question} isOpening={terminal.isPending} onRun={() => void run(question)} onTerminal={() => terminal.mutate(question)} />
+            </>
+          ) : (
+            <>
+              <Button disabled={isBusy} onClick={onClose}>Cancel</Button>
+              <Button type="submit" form={id} variant="primary" loading={check.isPending}>{command.risk === 'read' && !isTerminal ? 'Run' : 'Review…'}</Button>
+            </>
+          )}
+        </Dialog.Footer>
+      </Dialog.Content>
+    </Dialog.Root>
+  )
+}
