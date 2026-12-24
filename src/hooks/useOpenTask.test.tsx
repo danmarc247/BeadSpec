@@ -58,8 +58,12 @@ describe('opening an issue', () => {
     const app = await renderApp({ hash: { view: 'health' } })
     await press({ key: 'k', code: 'KeyK', ctrlKey: true })
     await type(document.querySelector<HTMLInputElement>('[role=dialog] input')!, 'berth plan')
-    await settle(20)
-    await click(find('[role=dialog] button', /Print berth plan/))
+    // The debounce ends before the search reply and the React render.
+    const result = await vi.waitFor(async () => {
+      await settle()
+      return find('[role=dialog] button', /Print berth plan/)
+    }, { timeout: 3000 })
+    await click(result)
     expectOpen(app, 'harbor-jv4')
     expect(currentHash().view).toBe('all')
   })
