@@ -47,10 +47,9 @@ specta-typescript = { version = "0.0.12" }
 tauri-specta = { version = "=2.0.0-rc.25", features = ["derive", "typescript"] }
 # Structured error handling
 thiserror = "2"
-# Async traits
 # OpenSpec filesystem change detection
 notify = "8"
-# Cross-platform process enumeration (orphan dolt-server detection)
+# Finds the Dolt proxy that `bd` started
 sysinfo = "0.39"
 # Gas City settings (city.toml, site.toml, cities.toml)
 toml = "1"
@@ -80,14 +79,6 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 [target.'cfg(unix)'.dependencies]
 # Ends a timed-out tool together with the workers it started
 libc = "0.2"
-
-
-[patch.crates-io]
-# Patched local copy: removes the nightly `fmt::from_fn` usage gated by
-# debug_closure_helpers (tracking issue #117729) which is not yet stable in
-# Rust 1.90. Replaced with an equivalent local Debug wrapper struct.
-specta = { path = "vendor/specta" }
-specta-serde = { path = "vendor/specta-serde" }
 
 [dev-dependencies]
 rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "pem"] }
