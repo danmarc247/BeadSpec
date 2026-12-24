@@ -135,6 +135,15 @@ export const commands = {
 	 * while it is on screen, so nothing runs for hidden windows and closed projects.
 	 */
 	readRufloEvents: (projectPath: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("read_ruflo_events", { projectPath }, options)),
+	/** Reads files and asks `gc` about its configuration. Starts and changes nothing. */
+	inspectCityChat: (cityPath: string, options?: InvokeOptions) => typedError<CityChat, string>(__TAURI_INVOKE("inspect_city_chat", { cityPath }, options)),
+	/** Stores the values on the computer of the city. An empty value keeps the stored one. */
+	saveSlackValues: (cityPath: string, botToken: string, appToken: string, workspace: string, options?: InvokeOptions) => typedError<CityChat, string>(__TAURI_INVOKE("save_slack_values", { cityPath, botToken, appToken, workspace }, options)),
+	deleteSlackValues: (cityPath: string, options?: InvokeOptions) => typedError<CityChat, string>(__TAURI_INVOKE("delete_slack_values", { cityPath }, options)),
+	/** The commands and changes of an action, without running anything. */
+	previewChatAction: (cityPath: string, action: ChatAction, options?: InvokeOptions) => typedError<ChatPlan, string>(__TAURI_INVOKE("preview_chat_action", { cityPath, action }, options)),
+	/** Runs the commands that `preview_chat_action` showed and the user confirmed. */
+	runChatAction: (cityPath: string, action: ChatAction, confirmedCommand: string, options?: InvokeOptions) => typedError<ChatResult, string>(__TAURI_INVOKE("run_chat_action", { cityPath, action, confirmedCommand }, options)),
 	/** Which city a project belongs to. Reads files and starts nothing. */
 	getGasCityContext: (projectPath: string, options?: InvokeOptions) => typedError<GasCityContext, string>(__TAURI_INVOKE("get_gas_city_context", { projectPath }, options)),
 	/** Cities on the project's machine, or on this one without a project. */
@@ -1060,6 +1069,103 @@ export type ChangedFile = {
 	mode_change: string | null,
 };
 
+export type ChatAction = 
+/**  Adds the pack, the default agent and the stored values, as far as they are missing. */
+{ kind: "set_up"; agent: string } | { kind: "restart" } | { kind: "connect"; channel: string; agent: string } | { kind: "disconnect"; channel: string } | { kind: "send_test"; channel: string } | { kind: "remove" };
+
+/**  Why chat cannot be set up in this city from here. */
+export type ChatBlocker = 
+/**  Gas City runs on Linux, macOS and in WSL. */
+"windows" | "no_city" | "no_gas_city" | 
+/**  The city's configuration could not be read by `gc`. */
+"bad_config" | 
+/**  Neither systemd nor launchd runs for this user. */
+"no_service_manager" | 
+/**  `gc start` has not created the background service yet. */
+"no_service" | 
+/**  Messages reach only agents with a named session. */
+"no_agents";
+
+export type ChatChannel = {
+	id: string,
+	direct: boolean,
+	agents: string[],
+};
+
+export type ChatMessage_Deserialize = {
+	/**  RFC 3339 */
+	time?: string | null,
+	channel: string,
+	agent: string,
+};
+
+export type ChatMessage = {
+	/**  RFC 3339 */
+	time: string | null,
+	channel: string,
+	agent: string,
+};
+
+export type ChatPackKind = "slack_channel" | "slack_mini" | "slack_full" | "discord";
+
+export type ChatPack_Deserialize = {
+	kind: ChatPackKind,
+	/**  The name of the import, which is also the first word of its commands. */
+	name: string,
+	source: string,
+	/**  `ready`, `starting`, `degraded` or `stopped`; none when Gas City lists no service. */
+	service_state?: string | null,
+	service_reason?: string | null,
+};
+
+export type ChatPack = {
+	kind: ChatPackKind,
+	/**  The name of the import, which is also the first word of its commands. */
+	name: string,
+	source: string,
+	/**  `ready`, `starting`, `degraded` or `stopped`; none when Gas City lists no service. */
+	service_state: string | null,
+	service_reason: string | null,
+};
+
+export type ChatPlan = {
+	command: string,
+	/**  What else changes, one sentence each. */
+	changes: string[],
+};
+
+export type ChatProblem = "no_go" | "old_go" | "build_failed" | "values_missing" | 
+/**  The app-level token field holds another kind of token. */
+"wrong_app_token" | 
+/**  Slack refused the app-level token. */
+"app_token_refused" | "no_connection" | "wrong_workspace" | "city_not_ready" | "delivery_failed" | "service_stopped" | 
+/**  No agent receives messages from Slack. */
+"no_route" | 
+/**  The pack was added under another name, so the command that agents use to answer is missing. */
+"wrong_name";
+
+export type ChatResult_Deserialize = {
+	succeeded: boolean,
+	message: string,
+	output: string,
+	/**  The state afterwards, when it could be read. */
+	chat?: CityChat_Deserialize | null,
+};
+
+export type ChatResult = {
+	succeeded: boolean,
+	message: string,
+	output: string,
+	/**  The state afterwards, when it could be read. */
+	chat: CityChat | null,
+};
+
+export type ChatState = "not_set_up" | 
+/**  Some steps are done. */
+"unfinished" | 
+/**  Set up, but the city is not running. */
+"city_stopped" | "starting" | "running" | "failed";
+
 export type CityActivity_Deserialize = {
 	info: SectionInfo,
 	events: CityEventRow_Deserialize[],
@@ -1092,6 +1198,34 @@ export type CityAgents = {
 	other_sessions: SessionRow[],
 	total: number,
 	truncated: boolean,
+};
+
+export type CityChat_Deserialize = {
+	city_path: string,
+	city_name: string,
+	environment_label: string,
+	blocker?: ChatBlocker | null,
+	/**  Programs that the Slack pack needs and that are missing: `go`, `jq`, `curl`, `git`. */
+	missing_tools: string[],
+	city_running: boolean,
+	/**  Agents that can receive messages. */
+	agents: string[],
+	slack: SlackChat_Deserialize,
+	discord?: ChatPack_Deserialize | null,
+};
+
+export type CityChat = {
+	city_path: string,
+	city_name: string,
+	environment_label: string,
+	blocker: ChatBlocker | null,
+	/**  Programs that the Slack pack needs and that are missing: `go`, `jq`, `curl`, `git`. */
+	missing_tools: string[],
+	city_running: boolean,
+	/**  Agents that can receive messages. */
+	agents: string[],
+	slack: SlackChat,
+	discord: ChatPack | null,
 };
 
 export type CityConvoys_Deserialize = {
@@ -3297,6 +3431,68 @@ export type SinceVisit = {
 	finished: VisitGroup,
 	started: VisitGroup,
 	added: VisitGroup,
+};
+
+export type SlackChat_Deserialize = {
+	state: ChatState,
+	pack?: ChatPack_Deserialize | null,
+	values: SlackValues_Deserialize,
+	/**  Receives messages from channels that have no agent of their own. */
+	default_agent?: string | null,
+	connected: boolean,
+	problem?: ChatProblem | null,
+	/**  The part of the log line that names the cause. */
+	detail?: string | null,
+	last_message?: ChatMessage_Deserialize | null,
+	channels: ChatChannel[],
+};
+
+export type SlackChat = {
+	state: ChatState,
+	pack: ChatPack | null,
+	values: SlackValues,
+	/**  Receives messages from channels that have no agent of their own. */
+	default_agent: string | null,
+	connected: boolean,
+	problem: ChatProblem | null,
+	/**  The part of the log line that names the cause. */
+	detail: string | null,
+	last_message: ChatMessage | null,
+	channels: ChatChannel[],
+};
+
+/**  What is stored for Slack, without the values that are secret. */
+export type SlackValues_Deserialize = {
+	/**  The file on the computer of the city. */
+	file: string,
+	bot_token: boolean,
+	app_token: boolean,
+	workspace?: string | null,
+	/**
+	 *  The city that uses Slack on this computer, when it is another one. A computer has one file
+	 *  and one background service, so it can connect one city.
+	 */
+	other_city?: string | null,
+	/**  The background service of Gas City has the same values. */
+	applied: boolean,
+	private: boolean,
+};
+
+/**  What is stored for Slack, without the values that are secret. */
+export type SlackValues = {
+	/**  The file on the computer of the city. */
+	file: string,
+	bot_token: boolean,
+	app_token: boolean,
+	workspace: string | null,
+	/**
+	 *  The city that uses Slack on this computer, when it is another one. A computer has one file
+	 *  and one background service, so it can connect one city.
+	 */
+	other_city: string | null,
+	/**  The background service of Gas City has the same values. */
+	applied: boolean,
+	private: boolean,
 };
 
 /**  What happened between two of the boundaries that the frontend sent. */
