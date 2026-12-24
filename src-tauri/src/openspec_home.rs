@@ -520,4 +520,62 @@ printf '{{"root":{{"path":"%s","source":"declared","store_id":"%s"}},"status":[]
         assert_eq!(plans["add-x"].done, Some(1));
         assert_eq!(times_asked(folder.path()), 1);
     }
+
+    #[tokio::test]
+    #[ignore = "requires the OpenSpec CLI on PATH"]
+    async fn real_cli_names_the_same_folder_as_its_store_option() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(folder.path()).unwrap();
+        // The settings and stores of this computer stay out of it.
+        let program = root.join("bin/openspec");
+        let real = crate::commands::spec_review::workflow::find_openspec("").unwrap();
+        write_program(
+            &program,
+            format!(
+                "#!/bin/sh\nexport HOME='{home}' XDG_CONFIG_HOME='{home}/config' XDG_DATA_HOME='{home}/data' DO_NOT_TRACK=1\nexec '{}' \"$@\"\n",
+                real.display(),
+                home = root.join("home").display(),
+            ),
+        );
+        let project = pointer_project(&root);
+        let cli = |dir: &Path| OpenSpec::Local {
+            program: program.clone(),
+            dir: dir.into(),
+        };
+        let store = root.join("plans");
+        let path = store.to_str().unwrap();
+        let setup = [
+            "store",
+            "setup",
+            "team",
+            "--path",
+            path,
+            "--no-init-git",
+            "--json",
+        ];
+        cli(&root).json(&setup).await.unwrap();
+
+        let homes = homes(&root, &program);
+        let home = homes.find(project.to_str().unwrap()).await.unwrap();
+        assert_eq!(
+            (home.store.as_deref(), home.folder.as_str()),
+            (Some("team"), path)
+        );
+        let in_store = cli(Path::new(&home.folder));
+        in_store
+            .json(&["new", "change", "add-x", "--json"])
+            .await
+            .unwrap();
+        let seen = cli(&project).json(&["list", "--json"]).await.unwrap();
+        assert_eq!(seen["changes"][0]["name"], "add-x");
+
+        let other = root.join("other");
+        std::fs::create_dir_all(other.join("openspec/changes")).unwrap();
+        let other = other.to_str().unwrap();
+        homes.choose(other, Some("team")).unwrap();
+        assert_eq!(homes.find(other).await.unwrap().folder, path);
+        homes.choose(other, Some("gone")).unwrap();
+        let problem = homes.find(other).await.unwrap_err();
+        assert!(problem.contains("gone"), "{problem}");
+    }
 }
