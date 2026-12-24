@@ -261,7 +261,10 @@ mod tests {
         else {
             panic!()
         };
-        assert_eq!(program, "/usr/bin/konsole");
+        assert_eq!(
+            PathBuf::from(program),
+            PathBuf::from("/usr/bin").join("konsole")
+        );
         assert_eq!(args[..3], ["-e", "/bin/sh", "-c"]);
         assert!(opening(TargetOs::Linux, &want, &|_| None)
             .unwrap_err()

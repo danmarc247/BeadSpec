@@ -79,7 +79,7 @@ fn the_window_is_asked_only_when_the_person_switched_it_on() {
     ];
     let targets: Vec<_> = asked.iter().map(|request| request.target.clone()).collect();
     assert_eq!(targets, expected);
-    let path = std::fs::canonicalize(&project).unwrap();
+    let path = dunce::canonicalize(&project).unwrap();
     assert_eq!(asked[0].project_path, path.to_string_lossy());
 }
 
