@@ -17,40 +17,10 @@ fn named(value: &str) -> bool {
         })
 }
 
-fn valid_tools(value: &str) -> bool {
-    if matches!(value, "none" | "all") {
-        return true;
-    }
-    let tools: Vec<&str> = serde_json::from_str(include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../src/lib/openspec/toolIds.json"
-    )))
-    .expect("OpenSpec tool IDs");
-    let mut seen = std::collections::HashSet::new();
-    value
-        .split(',')
-        .all(|id| tools.contains(&id) && seen.insert(id))
-}
-
 fn arguments<'a>(operation: &str, value: &'a str) -> Result<Vec<&'a str>, String> {
     Ok(match operation {
-        "init" if valid_tools(value) => {
-            let mut args = vec![
-                "init",
-                "--tools",
-                value,
-                "--scope",
-                "project",
-                "--no-animation",
-            ];
-            if value == "all" || value.split(',').any(|tool| tool == "github-copilot") {
-                args.push("--no-copilot-cloud");
-            }
-            args
-        }
         "update" if matches!(value, "" | "unanswered") => vec!["update"],
         "update" if value == "force" => vec!["update", "--force"],
-        "core" if value.is_empty() => vec!["config", "profile", "core"],
         "schema" if named(value) => vec![
             "schema",
             "init",
@@ -76,10 +46,6 @@ fn check_project(dir: &Path, operation: &str, name: &str) -> Result<(), String> 
     if !dir.is_absolute() || !dir.is_dir() {
         return Err("Select a local project folder.".into());
     }
-    let spec = dir.join("openspec");
-    if operation == "init" && !spec.is_symlink() && !spec.exists() {
-        return Ok(());
-    }
     let root = openspec_root(dir).ok_or("Select a project with its own openspec folder.")?;
     if root.join("config.yaml").is_symlink() || root.join("schemas").is_symlink() {
         return Err("Manage linked configuration or schemas in the terminal.".into());
@@ -95,7 +61,6 @@ fn check_project(dir: &Path, operation: &str, name: &str) -> Result<(), String> 
 /// The same as `check_project`, for the folder on an SSH host.
 const CHECK: &str = r#"
 fail() { printf '%s\n' "$1" >&2; exit 1; }
-[ "$1" != init ] || [ -e openspec ] || [ -L openspec ] || exit 0
 [ -d openspec ] && [ ! -L openspec ] || fail "Select a project with its own openspec folder."
 [ ! -L openspec/config.yaml ] && [ ! -L openspec/schemas ] ||
     fail "Manage linked configuration or schemas in the terminal."
@@ -160,10 +125,6 @@ pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<
                 read_there(ssh, &[&file], 128 * 1024).await?.1
             }
         }),
-        "core" => {
-            let config = cli.json(&["config", "list", "--json"]).await?;
-            json!({"previousProfile": config["profile"], "previousWorkflows": config["workflows"]})
-        }
         _ => Value::Null,
     };
     let allowed = operation != "update"
@@ -217,7 +178,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn restricts_names_tools_commands_and_destinations() {
+    fn restricts_names_commands_and_destinations() {
         for value in [
             "",
             "--force",
@@ -232,19 +193,6 @@ mod tests {
             for op in ["schema", "fork", "preset"] {
                 assert!(arguments(op, value).is_err());
             }
-        }
-        assert!(arguments("init", "all")
-            .unwrap()
-            .contains(&"--no-copilot-cloud"));
-        assert!(arguments("init", "codex,claude,zencoder,windsurf").is_ok());
-        for malformed in [
-            "all,codex",
-            "codex,none",
-            "codex,codex",
-            "codex,--force",
-            "",
-        ] {
-            assert!(arguments("init", malformed).is_err());
         }
         assert!(arguments("remove", "team").is_err());
         assert!(arguments("update", "--force").is_err());
@@ -337,13 +285,12 @@ esac
         );
         let cli = OpenSpec::at(&test_host::address(bin.path(), tmp.path()), "").unwrap();
         assert!(manage(&cli, "preview-schema", "mine").await.is_err());
-        for (operation, value) in [("init", "none"), ("schema", "new-one")] {
-            let preview = manage(&cli, &format!("preview-{operation}"), value).await;
-            let preview: Value = serde_json::from_str(&preview.unwrap()).unwrap();
-            let token = preview["token"].as_str().unwrap();
-            let said = manage(&cli, operation, &format!("{value}#{token}")).await;
-            assert!(said.unwrap().contains("init"));
-        }
+        std::fs::create_dir(tmp.path().join("openspec")).unwrap();
+        let preview = manage(&cli, "preview-schema", "new-one").await.unwrap();
+        let preview: Value = serde_json::from_str(&preview).unwrap();
+        let token = preview["token"].as_str().unwrap();
+        let said = manage(&cli, "schema", &format!("new-one#{token}")).await;
+        assert!(said.unwrap().contains("schema init new-one"));
         let taken = manage(&cli, "preview-schema", "mine").await.unwrap_err();
         assert!(taken.contains("already exists"), "{taken}");
     }

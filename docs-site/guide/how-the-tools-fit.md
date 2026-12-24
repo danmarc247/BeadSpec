@@ -37,7 +37,7 @@ You write a change before the code and review it like code. After the work you a
 
 - **Example:** The change `add-berth-reservations` has the requirement “Reject overlapping reservations”. Its scenario says: berth 4 is reserved from 11:00 to 13:00, so a request for 10:00 to 12:00 fails with status 409.
 - **What it does not do:** It does not record who agreed, and `openspec validate` checks the form of the files, not your code. It has no link to Beads; BeadSpec+ connects the tasks to the issues.
-- **What it changes:** On the computer: the program `openspec`. It sends anonymous usage numbers unless `OPENSPEC_TELEMETRY=0` is set. In the project: the folder `openspec`. `openspec init` also adds instruction files for the agents that you choose, which can be in your home folder.
+- **What it changes:** On the computer: the program `openspec`. It sends anonymous usage numbers unless `OPENSPEC_TELEMETRY=0` is set. BeadSpec+ switches them off for every run that it starts. In the project: the folder `openspec`. `openspec init` also adds instruction files for the agents that you choose, which can be in your home folder.
 - **Do you need it?** No. It helps when people or agents have to agree on behaviour first. A typo does not need a change.
 - **If it is missing:** The OpenSpec view shows the steps: install it, then run `openspec init` in the project folder. It asks for which agents it should add instruction files.
 

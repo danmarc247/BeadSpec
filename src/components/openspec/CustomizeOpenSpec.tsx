@@ -5,34 +5,19 @@ import { commands, unwrap } from '../../ipc'
 import { Button } from '../ui/Button'
 import { Notice } from './parts'
 
-const WORKFLOWS = ['propose', 'explore', 'new', 'continue', 'apply', 'update', 'ff', 'sync', 'archive', 'bulk-archive', 'verify', 'onboard']
-const SHELLS = ['bash', 'zsh', 'fish', 'powershell']
 const ACTIONS = [
-  ['profile', 'Choose global workflows', 'Replace the global workflow selection. Update each project separately to install the new selection. If either command fails, check your profile before retrying.'],
-  ['scope', 'Default skill location', 'Set the default for future installations across this computer. Existing skills stay in place.'],
-  ['telemetry', 'Anonymous usage statistics', 'Choose whether the CLI may send anonymous usage statistics on this computer.'],
-  ['store', 'Default planning store', 'Use this registered store when no other planning folder is selected or found.'],
-  ['unset', 'Restore a setting', 'Remove the global override for this setting.'],
   ['fork', 'Copy a workflow', 'Create a new project schema from an installed workflow. Existing schemas stay in place.'],
   ['document', 'Edit a change document', 'Open an existing Markdown file in an active local change. Enter the path within that change, for example tasks.md or specs/search/spec.md. Review the full file before saving.'],
   ['template', 'Edit a Markdown template', 'Open a template from openspec/schemas/SCHEMA/templates/NAME.md. New artifacts will use the saved text.'],
   ['preset', 'Link a remote preset', 'Only use a trusted HTTPS repository. Its latest preset may change defaults and introduce instructions and automatic lifecycle actions.'],
   ['update', 'Update linked presets', 'Fetch the latest commit of this trusted repository. Review the resulting changes before using your coding agent.'],
   ['extract', 'Extract a preset', 'Move the project configuration and default schema into openspec-presets. This can change active plans and remove settings. Commit your work first.'],
-  ['cloud', 'Set up Copilot cloud', 'Install GitHub Copilot skills and cloud coding-agent files in this project. Check the generated workflow before pushing.'],
   ['configuration', 'Edit project configuration', 'Edit the existing OpenSpec YAML, including context, language instructions and rules. Review lifecycle actions before saving. Invalid YAML can prevent planning. This editor does not validate the file.'],
-  ['completion', 'Install shell completion', 'Install completion for this user. Shell startup files may change. Restart the shell to apply.'],
-  ['uninstall', 'Remove shell completion', 'Remove the OpenSpec completion setup for this user’s shell.'],
-  ['install', 'Install standalone OpenSpec', 'Download the standalone CLI for this user. It may replace an existing installation. Leave the version empty for the latest release.'],
 ] as const
 type Action = typeof ACTIONS[number][0]
-const choices: Partial<Record<Action, string[]>> = {
-  scope: ['global', 'project'], unset: ['skillsScope', 'telemetry.enabled', 'defaultStore'], telemetry: ['false', 'true'],
-  completion: SHELLS, uninstall: SHELLS,
-}
 const labels: Partial<Record<Action, string>> = {
-  document: 'Markdown path', fork: 'New workflow name', store: 'Store ID', template: 'Template name without .md', preset: 'Preset name',
-  extract: 'New preset name', install: 'Version (optional)',
+  document: 'Markdown path', fork: 'New workflow name', template: 'Template name without .md', preset: 'Preset name',
+  extract: 'New preset name',
 }
 const sources: Partial<Record<Action, string>> = {
   document: 'Active change name', fork: 'Source workflow', template: 'Project schema', preset: 'HTTPS repository', update: 'HTTPS repository',
@@ -42,7 +27,7 @@ interface Preview { token: string; commands: string[]; detail: unknown }
 interface Props { project: string; onBusy: (busy: boolean) => void }
 
 export function CustomizeOpenSpec(props: Props) {
-  const [action, setAction] = useState<Action>('profile')
+  const [action, setAction] = useState<Action>('fork')
   const [busy, setBusy] = useState(false)
   return <>
     <label className="block">Customization
@@ -58,19 +43,17 @@ function ActionForm({ action, project, busy, onBusy }: Props & { action: Action;
   const client = useQueryClient()
   const [name, setName] = useState('')
   const [source, setSource] = useState('')
-  const [workflows, setWorkflows] = useState<string[]>([])
   const [template, setTemplate] = useState<{ text: string; original: string } | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [result, setResult] = useState('')
   const [error, setError] = useState('')
   const load = (action === 'template' || action === 'configuration' || action === 'document') && !template
-  const valid = (!sources[action] || !!source.trim()) && (!(labels[action] || choices[action]) || action === 'install' || !!name.trim())
-    && (action !== 'profile' || workflows.length > 0) && (!template || !!template.text.trim())
+  const valid = (!sources[action] || !!source.trim()) && (!labels[action] || !!name.trim()) && (!template || !!template.text.trim())
   const reset = () => { setPreview(null); setResult(''); setError('') }
   const run = async () => {
     if (!valid || busy) return
     const operation = load ? 'read-' + action : preview ? action : 'preview-' + action
-    const input = JSON.stringify({ name: name.trim(), source: source.trim(), workflows, ...template, token: preview?.token })
+    const input = JSON.stringify({ name: name.trim(), source: source.trim(), ...template, token: preview?.token })
     reset()
     onBusy(true)
     try {
@@ -90,17 +73,6 @@ function ActionForm({ action, project, busy, onBusy }: Props & { action: Action;
   return <div className="@container space-y-3">
     <p>{ACTIONS.find(([id]) => id === action)?.[2]}</p>
     <fieldset disabled={busy} className="space-y-2" onChange={reset}>
-      {action === 'profile' && <div className="grid grid-cols-2 gap-2 @sm:grid-cols-3">
-        {WORKFLOWS.map(id => <label key={id} className="flex items-center gap-1">
-          <input type="checkbox" checked={workflows.includes(id)} onChange={event => setWorkflows(event.target.checked ? [...workflows, id] : workflows.filter(w => w !== id))} />{id}
-        </label>)}
-      </div>}
-      {choices[action] && <label className="block">Setting
-        <select className={field} value={name} onChange={event => setName(event.target.value)}>
-          <option value="">Choose a value</option>
-          {choices[action].map(item => <option value={item} key={item}>{item}</option>)}
-        </select>
-      </label>}
       {sources[action] && <label className="block">{sources[action]}
         <input className={field} value={source} disabled={!!template} onChange={event => setSource(event.target.value)} />
       </label>}

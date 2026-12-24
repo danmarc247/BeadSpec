@@ -393,6 +393,8 @@ export const commands = {
 	manageOpenSpec: (projectPath: string, operation: string, value: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("manage_open_spec", { projectPath, operation, value }, options)),
 	/** Preview a fixed local operation, or apply the matching confirmation. */
 	customizeOpenSpec: (projectPath: string, operation: string, value: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("customize_open_spec", { projectPath, operation, value }, options)),
+	/** For which coding agents OpenSpec is set up here, and what a new setup would clean up. */
+	readOpenSpecSetup: (projectPath: string, options?: InvokeOptions) => typedError<OpenSpecSetup, string>(__TAURI_INVOKE("read_open_spec_setup", { projectPath }, options)),
 	/** Create an empty change. */
 	createChange: (projectPath: string, name: string, description: string, schema: string | null, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("create_change", { projectPath, name, description, schema }, options)),
 	/** Archive a copy of the change and report the result. The project stays as it is. */
@@ -3626,6 +3628,26 @@ export type InstallMethod = "homebrew" | "npm" | "bun" | "pnpm" | "yarn" | "wing
 /**  The tool's own installer and update command. */
 "own" | "go" | "binary" | "unknown";
 
+/**  Skills of OpenSpec that one coding agent finds. */
+export type InstalledSkills_Deserialize = {
+	/**  Its id in OpenSpec, such as `claude`. */
+	tool: string,
+	name: string,
+	folder: string,
+	/**  Only older skills, and those for all projects, say which version they come from. */
+	version?: string | null,
+};
+
+/**  Skills of OpenSpec that one coding agent finds. */
+export type InstalledSkills = {
+	/**  Its id in OpenSpec, such as `claude`. */
+	tool: string,
+	name: string,
+	folder: string,
+	/**  Only older skills, and those for all projects, say which version they come from. */
+	version: string | null,
+};
+
 export type IssueChange_Deserialize = { kind: "status"; status: string } | { kind: "priority"; priority: number } | 
 /**  `None` takes the assignee away. */
 { kind: "assignee"; assignee?: string | null } | { kind: "add_label"; label: string } | { kind: "remove_label"; label: string } | 
@@ -4132,6 +4154,30 @@ export type OpenSpecPlaces = {
 	tools: WorksetTool[],
 	/**  The programs in the OpenSpec settings cannot be read. The built-in ones are listed. */
 	tools_problem: string | null,
+};
+
+export type OpenSpecSetup_Deserialize = {
+	/**  The project has a folder `openspec`. */
+	has_folder: boolean,
+	project: InstalledSkills_Deserialize[],
+	/**  Skills for all projects of this user. */
+	computer: InstalledSkills_Deserialize[],
+	/**  What changes when OpenSpec refreshes its files here and removes the ones of old versions. */
+	changes: SetupFile[],
+	/**  Why the changes are not known. */
+	problem?: string | null,
+};
+
+export type OpenSpecSetup = {
+	/**  The project has a folder `openspec`. */
+	has_folder: boolean,
+	project: InstalledSkills[],
+	/**  Skills for all projects of this user. */
+	computer: InstalledSkills[],
+	/**  What changes when OpenSpec refreshes its files here and removes the ones of old versions. */
+	changes: SetupFile[],
+	/**  Why the changes are not known. */
+	problem: string | null,
 };
 
 export type OrderArgument_Deserialize = {
@@ -5580,6 +5626,12 @@ export type SessionTurn = {
 	role: string,
 	text: string,
 	at: string | null,
+};
+
+export type SetupFile = {
+	path: string,
+	/**  `add`, `update` or `delete`. */
+	action: string,
 };
 
 export type SharedItem_Deserialize = {

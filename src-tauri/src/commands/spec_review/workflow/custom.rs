@@ -8,27 +8,11 @@ use serde::Deserialize;
 use serde_json::json;
 use std::fs;
 
-const WORKFLOWS: &[&str] = &[
-    "propose",
-    "explore",
-    "new",
-    "continue",
-    "apply",
-    "update",
-    "ff",
-    "sync",
-    "archive",
-    "bulk-archive",
-    "verify",
-    "onboard",
-];
-
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 struct Input {
     name: String,
     source: String,
-    workflows: Vec<String>,
     text: String,
     original: String,
     token: String,
@@ -57,61 +41,7 @@ fn repository(s: &str) -> bool {
 fn commands(op: &str, input: &Input) -> Result<Vec<Vec<String>>, String> {
     let n = input.name.as_str();
     let s = input.source.as_str();
-    let shell = matches!(n, "bash" | "fish" | "zsh" | "powershell");
     let args = match op {
-        "profile" => {
-            let mut seen = std::collections::HashSet::new();
-            if input.workflows.is_empty()
-                || input
-                    .workflows
-                    .iter()
-                    .any(|w| !WORKFLOWS.contains(&w.as_str()) || !seen.insert(w))
-            {
-                return Err("Choose one or more distinct workflows.".into());
-            }
-            return Ok(vec![
-                vec![
-                    "config".into(),
-                    "set".into(),
-                    "workflows".into(),
-                    json!(input.workflows).to_string(),
-                ],
-                vec![
-                    "config".into(),
-                    "set".into(),
-                    "profile".into(),
-                    "custom".into(),
-                ],
-            ]);
-        }
-        "scope" if matches!(n, "global" | "project") => vec!["config", "set", "skillsScope", n],
-        "telemetry" if matches!(n, "true" | "false") => {
-            vec!["config", "set", "telemetry.enabled", n]
-        }
-        "store" if name(n) => vec!["config", "set", "defaultStore", n, "--string"],
-        "unset" if matches!(n, "defaultStore" | "skillsScope" | "telemetry.enabled") => {
-            vec!["config", "unset", n]
-        }
-        "completion" if shell => vec!["completion", "install", n],
-        "uninstall" if shell => vec!["completion", "uninstall", n, "--yes"],
-        "install" if n.is_empty() => vec!["install"],
-        "install"
-            if n.len() <= 32
-                && n.split('.').count() == 3
-                && n.split('.')
-                    .all(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit())) =>
-        {
-            vec!["install", n]
-        }
-        "cloud" => vec![
-            "init",
-            "--tools",
-            "github-copilot",
-            "--copilot-cloud",
-            "--scope",
-            "project",
-            "--no-animation",
-        ],
         "configuration" | "document" => return Ok(vec![]),
         "fork" if name(n) && name(s) => vec!["schema", "fork", s, n, "--json"],
         "preset" if name(n) && repository(s) => vec!["preset", "add", n, s],
@@ -210,14 +140,12 @@ fn own_root(dir: &Path) -> Result<PathBuf, String> {
     openspec_root(dir).ok_or_else(|| "Select an OpenSpec project.".into())
 }
 
-const LINKABLE: [&str; 7] = [
+const LINKABLE: [&str; 5] = [
     "openspec/schemas",
     "openspec/changes",
     "openspec-presets",
     "openspec-presets/presets",
     "openspec-presets/schemas",
-    ".github",
-    ".github/workflows",
 ];
 
 /// Prints the project configurations, each followed by NUL. `$1` is the name of a new schema or
@@ -282,10 +210,6 @@ pub(super) async fn customize(cli: &OpenSpec, action: &str, value: &str) -> Resu
     let steps = commands(op, &input)?;
     let mut file = None;
     let detail = match op {
-        "profile" | "scope" | "telemetry" | "store" | "unset" => {
-            let c = cli.json(&["config", "list", "--json"]).await?;
-            json!({"profile":c["profile"],"workflows":c["workflows"],"skillsScope":c["skillsScope"],"defaultStore":c["defaultStore"],"telemetryEnabled":c["telemetry"]["enabled"]})
-        }
         "template" | "configuration" | "document" => {
             let (target, text) = open(&files, &input, op).await?;
             if hex_hash(text.as_bytes()) != input.original
@@ -302,7 +226,7 @@ pub(super) async fn customize(cli: &OpenSpec, action: &str, value: &str) -> Resu
             file = Some((target, text));
             detail
         }
-        "cloud" | "fork" | "extract" | "preset" | "update" => {
+        "fork" | "extract" | "preset" | "update" => {
             let new_schema = if op == "fork" { &input.name } else { "" };
             json!({"currentProjectConfiguration": configurations(&files, new_schema).await?})
         }
@@ -364,16 +288,9 @@ mod tests {
         let mut input = Input {
             name: "alpha".into(),
             source: "https://github.com/acme/plans".into(),
-            workflows: vec!["verify".into()],
             ..Default::default()
         };
-        assert_eq!(
-            commands("profile", &input).unwrap()[0],
-            ["config", "set", "workflows", r#"["verify"]"#]
-        );
         assert!(commands("preset", &input).is_ok());
-        input.workflows.push("verify".into());
-        assert!(commands("profile", &input).is_err());
         for source in [
             "https://user:token@host.org/repo",
             "file:///tmp",
@@ -384,15 +301,7 @@ mod tests {
             assert!(commands("preset", &input).is_err());
         }
         input.name = "--help".into();
-        for action in [
-            "fork",
-            "completion",
-            "unset",
-            "install",
-            "language",
-            "template",
-            "reset",
-        ] {
+        for action in ["fork", "template", "reset"] {
             assert!(commands(action, &input).is_err());
         }
     }
@@ -431,7 +340,7 @@ mod tests {
             program: tmp.path().join("missing"),
             dir: tmp.path().into(),
         };
-        let mut input = json!({"name":"tasks.md","source":"add-login","workflows":[]});
+        let mut input = json!({"name":"tasks.md","source":"add-login"});
         let file: Value = serde_json::from_str(
             &customize(&cli, "read-document", &input.to_string())
                 .await

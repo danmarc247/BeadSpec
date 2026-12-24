@@ -13,7 +13,7 @@ A tab whose tool is not installed, or not set up in the project, shows how to ad
 3. What the tool changes on the computer and in the project.
 4. Links to its introduction, the help and its own documentation.
 
-BeadSpec+ can install Beads, OpenSpec, Gas City, GitNexus and Ruflo from this page, with the same commands as [Tools & Updates](./features/tools-and-updates.md). It can also set up Beads and index the project. You see each command before it runs. The setup of OpenSpec and Gas City needs a terminal. After a step in a terminal, choose **Look again**.
+BeadSpec+ can install Beads, OpenSpec, Gas City, GitNexus and Ruflo from this page, with the same commands as [Tools & Updates](./features/tools-and-updates.md). It can also set up Beads and OpenSpec, and index the project. You see each command before it runs. The setup of Gas City needs a terminal. After a step in a terminal, choose **Look again**.
 
 If you do not want to use a tool, **Hide this tab** at the end of the page removes its tab from the navigation. See [Hiding tabs](./features/settings.md#tabs).
 

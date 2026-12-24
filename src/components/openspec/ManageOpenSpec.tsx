@@ -2,24 +2,18 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { invalidateSpecs } from '../../hooks/useSpecReview'
 import { commands, unwrap } from '../../ipc'
-import toolIds from '../../lib/openspec/toolIds.json'
 import type { UpdateAnswer, UpdatePlan } from '../../lib/openspec/updatePlan'
 import { Button } from '../ui/Button'
 import { Notice } from './parts'
 import { UpdateQuestions } from './UpdateQuestions'
 
 const ACTIONS = [
-  ['init', 'Set up project tools', 'Create the OpenSpec folder if missing and install the chosen tools’ skills in this project. Existing agent instructions may change.'],
   ['update', 'Update instructions', 'Refresh installed agent skills using your current profile. Review the file changes below, including any global settings or skills.'],
   ['schema', 'Create a schema', 'Create a project workflow with proposal, specs, design and tasks. The default workflow stays the same.'],
   ['fork', 'Copy spec-driven', 'Copy the spec-driven workflow and templates into a new project schema for customization.'],
   ['preset', 'Link a local preset', 'Read openspec-presets/presets/NAME.yaml and link it in openspec/config.yaml. Review the full preset first. Its instructions and automatic lifecycle actions may run in your agent, and future edits take effect immediately.'],
-  ['core', 'Restore the core profile', 'Replace your global workflow selection with the six standard workflows across this computer. Update each project separately to apply the new selection.'],
 ] as const
 
-const TOOL_LABELS: Record<string, string> = {
-  codex: 'Codex', claude: 'Claude Code', 'github-copilot': 'GitHub Copilot', opencode: 'OpenCode', windsurf: 'Windsurf (now Devin)',
-}
 const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
 
 const FIELD = 'mt-1 block w-full rounded-md border border-(--color-border-control) bg-(--color-bg) p-2 text-sm text-(--color-fg)'
@@ -31,13 +25,10 @@ const asking = (preview: Preview | null) => {
 
 interface Preview { token: string; command: string; allowed: boolean; detail: unknown }
 
-export function ManageOpenSpec({ project, setup = false, onSetup, onBusy }: {
-  project: string; setup?: boolean; onSetup?: () => void; onBusy?: (busy: boolean) => void
-}) {
+export function ManageOpenSpec({ project, onBusy }: { project: string; onBusy: (busy: boolean) => void }) {
   const client = useQueryClient()
-  const [selected, setSelected] = useState('init')
+  const [selected, setSelected] = useState('update')
   const [name, setName] = useState('')
-  const [tool, setTool] = useState('none')
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [questions, setQuestions] = useState<UpdatePlan | null>(null)
@@ -46,15 +37,14 @@ export function ManageOpenSpec({ project, setup = false, onSetup, onBusy }: {
   const [error, setError] = useState<string | null>(null)
   const [operation, label, description] = ACTIONS.find(([id]) => id === selected) ?? ACTIONS[0]
   const named = ['schema', 'fork', 'preset'].includes(operation)
-  const value = operation === 'init' ? tool : operation === 'update' ? answer ?? '' : named ? name : ''
+  const value = operation === 'update' ? answer ?? '' : named ? name : ''
   const valid = questions && !answer ? false : !named || NAME.test(name)
-  const picked = tool === 'none' || tool === 'all' ? [] : tool.split(',')
 
   const reset = () => { setError(null); setPreview(null); setResult(null) }
   const run = async () => {
     if (busy || !valid) return
     setBusy(true)
-    onBusy?.(true)
+    onBusy(true)
     reset()
     try {
       if (!preview) {
@@ -70,50 +60,23 @@ export function ManageOpenSpec({ project, setup = false, onSetup, onBusy }: {
         setAnswer(null)
         void invalidateSpecs(client, project)
         void client.invalidateQueries({ queryKey: ['spec-schemas', project] })
-        if (operation === 'init') onSetup?.()
+        void client.invalidateQueries({ queryKey: ['openspec-setup', project] })
       }
     } catch (reason) {
       setError(String(reason))
     } finally {
       setBusy(false)
-      onBusy?.(false)
+      onBusy(false)
     }
   }
 
   return (
     <div className="space-y-3">
-      {!setup && (
-        <label className="block">Action
-          <select className={FIELD} disabled={busy} value={operation} onChange={event => { reset(); setSelected(event.target.value); setName(''); setQuestions(null); setAnswer(null) }}>
-            {ACTIONS.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
-          </select>
-        </label>
-      )}
-      {operation === 'init' && (
-        <div className="space-y-2">
-          <label className="block">Coding tools
-            <select className={FIELD} disabled={busy} value={picked.length ? '' : tool} onChange={event => {
-              reset()
-              const next = event.target.value
-              setTool(next === 'all' || next === 'none' ? next : [...picked, next].join(','))
-            }}>
-              {picked.length > 0 && <option value="" disabled>Add another tool</option>}
-              <option value="none">Project structure only</option>
-              <option value="all">All supported tools</option>
-              {toolIds.filter(id => !picked.includes(id)).map(id => <option key={id} value={id}>{TOOL_LABELS[id] ?? id}</option>)}
-            </select>
-          </label>
-          <div className="flex flex-wrap gap-1">
-            {picked.map(id => (
-              <Button key={id} size="sm" disabled={busy} aria-label={`Remove ${id}`} onClick={() => {
-                reset()
-                setTool(picked.filter(value => value !== id).join(',') || 'none')
-              }}>{TOOL_LABELS[id] ?? id} ×</Button>
-            ))}
-          </div>
-          {(tool === 'all' || picked.includes('github-copilot')) && <p>Copilot cloud setup is skipped.</p>}
-        </div>
-      )}
+      <label className="block">Action
+        <select className={FIELD} disabled={busy} value={operation} onChange={event => { reset(); setSelected(event.target.value); setName(''); setQuestions(null); setAnswer(null) }}>
+          {ACTIONS.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+        </select>
+      </label>
       {named && (
         <label className="block">Name
           <input className={FIELD} value={name} disabled={busy} maxLength={64} autoComplete="off" spellCheck={false} placeholder="team-planning"
@@ -121,7 +84,7 @@ export function ManageOpenSpec({ project, setup = false, onSetup, onBusy }: {
           {!valid && <span className="text-xs">Start with a letter. Use lowercase letters, digits and single hyphens.</span>}
         </label>
       )}
-      <p>{operation === 'init' && tool === 'none' ? 'Create the OpenSpec folder and project settings without installing agent skills.' : description}</p>
+      <p>{description}</p>
       {questions && <UpdateQuestions project={project} plan={questions} answer={answer} disabled={busy} onAnswer={next => { reset(); setAnswer(next) }} />}
       {preview && (
         <Notice tone="warning">

@@ -9,7 +9,7 @@ async function open() {
   const calls = mockCommands({
     customize_open_spec: ({ operation }) => {
       if (String(operation).startsWith('read-')) return JSON.stringify({ text: 'Original', original: 'fingerprint' })
-      if (String(operation).startsWith('preview-')) return JSON.stringify({ token: 'checked', commands: ['openspec config set workflows'], detail: null })
+      if (String(operation).startsWith('preview-')) return JSON.stringify({ token: 'checked', commands: ['openspec schema fork'], detail: null })
       return 'Done'
     },
   })
@@ -17,18 +17,18 @@ async function open() {
   return { host, requests: () => calls.filter(c => c.command === 'customize_open_spec').map(c => c.args) }
 }
 
-it('invalidates reviewed global workflows on edit and binds confirmation to the new preview', async () => {
+it('invalidates a review on edit and binds confirmation to the new preview', async () => {
   const { host, requests } = await open()
-  const checkboxes = host.querySelectorAll('input[type=checkbox]')
-  expect(checkboxes).toHaveLength(12)
-  await click(checkboxes[0] as HTMLElement)
+  const fields = host.querySelectorAll('input')
+  await typeText(fields[0], 'spec-driven')
+  await typeText(fields[1], 'docs')
   await click(button('Review customization'))
   expect(button('Confirm customization')).toBeTruthy()
-  await click(checkboxes[1] as HTMLElement)
+  await typeText(fields[1], 'plans')
   await click(button('Review customization'))
   await click(button('Confirm customization'))
-  expect(requests().map(c => c?.operation)).toEqual(['preview-profile', 'preview-profile', 'profile'])
-  expect(JSON.parse(String(requests()[2]?.value))).toMatchObject({ workflows: ['propose', 'explore'], token: 'checked' })
+  expect(requests().map(c => c?.operation)).toEqual(['preview-fork', 'preview-fork', 'fork'])
+  expect(JSON.parse(String(requests()[2]?.value))).toMatchObject({ source: 'spec-driven', name: 'plans', token: 'checked' })
 })
 
 it('preserves the original template fingerprint through edits and confirmation', async () => {

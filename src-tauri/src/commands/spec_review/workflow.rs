@@ -609,6 +609,33 @@ fn inspection_args(report: &str) -> Result<Vec<&str>, String> {
     Ok(report_args(report)?.to_vec())
 }
 
+/// The settings that a person can change. OpenSpec keeps its own notes in the same file, such as
+/// an identifier of this computer, which stay out of the interface.
+fn shown_settings(config: &Value) -> Value {
+    let mut shown = serde_json::Map::new();
+    for key in [
+        "profile",
+        "workflows",
+        "delivery",
+        "skillsScope",
+        "defaultStore",
+        "featureFlags",
+    ] {
+        if let Some(value) = config.get(key) {
+            shown.insert(key.into(), value.clone());
+        }
+    }
+    if let Some(enabled) = config["telemetry"].get("enabled") {
+        shown.insert("telemetry".into(), serde_json::json!({"enabled": enabled}));
+    }
+    // Programs that open a workset. Their arguments can be private.
+    if let Some(openers) = config["openers"].as_object() {
+        let names: Vec<_> = openers.keys().collect();
+        shown.insert("openers".into(), serde_json::json!(names));
+    }
+    Value::Object(shown)
+}
+
 /// Inspect the selected project's workflow without changing it.
 #[tauri::command]
 pub async fn inspect_open_spec(
@@ -624,10 +651,7 @@ pub async fn inspect_open_spec(
     };
     let mut output = OpenSpec::new(&folder, &settings)?.json(&args).await?;
     if report == "config list" {
-        // Keep machine identifiers and unrelated global settings out of IPC.
-        if let Some(config) = output.as_object_mut() {
-            config.retain(|key, _| matches!(key.as_str(), "profile" | "workflows" | "delivery"));
-        }
+        output = shown_settings(&output);
     }
     Ok(output.to_string())
 }
@@ -661,6 +685,7 @@ pub async fn manage_open_spec(
 
 mod custom;
 mod presets;
+pub mod setup;
 
 /// Preview a fixed local operation, or apply the matching confirmation.
 #[tauri::command]
@@ -870,6 +895,30 @@ mod tests {
             let error = openspec.json(&["list", "--json"]).await.unwrap_err();
             assert!(error.contains(reason), "{error}");
         }
+    }
+
+    #[test]
+    fn shows_every_setting_of_the_person_and_no_notes_of_openspec() {
+        let config = serde_json::json!({
+            "profile": "custom", "workflows": ["verify"], "delivery": "skills", "skillsScope": "global",
+            "defaultStore": "plans", "featureFlags": {"fast": true}, "completionTipSeen": true,
+            "telemetry": {"enabled": false, "anonymousId": "a-b-c", "noticeSeen": true},
+            "openers": {"zed": {"style": "workspace-file", "args": ["--token", "x"]}},
+        });
+        assert_eq!(
+            shown_settings(&config),
+            serde_json::json!({
+                "profile": "custom", "workflows": ["verify"], "delivery": "skills", "skillsScope": "global",
+                "defaultStore": "plans", "featureFlags": {"fast": true},
+                "telemetry": {"enabled": false}, "openers": ["zed"],
+            })
+        );
+        assert_eq!(
+            shown_settings(
+                &serde_json::json!({"profile": "core", "telemetry": {"noticeSeen": true}})
+            ),
+            serde_json::json!({"profile": "core"})
+        );
     }
 
     /// OpenSpec sends nothing when one of these is set to 1.

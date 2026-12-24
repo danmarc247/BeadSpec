@@ -65,8 +65,8 @@ export const TOOLS = [
       developer: 'Markdown files in the project’s `openspec` folder, which you commit. Plans are in `openspec/changes/`. The specs in `openspec/specs/` say what the software must do today. They are the reference for what should be built.',
     },
     changes: {
-      manager: 'On the computer: one program, which sends anonymous usage numbers to its makers unless that is switched off. In the project: a folder for the plans. It can also add instructions for the coding agents that you choose.',
-      developer: 'On the computer: the program `openspec`. It sends anonymous usage numbers unless `OPENSPEC_TELEMETRY=0` is set. In the project: the folder `openspec`. `openspec init` also adds instruction files for the agents that you choose, which can be in your home folder.',
+      manager: 'On the computer: one program. Outside BeadSpec+, it sends anonymous usage numbers to its makers unless that is switched off. In the project: a folder for the plans. It can also add instructions for the coding agents that you choose.',
+      developer: 'On the computer: the program `openspec`. It sends anonymous usage numbers unless `OPENSPEC_TELEMETRY=0` is set. BeadSpec+ switches them off for every run that it starts. In the project: the folder `openspec`. `openspec init` also adds instruction files for the agents that you choose, which can be in your home folder.',
     },
     site: TOOL_SITES.openspec,
     details: {

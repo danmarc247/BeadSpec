@@ -301,6 +301,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::spec_review::workflow::inspect_open_spec,
         commands::spec_review::workflow::manage_open_spec,
         commands::spec_review::workflow::customize_open_spec,
+        commands::spec_review::workflow::setup::read_open_spec_setup,
         commands::spec_review::workflow::create_change,
         commands::spec_review::workflow::preview_archive,
         commands::spec_review::workflow::archive_change,

@@ -1,5 +1,6 @@
 import { isSample } from '../../lib/learn/sample'
-import { ManageOpenSpec } from '../openspec/ManageOpenSpec'
+import { useToolsReport } from '../../hooks/useTools'
+import { SetupForm } from '../openspec/ProjectSetup'
 import { Button } from '../ui/Button'
 import { useLookAgain } from './useLookAgain'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
@@ -12,12 +13,13 @@ export function OpenSpecSetup({ project, onStores }: { project: string; onStores
   const manager = useModuleSettingsStore(s => s.role) === 'manager'
   const place = placeOf(project)
   const { look } = useLookAgain(project)
+  const isInstalled = useToolsReport(project).data?.tools.find(tool => tool.id === 'openspec')?.installed
   return (
     <SetupPage tool="openspec" title={manager ? 'This project has no written plans yet' : 'OpenSpec is not set up in this project'} topic="openspec.what" project={project} tab="view.changes" where={place.where}>
       <InstallStep number={1} id="openspec" name="OpenSpec" project={project} />
       <SetupStep number={2} title="Set it up in this project">
-        {place.kind === 'local' && !isSample() && <ManageOpenSpec key={project} setup project={project} onSetup={() => void look()} />}
-        <p>{manager ? "A developer can choose more tools during setup." : "For more choices, run this in the terminal."}</p>
+        {isInstalled ? !isSample() && <SetupForm key={project} project={project} onDone={() => void look()} /> : <p>Install OpenSpec in step 1 first.</p>}
+        <p>{manager ? 'A developer can also run the command for this.' : 'You can also run this in a terminal. It asks the same questions.'}</p>
         <SetupCommand command={shellCommand('openspec', 'init', place.folder)} />
         <SetupText>{manager
           ? 'It asks which coding agents your team uses, so that they can read the plans too. A project can also have none.'

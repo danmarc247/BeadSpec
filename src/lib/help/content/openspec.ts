@@ -224,12 +224,16 @@ Deferred issues and workflow steps are left out. Paused ones are listed only for
       text: {
         manager: `**Settings → Tools & Updates** installs OpenSpec. If npm or Homebrew is missing, BeadSpec+ offers the installer of OpenSpec, which needs no other program.
 
+A project without plans then shows a form. It asks which coding agents get instructions, whether for this project or for all your projects, and in which language the plans are written. Files of older versions that the setup deletes are listed first.
+
 OpenSpec can report to its makers how often it is used. When BeadSpec+ runs it, nothing is reported.`,
         developer: `**Settings → Tools & Updates** installs OpenSpec with npm, Homebrew, pnpm, Bun or Yarn, or with the installer of OpenSpec. That one needs no Node.js and puts the program into \`~/.local/bin\`, on Windows into \`%LOCALAPPDATA%\\Programs\\openspec\`. Choose the way under **Install with**.
 
+**OpenSpec tools → Setup and coding agents** lists the agents with instructions and sets up more, for the project or in \`~/.agents/skills\` for all projects. In the project, \`openspec init\` deletes files of older versions without asking. BeadSpec+ lists them first. **Global settings** shows and changes the workflows and all other settings.
+
 BeadSpec+ runs OpenSpec with \`DO_NOT_TRACK=1\`, so these runs send no usage statistics. The setting for your own terminal stays as it is.`,
       },
-      keywords: ['install', 'npm', 'node', 'telemetry', 'statistics', 'privacy', 'init', 'tools'],
+      keywords: ['install', 'skills', 'profile', 'workflows', 'language', 'settings', 'npm', 'node', 'telemetry', 'statistics', 'privacy', 'init', 'tools'],
       related: ['openspec.what', 'openspec.new'],
       source: { label: 'Installation', url: 'https://openspec.dev/docs/installation' },
     },

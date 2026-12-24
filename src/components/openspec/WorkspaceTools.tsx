@@ -8,8 +8,10 @@ import { Dialog } from '../ui/Dialog'
 import { CommandCatalogue } from '../cli/CommandCatalogue'
 import { StoreControls } from './StoreControls'
 import { CustomizeOpenSpec } from './CustomizeOpenSpec'
+import { GlobalSettings } from './GlobalSettings'
 import { ManageOpenSpec } from './ManageOpenSpec'
 import { Notice } from './parts'
+import { ProjectSetup } from './ProjectSetup'
 
 const REPORTS = [
   ['doctor', 'Project health', 'Check the planning folder and its links to other repositories.'],
@@ -21,21 +23,10 @@ const REPORTS = [
   ['schema which --all', 'Workflow sources', 'See where each workflow comes from and which definitions it overrides.'],
   ['schema validate', 'Workflow checks', 'Check the structure and templates of project workflows.'],
   ['templates', 'Templates', 'Find document templates for the default workflow.'],
-  ['config list', 'Profile', 'See the global profile and selected workflows. Delivery is a legacy setting in OpenSpec 2.'],
   ['version', 'Installation', 'Check the installed version and where it came from.'],
 ] as const
 
 const EXAMPLES = [
-  ['Project setup', [
-    ['Choose coding tools for this project', 'init'],
-    ['Refresh installed agent instructions', 'update'],
-    ['Select a global workflow profile', 'config profile'],
-    ['Open global settings in your editor', 'config edit'],
-    ['Check for a newer release', 'version --check'],
-    ['Review standalone installation options', 'install --help'],
-    ['Set up shell completion', 'completion install'],
-    ['Review feedback options', 'feedback --help'],
-  ]],
   ['Custom workflows', [
     ['Create a workflow schema', 'schema init --help'],
     ['Customize an existing schema', 'schema fork --help'],
@@ -156,6 +147,8 @@ export function WorkspaceTools({ project, start = 'doctor', onClose }: { project
               <optgroup label="Read-only reports">
                 {REPORTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </optgroup>
+              <option value="setup">Setup and coding agents</option>
+              <option value="settings">Global settings</option>
               <option value="manage">Manage OpenSpec</option>
               <option value="external">Stores and worksets</option>
               <option value="custom">Customize OpenSpec</option>
@@ -169,7 +162,7 @@ export function WorkspaceTools({ project, start = 'doctor', onClose }: { project
               <p>{report[2]}</p>
               <ReportPanel key={report[0]} project={project} report={report[0]} />
             </>
-          ) : selected === 'commands' ? <CommandCatalogue program="openspec" place={{ projectPath: project }} /> : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'custom' ? <CustomizeOpenSpec key={project} project={project} onBusy={setBusy} /> : selected === 'external' ? <StoreControls key={project} project={project} /> : selected === 'manage' ? <ManageOpenSpec project={project} onBusy={setBusy} /> : <TerminalGuide />}
+          ) : selected === 'setup' ? <ProjectSetup key={project} project={project} /> : selected === 'settings' ? <GlobalSettings key={project} project={project} /> : selected === 'commands' ? <CommandCatalogue program="openspec" place={{ projectPath: project }} /> : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'custom' ? <CustomizeOpenSpec key={project} project={project} onBusy={setBusy} /> : selected === 'external' ? <StoreControls key={project} project={project} /> : selected === 'manage' ? <ManageOpenSpec project={project} onBusy={setBusy} /> : <TerminalGuide />}
         </Dialog.Body>
         <Dialog.Footer><Button disabled={busy} onClick={onClose}>Close</Button></Dialog.Footer>
       </Dialog.Content>

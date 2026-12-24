@@ -7,6 +7,7 @@ import { filterTasks } from './filterTasks'
 import { createCodeScanHandlers } from './codeScan'
 import { createFinishedWork } from './finishedWork'
 import { createCliHandlers } from './cli'
+import { OPENSPEC_REPORTS, openSpecSetup } from './openspecSetup'
 import { createChatHandlers } from './chat'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
@@ -382,7 +383,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     validateSpecs: (_path, change) => { needsOpenspec(); return project.specs.validate(change) },
     manageOpenSpec: () => { throw new Error("OpenSpec setup requires a local project.") },
     customizeOpenSpec: () => { throw new Error('OpenSpec customization requires a local project.') },
-    inspectOpenSpec: () => JSON.stringify({ message: "Open a local OpenSpec project to inspect its CLI and workspace." }),
+    inspectOpenSpec: (_path, report) => JSON.stringify(OPENSPEC_REPORTS[report] ?? { message: "Open a local OpenSpec project to inspect its CLI and workspace." }),
+    readOpenSpecSetup: () => { needsOpenspec(); return openSpecSetup(options.has !== 'no-openspec') },
     listWorkflowSchemas: () => {
       needsOpenspec()
       return [
