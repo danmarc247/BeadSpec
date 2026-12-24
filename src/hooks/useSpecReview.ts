@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { listen } from '@tauri-apps/api/event'
+import { emit, listen } from '@tauri-apps/api/event'
 import type { ReviewUpdate, StoredReview } from '../bindings'
 import { useToast } from '../components/ui/useToast'
 import { commands, listChanges, unwrap } from '../ipc'
+import { isSshProject, isWslProject } from '../lib/projectPath'
 import { findQuestions } from '../lib/openspec/openQuestions'
 import {
   applyReviewUpdate, orphanedComments, readChange, reviewItems, reviewProgress, type ReviewItem,
@@ -23,6 +24,34 @@ export const invalidateSpecs = (client: QueryClient, project: string) => client.
 /** Follows edits by agents, editors and other windows. */
 export function useSpecEvents(project: string) {
   const client = useQueryClient()
+  const [fallback, setFallback] = useState(false)
+  const remote = isSshProject(project)
+  useEffect(() => {
+    if (remote) return
+    let active = true
+    const status = listen<[string, boolean]>('openspec_watch_status', ({ payload: [owner, polling] }) => {
+      if (active && owner === project) setFallback(polling)
+    })
+    void status.then(() => { if (active) return emit('openspec_watch_query') }).catch(() => { if (active) setFallback(true) })
+    return () => {
+      active = false
+      void status.then(stop => stop()).catch(() => {})
+    }
+  }, [project, remote])
+  useEffect(() => {
+    if (!remote && !fallback) return
+    const refresh = () => {
+      if (!document.hidden && !client.isFetching({ queryKey: ['openspec-change-summaries', project] })) {
+        void invalidateSpecs(client, project)
+      }
+    }
+    const timer = setInterval(refresh, 15_000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [client, project, remote, fallback])
   useEffect(() => {
     const listeners = [
       listen<{ project: string }>('changes_list_changed', ({ payload }) => {
@@ -34,6 +63,8 @@ export function useSpecEvents(project: string) {
     ]
     return () => listeners.forEach(listener => { void listener.then(unlisten => unlisten()).catch(() => {}) })
   }, [client, project])
+  if (remote || fallback) return 'Checks every 15 seconds'
+  return isWslProject(project) ? 'Checks in WSL every 2 seconds' : 'Watching for edits'
 }
 
 /** A change's specs and documents, the review so far, and the open questions. */

@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo, useRef, useState } from 'react'
+import { useIsFetching, useQuery } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { listen } from '@tauri-apps/api/event'
 import { listChangeSummaries } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
 import { useMarkAllSeen, useUnseenPlans } from '../../hooks/useUnseen'
@@ -16,10 +15,6 @@ import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
-
-interface ChangesListChangedPayload {
-  project: string
-}
 
 type ChangesTab = 'active' | 'archived'
 
@@ -56,7 +51,6 @@ function RefreshState({ project, refetch }: { project: string; refetch: () => vo
 
 export function ChangesBrowser() {
   const project = useActiveProject()
-  const queryClient = useQueryClient()
   const unseen = useUnseenPlans()
   const markAllSeen = useMarkAllSeen()
   const [tab, setTab] = useState<ChangesTab>('active')
@@ -74,25 +68,6 @@ export function ChangesBrowser() {
     staleTime: 30_000,
     retry: false,
   })
-
-  // Listen for filesystem events from OpenSpecWatcher
-  useEffect(() => {
-    if (!project) return
-    let active = true
-    let unlisten: (() => void) | undefined
-    void listen<ChangesListChangedPayload>('changes_list_changed', event => {
-      if (event.payload.project === project) {
-        void queryClient.invalidateQueries({ queryKey: ['openspec-change-summaries', project] })
-      }
-    }).then(fn => {
-      if (active) unlisten = fn
-      else fn()
-    })
-    return () => {
-      active = false
-      unlisten?.()
-    }
-  }, [project, queryClient])
 
   const allSummaries = useMemo(() => data?.changes ?? NO_CHANGES, [data?.changes])
   const beadsError = data?.beads_error ?? null

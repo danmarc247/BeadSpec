@@ -8,7 +8,7 @@ use std::time::{Duration, SystemTime};
 
 use notify::{EventKind, RecursiveMode, Watcher};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Listener};
 use tokio::sync::mpsc;
 
 use super::poller::PollHandle;
@@ -50,8 +50,7 @@ impl OpenSpecWatcher {
 
     /// Start watching `openspec/changes/` for directory create/remove events. The folder moves
     /// when the project gets its changes from another store.
-    /// It may not exist yet. Other failures are silent: the watcher thread exits,
-    /// the channel closes, and the tokio task terminates cleanly.
+    /// A failed watch switches the visible view to polling until a retry succeeds.
     pub fn start(self) -> OpenSpecWatchHandle {
         let project = self.project_path.clone();
         let app = self.app.clone();
@@ -66,6 +65,26 @@ impl OpenSpecWatcher {
         let (tx, mut rx) = mpsc::channel::<()>(16);
 
         let watched = project.clone();
+        // A view can open after the first watch attempt, so answer on demand too.
+        let polling = Arc::new(AtomicBool::new(false));
+        let send_status = {
+            let app = app.clone();
+            let project = project.clone();
+            let polling = polling.clone();
+            move || {
+                let _ = app.emit(
+                    "openspec_watch_status",
+                    (&project, polling.load(Ordering::Acquire)),
+                );
+            }
+        };
+        let report = send_status.clone();
+        let listener = app.listen("openspec_watch_query", move |_| report());
+        let set_polling = move |value| {
+            if polling.swap(value, Ordering::AcqRel) != value {
+                send_status();
+            }
+        };
         if let Ok(Some(_)) = crate::wsl::WslWorkspace::parse(&project) {
             // Windows `notify` / ReadDirectoryChangesW accepts \\wsl.localhost paths
             // without error but emits zero events across the 9P boundary. Run a
@@ -75,17 +94,25 @@ impl OpenSpecWatcher {
                 while running_watch.load(Ordering::SeqCst) {
                     let folder = last_folder(&watched);
                     let Ok(Some(wsl)) = crate::wsl::WslWorkspace::parse(&folder) else {
-                        return;
+                        set_polling(true);
+                        retry_delay(&running_watch);
+                        continue;
                     };
                     let Ok((mut child, tether)) = wsl.spawn_tethered_openspec_watcher() else {
-                        return;
+                        set_polling(true);
+                        retry_delay(&running_watch);
+                        continue;
                     };
                     let Some(stdout) = child.stdout.take() else {
                         drop(tether);
                         let _ = child.kill();
                         let _ = child.wait();
-                        return;
+                        set_polling(true);
+                        retry_delay(&running_watch);
+                        continue;
                     };
+                    set_polling(false);
+                    let _ = tx.try_send(());
                     let tx_reader = tx.clone();
                     let reader = std::thread::spawn(move || {
                         for line in BufReader::new(stdout).lines().map_while(Result::ok) {
@@ -118,16 +145,24 @@ impl OpenSpecWatcher {
                     }
                     let _ = reader.join();
                     if running_watch.load(Ordering::SeqCst) {
-                        std::thread::sleep(Duration::from_secs(3));
+                        set_polling(true);
+                        retry_delay(&running_watch);
                     }
                 }
             });
         } else {
             std::thread::spawn(move || {
                 let changes_dir = || Path::new(&last_folder(&watched)).join("openspec/changes");
-                watch_folder(changes_dir, &running_watch, move || {
-                    let _ = tx.try_send(());
-                });
+                watch_folder(
+                    changes_dir,
+                    &running_watch,
+                    move || {
+                        let _ = tx.try_send(());
+                    },
+                    set_polling,
+                    retry_delay,
+                    install_watch,
+                );
             });
         }
 
@@ -143,6 +178,7 @@ impl OpenSpecWatcher {
                     report_changes(&app, &project);
                 }
             }
+            app.unlisten(listener);
         });
 
         OpenSpecWatchHandle { running }
@@ -151,6 +187,19 @@ impl OpenSpecWatcher {
 
 const FOLDER_CHECK: Duration = Duration::from_millis(500);
 
+fn retry_delay(running: &AtomicBool) {
+    for _ in 0..30 {
+        if !running.load(Ordering::SeqCst) {
+            break;
+        }
+        std::thread::sleep(FOLDER_CHECK);
+    }
+}
+
+fn install_watch(watcher: &mut notify::RecommendedWatcher, folder: &Path) -> notify::Result<()> {
+    watcher.watch(folder, RecursiveMode::Recursive)
+}
+
 /// Reports changes below the folder that `current` names until `running` is false. The folder can
 /// appear later, for example when OpenSpec is set up while the project is open, can go away and come
 /// back with another branch, and can become another one.
@@ -158,6 +207,9 @@ fn watch_folder(
     current: impl Fn() -> PathBuf,
     running: &AtomicBool,
     on_change: impl Fn() + Send + Sync + 'static,
+    set_polling: impl Fn(bool),
+    retry: impl Fn(&AtomicBool),
+    install: impl Fn(&mut notify::RecommendedWatcher, &Path) -> notify::Result<()>,
 ) {
     let on_change = Arc::new(on_change);
     let mut appeared = false;
@@ -174,26 +226,29 @@ fn watch_folder(
         let (saw_removal, root) = (Arc::clone(&removed), folder.to_path_buf());
         // Read before the watch begins: a folder replaced in between is then watched once more.
         let watched = identity(folder);
-        let Ok(mut watcher) =
-            notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
-                let Ok(event) = event else { return };
-                if matches!(event.kind, EventKind::Remove(_)) && event.paths.contains(&root) {
-                    saw_removal.store(true, Ordering::SeqCst);
-                }
-                if is_relevant(&event) {
-                    report();
-                }
-            })
-        else {
-            return;
-        };
-        if watcher.watch(folder, RecursiveMode::Recursive).is_err() {
-            // It went away in this moment. Anything else will not get better.
-            if folder.is_dir() {
+        let watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
+            let Ok(event) = event else {
+                saw_removal.store(true, Ordering::SeqCst);
                 return;
+            };
+            if matches!(event.kind, EventKind::Remove(_)) && event.paths.contains(&root) {
+                saw_removal.store(true, Ordering::SeqCst);
             }
+            if is_relevant(&event) {
+                report();
+            }
+        })
+        .and_then(|mut watcher| {
+            install(&mut watcher, folder)?;
+            Ok(watcher)
+        });
+        let Ok(_watcher) = watcher else {
+            appeared = true;
+            set_polling(true);
+            retry(running);
             continue;
-        }
+        };
+        set_polling(false);
         // What was written before the watch began has no event of its own.
         if appeared {
             on_change();
@@ -307,6 +362,32 @@ mod tests {
     }
 
     #[test]
+    fn retries_a_refused_watch_and_refreshes_on_recovery() {
+        let project = tempfile::tempdir().unwrap();
+        let running = Arc::new(AtomicBool::new(true));
+        let refreshed = running.clone();
+        let attempts = std::cell::Cell::new(0);
+        let modes = std::cell::RefCell::new(Vec::new());
+        watch_folder(
+            || project.path().to_owned(),
+            &running,
+            move || refreshed.store(false, Ordering::SeqCst),
+            |polling| modes.borrow_mut().push(polling),
+            |_| assert!(attempts.get() <= 2),
+            |watcher, folder| {
+                attempts.set(attempts.get() + 1);
+                if attempts.get() == 1 {
+                    Err(notify::Error::generic("watch limit"))
+                } else {
+                    install_watch(watcher, folder)
+                }
+            },
+        );
+        assert_eq!(attempts.get(), 2);
+        assert_eq!(*modes.borrow(), [true, false]);
+    }
+
+    #[test]
     fn watches_a_folder_that_appears_later_and_again_after_it_was_removed() {
         let project = tempfile::tempdir().unwrap();
         let folder = project.path().join("openspec/changes");
@@ -321,6 +402,9 @@ mod tests {
                     move || {
                         let _ = tx.send(());
                     },
+                    |_| {},
+                    retry_delay,
+                    install_watch,
                 )
             }
         });
@@ -357,6 +441,9 @@ mod tests {
                     move || {
                         let _ = tx.send(());
                     },
+                    |_| {},
+                    retry_delay,
+                    install_watch,
                 )
             }
         });
@@ -386,9 +473,16 @@ mod tests {
             let (current, running) = (Arc::clone(&current), Arc::clone(&running));
             move || {
                 let folder = move || current.lock().unwrap().clone();
-                watch_folder(folder, &running, move || {
-                    let _ = tx.send(());
-                })
+                watch_folder(
+                    folder,
+                    &running,
+                    move || {
+                        let _ = tx.send(());
+                    },
+                    |_| {},
+                    retry_delay,
+                    install_watch,
+                )
             }
         });
         std::thread::sleep(FOLDER_CHECK * 2);

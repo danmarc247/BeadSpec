@@ -49,7 +49,7 @@ function ProjectOpenSpec({ project }: { project: string }) {
     setDialog(null)
     setState({ openspec })
   }, [setState])
-  useSpecEvents(project)
+  const updates = useSpecEvents(project)
 
   return (
     <div data-tour="openspec-workspace" className="@container h-full">
@@ -65,6 +65,7 @@ function ProjectOpenSpec({ project }: { project: string }) {
             <Tabs.Trigger value="specs" data-tour="openspec-specs-tab">Specs</Tabs.Trigger>
             <Tabs.Trigger value="cleanup">Clean up</Tabs.Trigger>
           </Tabs.List>
+          {!isSample() && <span role="status" className="text-xs text-(--color-fg-muted)">{updates}</span>}
           <LearnButton id="openspec" />
           {!isSample() && <Button variant="ghost" size="xs" onClick={() => setDialog({ tool: 'doctor' })}>OpenSpec tools</Button>}
           {!isSample() && <Button variant="ghost" size="xs" onClick={() => openProjectPrompt(project)}>Agent prompts</Button>}
