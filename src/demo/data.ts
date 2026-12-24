@@ -61,14 +61,31 @@ export const FORMULAS = [
   formula('weekly-triage', 'workflow', 1, 2, 'Sort, label and assign the new issues of a week', '/home/dev'),
 ]
 
+/** In turn about a reservation, the login and the tide import; in turn a work log and a decision. */
+const NOTES = [
+  'Used an exclusion constraint instead of a check in the handler because two workers can race.\n\nOutcome: tests pass.',
+  'Keep the session cookie for 14 days. Renewing it on every request signed people out when two tabs were open.',
+  'The parser stopped at the last line break. Files without one at the end lost a row.\n\nOutcome: fixed, with a test file from May.',
+  'Store the time range as one column. Two columns would need a second index for the same question.',
+  'Reproduced the loop with an expired cookie and a saved deep link.\n\nOutcome: the login page now drops the old cookie first.',
+  'Reject a file with a wrong header as a whole. Half an import is harder to repair than none.',
+  'Turned the database error into the message "This berth is taken from 14:00 to 18:00".\n\nOutcome: tests pass.',
+  'Send people to the page they wanted after the login, but only to addresses of our own site.',
+  'Read the 2025 archive again: 12 files had lost their last row.\n\nOutcome: all rows are there now.',
+  'A reservation ends one minute before the next one starts, so back-to-back bookings are allowed.',
+  'Tested in Firefox and Safari. Safari kept the old cookie until the browser was restarted.\n\nOutcome: the name of the cookie changed.',
+  'Log the name and the line number of every refused row, so that the harbour office can correct it.',
+  'Load test with 200 bookings of the same berth at once.\n\nOutcome: one was accepted, 199 were refused.',
+  'No "remember me" box. The harbour office shares its computers.',
+]
+
 /** Notes of the project. Every third one has the older kind of key. */
-export const MEMORY: Array<MemoryEntry & { text: string }> = Array.from({ length: 14 }, (_, i) => {
+export const MEMORY: Array<MemoryEntry & { text: string }> = NOTES.map((text, i) => {
   const issue = ['harbor-9k2.2', 'harbor-7qa', 'harbor-4fd'][i % 3]
   const ts = epochHoursAgo(i * 1.4)
   const parts = ['branch:main', 'worktree:harbor', 'repo:harbor', `issue:${issue}`, `type:${['trajectory', 'decision'][i % 2]}`, `ts:${ts}`]
   return {
-    key: parts.join(i % 3 === 2 ? '|' : ','), namespace: 'default', updated_at: ts * 1000,
-    text: 'Used an exclusion constraint instead of a check in the handler because two workers can race.\n\nOutcome: tests pass.',
+    key: parts.join(i % 3 === 2 ? '|' : ','), namespace: 'default', updated_at: ts * 1000, text,
   }
 })
 
