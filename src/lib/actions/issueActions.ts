@@ -148,6 +148,15 @@ const claim: SimpleAction = {
   run: ({ issues: [issue], services }) => services.claim(issue),
 }
 
+const sendToCity: SimpleAction = {
+  id: 'issue.sendToCity', group: 'issue', label: 'Send to Gas City…', icon: 'Building2', level: 'C', module: 'gascity',
+  undo: { none: 'An agent may have started on it already.' },
+  keywords: 'sling agent hand over dispatch convoy ai worker',
+  applies: some,
+  unavailable: context => (allClosed(context) ? 'Already closed.' : null),
+  run: ({ issues, services }) => services.sendToCity(issues),
+}
+
 const flag: SimpleAction = {
   id: 'issue.flag', group: 'issue', label: 'Ask a person to decide', icon: 'CircleHelp', level: 'A', undo: 'real',
   keywords: 'human decision flag question needs you',
@@ -173,6 +182,7 @@ export const ISSUE_ACTIONS: readonly Action[] = [
   putOff,
   close,
   flag,
+  sendToCity,
   read('edit', 'Edit the description', 'Pencil', ({ issues: [issue], services }) => services.editDescription(issue), {
     shortcut: 'editDescription', undo: { none: 'The editor asks before it overwrites a newer version.' },
   }),

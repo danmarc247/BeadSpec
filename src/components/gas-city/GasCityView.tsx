@@ -172,7 +172,7 @@ function Commands({ city }: { city: CitySummary }) {
         <Button size="sm" variant="ghost" data-tour="gas-city-commands" leadingIcon={<Icon name="Terminal" size="sm" />}>Commands</Button>
       </Popover.Trigger>
       <Popover.Content align="end" data-tour="gas-city-command-list" className="w-[min(30rem,90vw)] space-y-3 p-4">
-        <p className="text-sm text-(--color-fg-muted)">BeadSpec only reads this city. To change something, run a command in a terminal.</p>
+        <p className="text-sm text-(--color-fg-muted)">These commands work in a terminal. To hand out issues from here, use Send to Gas City in the menu of an issue or in an OpenSpec change.</p>
         <CopyCommand label="Hand a bead to an agent" command={gcCommand(city.path, 'sling', 'agent-name', 'bead-id')} />
         <CopyCommand label="Write to an agent" command={gcCommand(city.path, 'mail', 'send', 'agent-name', 'Your message')} />
         {running

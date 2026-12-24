@@ -7,6 +7,8 @@ import { getChangeBeadsProgress } from '../../ipc'
 import { cn } from '../../lib/cn'
 import { changeStages, nextStep, type NextAction, type Stage, type StageState } from '../../lib/openspec/stages'
 import type { ExplainedIssue } from '../../lib/openspec/validation'
+import { openCityDispatch } from '../../stores/cityDispatch'
+import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { OpenInEditor } from '../editor/OpenInEditor'
 import { Button } from '../ui/Button'
@@ -32,6 +34,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
   const openDocTab = useWorkspaceStore(state => state.openDocTab)
   const openEpicTab = useWorkspaceStore(state => state.openEpicTab)
   const hasBeads = useHasBeads()
+  const hasGasCity = useModuleSettingsStore(state => state.enableGasCity)
   const [importing, setImporting] = useState(false)
   const name = source!.change
   const isArchived = source!.is_archived
@@ -156,7 +159,12 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
                 <div className="space-y-2 text-sm">
                   <ProgressBar value={issues.done} max={issues.total} label="Closed issues" />
                   <p className="text-(--color-fg-muted)">{issues.done} of {issues.total} issues closed</p>
-                  {issues.epic_id && <Button size="xs" onClick={showIssues}>Open {issues.epic_id}</Button>}
+                  <div className="flex flex-wrap gap-2">
+                    {issues.epic_id && <Button size="xs" onClick={showIssues}>Open {issues.epic_id}</Button>}
+                    {hasGasCity && !isArchived && issues.done < issues.total && (
+                      <Button size="xs" onClick={() => openCityDispatch({ project, change: slug, issues: [], title: slug })}>Send to Gas City…</Button>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-2 text-sm text-(--color-fg-muted)">

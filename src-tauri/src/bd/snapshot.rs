@@ -37,6 +37,8 @@ pub struct IssueRow {
     pub openspec_change: Option<String>,
     /// Set by Gas City on every step of a workflow, and here also on the issue it started with.
     workflow_root: Option<String>,
+    /// `metadata.gc.routed_to`: the Gas City agent the issue was handed to, if any.
+    pub routed_to: Option<String>,
     /// First non-empty line of `description`, used by OpenSpec task linking.
     pub description_first_line: Option<String>,
     /// The whole `description`, kept only for issues that wait for an answer.
@@ -137,6 +139,10 @@ impl IssueRow {
             value["metadata"]["gc.root_bead_id"].as_str()
         }
         .map(str::to_owned);
+        let routed_to = value["metadata"]["gc.routed_to"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
         let description_first_line = value["description"]
             .as_str()
             .and_then(|d| d.trim_start().lines().next())
@@ -193,6 +199,7 @@ impl IssueRow {
             task_ref,
             openspec_change,
             workflow_root,
+            routed_to,
             description_first_line,
             question,
             started_at,
@@ -227,6 +234,7 @@ impl IssueRow {
             && self.task_ref == other.task_ref
             && self.openspec_change == other.openspec_change
             && self.workflow_root == other.workflow_root
+            && self.routed_to == other.routed_to
             && self.description_first_line == other.description_first_line
             && self.question == other.question
             && self.started_at == other.started_at

@@ -1,6 +1,6 @@
 # Gas City
 
-[Gas City](https://docs.gascity.com) runs several coding agents and hands them issues. BeadSpec shows its cities, agents and mail, and changes a city only when you answer something in [Needs you](./needs-you.md). For what it does next to the other tools, see [How the Tools Fit](../how-the-tools-fit.md#gas-city).
+[Gas City](https://docs.gascity.com) runs several coding agents and hands them issues. BeadSpec shows its cities, agents and mail. It changes a city only when you answer something in [Needs you](./needs-you.md) or [send work](#send-work-to-a-city), after you confirm it. For what it does next to the other tools, see [How the Tools Fit](../how-the-tools-fit.md#gas-city).
 
 Without Gas City or without a city, the view shows [the steps to set it up](../integrations.md#the-setup-page-of-a-tool).
 
@@ -23,6 +23,35 @@ model = "a-model-of-your-account"
 ```
 
 **Agents cost money while they work.** We found no spending limit in Gas City, so set one with your model provider.
+
+## Send work to a city
+
+**Send to Gas City…** hands issues to an agent. You find it:
+
+- in an OpenSpec change, under **Linked issues**, for all issues of the change
+- in the menu of an issue (right click, or `.`), and in the menu for several selected issues
+
+The project must be a rig of a city that is running on this computer. For a project over SSH, run `gc sling` on that computer.
+
+![Sending the issues of a change to a city](../../public/screenshots/gas-city-send.webp)
+
+The dialog shows the agents of the project, and which issues are sent:
+
+| Shown as | Meaning |
+|---|---|
+| **Can start now** | An agent can take it as soon as it has room. |
+| **Starts after …** | It is sent now and stays in the queue until the issues before it are closed. If one of those is not sent, the dialog says so. |
+| **Not sent** | No agent would take it: it is closed, already taken, put off, marked as blocked, waits for your answer, or is a group. The issues inside a group are listed instead. |
+
+Before you confirm, check the part below the agents: **the agents work with your account at the model provider, and every issue can cost money.** The permission mode and the effort shown there are the defaults of the provider. An agent can have its own settings, which Gas City does not report. If the agent, the rig or the city is paused, the issues are kept, but no work starts.
+
+**Commands** shows the same as `gc` commands. BeadSpec sends the requests to the Gas City service itself.
+
+BeadSpec first groups the issues in a convoy, then sends them one after another. Each issue is checked again right before it is sent. **Stop** finishes the issue under way and leaves out the rest. If Gas City does not answer in time, the issue is marked as **Not certain**, and BeadSpec looks up what has arrived before it sends anything again.
+
+Afterwards the dialog shows which issues are taken, in progress or done, and looks again every 10 seconds. You can close it; the convoy stays in the **Convoys** tab. **Sent** means that Gas City has the issue, not that an agent works on it.
+
+An issue that was sent cannot be called back from BeadSpec.
 
 ## Agents that do not get on
 

@@ -80,7 +80,7 @@ pub struct WaitingItem {
     pub needs_you: Option<String>,
 }
 
-fn item_ref(row: &IssueRow) -> ItemRef {
+pub(crate) fn item_ref(row: &IssueRow) -> ItemRef {
     ItemRef {
         id: row.task.id.clone(),
         title: clean_item_title(&row.task.title),
@@ -92,7 +92,7 @@ fn is_open(row: &IssueRow) -> bool {
 }
 
 /// The open records that have to be finished before this one, its own or those of its groups.
-fn open_blockers(items: &Items<'_>, i: usize) -> Vec<usize> {
+pub(crate) fn open_blockers(items: &Items<'_>, i: usize) -> Vec<usize> {
     let mut found: Vec<usize> = items
         .with_groups(i)
         .take_while(|&at| at == i || is_open(items.rows[at]))

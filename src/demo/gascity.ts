@@ -1,12 +1,13 @@
 import type {
-  AgentRow, AgentState, AttentionItem, BeadLink, CityEventRow, CityState, CitySummary, ConvoyRow, GasCityList, MailRow,
+  AgentRow, AgentState, AttentionItem, BeadLink, CityEventRow, CityState, CitySummary, ConvoyRow, DispatchIssue, DispatchTarget,
+  GasCityList, LeftOutReason, MailRow,
   OrderRow, RigRow, SectionInfo, SessionRow, WorkingItem,
 } from '../bindings'
 import { groupRepeated, timesText } from '../lib/gas-city/repeated'
 import { PROJECTS, PROJECT_PATH, REMOTE_PROJECT, hoursAgo } from './data'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
-import type { DemoProject } from './project'
+import type { DemoProject, DemoTask } from './project'
 
 // An invented city, "port-city", that works on the demo projects.
 const CITY_NAME = 'port-city'
@@ -67,7 +68,24 @@ const EVENTS: Array<Pick<CityEventRow, 'kind' | 'actor' | 'subject' | 'detail'> 
 
 type GasCityHandlers = Pick<CommandHandlers,
   | 'getGasCityContext' | 'listGasCities' | 'getCityOverview' | 'listCityAgents' | 'listCityRigs' | 'listCityConvoys'
-  | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'>
+  | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'
+  | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'>
+
+/** Mirrors left_out() in src-tauri/src/gascity/dispatch.rs. */
+function leftOut(task: DemoTask | undefined, isGroup: boolean): LeftOutReason | null {
+  if (!task) return 'missing'
+  if (task.status === 'closed') return 'closed'
+  if (isGroup || task.task_type === 'epic') return 'group'
+  if (task.labels.includes('human')) return 'question'
+  if (task.assignee || task.status === 'in_progress') return 'taken'
+  if (task.status === 'deferred') return 'put_off'
+  return task.status === 'open' ? null : 'blocked'
+}
+
+const SETTINGS: Record<string, Pick<DispatchTarget, 'permission_mode' | 'effort' | 'unrestricted'>> = {
+  'Claude Code': { permission_mode: 'Bypass permissions', effort: 'Max', unrestricted: true },
+  Codex: { permission_mode: 'Full auto (sandboxed)', effort: 'Extra High', unrestricted: false },
+}
 
 /** The Gas City commands, answered from the invented city above and the demo's issues. */
 export function createGasCityHandlers(option: DemoOptions['gascity'], project: DemoProject): GasCityHandlers {
@@ -87,6 +105,19 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], project: D
       city_name: CITY_NAME, city_path: CITY_PATH, state, partial: false, problems: [],
       source: live ? 'api' : loadDetails === true ? 'cli' : 'files',
       needs_details: !live && loadDetails === false,
+    }
+  }
+  const convoys = CONVOYS.map(convoy => ({ ...convoy, looks: 0 }))
+  const sentTo = new Map<string, string>()
+  const dispatchIssue = (id: string): DispatchIssue => {
+    const task = project.tasks.get(id)
+    const isGroup = [...project.tasks.values()].some(({ parent }) => parent === id)
+    const reason = leftOut(task, isGroup)
+    const before = task && !reason ? project.openBlockers(task) : []
+    return {
+      id, title: task?.title ?? id, status: task?.status ?? 'unknown', issue_type: task?.task_type ?? 'task', priority: task?.priority ?? 2,
+      assignee: task?.assignee ?? null, state: reason ? 'left_out' : before.length > 0 ? 'waits' : 'ready', reason,
+      waits_for: before.map(other => ({ id: other, title: project.get(other).title })), sent_to: sentTo.get(id) ?? null,
     }
   }
   const all = <T>(items: T[]) => ({ total: items.length, truncated: false })
@@ -223,11 +254,14 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], project: D
     },
     listCityConvoys: (path, loadDetails) => {
       const section = info(path, loadDetails)
-      const convoys = section.needs_details ? [] : CONVOYS.map(convoy)
-      return { info: section, convoys, ...all(convoys) }
+      const rows = section.needs_details ? [] : convoys.map(convoy)
+      return { info: section, convoys: rows, ...all(rows) }
     },
     getCityConvoy: (path, id, loadDetails) => {
-      const found = CONVOYS.find(item => item.id === id) ?? fail(`No convoy ${id}`)
+      const found = convoys.find(item => item.id === id) ?? fail(`No convoy ${id}`)
+      // An agent takes the first issue of a new convoy between the first and the second look.
+      const first = found.members.find(member => sentTo.has(member) && dispatchIssue(member).state === 'ready')
+      if (found.looks++ === 1 && first) Object.assign(project.get(first), { status: 'in_progress', assignee: 'harbor/coder-3' })
       const { bead: link, closed, total } = convoy(found)
       const members = found.members.map(member => ({ bead: bead(member), assignee: project.tasks.get(member)?.assignee ?? null }))
       return { info: info(path, loadDetails), bead: link, closed, total, members, truncated: false }
@@ -253,6 +287,51 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], project: D
       const run = { bead: bead('harbor-t1a'), formula: 'fix-and-review', status: 'active', target: 'harbor/coder-1', started_at: minutesAgo(41), updated_at: minutesAgo(2), error: null }
       const runs = live ? [run] : []
       return { info: info(path, 'files'), available: live, runs, ...all(runs) }
+    },
+    planCityDispatch: (_path, change, ids) => {
+      const wanted = [...ids, ...(change ? project.labelled(`openspec:${change}`).map(({ id }) => id) : [])]
+      const found = new Set<string>()
+      const add = (id: string) => {
+        if (found.has(id)) return
+        found.add(id)
+        for (const task of project.tasks.values()) if (task.parent === id) add(task.id)
+      }
+      wanted.forEach(add)
+      const order = ['ready', 'waits', 'left_out']
+      return {
+        more: 0,
+        issues: [...found].map(dispatchIssue)
+          .sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.priority - b.priority || (a.id < b.id ? -1 : 1)),
+      }
+    },
+    getDispatchTargets: (projectPath, path) => {
+      const rig = RIGS.find(({ path: folder }) => folder === projectPath)?.name ?? fail(`This project is not part of the city ${CITY_NAME}`)
+      const pools = new Map<string, AgentRow[]>()
+      for (const agent of live ? agents() : []) {
+        if (agent.rig !== rig || agent.housekeeping) continue
+        const name = agent.pool ?? agent.name
+        pools.set(name, [...(pools.get(name) ?? []), agent])
+      }
+      return {
+        info: info(path, 'files'), rig, city_suspended: false, rig_suspended: false,
+        targets: [...pools].map(([name, members]): DispatchTarget => ({
+          name, max: members.length, provider: members[0].provider, ...SETTINGS[members[0].provider ?? ''],
+          running: members.filter(({ session: running }) => running).length,
+          busy: members.filter(({ session: running }) => running?.active_bead).length,
+          suspended: members.every(({ state: agentState }) => agentState === 'suspended'),
+        })),
+      }
+    },
+    createCityConvoy: (_project, _city, title, members) => {
+      const id = `harbor-cv${convoys.length + 1}`
+      convoys.unshift({ id, title, members, hours: 0, looks: 0 })
+      return id
+    },
+    sendIssueToCity: (_project, _city, target, id) => {
+      const { reason } = dispatchIssue(id)
+      if (reason) return { outcome: 'left_out', reason, message: null }
+      sentTo.set(id, target)
+      return { outcome: 'sent', reason: null, message: null }
     },
   }
 }

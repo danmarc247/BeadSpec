@@ -1,5 +1,5 @@
-//! Access to Gas City (`gc`), a tool that runs teams of coding agents. Only `needs_you`
-//! changes anything, and only when a person answers something there.
+//! Access to Gas City (`gc`), a tool that runs teams of coding agents. Only `needs_you` and
+//! `dispatch` change anything, and only when a person answers or sends something there.
 //!
 //! Rules this module keeps:
 //! - Reading a city that is not running starts database servers that never exit
@@ -9,6 +9,7 @@
 //! - Values that could not be read are `None`, never zero.
 mod api;
 mod detect;
+pub mod dispatch;
 mod host;
 pub mod model;
 mod needs_you;

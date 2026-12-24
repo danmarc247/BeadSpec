@@ -20,6 +20,7 @@ import { onDemand } from './components/onDemand'
 import { useTrackerGuide } from './components/trackers/guideStore'
 import { useTrackerSetup } from './components/trackers/setupStore'
 import { useAddProject } from './stores/addProject'
+import { useCityDispatch } from './stores/cityDispatch'
 import { useChangeDialog } from './stores/changeDialog'
 import { useChangePrompt } from './stores/changePrompt'
 import { useEditorChooser } from './stores/editorChooser'
@@ -35,6 +36,8 @@ const ChangeDialog = onDemand(async () => (await import('./components/actions/Ch
   { useWanted: () => useChangeDialog(state => state.request !== null) })
 const ToolActionDialog = onDemand(async () => (await import('./components/actions/ToolActionDialog')).ToolActionDialog,
   { useWanted: () => useToolActionDialog(state => state.request !== null) })
+const DispatchDialog = onDemand(async () => (await import('./components/gas-city/dispatch/DispatchDialog')).DispatchDialog,
+  { useWanted: () => useCityDispatch(state => state.request !== null) })
 const NewIssueDialog = onDemand(async () => (await import('./components/new-issue/NewIssueDialog')).NewIssueDialog,
   { useWanted: () => useNewIssue(state => state.openFor !== null) })
 const LearnDialog = onDemand(async () => (await import('./components/learn/LearnDialog')).LearnDialog,
@@ -85,6 +88,7 @@ export default function App() {
             <ActionKeys />
             <ChangeDialog />
             <ToolActionDialog />
+            <DispatchDialog />
             <NewIssueDialog />
             <ChangePromptDialog />
             <ConnectingOverlay />

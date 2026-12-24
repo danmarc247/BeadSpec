@@ -1,6 +1,9 @@
-//! Tauri commands for Gas City. All of them only read, except for the answers at the end.
+//! Tauri commands for Gas City. Those that change a city are at the end.
+use crate::db::pool::ProjectRegistry;
+use crate::gascity::dispatch;
 use crate::gascity::model::*;
 use crate::gascity::GasCity;
+use chrono::Utc;
 use std::sync::Arc;
 use tauri::State;
 
@@ -168,4 +171,77 @@ pub async fn mark_city_mail(
 ) -> Result<(), String> {
     gas.mark_mail(&city_path, &mail_id, rig.as_deref(), read)
         .await
+}
+
+fn now_ms() -> f64 {
+    Utc::now().timestamp_millis() as f64
+}
+
+/// What handing over a change, or the given issues, would do. Reads only the project.
+#[tauri::command]
+pub async fn plan_city_dispatch(
+    project_path: String,
+    change: Option<String>,
+    mut issues: Vec<String>,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<DispatchPlan, String> {
+    let snapshot = registry
+        .get(&project_path)
+        .await?
+        .check_for_changes()
+        .await?;
+    if let Some(change) = change {
+        issues.extend(
+            snapshot
+                .change_issues(&change)
+                .map(|row| row.task.id.clone()),
+        );
+    }
+    Ok(dispatch::plan(&snapshot, &issues, now_ms()))
+}
+
+/// The agents of a city that work on this project.
+#[tauri::command]
+pub async fn get_dispatch_targets(
+    project_path: String,
+    city_path: String,
+    gas: Gas<'_>,
+) -> Result<DispatchTargets, String> {
+    gas.dispatch_targets(&project_path, &city_path).await
+}
+
+/// Groups issues in a convoy and returns its ID. Starts no agent.
+#[tauri::command]
+pub async fn create_city_convoy(
+    project_path: String,
+    city_path: String,
+    title: String,
+    issues: Vec<String>,
+    gas: Gas<'_>,
+) -> Result<String, String> {
+    gas.create_convoy(&project_path, &city_path, &title, &issues)
+        .await
+}
+
+/// Hands one issue to an agent, which works on the account of the user and can cost money.
+#[tauri::command]
+pub async fn send_issue_to_city(
+    project_path: String,
+    city_path: String,
+    target: String,
+    issue_id: String,
+    gas: Gas<'_>,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<SendResult, String> {
+    let source = registry.get(&project_path).await?;
+    let snapshot = source.check_for_changes().await?;
+    gas.send_issue(
+        &project_path,
+        &city_path,
+        &target,
+        &issue_id,
+        &snapshot,
+        now_ms(),
+    )
+    .await
 }

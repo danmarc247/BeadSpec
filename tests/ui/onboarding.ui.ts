@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { auditRegionContrast } from './contrast'
-import { addProject, expect, mainNav, openAddProject, setup, test, walkSetup } from './demo'
+import { addProject, expect, mainNav, openAddProject, setup, still, test, walkSetup } from './demo'
 
 const FIRST = { scenario: 'first-run', gitnexus: 'off' }
 const heading = (page: Page) => setup(page).getByRole('heading', { level: 1 })
@@ -17,7 +17,6 @@ const tabTo = async (page: Page, name: RegExp) => {
   throw new Error(`Tab never reached ${String(name)}`)
 }
 /** Colours fade for a moment after a change. */
-const still = (page: Page) => page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running'))
 const overflow = (page: Page, area: string) => page.locator(area).evaluate(element =>
   [element, ...element.querySelectorAll('*')].filter(part => getComputedStyle(part).overflowX !== 'hidden' && !part.closest('pre') && part.scrollWidth > part.clientWidth + 1 && part.clientWidth > 1)
     .filter(part => getComputedStyle(part).display !== 'inline').map(part => `${part.tagName}: ${part.textContent?.slice(0, 40)}`))
