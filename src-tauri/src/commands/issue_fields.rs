@@ -175,6 +175,16 @@ pub fn due_end_ms(due_at: &str) -> Option<f64> {
     Some(ms)
 }
 
+pub fn is_overdue(due_at: &str, now_ms: f64) -> bool {
+    due_end_ms(due_at).is_some_and(|end| end <= now_ms)
+}
+
+/// How many days from today the work is due, by the calendar of this computer.
+pub fn days_until(due_at: &str, now_ms: f64) -> Option<i64> {
+    let day = |ms: f64| Some(Local.timestamp_millis_opt(ms as i64).single()?.date_naive());
+    Some((day(parse_ts_ms(due_at)?)? - day(now_ms)?).num_days())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -298,5 +308,12 @@ mod tests {
         let noon = (start + chrono::Duration::hours(12)).to_rfc3339();
         assert_eq!(due_end_ms(&noon), parse_ts_ms(&noon));
         assert_eq!(due_end_ms("no date"), None);
+
+        let due = start.to_rfc3339();
+        assert!(!is_overdue(&due, next - 1.0));
+        assert!(is_overdue(&due, next));
+        assert_eq!(days_until(&due, next - 1.0), Some(0));
+        assert_eq!(days_until(&due, next), Some(-1));
+        assert_eq!(days_until("no date", next), None);
     }
 }

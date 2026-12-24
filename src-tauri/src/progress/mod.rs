@@ -10,6 +10,7 @@ pub mod states;
 mod tests;
 
 use crate::bd::snapshot::IssueRow;
+use crate::commands::issue_fields::days_until;
 use crate::commands::openspec::{ChangeInfo, ChangeProgress};
 use chrono::DateTime;
 use states::{CauseKind, DropRule, ItemState, Items, Role};
@@ -38,6 +39,8 @@ const MAX_DROPPED_NOTES: usize = 100;
 pub(crate) const QUIET_MINUTES: u32 = 4 * 60;
 /// Items created more than this long after the first item of a plan count as added later.
 pub(crate) const ADDED_LATER_MINUTES: u32 = 60;
+/// How many days ahead due work is listed.
+pub(crate) const DUE_SOON_DAYS: u32 = 7;
 pub(crate) const MS_PER_MINUTE: f64 = 60_000.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -184,6 +187,16 @@ pub struct ActiveItem {
     pub status: String,
 }
 
+/// Open work that is overdue, or due within `DUE_SOON_DAYS`.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct DueItem {
+    pub id: String,
+    pub title: String,
+    pub status: String,
+    pub due_at: String,
+    pub pieces: Vec<u32>,
+}
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct ProgressPiece {
     pub key: String,
@@ -268,6 +281,8 @@ pub struct ProgressOverview {
     pub outside: ProgressSeries,
     pub causes: Vec<StuckCause>,
     pub causes_total: u32,
+    /// The longest overdue first.
+    pub due: Vec<DueItem>,
     /// Items currently `in_progress` or `hooked` across the project (open plans, groups, outside).
     pub active_items: Vec<ActiveItem>,
     /// The next time at which something that is put off can go on, in epoch milliseconds. The
@@ -915,6 +930,46 @@ pub fn aggregate(
         .collect();
     closed_plans.sort_by(|a, b| b.closed_on.cmp(&a.closed_on).then(a.name.cmp(&b.name)));
 
+    // Overdue and due soon, with the groups themselves.
+    let mut due: Vec<(f64, DueItem)> = Vec::new();
+    for (i, row) in items.rows.iter().enumerate() {
+        let is_open = match items.roles[i] {
+            Role::Group => row.task.status != "closed" && !items.is_set_aside(i),
+            Role::Item(state) => !matches!(state, ItemState::Done | ItemState::Postponed),
+            Role::System | Role::Dropped(_) => false,
+        };
+        let Some(due_at) = row.task.due_at.as_ref().filter(|_| is_open) else {
+            continue;
+        };
+        let (Some(at), Some(days)) = (parse_ts_ms(due_at), days_until(due_at, now_ms)) else {
+            continue;
+        };
+        if days > i64::from(DUE_SOON_DAYS) {
+            continue;
+        }
+        let of_group = || {
+            let own = items
+                .with_groups(i)
+                .filter_map(|at| group_piece_map.get(&at));
+            own.last().map(|&piece| vec![piece]).unwrap_or_default()
+        };
+        let pieces = match items.roles[i] {
+            Role::Group if item_plan_indices[i].is_empty() => of_group(),
+            Role::Group => item_plan_indices[i].clone(),
+            _ => item_piece_indices[i].clone(),
+        };
+        let item = DueItem {
+            id: row.task.id.clone(),
+            title: clean_item_title(&row.task.title),
+            status: row.task.status.clone(),
+            due_at: due_at.clone(),
+            pieces: pieces.into_iter().map(|p| p as u32).collect(),
+        };
+        due.push((at, item));
+    }
+    due.sort_by(|(a, one), (b, two)| a.total_cmp(b).then_with(|| one.id.cmp(&two.id)));
+    let due = due.into_iter().map(|(_, item)| item).collect();
+
     // Stuck causes: group every stuck item under its cause.
     struct CauseAccum {
         kind: CauseKind,
@@ -1019,6 +1074,7 @@ pub fn aggregate(
         outside,
         causes,
         causes_total,
+        due,
         active_items,
         next_return_ms: items.next_return_ms(),
         notes,

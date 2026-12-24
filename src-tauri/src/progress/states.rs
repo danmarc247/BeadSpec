@@ -230,6 +230,13 @@ impl<'a> Items<'a> {
             .min_by(f64::total_cmp)
     }
 
+    /// Whether an open record, or an open group around it, is put off.
+    pub fn is_set_aside(&self, i: usize) -> bool {
+        self.with_groups(i)
+            .take_while(|&at| self.rows[at].task.status != "closed")
+            .any(|at| self.put_off[at])
+    }
+
     /// The groups around a record for as long as they are open.
     fn open_groups<'b>(&'b self, i: usize, open: &'b [bool]) -> impl Iterator<Item = usize> + 'b {
         self.with_groups(i).skip(1).take_while(|&group| open[group])

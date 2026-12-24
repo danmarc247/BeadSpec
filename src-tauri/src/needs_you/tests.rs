@@ -208,6 +208,48 @@ fn put_off_work_comes_back_on_its_date() {
 }
 
 #[test]
+fn work_is_overdue_once_its_due_date_has_passed() {
+    let due = "2026-01-01T12:34:00Z";
+    let with = |more: Value| {
+        let mut more = more;
+        more["due_at"] = json!(due);
+        more
+    };
+    let rows = [
+        row("A", "open", with(json!({"issue_type": "epic"}))),
+        row("A.1", "open", json!({"parent": "A"})),
+        row("B-1", "in_progress", with(json!({}))),
+        // Each is listed once, under what has to happen first.
+        row("B-2", "open", with(json!({"labels": ["human"]}))),
+        row("B-3", "blocked", with(json!({}))),
+        // Its day has passed, so waiting for the other one is not enough.
+        row("B-4", "open", with(blocked_by(&["B-1"]))),
+        row("B-5", "closed", with(json!({}))),
+        row("B-6", "deferred", with(json!({}))),
+        row("C", "deferred", json!({"issue_type": "epic"})),
+        row("C.1", "open", with(json!({"parent": "C"}))),
+        row("D", "open", json!({"due_at": "2026-01-03T12:34:00Z"})),
+    ];
+    let before = needs(&rows, "2026-01-01T12:33:59Z");
+    assert!(before.items.iter().all(|i| i.kind != NeedKind::Overdue));
+    assert_eq!(before.waiting_total, 1);
+
+    let found = needs(&rows, NOW);
+    let expected = [
+        ("A", NeedKind::Overdue),
+        ("B-1", NeedKind::Overdue),
+        ("B-2", NeedKind::Question),
+        ("B-3", NeedKind::Blocked),
+        ("B-4", NeedKind::Overdue),
+    ];
+    assert_eq!(kinds(&found), expected);
+    assert_eq!(found.waiting_total, 0, "listed as overdue, so not here too");
+    assert!(found.items.iter().all(|i| i.due_at.as_deref() == Some(due)));
+    let started = found.items.iter().find(|i| i.id == "B-1").unwrap();
+    assert_eq!(started.since, due);
+}
+
+#[test]
 fn work_in_a_put_off_group_stays_quiet_but_its_question_does_not() {
     let rows = [
         row("A", "deferred", json!({"issue_type": "epic"})),

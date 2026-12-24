@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dueDistance, dueEnd, dueLong, dueShort, isDay, isOverdue } from './dueDate'
+import { dueDistance, dueEnd, dueGroup, dueLong, dueNote, isDay, isOverdue } from './dueDate'
 
 const NOW = new Date(2027, 0, 4, 14, 30)
 /** A day as Beads returns it: its first moment on this computer, in UTC. */
@@ -32,9 +32,16 @@ describe('due dates', () => {
       [stored(2027, 1, 4, 9), 'overdue since today'],
     ]
     expect(cases.map(([value]) => dueDistance(value, NOW))).toEqual(cases.map(([, words]) => words))
-    expect(dueShort(stored(2027, 1, 9), NOW)).toBe('Jan 9')
-    expect(dueShort(stored(2026, 12, 24), NOW)).toBe('Dec 24, 2026')
+    expect([stored(2027, 1, 4), stored(2027, 1, 5), stored(2027, 1, 9), stored(2028, 1, 9), stored(2027, 1, 2), 'soon'].map(value => dueNote(value, NOW)))
+      .toEqual(['Due today', 'Due tomorrow', 'Due Jan 9', 'Due Jan 9, 2028', '2 days overdue', ''])
     expect(dueLong('2027-01-09', NOW)).toBe('Jan 9, 2027, in 5 days')
+  })
+
+  it('sorts open work into groups by the calendar', () => {
+    const group = (due_at: string | null, status = 'open') => dueGroup({ status, due_at }, NOW)
+    expect([stored(2027, 1, 3), stored(2027, 1, 4), stored(2027, 1, 11, 23), stored(2027, 1, 12), null].map(at => group(at)))
+      .toEqual(['overdue', 'soon', 'soon', 'later', 'none'])
+    expect(group(stored(2027, 1, 3), 'closed')).toBeNull()
   })
 
   it('accepts only days that exist', () => {

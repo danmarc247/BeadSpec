@@ -4,6 +4,7 @@ import {
   serializeGroupConfig,
   deserializeGroupConfig,
   applyFilters,
+  countsExcludingDim,
   type GroupConfig,
 } from './filterParser'
 import type { Task } from '../bindings'
@@ -297,5 +298,23 @@ describe('applyFilters — workspace AND-filter', () => {
     )
     // taskAllLabels passes workspace filter but fails user status filter
     expect(result).toHaveLength(0)
+  })
+})
+
+describe('the filter for due dates', () => {
+  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString()
+  const tasks = [
+    { id: 'late', status: 'open', due_at: day(-3) }, { id: 'soon', status: 'open', due_at: day(2) },
+    { id: 'later', status: 'open', due_at: day(30) }, { id: 'none', status: 'open', due_at: null },
+    { id: 'done', status: 'closed', due_at: day(-3) },
+  ].map(task => ({ title: task.id, priority: 2, labels: ['due:friday'], ...task }))
+
+  it('lists open work by its date and leaves finished work out', () => {
+    expect(applyFilters(tasks, { due_at: ['overdue', 'soon'] }).map(task => task.id)).toEqual(['late', 'soon'])
+    expect(countsExcludingDim(tasks, { due_at: ['overdue'] }, 'due_at')).toEqual({ overdue: 1, soon: 1, later: 1, none: 1 })
+  })
+
+  it('does not get in the way of a label with that name', () => {
+    expect(applyFilters(tasks, { due: ['friday'] })).toHaveLength(5)
   })
 })

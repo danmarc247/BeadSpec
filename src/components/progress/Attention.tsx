@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import type { StuckCause } from '../../bindings'
+import type { DueItem, StuckCause } from '../../bindings'
+import { isOverdue } from '../../lib/dueDate'
 import { Button } from '../ui/Button'
 import type { OverviewSummary } from '../../lib/progress/measures'
-import { plural, untilLabel } from '../../lib/progress/words'
+import { DUE_HEADING, dueSentence, plural, untilLabel } from '../../lib/progress/words'
+import { statusLabel } from '../../lib/status'
 import { HelpLink } from '../help/HelpLink'
 
 interface AttentionProps {
   summary: OverviewSummary
+  now: number
   noBeads: boolean
   beadsFailed: boolean
   onOpenTask: (id: string) => void
@@ -93,7 +96,44 @@ function CauseRow({
   )
 }
 
-export function Attention({ summary, noBeads, beadsFailed, onOpenTask }: AttentionProps) {
+const MAX_DUE = 5
+
+/** Only there when something is due, because many teams do not use due dates. */
+function DueWork({ due, now, onOpenTask }: { due: readonly DueItem[]; now: Date; onOpenTask: (id: string) => void }) {
+  const [showAll, setShowAll] = useState(false)
+  return (
+    <section data-tour="progress-due">
+      <h2 className="text-sm font-semibold text-(--color-fg)">{DUE_HEADING}</h2>
+      <ul className="mt-2">
+        {(showAll ? due : due.slice(0, MAX_DUE)).map(item => (
+          <li key={item.id} className="border-t border-(--color-border) py-2.5 progress-print-avoid-break">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onOpenTask(item.id)}
+              className="group block h-auto w-full whitespace-normal border-0 p-0 text-left font-normal hover:bg-transparent active:bg-transparent"
+            >
+              <span className="block text-sm font-medium text-(--color-fg) group-hover:underline">{item.title}</span>
+              <span className="mt-0.5 block text-xs text-(--color-fg-muted)">
+                <span className={isOverdue(item, now) ? 'font-medium text-(--color-warning-fg)' : undefined}>{dueSentence(item.due_at, now)}</span>
+                {' '}{statusLabel(item.status)}.
+              </span>
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {due.length > MAX_DUE && (
+        <div className="mt-1 progress-print-hide">
+          <Button variant="link" size="xs" aria-expanded={showAll} onClick={() => setShowAll(shown => !shown)} className="text-xs">
+            {showAll ? 'Show fewer' : `Show all ${due.length}`}
+          </Button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function Attention({ summary, now, noBeads, beadsFailed, onOpenTask }: AttentionProps) {
   const [showMoreNext, setShowMoreNext] = useState(false)
 
   const decisions = summary.causes.filter((c) => c.kind === 'decision')
@@ -134,6 +174,8 @@ export function Attention({ summary, noBeads, beadsFailed, onOpenTask }: Attenti
           </ul>
         )}
       </section>
+
+      {summary.due.length > 0 && <DueWork due={summary.due} now={new Date(now)} onOpenTask={onOpenTask} />}
 
       {/* Stuck for another reason (always present for tutorial anchors) */}
       <section data-tour="progress-stuck">

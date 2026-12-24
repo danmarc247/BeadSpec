@@ -8,7 +8,7 @@ afterEach(closeApp)
 
 const VIEW = { view: 'needs-you' }
 const issue = (id: string, fields: Partial<NeedsYouItem> = {}): NeedsYouItem => ({
-  kind: 'question', id, title: `Title of ${id}`, issue_type: 'task', status: 'open', assignee: null, priority: 2,
+  kind: 'question', id, title: `Title of ${id}`, issue_type: 'task', status: 'open', assignee: null, priority: 2, due_at: null,
   since: '2026-12-01T00:00:00Z', holds: 0, text: 'What should happen?', reason: null, circle: [], finished_children: 0, ...fields,
 })
 const needs = (items: NeedsYouItem[], fields: Partial<NeedsYou> = {}): NeedsYou => ({ items, put_off: [], waiting_total: 0, revision: 1, ...fields })
@@ -349,6 +349,24 @@ describe('putting off', () => {
   })
 })
 
+describe('work that is overdue', () => {
+  const LATE = issue('h-1', { kind: 'overdue', status: 'in_progress', due_at: '2026-12-01T00:00:00Z' })
+
+  it('gets a new due date, checked against the one that was shown', async () => {
+    let isMoved = false
+    const app = await renderApp({
+      hash: VIEW, handlers: { ...changing({ onChange: () => { isMoved = true } }), get_needs_you: () => needs(isMoved ? [] : [LATE]) },
+    })
+    expect(document.querySelector('article')!.textContent).toMatch(/overdue/)
+    await click(find('button', 'New due date…'))
+    await click(find('button', /^Tomorrow/))
+    expect(asked(app, 'change_issues')).toMatchObject([
+      { issues: [{ id: 'h-1', value: LATE.due_at }], change: { kind: 'edit', field: 'due', value: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) } },
+    ])
+    expect(listed()).toEqual([])
+  })
+})
+
 describe('work whose time has come', () => {
   const DUE = issue('h-1', { kind: 'due', status: 'open' })
 
@@ -579,8 +597,8 @@ describe('in PM Mode', () => {
   }
 
   it('explains every item without words from Git, and does not search commits', async () => {
-    const kinds = ['quiet', 'blocked', 'due', 'finished'] as const
-    const status = { quiet: 'in_progress', blocked: 'blocked', due: 'deferred', finished: 'open' }
+    const kinds = ['quiet', 'blocked', 'due', 'overdue', 'finished'] as const
+    const status = { quiet: 'in_progress', blocked: 'blocked', due: 'deferred', overdue: 'open', finished: 'open' }
     const app = await renderApp({
       hash: VIEW, modules: PM,
       handlers: {
@@ -590,7 +608,7 @@ describe('in PM Mode', () => {
       },
     })
     const rows = [...list().querySelectorAll<HTMLElement>('[data-need]')]
-    expect(rows).toHaveLength(6)
+    expect(rows).toHaveLength(7)
     for (const { dataset } of rows) {
       await click(find(`[data-need="${dataset.need}"]`, /./))
       const view = document.querySelector('[data-tour="needs-you"]')!.textContent!

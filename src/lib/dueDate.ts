@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, format } from 'date-fns'
+import { DUE_SOON_DAYS } from '../bindings'
 import { formatUntil } from './format/date'
 
 const DAY = /^\d{4}-\d\d-\d\d$/
@@ -47,14 +48,30 @@ export function dueDistance(value: string, now = new Date()): string {
   return days === 1 ? 'tomorrow' : `in ${inDays(days)}`
 }
 
-/** For a row of a list: "Today", "Jan 4", and with the year when it is another one. */
-export function dueShort(value: string, now = new Date()): string {
+/** For a row of a list: "2 days overdue", "Due today", "Due Jan 9", and with the year when it is another one. */
+export function dueNote(value: string, now = new Date()): string {
   const date = dateOf(value)
-  if (!date) return value
+  if (!date) return ''
+  if ((dueEnd(value) ?? Infinity) <= now.getTime()) return dueDistance(value, now)
   const days = differenceInCalendarDays(date, now)
-  if (days === 0) return 'Today'
-  if (days === 1) return 'Tomorrow'
-  return format(date, date.getFullYear() === now.getFullYear() ? 'MMM d' : 'MMM d, yyyy')
+  if (days <= 1) return `Due ${dueDistance(value, now)}`
+  return `Due ${format(date, date.getFullYear() === now.getFullYear() ? 'MMM d' : 'MMM d, yyyy')}`
+}
+
+export const DUE_GROUPS = ['overdue', 'soon', 'later', 'none'] as const
+export type DueGroup = (typeof DUE_GROUPS)[number]
+
+export const DUE_GROUP_LABELS: Record<DueGroup, string> = {
+  overdue: 'Overdue', soon: `Next ${DUE_SOON_DAYS} days`, later: 'Later', none: 'No due date',
+}
+
+/** Where the filter for due dates puts an issue. Null for finished work, which nobody has to be in time for. */
+export function dueGroup({ status, due_at }: { status: string; due_at?: string | null }, now = new Date()): DueGroup | null {
+  if (status === 'closed') return null
+  const date = due_at ? dateOf(due_at) : null
+  if (!due_at || !date) return 'none'
+  if (isOverdue({ status, due_at }, now)) return 'overdue'
+  return differenceInCalendarDays(date, now) <= DUE_SOON_DAYS ? 'soon' : 'later'
 }
 
 /** "Jan 4, 2027, in 5 days". */

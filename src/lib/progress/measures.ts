@@ -1,6 +1,7 @@
 import type {
   ActiveItem,
   ClosedPlan,
+  DueItem,
   ItemState,
   ProgressOverview,
   ProgressPiece,
@@ -88,6 +89,8 @@ export interface OverviewSummary {
   outsideFinished: number
   outsideAdded: number
   causes: StuckCause[]
+  /** Overdue or due soon, the longest overdue first. */
+  due: DueItem[]
   activeItems: ActiveItem[]
   /** True count of currently active items in scope (not truncated at the 40-item global display cap). */
   activeTotalCount: number
@@ -351,6 +354,7 @@ export function computeOverviewSummary(
   const causes = isFiltered
     ? overview.causes.filter((c) => c.pieces.some((p) => selectedSet.has(p)))
     : overview.causes
+  const due = isFiltered ? overview.due.filter(item => item.pieces.some(p => selectedSet.has(p))) : overview.due
 
   let activeItems: ActiveItem[]
   if (isFiltered) {
@@ -404,6 +408,7 @@ export function computeOverviewSummary(
     outsideFinished: outsideRange.finished,
     outsideAdded: outsideRange.addedNew + outsideRange.addedLater,
     causes,
+    due,
     activeItems,
     activeTotalCount,
     activePlans,

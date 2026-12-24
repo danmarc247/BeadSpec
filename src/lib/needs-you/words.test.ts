@@ -14,6 +14,7 @@ describe('sinceText', () => {
     expect(of('reply')).toBe('Written 6 minutes ago')
     expect(of('mail')).toBe('Written 6 minutes ago')
     expect(of('due')).toBe('Due 6 minutes ago')
+    expect(of('overdue')).toBeNull()
     expect(of('failed')).toBe('Failed 6 minutes ago')
     expect(of('finished')).toBe('Finished 6 minutes ago')
     for (const kind of ['question', 'quiet', 'blocked', 'circle', 'plan'] as const) expect(of(kind), kind).toBe('Last change 6 minutes ago')

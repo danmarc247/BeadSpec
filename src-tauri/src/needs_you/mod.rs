@@ -5,6 +5,7 @@
 pub mod reminders;
 
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
+use crate::commands::issue_fields::is_overdue;
 use crate::progress::states::{is_question, CauseKind, ItemState, Items, Role};
 use crate::progress::{clean_item_title, parse_ts_ms, ItemRef, MS_PER_MINUTE, QUIET_MINUTES};
 use reminders::Times;
@@ -30,6 +31,8 @@ pub enum NeedKind {
     Finished,
     /// Was put off until a date that has passed.
     Due,
+    /// Its due date has passed.
+    Overdue,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -41,7 +44,9 @@ pub struct NeedsYouItem {
     pub status: String,
     pub assignee: Option<String>,
     pub priority: i32,
-    /// When it last changed, or when the last part of a finished group was closed.
+    pub due_at: Option<String>,
+    /// When it last changed. For some kinds: when the last part was closed, or the date that
+    /// has passed.
     pub since: String,
     /// How many other open issues cannot go on before this one.
     pub holds: u32,
@@ -113,13 +118,19 @@ fn due_since<'a>(items: &Items<'a>, i: usize, reminders: &'a Times) -> Option<&'
     }
 }
 
+fn overdue_since(row: &IssueRow, now_ms: f64) -> Option<&str> {
+    let due_at = row.task.due_at.as_deref()?;
+    is_overdue(due_at, now_ms).then_some(due_at)
+}
+
 /// Whether an item only waits for other work, so that no person has to do anything about it.
-fn only_waits(items: &Items<'_>, i: usize, reminders: &Times) -> bool {
+fn only_waits(items: &Items<'_>, i: usize, reminders: &Times, now_ms: f64) -> bool {
     let row = items.rows[i];
     match items.roles[i] {
         Role::Item(ItemState::Waiting | ItemState::Stuck) => {
             !is_question(row)
                 && due_since(items, i, reminders).is_none()
+                && overdue_since(row, now_ms).is_none()
                 && !items.in_circle(i)
                 && !open_blockers(items, i).is_empty()
         }
@@ -200,7 +211,7 @@ pub fn needs_you(snapshot: &IssueSnapshot, reminders: &Times, now_ms: f64) -> Ne
         if !is_open(row) || items.roles[i] == Role::System {
             continue;
         }
-        waiting_total += u32::from(only_waits(&items, i, reminders));
+        waiting_total += u32::from(only_waits(&items, i, reminders, now_ms));
         if items.put_off[i] {
             put_off.push(PutOffItem {
                 id: row.task.id.clone(),
@@ -211,6 +222,7 @@ pub fn needs_you(snapshot: &IssueSnapshot, reminders: &Times, now_ms: f64) -> Ne
             continue;
         }
         let due = due_since(&items, i, reminders);
+        let overdue = overdue_since(row, now_ms);
         let in_put_off_group = items
             .with_groups(i)
             .skip(1)
@@ -235,6 +247,8 @@ pub fn needs_you(snapshot: &IssueSnapshot, reminders: &Times, now_ms: f64) -> Ne
             NeedKind::Finished
         } else if row.task.status == "blocked" && open_blockers(&items, i).is_empty() {
             NeedKind::Blocked
+        } else if overdue.is_some() {
+            NeedKind::Overdue
         } else if is_quiet() {
             NeedKind::Quiet
         } else {
@@ -243,6 +257,7 @@ pub fn needs_you(snapshot: &IssueSnapshot, reminders: &Times, now_ms: f64) -> Ne
         let since = match kind {
             NeedKind::Finished => children[i].last_closed.unwrap_or(&row.task.updated_at),
             NeedKind::Due => due.unwrap_or(&row.task.updated_at),
+            NeedKind::Overdue => overdue.unwrap_or(&row.task.updated_at),
             _ => &row.task.updated_at,
         };
         found.push(NeedsYouItem {
@@ -253,6 +268,7 @@ pub fn needs_you(snapshot: &IssueSnapshot, reminders: &Times, now_ms: f64) -> Ne
             status: row.task.status.clone(),
             assignee: row.task.assignee.clone().filter(|name| !name.is_empty()),
             priority: row.task.priority,
+            due_at: row.task.due_at.clone(),
             since: since.to_owned(),
             holds: holds[i],
             text: row.question.clone(),
@@ -287,7 +303,7 @@ pub fn needs_you(snapshot: &IssueSnapshot, reminders: &Times, now_ms: f64) -> Ne
 pub fn waiting_work(snapshot: &IssueSnapshot, reminders: &Times, now_ms: f64) -> Vec<WaitingItem> {
     let items = Items::new(snapshot.rows().collect(), now_ms);
     (0..items.rows.len())
-        .filter(|&i| only_waits(&items, i, reminders))
+        .filter(|&i| only_waits(&items, i, reminders, now_ms))
         .map(|i| {
             let blockers = open_blockers(&items, i);
             let row = items.rows[i];

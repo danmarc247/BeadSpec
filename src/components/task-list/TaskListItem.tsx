@@ -5,6 +5,7 @@ import { LABEL_CHIP_CLASS, STATUS_PALETTE } from '../../lib/palettes'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import { issueNewsParts, issueNewsSentence, type IssueNews } from '../../lib/unseen'
 import { NewsMark } from '../unseen/News'
+import { DueNote } from '../shared/DueNote'
 import { Button } from '../ui/Button'
 import { PriorityChip } from '../ui/PriorityChip'
 import { StatusPill } from '../ui/StatusPill'
@@ -25,7 +26,7 @@ export function labelChipClass(_label: string): string {
 }
 
 interface TaskListItemProps {
-  task: Pick<Task, 'id' | 'title' | 'status' | 'priority' | 'labels'> & { notes?: string | null; description?: string | null }
+  task: Pick<Task, 'id' | 'title' | 'status' | 'priority' | 'labels'> & { due_at?: string | null; notes?: string | null; description?: string | null }
   provenance?: WorkerProvenance | null
   /** What changed since the user last looked at it. */
   news?: IssueNews
@@ -90,6 +91,7 @@ export function TaskListItem({ task, provenance, news, isActive, isFocused, isSe
           <div className="flex items-center gap-1 mt-1">
             <span className="flex-shrink-0 text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
             {newsMark}
+            <DueNote status={task.status} dueAt={task.due_at} className="text-2xs" />
             {provenance && (
               <span
                 className={`text-2xs px-1.5 py-0 rounded-sm font-mono leading-4 max-w-24 truncate ${labelChipClass(`worker:${provenance.worker}`)}`}
@@ -117,6 +119,7 @@ export function TaskListItem({ task, provenance, news, isActive, isFocused, isSe
           <div className="mt-0.5 flex items-center gap-1">
             <span className="flex-shrink-0 text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
             {newsMark}
+            <DueNote status={task.status} dueAt={task.due_at} className="text-2xs" />
           </div>
         )}
       </div>

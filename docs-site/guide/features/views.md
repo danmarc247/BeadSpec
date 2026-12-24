@@ -59,6 +59,8 @@ Shows how much of each plan is done, what is worked on now, what is stuck and wh
 
 **Estimate:** the work left as a range of active hours, such as "About 5 to 9 active hours of work left". It uses the last 7 days and needs at least 10 finished items in 4 active hours. If there is no estimate, the view gives the reason.
 
+**Overdue or due in the next 7 days** lists open issues and groups by their due date, the longest overdue first. It appears only when there are such issues, and is also in the status report. Postponed work is left out.
+
 Work in progress is marked when it has had no recorded change for 4 hours. **How this is counted** has all the rules. **Copy status report** and **Print** use the chosen period.
 
 ## Health

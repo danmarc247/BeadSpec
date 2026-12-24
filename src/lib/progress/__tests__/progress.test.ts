@@ -85,6 +85,7 @@ function makeOverview(pieces: ProgressPiece[], extra: Partial<ProgressOverview> 
     },
     causes: extra.causes ?? [],
     causes_total: extra.causes_total ?? (extra.causes?.length ?? 0),
+    due: extra.due ?? [],
     active_items: extra.active_items ?? [],
     next_return_ms: extra.next_return_ms ?? null,
     notes: extra.notes ?? {
@@ -478,6 +479,7 @@ describe('progress filters and report', () => {
     expect(plain).toMatch(/Median time from start to close: \d+ minutes\./)
     expect(plain).toMatch(/About \d+ to \d+ active hours of work left, going by the last 7 days\./)
     expect(plain).toContain('Closed since yesterday')
+    expect(plain).toContain('Overdue or due in the next 7 days')
     expect(plain).toContain('Percentages count items, not hours, and are rounded down.')
     // Binding wording rules: never "archived", "agreed", or "approved" in manager report copy.
     expect(plain.toLowerCase()).not.toContain('archived')

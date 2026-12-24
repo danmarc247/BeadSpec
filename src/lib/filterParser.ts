@@ -1,4 +1,5 @@
 import type { Task } from '../bindings'
+import { dueGroup } from './dueDate'
 import { PRIORITIES, priorityLabel } from './priority'
 import { isBuiltInStatus, statusLabel, statusesInUse } from './status'
 
@@ -251,16 +252,20 @@ export function detectDimensionGroups(dimensions: FilterDimension[]): DimensionG
  * based on the provided task set (use filteredTasks for contextual counts).
  */
 export function computeDimensionCounts(
-  tasks: Array<{ status: string; priority: number; labels: string[] }>,
+  tasks: Array<{ status: string; priority: number; labels: string[]; due_at?: string | null }>,
   dimensionKey: string,
 ): Record<string, number> {
   const counts: Record<string, number> = {}
+  const now = new Date()
   for (const task of tasks) {
     if (dimensionKey === 'status') {
       counts[task.status] = (counts[task.status] ?? 0) + 1
     } else if (dimensionKey === 'priority') {
       const k = String(task.priority)
       counts[k] = (counts[k] ?? 0) + 1
+    } else if (dimensionKey === DUE_FILTER) {
+      const group = dueGroup(task, now)
+      if (group) counts[group] = (counts[group] ?? 0) + 1
     } else if (dimensionKey === 'tags') {
       for (const label of task.labels) {
         if (!label.includes(':')) counts[label] = (counts[label] ?? 0) + 1
@@ -283,6 +288,11 @@ export interface WorkspaceFilter {
   labels: string[]
   enabled: boolean
 }
+
+/** Not "due", which a label such as `due:friday` already uses. */
+export const DUE_FILTER = 'due_at'
+/** Filters with a menu of their own. All others are labels. */
+export const OWN_FILTERS: ReadonlySet<string> = new Set(['search', 'status', 'priority', DUE_FILTER])
 
 export type ActiveFilters = Record<string, string[] | string | undefined>
 
@@ -313,7 +323,7 @@ export function applyFilters<T extends Filterable>(
   return tests.length === 0 ? [...filtered] : filtered.filter(task => tests.every(test => test(task)))
 }
 
-type Filterable = { id: string; title: string; status: string; priority: number; labels: string[] }
+type Filterable = { id: string; title: string; status: string; priority: number; labels: string[]; due_at?: string | null }
 
 /** Lower case title and id. Kept per issue, because each letter in the search compares every issue several times. */
 const searchTexts = new WeakMap<object, readonly [title: string, id: string]>()
@@ -334,6 +344,10 @@ function testFor(dimension: string, selected: string[] | string | undefined): ((
   const values = selected as string[]
   if (dimension === 'status') return task => values.includes(task.status)
   if (dimension === 'priority') return task => values.includes(String(task.priority))
+  if (dimension === DUE_FILTER) {
+    const now = new Date()
+    return task => values.includes(dueGroup(task, now) ?? '')
+  }
   if (dimension === 'tags') return task => task.labels.some(label => !label.includes(':') && values.includes(label))
   const wanted = new Set(values.map(value => `${dimension}:${value}`))
   return task => task.labels.some(label => wanted.has(label))

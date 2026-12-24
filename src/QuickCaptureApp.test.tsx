@@ -29,6 +29,7 @@ vi.mock('@tauri-apps/plugin-store', () => ({
 }))
 
 vi.mock('./bindings', () => ({
+  DUE_SOON_DAYS: 7,
   commands: {
     createIssue: vi.fn(),
     getWorkspaceContext: vi.fn(),

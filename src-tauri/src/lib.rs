@@ -82,6 +82,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         .typ::<actions::catalogue::ActionInfo>()
         .constant("QUIET_MINUTES", progress::QUIET_MINUTES)
         .constant("ADDED_LATER_MINUTES", progress::ADDED_LATER_MINUTES)
+        .constant("DUE_SOON_DAYS", progress::DUE_SOON_DAYS)
         .constant("TOOL_ACTIONS", actions::catalogue::ALL);
     builder.commands(tauri_specta::collect_commands![
         commands::write::update_task_field,

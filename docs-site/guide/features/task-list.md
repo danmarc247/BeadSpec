@@ -10,6 +10,8 @@ Issues can be grouped by a field or a label. Each group shows a count and can be
 
 The bar above the list counts the issues by status. Click a status to filter by it.
 
+An open issue with a due date shows it next to its ID. Once the date has passed, the row says by how many days, in amber. Work that is due on a day is overdue from the next day.
+
 ## Grouping
 
 Use the **Group** selector in the toolbar to choose the grouping:
@@ -19,7 +21,8 @@ Use the **Group** selector in the toolbar to choose the grouping:
 ## Filtering
 
 - **Search** finds issues by their ID or title.
-- **Status** and **Priority** have their own menus. **Filters** has the other fields and the labels. Each value shows its number of issues, and filters can be combined.
+- **Status** and **Priority** have their own menus. **Filters** has the labels. Each value shows its number of issues, and filters can be combined.
+- **Due** appears when an open issue has a due date. It has the groups **Overdue**, **Next 7 days**, **Later** and **No due date**. Closed issues are in none of them.
 - **Clear** removes the filters and the grouping.
 
 **Workspace scope** appears for projects in Git when **Git & PR / Code views** is on. It limits the list to issues with the `worktree:` and `repo:` labels of the open project, and can be switched off. [Quick Capture](./quick-capture.md) adds these labels to new issues. Issues created with `bd create` need them too to appear while the scope is on.

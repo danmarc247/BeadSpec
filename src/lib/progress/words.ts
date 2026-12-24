@@ -1,4 +1,5 @@
-import { ADDED_LATER_MINUTES, QUIET_MINUTES } from '../../bindings'
+import { dueNote } from '../dueDate'
+import { ADDED_LATER_MINUTES, DUE_SOON_DAYS, QUIET_MINUTES } from '../../bindings'
 import { formatMinutes } from '../format/duration'
 import { FORECAST_DAYS, formatMoment, MIN_ACTIVE_HOURS, MIN_FINISHED } from './time'
 
@@ -17,6 +18,10 @@ export interface GlossaryEntry {
   explanation: string
 }
 
+export const DUE_HEADING = `Overdue or due in the next ${DUE_SOON_DAYS} days`
+/** "2 days overdue.", "Due tomorrow.", "Overdue since today." */
+export const dueSentence = (value: string, now: Date) => `${dueNote(value, now).replace(/^[a-z]/, letter => letter.toUpperCase())}.`
+
 export const COUNTING_RULES: readonly string[] = [
   'Counts items, not hours or effort. Percentages are always rounded down; 100% appears only when nothing is left.',
   'Groups of work are counted by the items inside them, so nothing is counted twice.',
@@ -27,6 +32,7 @@ export const COUNTING_RULES: readonly string[] = [
   'Periods end now, and each is compared with the period of the same length before it.',
   `Items created more than ${formatMinutes(ADDED_LATER_MINUTES)} after the first item of a plan count as added later.`,
   `Work in progress is marked when it has had no recorded change for ${formatMinutes(QUIET_MINUTES)}.`,
+  'Work that is due on a day is overdue from the next day.',
   'An active hour is an hour by the clock in which at least one item was finished.',
   'The time from start to close is the median of the finished items for which Beads recorded a start.',
   `The estimate uses the last ${FORECAST_DAYS} days, with at least ${MIN_FINISHED} finished items in ${MIN_ACTIVE_HOURS} active hours. Its two ends are the fastest and the slowest stretch, each a third of the active hours. Work added later is subtracted.`,

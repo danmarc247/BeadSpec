@@ -1,4 +1,5 @@
 import { formatDuration } from '../format/duration'
+import { dueDistance } from '../dueDate'
 import { timesText } from '../gas-city/repeated'
 import type { NeedAction, NeedItem } from './items'
 
@@ -9,6 +10,7 @@ export const ACTION_LABELS: Record<NeedAction, { title: string; hint: string }> 
   close: { title: 'Close', hint: 'Looks finished, but is still open' },
 }
 
+const capitalized = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 const issues = (count: number) => `${count} ${count === 1 ? 'issue' : 'issues'}`
 
 /** How long ago, such as "3 days", or null without a date. */
@@ -27,6 +29,7 @@ export function sinceText({ kind, since }: Pick<NeedItem, 'kind' | 'since'>, now
     case 'reply':
     case 'mail': return `Written ${time} ago`
     case 'due': return `Due ${time} ago`
+    case 'overdue': return null
     case 'failed': return `Failed ${time} ago`
     case 'finished': return `Finished ${time} ago`
     default: return `Last change ${time} ago`
@@ -41,6 +44,7 @@ export function reasonOf(item: NeedItem, now = Date.now()): string {
     case 'session': return `An agent waits for ${item.session.waiting_for === 'approval' || item.session.waiting_for === 'tool-approval' ? 'your permission' : 'your answer'}`
     case 'mail': return `Message from ${item.message.from}${item.earlier.length > 0 ? `, sent ${timesText(item.earlier.length + 1)}` : ''}`
     case 'due': return 'You put this off, and the date has passed'
+    case 'overdue': return capitalized(dueDistance(item.issue.since, new Date(now)))
     case 'failed': return item.step.run_title ? `A step of ${item.step.run_title} failed` : 'A workflow run failed'
     case 'stuck': return item.attention.detail ?? 'Stuck in Gas City'
     case 'blocked': return item.issue.reason ? `Paused: ${item.issue.reason}` : 'Marked as blocked, without a reason'

@@ -1,6 +1,7 @@
 import type {
   ActiveItem,
   ClosedPlan,
+  DueItem,
   ProgressOverview,
   ProgressPiece,
   ProgressSeries,
@@ -9,6 +10,7 @@ import type {
   StuckCause,
 } from '../bindings'
 import { ADDED_LATER_MINUTES } from '../bindings'
+import { dueGroup } from '../lib/dueDate'
 import { localDay } from '../lib/format/date'
 import { HOUR_MS, MINUTE_MS } from '../lib/format/duration'
 import type { DemoOptions } from './options'
@@ -377,6 +379,17 @@ const EMPTY_SERIES: ProgressSeries = {
 /** An archived change: OpenSpec records only the local date. */
 const closedAgo = (nowMs: number, hours: number) => localDay(new Date(nowMs - hours * HOUR_MS))
 
+/** Unfinished work of the sample issues that is overdue or due soon. */
+function dueOf(project: DemoProject, pieces: readonly ProgressPiece[], now: Date): DueItem[] {
+  return [...project.tasks.values()]
+    .filter(task => task.status !== 'deferred' && ['overdue', 'soon'].includes(dueGroup(task, now) ?? ''))
+    .map(({ id, title, status, due_at, labels }) => ({
+      id, title, status, due_at: due_at ?? '',
+      pieces: pieces.flatMap((piece, index) => piece.epic_id === id || labels.includes(`openspec:${piece.slug}`) ? [index] : []),
+    }))
+    .sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at))
+}
+
 export function buildDemoProgressOverview(
   options: DemoOptions,
   project: DemoProject,
@@ -393,6 +406,7 @@ export function buildDemoProgressOverview(
       outside: EMPTY_SERIES,
       causes: [],
       causes_total: 0,
+      due: [],
       active_items: [],
       next_return_ms: null,
       notes: {
@@ -599,6 +613,7 @@ export function buildDemoProgressOverview(
     outside,
     causes,
     causes_total: causes.length,
+    due: includeOutside && mode !== 'all-done' ? dueOf(project, pieces, new Date(nowMs)) : [],
     active_items: activeItems.slice(0, 40),
     next_return_ms: null,
     notes: {

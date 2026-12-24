@@ -23,7 +23,7 @@ const CHANGE: ChangeSummary = {
   beads: { state: 'not_imported' },
 }
 const OVERVIEW = {
-  pieces: [], shared: [], closed_plans: [], outside: { total: [], done: [] }, causes: [], causes_total: 0, active_items: [],
+  pieces: [], shared: [], closed_plans: [], outside: { total: [], done: [] }, causes: [], causes_total: 0, due: [], active_items: [],
   notes: {}, items_error: null, plans_error: null, revision: 1, elapsed_ms: 1, transport: 'test',
 }
 

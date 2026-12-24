@@ -7,6 +7,7 @@ import { formatAbsolute } from '../../lib/format/date'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useTextDraft } from '../../stores/textDrafts'
 import { MarkdownView } from '../markdown/MarkdownView'
+import { DueNote } from '../shared/DueNote'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { PriorityChip } from '../ui/PriorityChip'
@@ -45,6 +46,7 @@ export function NeedDetail({ item, project, actions, isGone, headingRef }: Detai
           {item.issueId && <span className="font-mono">{item.issueId}</span>}
           {assignee && <span>Assigned to {assignee}</span>}
           {waited && item.since && <time dateTime={item.since} title={formatAbsolute(item.since, { includeTime: true })}>{waited}</time>}
+          {'issue' in item && item.kind !== 'overdue' && <DueNote status={item.issue.status} dueAt={item.issue.due_at} />}
           {holds && <span className="font-medium text-(--color-fg)">{holds}</span>}
         </div>
       </header>

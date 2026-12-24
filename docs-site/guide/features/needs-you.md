@@ -9,7 +9,7 @@
 | Group | Items |
 |-------|-------|
 | Answer | Issues with the `human` label, comments written after your last one, Gas City mail to you, and agents that ask for permission |
-| Decide | Questions that list options, issues of the type `decision`, and issues whose put-off date has passed |
+| Decide | Questions that list options, issues of the type `decision`, issues whose put-off date has passed, and overdue issues |
 | Repair | Work that was started and then went quiet, blocked issues without a named reason, issues that wait for each other, failed workflow steps, and Gas City agents that do not start on their task or do not finish it |
 | Close | Groups whose parts are all done, finished OpenSpec plans, and open issues that a commit mentions |
 
@@ -37,6 +37,10 @@ If the question has a line that says only "Options" with a list below it, the en
 If something cannot be saved, you see the error and your text stays.
 
 Closing, opening and putting off are the same changes as in the [issue list](./task-list.md#undo): the message has an **Undo** button, and `⌘Z` / `Ctrl+Z` takes back the last one. If Beads refuses to close an issue, you see what stands in the way first. An answer stays in the issue, so a closed question offers **Reopen** instead.
+
+## Overdue issues
+
+An issue is listed when its due date has passed and it is still open. **New due date…** sets another day, and the issue leaves the list. **Put off until…** also takes it out of the list until that day. An issue that is listed for another reason, such as a question, shows its due date in the header.
 
 ## Agents in Gas City
 

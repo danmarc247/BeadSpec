@@ -4,7 +4,7 @@ import type { ProgressFilterState } from './filterPieces'
 import { formatPct, type OverviewSummary } from './measures'
 import { closedHeading, FORECAST_DAYS, PERIODS, type ProgressWindow } from './time'
 import { formatMinutes } from '../format/duration'
-import { formatPace, JUST_PLANNED, plural, untilLabel } from './words'
+import { DUE_HEADING, dueSentence, formatPace, JUST_PLANNED, plural, untilLabel } from './words'
 
 export type ReportFormat = 'plain' | 'markdown'
 
@@ -150,6 +150,11 @@ export function formatProgressReport(input: ReportInput, format: ReportFormat): 
       const holdText = c.holds > 0 ? ` Holds up ${plural(c.holds, 'item')}.` : ''
       lines.push(li(`${punctuate(text(c.title))}${reasonText}${holdText}`))
     }
+  }
+
+  if (summary.due.length > 0) {
+    lines.push(heading(DUE_HEADING))
+    for (const item of summary.due) lines.push(li(`${punctuate(text(item.title))} ${dueSentence(item.due_at, new Date(input.window.now))}`))
   }
 
   // Progress per plan/group

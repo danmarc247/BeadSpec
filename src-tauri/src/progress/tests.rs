@@ -665,3 +665,65 @@ fn work_put_off_until_a_time_goes_on_when_that_time_has_passed() {
     assert_eq!(at("2026-12-23T14:59:59Z"), (counts(0, 0, 1, 3), 1, returns));
     assert_eq!(at(until), (counts(2, 1, 0, 1), 0, None));
 }
+
+#[test]
+fn due_work_is_listed_with_its_plan_and_the_longest_overdue_first() {
+    let row = |id: &str, due: &str, more: Value| {
+        let mut row = json!({"id": id, "title": id, "status": "open", "priority": 2, "issue_type": "task",
+            "created_at": "2026-12-01T00:00:00Z", "updated_at": "2026-12-01T00:00:00Z",
+            "due_at": format!("2026-12-{due}T12:34:00Z")});
+        for (key, value) in more.as_object().unwrap() {
+            row[key] = value.clone();
+        }
+        row
+    };
+    let epic = |more: Value| {
+        let mut more = more;
+        more["issue_type"] = json!("epic");
+        more
+    };
+    let snapshot = IssueSnapshot::from_values(&[
+        row("soon", "27", json!({})),
+        row("far", "28", json!({})),
+        row("late", "18", json!({"status": "in_progress"})),
+        row("done", "18", json!({"status": "closed"})),
+        row("later", "18", json!({"status": "deferred"})),
+        row("g", "19", epic(json!({}))),
+        row("g.1", "20", json!({"parent": "g"})),
+        row("p", "21", epic(json!({"labels": ["openspec:tides"]}))),
+        row("p.1", "20", json!({"parent": "p"})),
+        row("q", "18", epic(json!({"status": "deferred"}))),
+        row("q.1", "18", json!({"parent": "q"})),
+    ]);
+    let rows: Vec<&IssueRow> = snapshot.rows().collect();
+    let slots = slots_of("2026-12-20T13:00:00Z", 4, HOUR);
+    let overview = aggregate(
+        &rows,
+        &[active_change("tides", true)],
+        &HashMap::new(),
+        &slots,
+        None,
+        None,
+        1,
+        1,
+        "http".into(),
+    );
+    let keys = |pieces: &[u32]| -> Vec<&str> {
+        let key = |&at: &u32| overview.pieces[at as usize].key.as_str();
+        pieces.iter().map(key).collect()
+    };
+    let found: Vec<_> = overview
+        .due
+        .iter()
+        .map(|item| (item.id.as_str(), keys(&item.pieces)))
+        .collect();
+    let expected = [
+        ("late", vec![]),
+        ("g", vec!["group:g"]),
+        ("g.1", vec!["group:g"]),
+        ("p.1", vec!["plan:tides"]),
+        ("p", vec!["plan:tides"]),
+        ("soon", vec![]),
+    ];
+    assert_eq!(found, expected);
+}

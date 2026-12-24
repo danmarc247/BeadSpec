@@ -1166,6 +1166,30 @@ const DIALOGS: Stop[] = [
     },
   },
   {
+    name: 'due-filter',
+    prepare: async page => {
+      await page.getByRole('button', { name: 'Due', exact: true }).click()
+      await page.getByRole('checkbox', { name: /^Overdue/ }).click()
+      await expect(issueRow(page, 'Login redirect loops')).toContainText('overdue')
+    },
+  },
+  {
+    name: 'progress-due',
+    prepare: async page => {
+      await openView(page, 'Progress')
+      await page.locator('[data-tour="progress-due"]').scrollIntoViewIfNeeded()
+    },
+  },
+  {
+    name: 'needs-you-overdue',
+    prepare: async page => {
+      await openView(page, 'Needs you')
+      await page.locator('[data-tour="needs-you-list"]').getByRole('button', { name: /^Login redirect loops/ }).click()
+      await page.getByRole('button', { name: 'New due date…' }).click()
+      await expect(page.getByRole('dialog', { name: 'New due date' })).toBeVisible()
+    },
+  },
+  {
     name: 'issue-text-conflict',
     query: { edits: 'conflict' },
     prepare: async page => {

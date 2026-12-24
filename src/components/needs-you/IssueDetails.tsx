@@ -1,20 +1,23 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { IssueChange } from '../../bindings'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { commands, unwrap } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
+import { dayAfter, dueChoices } from '../../lib/issueChanges'
 import type { NeedItem } from '../../lib/needs-you/items'
 import { useTextDraft } from '../../stores/textDrafts'
 import { MarkdownView } from '../markdown/MarkdownView'
+import { DayChoices } from '../shared/DayChoices'
 import { Button } from '../ui/Button'
+import { Popover } from '../ui/Popover'
 import { Conversation } from './Conversation'
 import { ActionError, DetailLayout, OpenIssueButton, type DetailProps } from './NeedDetail'
 import { PutOffMenu } from './PutOffMenu'
 import { TextBox } from './TextBox'
 import { draftKey } from './useNeedActions'
 
-type IssueItem = Extract<NeedItem, { kind: 'reply' | 'quiet' | 'blocked' | 'circle' | 'due' | 'finished' | 'mentioned' }>
+type IssueItem = Extract<NeedItem, { kind: 'reply' | 'quiet' | 'blocked' | 'circle' | 'due' | 'overdue' | 'finished' | 'mentioned' }>
 
 /** What is going on, and what each button changes, in plain words. */
 const EXPLAIN: Record<IssueItem['kind'], string> = {
@@ -23,6 +26,7 @@ const EXPLAIN: Record<IssueItem['kind'], string> = {
   blocked: 'Work on this has stopped, and no other issue is named as the reason. Say what is missing, or let the work go on.',
   circle: 'None of these can start, because each waits for another. Open one and remove the dependency that is not needed.',
   due: 'You can take it up again, or put it off once more.',
+  overdue: 'The due date has passed. Choose a new one, or open the issue to see what is missing.',
   finished: 'Everything inside is done. If nothing is missing, close it.',
   mentioned: 'A commit names this issue. If that finished the work, close it.',
 }
@@ -46,6 +50,7 @@ export function IssueDetail({ item, project, actions }: DetailProps<IssueItem>) 
     blocked: button('Let work go on', { kind: 'status', status: 'open' }),
     circle: null,
     due: button('Take it up again', { kind: 'status', status: 'open' }, true),
+    overdue: <NewDueDate disabled={isBusy} loading={name === 'edit'} onChoose={value => change({ kind: 'edit', field: 'due', value })()} />,
     finished: close,
     mentioned: close,
   }
@@ -78,6 +83,23 @@ export function IssueDetail({ item, project, actions }: DetailProps<IssueItem>) 
       <Conversation project={project} id={id} />
       {item.kind !== 'circle' && <OpenIssueButton id={id} />}
     </DetailLayout>
+  )
+}
+
+function NewDueDate({ disabled, loading, onChoose }: { disabled: boolean; loading: boolean; onChoose: (day: string) => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <Button variant="primary" disabled={disabled} loading={loading}>New due date…</Button>
+      </Popover.Trigger>
+      {open && (
+        <DayChoices
+          label="New due date" align="start" choices={dueChoices} min={dayAfter(new Date(), 0)} confirm="Set"
+          onChoose={day => { setOpen(false); onChoose(day) }}
+        />
+      )}
+    </Popover.Root>
   )
 }
 

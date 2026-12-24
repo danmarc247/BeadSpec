@@ -6,7 +6,7 @@ import { reasonOf } from './words'
 
 function issue(id: string, kind: NeedKind, more: Partial<NeedsYouItem> = {}): NeedsYouItem {
   return {
-    kind, id, title: id, issue_type: 'task', status: 'open', assignee: null, priority: 2, since: '2026-01-01T00:00:00Z',
+    kind, id, title: id, issue_type: 'task', status: 'open', assignee: null, priority: 2, due_at: null, since: '2026-01-01T00:00:00Z',
     holds: 0, text: null, reason: null, circle: [], finished_children: 0, ...more,
   }
 }

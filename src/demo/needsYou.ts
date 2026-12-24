@@ -1,6 +1,7 @@
 import type {
   AnswerOutcome, CityNeeds, NeedKind, NeedsYouItem, SectionInfo, SessionQuestion,
 } from '../bindings'
+import { isOverdue } from '../lib/dueDate'
 import { hoursAgo } from './data'
 import { CITY_PATH, type createGasCityHandlers } from './gascity'
 import { fail, type CommandHandlers } from './ipc'
@@ -64,15 +65,18 @@ export function createNeedsYouHandlers(
     const until = task.defer_until
     const isPutOff = task.status === 'deferred'
     const isDue = isPutOff && until !== null && Date.parse(until) <= Date.now()
+    const isLate = needs === 'default' && isOverdue(task)
     const kind: NeedKind | undefined = isPutOff && !isDue ? undefined
       : isQuestion(task) ? 'question'
       : isDue ? 'due'
       : task.status === 'blocked' && !isWaiting(task) ? 'blocked'
+      : isAsStaged && stage && stage.kind !== 'quiet' ? stage.kind
+      : isLate ? 'overdue'
       : isAsStaged ? stage?.kind : undefined
     if (!kind) return null
     return {
       id: task.id, title: task.title, issue_type: task.task_type, status: task.status, assignee: task.assignee,
-      priority: task.priority, since: (isDue ? until : stage?.since) ?? task.updated_at, holds: holds(task), kind,
+      priority: task.priority, due_at: task.due_at, since: (isDue ? until : kind === 'overdue' ? task.due_at : stage?.since) ?? task.updated_at, holds: holds(task), kind,
       text: kind === 'question' ? task.description : null,
       reason: kind === 'blocked' ? 'waiting for the maintenance window' : null,
       circle: kind === 'circle' ? CIRCLE.map(id => ({ id, title: project.get(id).title })) : [],

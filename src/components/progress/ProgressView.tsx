@@ -493,6 +493,7 @@ export function ProgressView() {
 
               <Attention
                 summary={summary}
+                now={time.now}
                 noBeads={noBeads}
                 beadsFailed={Boolean(overview.items_error)}
                 onOpenTask={(id) => openTask(id)}

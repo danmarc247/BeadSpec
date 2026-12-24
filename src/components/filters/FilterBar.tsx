@@ -10,6 +10,8 @@ import {
   detectDimensionGroups,
   countsExcludingDim,
   hasActiveFilters,
+  DUE_FILTER,
+  OWN_FILTERS,
   type ActiveFilters,
   serializeGroupConfig,
   deserializeGroupConfig,
@@ -24,6 +26,7 @@ import { useMarkAllSeen } from '../../hooks/useUnseen'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import type { Task } from '../../bindings'
+import { DUE_GROUP_LABELS, DUE_GROUPS } from '../../lib/dueDate'
 import { PRIORITIES, priorityLabel } from '../../lib/priority'
 import { statusLabel, statusesInUse } from '../../lib/status'
 import { shortcutLabel } from '../../lib/shortcuts'
@@ -35,6 +38,8 @@ import type { TaskView } from '../../lib/taskView'
 const STRUCTURAL_PREFIXES = new Set(['worker'])
 
 const PRIORITY_OPTIONS = PRIORITIES.map(p => ({ value: String(p.value), label: priorityLabel(p.value) }))
+
+const DUE_OPTIONS = DUE_GROUPS.map(value => ({ value, label: DUE_GROUP_LABELS[value] }))
 
 // All label chips use the same neutral high-contrast token surface.
 const CLUSTER_CHIP_CLASS = 'bg-(--color-surface-hi) text-(--color-fg-muted) border-(--color-border)'
@@ -334,6 +339,9 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
   )
   const statusCounts = useMemo(() => countsExcludingDim(candidates, activeFilters, 'status'), [candidates, activeFilters])
   const priorityCounts = useMemo(() => countsExcludingDim(candidates, activeFilters, 'priority'), [candidates, activeFilters])
+  const dueCounts = useMemo(() => countsExcludingDim(candidates, activeFilters, DUE_FILTER), [candidates, activeFilters])
+  const activeDue = Array.isArray(activeFilters[DUE_FILTER]) ? activeFilters[DUE_FILTER] : []
+  const hasDueDates = useMemo(() => projectTasks.some(t => t.due_at && t.status !== 'closed'), [projectTasks])
 
   const toggle = (dim: string, value: string) => {
     const raw = activeFilters[dim]
@@ -358,7 +366,7 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
   const secondaryActive = useMemo(() => {
     const chips: Array<{ dim: string; value: string }> = []
     for (const [dim, vals] of Object.entries(activeFilters)) {
-      if (dim === 'search' || dim === 'status' || dim === 'priority') continue
+      if (OWN_FILTERS.has(dim)) continue
       if (Array.isArray(vals)) {
         for (const v of vals) {
           chips.push({ dim, value: v })
@@ -371,7 +379,7 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
   // Count of active secondary filter dimensions (not values)
   const activeSecondaryDimCount = useMemo(() => {
     return Object.keys(activeFilters).filter(
-      k => k !== 'search' && k !== 'status' && k !== 'priority' &&
+      k => !OWN_FILTERS.has(k) &&
            Array.isArray(activeFilters[k]) && (activeFilters[k] as string[]).length > 0
     ).length
   }, [activeFilters])
@@ -449,6 +457,11 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
           onToggle={v => toggle('priority', v)}
           counts={priorityCounts}
         />
+
+        {/* Only of use where somebody works with due dates */}
+        {(hasDueDates || activeDue.length > 0) && (
+          <FilterPill label="Due" options={DUE_OPTIONS} active={activeDue} onToggle={v => toggle(DUE_FILTER, v)} counts={dueCounts} />
+        )}
 
         {/* More filters button */}
         {dimensions.length > 0 && (

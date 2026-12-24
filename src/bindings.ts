@@ -336,6 +336,8 @@ export const tauriEvents = {
 /* Constants */
 export const ADDED_LATER_MINUTES = 60 as const;
 
+export const DUE_SOON_DAYS = 7 as const;
+
 export const QUIET_MINUTES = 240 as const;
 
 export const TOOL_ACTIONS = [{"conditions":["one_issue"],"done":["Note added to {issue}.",""],"help":{"developer":"Appends to the notes field of the issue.","manager":"Adds a paragraph to the notes of the issue. They are shown below the description."},"icon":"StickyNote","id":"beads.note","keywords":"notes append write","label":{"developer":"Add a note…","manager":"Add a note…"},"parameters":[{"kind":"long_text","label":"Note","name":"text"}],"question":{"confirm":"Add note","many":"","one":"Add this note to {issue}?"},"risk":"reversible","section":"change","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue"],"done":["{issue} and {other} are related.",""],"help":{"developer":"Adds a relates-to link in both directions. It does not block.","manager":"Links two issues that belong together. Neither has to wait for the other."},"icon":"Link2","id":"beads.relate","keywords":"relate link see also connect","label":{"developer":"Related to…","manager":"Related to…"},"parameters":[{"kind":"issue","label":"Related issue","name":"other"}],"question":{"confirm":"Link","many":"","one":"Link {issue} and {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","not_closed"],"done":["{issue} closed as a duplicate of {other}.",""],"help":{"developer":"Closes this issue with a duplicates link to the other one.","manager":"Closes this issue and links it to the one that describes the same work."},"icon":"Copy","id":"beads.duplicate","keywords":"duplicate same double close","label":{"developer":"Duplicate of…","manager":"Duplicate of…"},"parameters":[{"kind":"issue","label":"Issue to keep","name":"other"}],"question":{"confirm":"Close as duplicate","many":"","one":"Close {issue} as a duplicate of {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","not_closed"],"done":["{issue} closed. {other} replaces it.",""],"help":{"developer":"Closes this issue with a supersedes link to its replacement.","manager":"Closes this issue and links it to the one that takes its place."},"icon":"Replace","id":"beads.supersede","keywords":"supersede replace replaced obsolete close","label":{"developer":"Replaced by…","manager":"Replaced by…"},"parameters":[{"kind":"issue","label":"Replacement","name":"other"}],"question":{"confirm":"Close as replaced","many":"","one":"Close {issue}, replaced by {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":[],"done":["{issue} deleted.","{count} issues deleted."],"help":{"developer":"Deletes the issue and its links. In the texts of linked issues, its ID becomes [deleted:ID].","manager":"Deletes the issue with its comments and removes its links to other issues."},"icon":"Trash2","id":"beads.delete","keywords":"remove erase","label":{"developer":"Delete","manager":"Delete"},"parameters":[],"question":{"confirm":"Delete","many":"Delete {count} issues?","one":"Delete {issue}?"},"risk":"reversible","section":"remove","tool":"beads","undo":{"except":"Entries of the audit log do not come back.","kind":"rows"}}] as const;
@@ -1600,6 +1602,15 @@ export type DroppedItem = {
 	rule: DropRule,
 };
 
+/**  Open work that is overdue, or due within `DUE_SOON_DAYS`. */
+export type DueItem = {
+	id: string,
+	title: string,
+	status: string,
+	due_at: string,
+	pieces: number[],
+};
+
 /**  What the user chose in Settings. */
 export type EditorChoice = { kind: "found"; id: string } | 
 /**  `arguments` has the places `{file}` and `{line}`. */
@@ -2397,7 +2408,9 @@ export type NeedKind =
 /**  Everything inside is done, the group itself is still open. */
 "finished" | 
 /**  Was put off until a date that has passed. */
-"due";
+"due" | 
+/**  Its due date has passed. */
+"overdue";
 
 export type NeedsYouItem_Deserialize = {
 	kind: NeedKind,
@@ -2407,7 +2420,11 @@ export type NeedsYouItem_Deserialize = {
 	status: string,
 	assignee?: string | null,
 	priority: number,
-	/**  When it last changed, or when the last part of a finished group was closed. */
+	due_at?: string | null,
+	/**
+	 *  When it last changed. For some kinds: when the last part was closed, or the date that
+	 *  has passed.
+	 */
 	since: string,
 	/**  How many other open issues cannot go on before this one. */
 	holds: number,
@@ -2427,7 +2444,11 @@ export type NeedsYouItem = {
 	status: string,
 	assignee: string | null,
 	priority: number,
-	/**  When it last changed, or when the last part of a finished group was closed. */
+	due_at: string | null,
+	/**
+	 *  When it last changed. For some kinds: when the last part was closed, or the date that
+	 *  has passed.
+	 */
 	since: string,
 	/**  How many other open issues cannot go on before this one. */
 	holds: number,
@@ -2678,6 +2699,8 @@ export type ProgressOverview_Deserialize = {
 	outside: ProgressSeries,
 	causes: StuckCause_Deserialize[],
 	causes_total: number,
+	/**  The longest overdue first. */
+	due: DueItem[],
 	/**  Items currently `in_progress` or `hooked` across the project (open plans, groups, outside). */
 	active_items: ActiveItem_Deserialize[],
 	/**
@@ -2700,6 +2723,8 @@ export type ProgressOverview = {
 	outside: ProgressSeries,
 	causes: StuckCause[],
 	causes_total: number,
+	/**  The longest overdue first. */
+	due: DueItem[],
 	/**  Items currently `in_progress` or `hooked` across the project (open plans, groups, outside). */
 	active_items: ActiveItem[],
 	/**

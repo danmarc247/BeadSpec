@@ -59,3 +59,17 @@ describe('the period', () => {
     expect(asked()).toBe(before)
   })
 })
+
+describe('due work', () => {
+  const due = () => document.querySelector('[data-tour="progress-due"]')
+
+  it('lists the longest overdue first, and only that of the chosen plans', async () => {
+    await open()
+    expect(due()!.querySelector('li')!.textContent).toMatch(/^Login redirect loops.*2 days overdue\. In Progress\.$/)
+    expect(due()!.textContent).toContain('Reject overlapping reservations')
+    await closeApp()
+    await open({ search: 'Berth reservations' })
+    expect(due()!.textContent).toContain('Reject overlapping reservations')
+    expect(due()!.textContent).not.toContain('Login redirect loops')
+  })
+})

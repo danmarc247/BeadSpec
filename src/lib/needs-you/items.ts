@@ -36,7 +36,7 @@ interface NeedBase {
 
 export type NeedItem = NeedBase & (
   | { kind: 'question'; issue: NeedsYouItem; options: AnswerOption[] | null }
-  | { kind: 'quiet' | 'blocked' | 'circle' | 'due' | 'finished'; issue: NeedsYouItem }
+  | { kind: 'quiet' | 'blocked' | 'circle' | 'due' | 'overdue' | 'finished'; issue: NeedsYouItem }
   | { kind: 'reply'; reply: ReplyItem }
   | { kind: 'session'; session: SessionRow; city: CityPlace }
   /** `earlier` has the same subject from the same sender, newest first. */
@@ -63,7 +63,8 @@ export function fromIssue(issue: NeedsYouItem): NeedItem {
       const isDecision = issue.issue_type === 'decision' || options !== null
       return { ...base, kind: 'question', action: isDecision ? 'decide' : 'answer', issue, options }
     }
-    case 'due': return { ...base, kind: 'due', action: 'decide', issue }
+    case 'due':
+    case 'overdue': return { ...base, kind: issue.kind, action: 'decide', issue }
     case 'finished': return { ...base, kind: 'finished', action: 'close', issue }
     default: return { ...base, kind: issue.kind, action: 'repair', issue }
   }

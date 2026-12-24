@@ -33,10 +33,10 @@ class TooLate extends Error {}
 /** What the item says about its issue. A change only goes ahead while that is still so. */
 function shownIn(item: NeedItem): Partial<IssueInfo> & Pick<IssueInfo, 'status'> {
   if ('issue' in item) {
-    const { title, status, priority, assignee, issue_type: task_type } = item.issue
+    const { title, status, priority, assignee, due_at, issue_type: task_type } = item.issue
     // On stuck work, any change means that somebody works on it after all.
     const updated_at = item.kind === 'quiet' || item.kind === 'blocked' ? item.since : null
-    return { title, status, priority, assignee, task_type, shown: { is_question: item.kind === 'question', updated_at } }
+    return { title, status, priority, assignee, due_at, task_type, shown: { is_question: item.kind === 'question', updated_at } }
   }
   return { title: item.title, status: item.kind === 'reply' ? item.reply.status : 'open' }
 }
