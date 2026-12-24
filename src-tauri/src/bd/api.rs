@@ -58,6 +58,9 @@ pub struct ProjectBackendStatus {
     pub write_transport: Transport,
     pub live_update_mode: LiveUpdateMode,
     pub journal_enabled: bool,
+    /// Joined with `bd connect` to a server that Beads reads for us. It has no live updates,
+    /// no history of an issue and only some of the checks.
+    pub shared_server: bool,
     pub historical_coverage: String,
     pub reason: Option<String>,
 }
@@ -176,6 +179,8 @@ fn workspace_gate(path: &Path) -> Arc<Mutex<()>> {
     gate
 }
 
+const BD_TIMEOUT: Duration = Duration::from_secs(30);
+
 async fn native(
     binary: &Path,
     project: &str,
@@ -278,8 +283,13 @@ fn field<'a>(value: &'a Value, key: &str) -> &'a str {
     value.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
+/// Whether the project was joined with `bd connect` to a `bd serve` elsewhere.
+fn is_joined(context: &Value) -> bool {
+    field(context, "backend") == "http"
+}
+
 fn uses_owned_server(context: &Value) -> bool {
-    field(context, "backend") != "http" && field(context, "dolt_mode") != "embedded"
+    !is_joined(context) && field(context, "dolt_mode") != "embedded"
 }
 
 impl BeadsDataSource {
@@ -356,7 +366,7 @@ impl BeadsDataSource {
                 (path.clone(), path)
             }
         };
-        let attached = field(&context, "backend") == "http";
+        let attached = is_joined(&context);
         let wants_http = !target.is_ssh() && uses_owned_server(&context);
         if attached || target.is_ssh() {
             run_bd(
@@ -418,11 +428,12 @@ impl BeadsDataSource {
                     write_transport: Transport::Cli,
                     live_update_mode: LiveUpdateMode::Disabled,
                     journal_enabled: false,
+                    shared_server: attached,
                     historical_coverage: HISTORY_COVERAGE.into(),
                     reason: if wants_http {
                         None
                     } else if attached {
-                        Some("Attached projects use the native Beads HTTP client; journal streaming is unavailable".into())
+                        Some("bd reads and writes the issues on the server that this project was joined to with bd connect".into())
                     } else if is_ssh {
                         Some("Beads commands run in the project over SSH".into())
                     } else if is_wsl {
@@ -478,6 +489,10 @@ impl BeadsDataSource {
             && !self.inner.http_fallback.load(Ordering::Acquire)
             && uses_owned_server(&self.inner.context)
     }
+    /// Whether the issues are on a server that the project was joined to with `bd connect`.
+    pub(crate) fn is_joined(&self) -> bool {
+        is_joined(&self.inner.context)
+    }
     pub(crate) fn database_name(&self) -> &str {
         field(&self.inner.context, "database")
     }
@@ -526,7 +541,7 @@ impl BeadsDataSource {
                 Err(FeedError::Disabled) => false,
                 Err(error) => return Err(error.to_string()),
             }
-        } else if field(&self.inner.context, "backend") == "http" {
+        } else if self.is_joined() {
             false
         } else {
             self.config_value("events-journal", None).await.as_deref() == Some("true")
@@ -562,7 +577,7 @@ impl BeadsDataSource {
             &self.inner.binary,
             &self.project_path,
             &actor_args,
-            self.is_attached(),
+            self.is_joined(),
             input,
             timeout,
         )
@@ -1252,8 +1267,8 @@ impl BeadsDataSource {
         }
     }
     pub async fn enable_journal(&self) -> Result<ProjectBackendStatus, String> {
-        if field(&self.inner.context, "backend") == "http" {
-            return Err("The native Beads HTTP client does not support journal tailing".into());
+        if self.is_joined() {
+            return Err("Beads has no live updates for a project joined with bd connect".into());
         }
         let _enable = self.inner.enable_gate.lock().await;
         self.run_cli(&["config", "set", "events-journal", "true"])
@@ -1446,6 +1461,7 @@ esac
                     write_transport: Transport::Cli,
                     live_update_mode: LiveUpdateMode::Disabled,
                     journal_enabled: false,
+                    shared_server: false,
                     historical_coverage: HISTORY_COVERAGE.into(),
                     reason: None,
                 }),
@@ -1704,6 +1720,7 @@ esac
                     write_transport: Transport::Cli,
                     live_update_mode: LiveUpdateMode::Reconnecting,
                     journal_enabled: false,
+                    shared_server: false,
                     historical_coverage: HISTORY_COVERAGE.into(),
                     reason: None,
                 }),

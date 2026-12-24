@@ -1231,6 +1231,15 @@ const DIALOGS: Stop[] = [
   { name: 'connecting', query: { scenario: 'connecting' }, prepare: page => expect(page.getByText(/connecting/i).first()).toBeVisible() },
   { name: 'connection-failed', query: { scenario: 'connect-error' }, prepare: page => expect(page.getByRole('heading', { name: 'Could not open harbor' })).toBeVisible() },
   {
+    name: 'shared-server-health',
+    query: { scenario: 'shared-server' },
+    prepare: async page => {
+      await openView(page, 'Health')
+      await expect(page.getByText('The issues are on a shared Beads server.')).toBeVisible()
+    },
+  },
+  { name: 'shared-server-refused', query: { scenario: 'shared-server-refused' }, prepare: page => expect(page.getByText('password = YOUR_TOKEN')).toBeVisible() },
+  {
     name: 'beads-missing',
     query: { scenario: 'bd-missing' },
     prepare: async page => {

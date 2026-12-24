@@ -13,7 +13,12 @@ export function ProjectBackendStatusView({ backend, enabling, onEnable }: { back
   return (
     <>
       <p className="text-sm text-(--color-fg)">{UPDATES[backend.live_update_mode]}</p>
-      {!backend.journal_enabled && (
+      {backend.shared_server && (
+        <p className="mt-2 text-xs text-pretty text-(--color-fg-muted)">
+          The issues are on a shared Beads server. Beads has no live updates for such a project, and does not give out the full history of an issue. Some checks only work on the computer of the server.
+        </p>
+      )}
+      {!backend.journal_enabled && !backend.shared_server && (
         <div className="mt-3 flex flex-col items-start gap-3 @compact:flex-row @compact:items-center @compact:justify-between @compact:gap-6">
           <p className="text-xs text-pretty text-(--color-fg-muted)">
             Live updates are faster. Turning them on changes the project’s journal configuration and connects to Beads again.

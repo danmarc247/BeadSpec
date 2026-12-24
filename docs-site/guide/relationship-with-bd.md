@@ -14,6 +14,17 @@ Journal events refresh the affected views. All data is also refreshed every 30 s
 
 **Activity history** is kept per project for up to seven days or 5,000 events. Events from before live updates were enabled can be missing. The timeline of an issue uses the Beads history and comments. The activity feed is not a complete export of the database history.
 
+## Projects on a shared server
+
+A project that was joined to a `bd serve` with `bd connect` opens like any other project. BeadSpec does not talk to that server itself. It runs `bd`, which uses the address and the token that Beads has for the project. BeadSpec does not store the token.
+
+Beads offers less for these projects:
+- Changes by others show up within about 30 seconds. There are no live updates.
+- The timeline of an issue has its comments and the dates on which it was created and closed.
+- The checks for complete descriptions, forgotten issues and finished issues only work on the computer of the server.
+
+If the project does not open because of the token, see [Troubleshooting](./troubleshooting.md#the-shared-beads-server-does-not-accept-the-token).
+
 ## Feature comparison
 
 | Task | Terminal (`bd`) | BeadSpec |

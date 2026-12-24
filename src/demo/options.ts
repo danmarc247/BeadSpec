@@ -7,7 +7,7 @@ import type { AppSettings } from '../stores/settingsStore'
 const CHOICES = {
   scenario: [
     'default', 'no-project', 'first-run', 'empty', 'unlabelled', 'loading',
-    'connecting', 'error', 'connect-error', 'bd-missing',
+    'connecting', 'error', 'connect-error', 'bd-missing', 'shared-server', 'shared-server-refused',
     'openspec-only', 'gascity-only', 'beads-only', 'all-closed',
   ],
   has: ['everything', 'no-openspec', 'nothing'],
@@ -24,6 +24,7 @@ const CHOICES = {
   progress: ['default', 'big', 'first-day', 'all-done', 'no-openspec', 'no-beads', 'beads-error', 'plans-error'],
   needs: ['default', 'none', 'failing'],
   ruflo: ['on', 'off'],
+  rufloPart: ['on', 'off'],
   doctor: ['on', 'unsupported'],
   tools: ['preview', 'failing', 'missing', 'working', 'lost'],
   place: [
@@ -100,6 +101,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     progress: choice('progress'),
     needs: choice('needs'),
     ruflo: choice('ruflo'),
+    rufloPart: choice('rufloPart'),
     doctor: choice('doctor'),
     tracker: choice('tracker'),
     trackerState: choice('trackerState'),

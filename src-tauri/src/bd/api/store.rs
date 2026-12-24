@@ -237,7 +237,7 @@ impl BeadsDataSource {
         self.refresh(false).await
     }
     /// Like `snapshot`, but looks at the database even if it was read a moment ago.
-    pub(crate) async fn check_for_changes(&self) -> Result<Arc<IssueSnapshot>, String> {
+    pub async fn check_for_changes(&self) -> Result<Arc<IssueSnapshot>, String> {
         self.refresh(true).await
     }
     /// The revision that was read first, before any change was announced.

@@ -22,6 +22,29 @@ describe('connectionProblem', () => {
     expect({ command: problem.command, tools: problem.tools }).toEqual({ command: undefined, tools: undefined, ...next })
   })
 
+  // What bd 1.4.2 answers in a project joined with `bd connect`: src-tauri/tests/shared_server.rs.
+  it.each([
+    ['http://127.0.0.1:36835', '127.0.0.1:36835'],
+    ['http://beads.example.com', 'beads.example.com:80'],
+    ['https://beads.example.com', 'beads.example.com:443'],
+    ['https://[::1]:8443', '[::1]:8443'],
+  ])('shows where the token for the shared server at %s belongs', (url, section) => {
+    const error = `bd command failed: Error: load custom statuses: getContext: bd serve at ${url} answered 401 unauthenticated: missing or invalid bearer token`
+    const { reason, command, step } = connectionProblem(error)
+    expect(reason).toBe('The shared Beads server of this project did not accept the token, or no token is saved for it.')
+    expect(command).toBe(`[${section}]\npassword = YOUR_TOKEN`)
+    expect(step?.text).toContain('~/.config/beads/credentials')
+  })
+
+  it.each([
+    ['load custom statuses: cannot reach bd serve at http://127.0.0.1:1: getContext: TCP connection to 127.0.0.1:1 refused', /shared Beads server.*could not be reached/],
+    ['bd serve at http://127.0.0.1:36835 owns project "b1e5", but this workspace expects "other" (that server serves database "T")', /another project/],
+    ['getContext: authorizing the request to bd serve at http://192.0.2.1:36835: refusing to send a credential to http://192.0.2.1:36835 over plain http', /not encrypted/],
+    ['authorizing the request to bd serve at http://127.0.0.1:1: credential source BEADS_HTTP_TOKEN: an unscoped token would be used for whatever server', /BEADS_HTTP_TOKEN/],
+  ])('explains the shared server: %s', (error, reason) => {
+    expect(connectionProblem(`bd command failed: Error: ${error}`).reason).toMatch(reason)
+  })
+
   it('makes no guess about a message it does not know', () => {
     expect(connectionProblem('surprise').reason).toBe('BeadSpec could not connect to this project.')
   })

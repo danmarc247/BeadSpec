@@ -618,6 +618,21 @@ describe('in PM Mode', () => {
   })
 })
 
+describe('commits that name finished work', () => {
+  const failing = (message: string) => renderApp({ hash: VIEW, handlers: backend([issue('h-1')], { bd_orphans: () => { throw message } }) })
+
+  it('are reported when they could not be searched', async () => {
+    await failing('bd command failed: database is locked')
+    expect(text()).toContain('could not be loaded')
+  })
+
+  it('are left out where the shared Beads server has no such check', async () => {
+    await failing('bd command failed: {"error": "listIssues: a raw SearchIssues call matching neither expressible shape refuses"}')
+    expect(listed()).toEqual(['Title of h-1'])
+    expect(text()).not.toContain('could not be loaded')
+  })
+})
+
 describe('a city that cannot be read', () => {
   it('is reported next to the other items', async () => {
     await renderApp({ hash: VIEW, handlers: backend([issue('h-1')], { get_gas_city_context: () => { throw 'cities.toml is damaged' } }) })

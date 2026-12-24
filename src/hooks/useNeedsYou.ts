@@ -5,6 +5,7 @@ import { GAS_CITY_KEY, useProjectCity } from '../components/gas-city/useGasCity'
 import { useFeatureFlag } from '../contexts/SettingsContext'
 import { commands, unwrap } from '../ipc'
 import { errorMessage } from '../lib/errorMessage'
+import { isUnsupported } from '../lib/health/checks'
 import {
   fromCity, fromIssue, fromMentioned, fromPlans, fromReply, mergeNeeds, parseMentioned, type MentionedIssue, type NeedItem,
 } from '../lib/needs-you/items'
@@ -90,7 +91,11 @@ export function useNeedsYou(): NeedsYouList {
   })
   const commits = useQuery({
     queryKey: ['needs-you-mentioned', project],
-    queryFn: async () => parseMentioned(await unwrap(commands.bdOrphans(project!))),
+    queryFn: async () => parseMentioned(await unwrap(commands.bdOrphans(project!)).catch((error: unknown) => {
+      // A shared server does not have this check, so nothing is missing from the list.
+      if (isUnsupported(errorMessage(error))) return '[]'
+      throw error
+    })),
     enabled: hasCommits,
     // Searches the whole git history, so it is not read again with every change of an issue.
     staleTime: 5 * MINUTE,

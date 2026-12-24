@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { overallText, readCheck } from './checks'
+import { isUnsupported, overallText, readCheck } from './checks'
 
 // The answers are those of bd 1.4.1, shortened. "ok" says whether the command itself worked.
 const lint = JSON.stringify({ total: 3, issues: 2, results: [
@@ -81,6 +81,16 @@ describe('readCheck', () => {
     expect(readCheck('lint', { ok: false, text: answer.replace('doctor', 'lint') })).toEqual(notAvailable)
     // Any other error with a code stays a failure.
     expect(readCheck('doctor', { ok: false, text: '{"code":"proxy.connection.refused","error":"no","reason":"io"}' }).state).toBe('failed')
+  })
+
+  // Recorded from bd 1.4.2 in a project joined with `bd connect`.
+  it.each([
+    ['stale', '{\n  "error": "operation \\"GetStaleIssues\\" not supported by the http backend",\n  "schema_version": 1\n}'],
+    ['lint', 'Error: listIssues: a raw SearchIssues call matching neither expressible shape refuses (the off-role SearchIssues bridge serves TWO shapes and no others)'],
+    ['orphans', '{\n  "error": "unable to find orphaned issues: getting open issues: listIssues: a raw SearchIssues call matching neither expressible shape refuses"\n}'],
+  ] as const)('calls %s not available over a shared server', (check, text) => {
+    expect(readCheck(check, { ok: false, text: `bd command failed: ${text}` }).state).toBe('unavailable')
+    expect(isUnsupported(`bd command failed: ${text}`)).toBe(true)
   })
 
   it('shows the preflight as the checklist that it is', () => {

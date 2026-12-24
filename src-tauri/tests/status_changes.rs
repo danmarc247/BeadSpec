@@ -173,7 +173,9 @@ macro_rules! real_bd {
 real_bd! {
     server_http: server(Mode::ServerHttp);
     server_cli: server(Mode::ServerCli);
+    joined: server(Mode::Joined);
     embedded_dependency: blocked_by_a_dependency(Mode::Embedded);
     server_http_dependency: blocked_by_a_dependency(Mode::ServerHttp);
     server_cli_dependency: blocked_by_a_dependency(Mode::ServerCli);
+    joined_dependency: blocked_by_a_dependency(Mode::Joined);
 }

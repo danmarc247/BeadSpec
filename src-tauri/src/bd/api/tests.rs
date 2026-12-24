@@ -73,6 +73,7 @@ esac
                 write_transport: Transport::Http,
                 live_update_mode: LiveUpdateMode::Disabled,
                 journal_enabled: false,
+                shared_server: false,
                 historical_coverage: HISTORY_COVERAGE.into(),
                 reason: None,
             }),
@@ -314,4 +315,41 @@ async fn ready_reports_the_failure_when_beads_cannot_answer() {
     assert!(error.contains("database is locked"), "{error}");
     source.stop().await;
     request.abort();
+}
+
+#[tokio::test]
+async fn a_beads_that_cannot_be_used_says_why() {
+    let project = tempfile::tempdir().unwrap();
+    let program = project.path().join("bin/bd");
+    for (body, reason) in [
+        (
+            "echo 'bd version 1.2.0 (Homebrew)'",
+            "BeadSpec requires Beads 1.3 or newer; found bd version 1.2.0 (Homebrew)",
+        ),
+        (
+            "echo 'bd: error while loading shared libraries: libicui18n.so.74' >&2; exit 127",
+            "bd command failed: bd: error while loading shared libraries: libicui18n.so.74",
+        ),
+        (
+            "case \"$3\" in version) echo 'bd version 1.4.2' ;; *) echo 'Warning: moved' ;; esac",
+            "Invalid Beads JSON",
+        ),
+    ] {
+        crate::test_programs::write_program(&program, format!("#!/bin/sh\n{body}\n"));
+        let folder = project.path().to_string_lossy();
+        let error = BeadsDataSource::connect(&folder, &program.to_string_lossy(), "tester")
+            .await
+            .err()
+            .unwrap();
+        assert!(error.starts_with(reason), "{error}");
+    }
+
+    crate::test_programs::write_program(&program, "#!/bin/sh\nexec sleep 60\n");
+    let folder = project.path().to_string_lossy();
+    let limit = Duration::from_millis(300);
+    let error = native(&program, &folder, &["list"], false, limit).await;
+    assert_eq!(
+        error.unwrap_err(),
+        "bd command timed out; its outcome may be uncertain"
+    );
 }

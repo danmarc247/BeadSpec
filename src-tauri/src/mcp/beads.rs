@@ -5,6 +5,7 @@ use super::reply::{clip, compact, Problem, Reply};
 use super::Server;
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::commands::external::{human_respond_args, is_valid_issue_id};
+use crate::commands::needs_you::questions;
 use crate::commands::read::{ready_issues, task_from_issue, Task};
 use crate::db::pool::BeadsDataSource;
 use rmcp::schemars::JsonSchema;
@@ -828,17 +829,7 @@ pub async fn unlink(
 }
 
 async fn waiting(source: &BeadsDataSource) -> Result<Vec<Value>, Problem> {
-    let text = source
-        .run_cli(&["human", "list", "--json"])
-        .await
-        .map_err(Problem::from_tool)?;
-    // `null` when nothing waits.
-    let rows: Option<Vec<Value>> = serde_json::from_str(&text).map_err(|_| {
-        Problem::new("failed", "Beads did not return a list of decisions.").detail(text)
-    })?;
-    let mut rows = rows.unwrap_or_default();
-    rows.retain(|issue| issue["status"] != "closed");
-    Ok(rows)
+    questions(source).await.map_err(Problem::from_tool)
 }
 
 #[derive(Deserialize, JsonSchema)]

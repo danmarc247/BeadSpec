@@ -13,7 +13,7 @@ import { Icon, type IconName } from '../ui/Icon'
 export function ConnectionFailed({ failure }: { failure: ConnectionFailure }) {
   const connecting = useProjectStore(s => s.connecting !== null)
   const setSwitcherOpen = useProjectStore(s => s.setSwitcherOpen)
-  const { reason, command, tools } = connectionProblem(failure.error)
+  const { reason, command, step, tools } = connectionProblem(failure.error)
 
   return (
     <main data-tour="connection-failed" className="@container h-full overflow-y-auto">
@@ -34,7 +34,7 @@ export function ConnectionFailed({ failure }: { failure: ConnectionFailure }) {
             </Step>
           )}
           {command && (
-            <Step icon="SquareTerminal" title="Start the database" text="Run this in the project’s folder, then try again">
+            <Step icon="SquareTerminal" title={step?.title ?? 'Start the database'} text={step?.text ?? 'Run this in the project’s folder, then try again'}>
               <CopyCommand command={command} />
             </Step>
           )}

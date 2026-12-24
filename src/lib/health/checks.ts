@@ -103,14 +103,19 @@ const UNAVAILABLE = reading('unavailable', 'Not available for this kind of datab
 /** The JSON in an answer. An error message has words before it. */
 const jsonIn = (text: string) => text.includes('{') ? parse(text.slice(text.indexOf('{'))) : undefined
 
-/** bd says so with a code such as proxy.doctor.unsupported. */
-function isUnsupported(answer: unknown): boolean {
+/**
+ * Whether bd does not have a command for this kind of database. It answers with a code such as
+ * proxy.doctor.unsupported, and with one of two sentences in a project joined with `bd connect`.
+ */
+export function isUnsupported(text: string): boolean {
+  if (/not supported by the http backend|matching neither expressible shape refuses/.test(text)) return true
+  const answer = jsonIn(text)
   return isRow(answer) && typeof answer.code === 'string' && (answer.code.endsWith('.unsupported') || answer.reason === 'unimplemented')
 }
 
 /** What the answer of a check means. An answer that says nothing is never called good. */
 export function readCheck(check: CheckId, { ok, text }: Answer): Reading {
-  if (isUnsupported(jsonIn(text))) return UNAVAILABLE
+  if (isUnsupported(text)) return UNAVAILABLE
   if (!ok) {
     // bd doctor ends with an error when it finds a problem, and the message then holds its answer.
     const found = check === 'doctor' ? doctor(jsonIn(text)) : UNCLEAR
@@ -118,7 +123,7 @@ export function readCheck(check: CheckId, { ok, text }: Answer): Reading {
   }
   if (!text.trim()) {
     return reading('unknown', check === 'doctor'
-      ? 'Beads gave no answer. That is usual for a project that keeps its database in its own folder.'
+      ? 'Beads gave no answer. That is usual for a project that keeps its database in its own folder or uses a shared server.'
       : 'Beads gave no answer.')
   }
   switch (check) {

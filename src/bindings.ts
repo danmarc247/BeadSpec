@@ -3123,6 +3123,11 @@ export type ProjectBackendStatus_Deserialize = {
 	write_transport: Transport,
 	live_update_mode: LiveUpdateMode,
 	journal_enabled: boolean,
+	/**
+	 *  Joined with `bd connect` to a server that Beads reads for us. It has no live updates,
+	 *  no history of an issue and only some of the checks.
+	 */
+	shared_server: boolean,
 	historical_coverage: string,
 	reason?: string | null,
 };
@@ -3133,6 +3138,11 @@ export type ProjectBackendStatus = {
 	write_transport: Transport,
 	live_update_mode: LiveUpdateMode,
 	journal_enabled: boolean,
+	/**
+	 *  Joined with `bd connect` to a server that Beads reads for us. It has no live updates,
+	 *  no history of an issue and only some of the checks.
+	 */
+	shared_server: boolean,
 	historical_coverage: string,
 	reason: string | null,
 };

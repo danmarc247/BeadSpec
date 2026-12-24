@@ -34,6 +34,11 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
   const never = new Promise<never>(() => {})
   const written = (): WriteResult => ({ output: '' })
   const needsBd = () => { if (scenario === 'bd-missing') fail('bd CLI not found') }
+  /** For the commands of bd that do not work over a shared server. */
+  const needsOwnDatabase = () => {
+    needsBd()
+    if (scenario === 'shared-server') fail('bd command failed: {"error": "operation \"GetStaleIssues\" not supported by the http backend"}')
+  }
   const needsRuflo = () => { if (ruflo === 'off') fail('ruflo CLI not found') }
   const needsRufloIn = (path: string, place: NotesPlace = 'project') => {
     if (place === 'project' && path.startsWith('ssh://')) fail('Ruflo notes are not available for SSH projects.')
@@ -52,6 +57,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     write_transport: 'cli',
     live_update_mode: journal ? 'streaming' : 'disabled',
     journal_enabled: journal,
+    shared_server: scenario === 'shared-server',
     historical_coverage: 'History before the journal was enabled is not available.',
     reason: journal ? null : 'The Beads journal is off for this project.',
   })
@@ -117,6 +123,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     connectProject: async path => {
       if (scenario === 'connecting') return never
       if (scenario === 'connect-error') return fail('server_not_running:3307')
+      if (scenario === 'shared-server-refused') return fail('bd command failed: Error: getContext: bd serve at https://beads.harbor.example:8443 answered 401 unauthenticated: missing or invalid bearer token')
       return [...PROJECTS, REMOTE_PROJECT, WSL_PROJECT].find(p => p.project_path === path) ?? locations.added.get(path) ?? fail(`No Beads workspace found at ${path}`)
     },
     disconnectProject: () => null,
@@ -180,6 +187,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     bdPreflight: () => { needsBd(); return 'PR Readiness Checklist:\n\n[ ] Tests pass: run your project\'s test suite, linter, and formatter\n[ ] No beads pollution: check .beads/issues.jsonl diff\n\nRun \'bd preflight --check\' to validate automatically.' },
     bdDoctor: () => {
       needsBd()
+      if (scenario === 'shared-server') return ''
       if (options.doctor === 'unsupported') {
         return fail(`bd command failed: \n${JSON.stringify({ code: 'proxy.doctor.unsupported', error: 'doctor is not supported in proxied-server mode', mutates: false, reason: 'unimplemented', schema_version: 1 }, null, 2)}`)
       }
@@ -193,15 +201,15 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       })
     },
     bdLint: () => {
-      needsBd()
+      needsOwnDatabase()
       const results = ['harbor-4fd', 'harbor-e8m'].map(id => ({
         id, title: project.get(id).title, type: project.get(id).task_type, missing: ['## Acceptance Criteria'], warnings: 1,
       }))
       return JSON.stringify({ total: results.length, issues: results.length, results })
     },
-    bdStale: () => { needsBd(); return '[]' },
+    bdStale: () => { needsOwnDatabase(); return '[]' },
     bdOrphans: () => {
-      needsBd()
+      needsOwnDatabase()
       const mentioned = [...project.tasks.values()].filter(task => needs !== 'none' && task.id === 'harbor-k4p' && task.status === 'open')
       return JSON.stringify(mentioned.map(({ id, title, status }) => ({
         issue_id: id, title, status, latest_commit: '4c1f0aa', latest_commit_message: `Read wind data from the harbor office (${id})`,

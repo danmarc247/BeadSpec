@@ -523,10 +523,14 @@ real_bd! {
     server_http_edit_races: an_edit_never_replaces_the_text_of_somebody_else(Mode::ServerHttp);
     embedded_links: every_link_and_its_undo(Mode::Embedded);
     server_http_links: every_link_and_its_undo(Mode::ServerHttp);
+    joined_undo: every_change_and_its_undo(Mode::Joined);
     embedded_races: somebody_else_was_faster(Mode::Embedded);
     server_http_races: somebody_else_was_faster(Mode::ServerHttp);
+    joined_races: somebody_else_was_faster(Mode::Joined);
     embedded_close: closing_names_everything_in_the_way(Mode::Embedded);
     server_http_close: closing_names_everything_in_the_way(Mode::ServerHttp);
+    joined_close: closing_names_everything_in_the_way(Mode::Joined);
     embedded_many: many_with_failures(Mode::Embedded);
     server_http_many: many_with_failures(Mode::ServerHttp);
+    joined_many: many_with_failures(Mode::Joined);
 }

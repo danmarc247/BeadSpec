@@ -671,6 +671,7 @@ pub async fn get_project_backend_status(
             write_transport: Transport::Cli,
             live_update_mode: LiveUpdateMode::Disabled,
             journal_enabled: false,
+            shared_server: false,
             historical_coverage: HISTORY_COVERAGE.into(),
             reason: Some("Beads is not initialized in this workspace.".into()),
         });

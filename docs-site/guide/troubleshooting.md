@@ -19,6 +19,22 @@ Open **Health → Checks** to inspect read/write transport, journal state and th
 
 A project can use HTTP reads and CLI writes when hooks or maintenance policies require native commands. This is expected and is shown in the connection status.
 
+## The shared Beads server does not accept the token
+
+**Symptom**: A project that was joined with `bd connect` does not open, and the page says that the shared Beads server did not accept the token.
+
+**Fix**:
+1. Open the file `~/.config/beads/credentials`, or create it. For a project in WSL or on another computer, it is in the home folder there.
+2. Add the lines that BeadSpec shows, with your token. The name in brackets is the address of the server with its port:
+   ```ini
+   [beads.example.com:443]
+   password = YOUR_TOKEN
+   ```
+3. On macOS and Linux, run `chmod 600 ~/.config/beads/credentials`, so that only you can read the file.
+4. Choose **Try again**.
+
+`bd` also reads the variable `BEADS_HTTP_TOKEN`, but a program that was not started from a terminal usually does not get it.
+
 ## Issues not updating after bd command
 
 - Open **Health → Checks** and choose **Turn on live updates** if journaling is disabled. This is a per-project opt-in and changes the project journal configuration.

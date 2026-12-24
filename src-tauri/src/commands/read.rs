@@ -3,7 +3,7 @@ use crate::bd::snapshot::IssueSnapshot;
 use crate::commands::issue_fields::IssueField;
 use crate::commands::workers::{parse_worker_provenance, WorkerProvenance};
 use crate::db::pool::ProjectRegistry;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tauri::State;
@@ -813,12 +813,44 @@ pub async fn get_task_history(
         }
         Err(_) => return Err(not_connected(&project_path)),
     };
-    let events = cli_values(&source, &["history", &issue_id, "--events", "--json"]).await?;
-    let comments = cli_values(&source, &["comments", &issue_id, "--json"]).await?;
-    let snapshots = cli_values(&source, &["history", &issue_id, "--json"])
+    task_history(&source, &issue_id).await
+}
+
+/// The comments and changes of an issue, the oldest first.
+pub async fn task_history(source: &BeadsDataSource, id: &str) -> Result<Vec<HistoryEntry>, String> {
+    let comments = cli_values(source, &["comments", id, "--json"]).await?;
+    if source.is_joined() {
+        // `bd history` does not work over a shared server. The issue itself has the two dates.
+        let events = known_events(&source.get_issue(id).await?);
+        return Ok(task_history_from_values(&events, &[], &comments));
+    }
+    let events = cli_values(source, &["history", id, "--events", "--json"]).await?;
+    let snapshots = cli_values(source, &["history", id, "--json"])
         .await
         .unwrap_or_default();
     Ok(task_history_from_values(&events, &snapshots, &comments))
+}
+
+/// When an issue was created and closed, in the form of `bd history --events`.
+fn known_events(issue: &Value) -> Vec<Value> {
+    let event = |kind: &str, status: &str, actor: &Value, at: &Value| {
+        at.is_string().then(|| {
+            json!({"id": kind, "event_type": kind, "new_value": status, "actor": actor, "created_at": at})
+        })
+    };
+    [
+        event(
+            "created",
+            "open",
+            &issue["created_by"],
+            &issue["created_at"],
+        ),
+        // Beads does not say who closed it.
+        event("closed", "closed", &Value::Null, &issue["closed_at"]),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 #[cfg(test)]
@@ -828,7 +860,6 @@ mod cases_test;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     #[test]
     fn api_issue_keeps_gate_type_labels_and_first_line_worker_provenance() {

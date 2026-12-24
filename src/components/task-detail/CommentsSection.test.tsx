@@ -33,3 +33,11 @@ it('keeps the text when sending fails and when the tab is closed', async () => {
   await settle()
   expect(textarea().value).toBe(SOURCE)
 })
+
+it('does not call comments that could not be read missing', async () => {
+  mockCommands({ get_task_history: () => { throw 'bd command failed: database is locked' } })
+  const app = await renderApp(<CommentsSection taskId="demo-app-19c" project="/repo" />)
+  await settle()
+  expect(app.host.querySelector('[role=alert]')?.textContent).toContain('database is locked')
+  expect(app.host.textContent).not.toContain('No comments yet')
+})

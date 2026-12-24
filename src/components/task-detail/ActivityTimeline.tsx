@@ -6,6 +6,9 @@ import { listen } from '@tauri-apps/api/event'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { EmptyState } from '../ui/EmptyState'
+import { ErrorState } from '../ui/ErrorState'
+import { useProjectBackendStatus } from '../../hooks/useProjectBackendStatus'
+import { errorMessage } from '../../lib/errorMessage'
 import { interleaveByTimestamp } from '../../lib/interleave'
 import { DoltRevisionEntry } from './DoltRevisionEntry'
 
@@ -73,7 +76,8 @@ export function ActivityTimeline({ taskId, project, activeTab }: Props) {
     return () => { unlisten.then(fn => fn()) }
   }, [taskId, project, queryClient])
 
-  const { data: history = [], isLoading } = useQuery<HistoryEntry[]>({
+  const shared = useProjectBackendStatus(project).status.data?.shared_server ?? false
+  const { data: history = [], isLoading, error, refetch } = useQuery<HistoryEntry[]>({
     queryKey: ['task-history', project, taskId],
     queryFn: () => unwrap(commands.getTaskHistory(project, taskId)),
     enabled: !!project && !!taskId,
@@ -118,6 +122,7 @@ export function ActivityTimeline({ taskId, project, activeTab }: Props) {
   )
 
   if (isLoading) return <div className="p-6 text-sm text-(--color-fg-subtle)">Loading…</div>
+  if (error) return <ErrorState title="The activity could not be loaded" details={errorMessage(error)} retry={() => void refetch()} />
   if (!feed.length) return <EmptyState icon={<Icon name="Clock" size="sm" />} title="No activity yet" description="Status changes, edits, and comments will appear here." />
 
   const entryA = selectedIds.length === 2 ? history.find(e => e.id === selectedIds[0]) : undefined
@@ -173,6 +178,12 @@ export function ActivityTimeline({ taskId, project, activeTab }: Props) {
           )
         })}
       </div>
+
+      {shared && (
+        <p className="px-6 pb-6 text-xs text-pretty text-(--color-fg-muted)">
+          This project uses a shared Beads server, which gives out the comments and the dates of creation and closing. Other changes are not listed here.
+        </p>
+      )}
 
       {entryA && entryB && (
         <DiffPanel

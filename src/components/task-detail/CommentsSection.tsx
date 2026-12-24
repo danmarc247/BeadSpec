@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import type { HistoryEntry } from '../../bindings'
+import { errorMessage } from '../../lib/errorMessage'
 import { formatAbsolute } from '../../lib/format/date'
 import { formatCombo, isMac } from '../../lib/shortcuts'
 import { useTextDraft } from '../../stores/textDrafts'
@@ -30,7 +31,7 @@ export function CommentsSection({ taskId, project }: Props) {
 
   const [draft, setDraft] = useTextDraft(`comment\n${project}\n${taskId}`)
 
-  const { data: history = [] } = useQuery<HistoryEntry[]>({
+  const { data: history = [], error, refetch } = useQuery<HistoryEntry[]>({
     queryKey: ['task-history', project, taskId],
     queryFn: () => unwrap(commands.getTaskHistory(project, taskId)),
     enabled: !!project && !!taskId,
@@ -57,7 +58,14 @@ export function CommentsSection({ taskId, project }: Props) {
     <div className="mt-4 pt-4 border-t border-(--color-border)">
       <div className="text-xs text-(--color-fg-subtle) uppercase tracking-wider mb-3">Comments</div>
 
-      {comments.length === 0 && (
+      {error && (
+        <div role="alert" className="mb-3 flex flex-wrap items-center gap-2 text-xs text-(--color-danger-fg)">
+          Comments could not be loaded: {errorMessage(error)}
+          <Button size="xs" onClick={() => void refetch()}>Try again</Button>
+        </div>
+      )}
+
+      {!error && comments.length === 0 && (
         <EmptyStateInline iconName="MessageSquare" title="No comments yet" description="Add context for collaborators or future you." />
       )}
 

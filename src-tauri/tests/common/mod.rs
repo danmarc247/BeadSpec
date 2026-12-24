@@ -2,8 +2,11 @@
 #![allow(dead_code)] // Each test file uses its own part of this.
 use beadspec_lib::bd::api::BeadsDataSource;
 use serde_json::Value;
+use std::collections::BTreeMap;
+use std::io::{BufRead, BufReader};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
+use std::sync::Mutex;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Mode {
@@ -12,24 +15,101 @@ pub enum Mode {
     ServerHttp,
     /// Server storage with automatic export, for which the app writes through the bd command.
     ServerCli,
+    /// Joined with `bd connect` to a `bd serve` that asks for a token.
+    Joined,
 }
 
 pub struct Project {
     pub dir: tempfile::TempDir,
     bd: String,
     pub mode: Mode,
+    /// Where the issues of a joined project are.
+    shared: Option<Box<SharedServer>>,
+}
+
+/// A real `bd serve`, as a team would run it.
+pub struct SharedServer {
+    pub project: Project,
+    server: Child,
+    /// Host and port.
+    pub address: String,
+}
+
+pub const TOKEN: &str = "token-of-the-test-server";
+
+impl SharedServer {
+    fn start() -> Self {
+        let project = Project::new(Mode::ServerHttp);
+        let tokens = project.dir.path().join("tokens");
+        std::fs::write(&tokens, TOKEN).unwrap();
+        let mut server = project
+            .command(&["serve", "--addr", "127.0.0.1:0", "--auth-token-file"])
+            .arg(&tokens)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let mut line = String::new();
+        BufReader::new(server.stdout.take().unwrap())
+            .read_line(&mut line)
+            .unwrap();
+        let (_, address) = line.trim().rsplit_once("http://").expect("an address");
+        let address = address.to_owned();
+        Self {
+            project,
+            server,
+            address,
+        }
+    }
+}
+
+impl Drop for SharedServer {
+    fn drop(&mut self) {
+        let _ = self.server.kill();
+        let _ = self.server.wait();
+    }
+}
+
+/// Writes the token for a server to the credentials file of bd that this test program uses.
+/// `None` takes it away.
+pub fn set_token(address: &str, token: Option<&str>) {
+    static TOKENS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+    let mut tokens = TOKENS.lock().unwrap();
+    match token {
+        Some(token) => tokens.insert(address.to_owned(), token.to_owned()),
+        None => tokens.remove(address),
+    };
+    let text: String = tokens
+        .iter()
+        .map(|(address, token)| format!("[{address}]\npassword = {token}\n"))
+        .collect();
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR"));
+    std::fs::create_dir_all(folder).unwrap();
+    let file = folder.join(format!("credentials-{}", std::process::id()));
+    std::fs::write(&file, text).unwrap();
+    std::env::set_var("BEADS_CREDENTIALS_FILE", file);
 }
 
 impl Project {
     pub fn new(mode: Mode) -> Self {
         let bd = std::env::var("BEADSPEC_TEST_BD").expect("BEADSPEC_TEST_BD: path of a bd binary");
         let dir = tempfile::tempdir().unwrap();
-        let project = Self { dir, bd, mode };
+        let project = Self {
+            dir,
+            bd,
+            mode,
+            shared: (mode == Mode::Joined).then(|| Box::new(SharedServer::start())),
+        };
         let git = Command::new("git")
             .args(["init", "-q"])
             .current_dir(project.dir.path())
             .status();
         assert!(git.unwrap().success());
+        if let Some(shared) = &project.shared {
+            set_token(&shared.address, Some(TOKEN));
+            project.bd(&["connect", &format!("http://{}", shared.address)]);
+            return project;
+        }
         let mut init = vec!["init", "-p", "T", "-q", "--skip-agents", "--skip-hooks"];
         if mode != Mode::Embedded {
             init.push("--server");
@@ -49,6 +129,7 @@ impl Project {
             dir,
             bd: self.bd.clone(),
             mode: self.mode,
+            shared: None,
         }
     }
     fn command(&self, args: &[&str]) -> Command {
@@ -84,14 +165,22 @@ impl Project {
         let source = BeadsDataSource::connect(&path, &self.bd, "tester")
             .await
             .unwrap();
-        assert_eq!(source.is_http(), self.mode != Mode::Embedded);
+        let own_server = matches!(self.mode, Mode::ServerHttp | Mode::ServerCli);
+        assert_eq!(source.is_http(), own_server);
         source
+    }
+    /// The server of a joined project.
+    pub fn shared(&self) -> &SharedServer {
+        self.shared.as_ref().expect("a joined project")
+    }
+    pub fn stop_shared(&mut self) {
+        drop(self.shared.take());
     }
 }
 
 impl Drop for Project {
     fn drop(&mut self) {
-        if self.mode != Mode::Embedded {
+        if matches!(self.mode, Mode::ServerHttp | Mode::ServerCli) {
             let _ = self.command(&["dolt", "stop"]).output();
             self.stop_proxy();
         }

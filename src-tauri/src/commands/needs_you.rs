@@ -80,6 +80,23 @@ fn is_waiting(issue: &Value) -> bool {
             .is_some_and(|labels| labels.iter().any(|label| label == "human"))
 }
 
+/// Every issue that waits for a person, as Beads returns it.
+pub async fn questions(source: &BeadsDataSource) -> Result<Vec<Value>, String> {
+    if source.is_joined() {
+        // `bd human list` does not work over a shared server.
+        let mut rows = source.list_issues().await?;
+        rows.retain(is_waiting);
+        return Ok(rows);
+    }
+    let text = source.run_cli(&["human", "list", "--json"]).await?;
+    // `null` when nothing waits.
+    let mut rows = serde_json::from_str::<Option<Vec<Value>>>(&text)
+        .map_err(|error| format!("Beads did not return a list of decisions: {error}"))?
+        .unwrap_or_default();
+    rows.retain(|issue| issue["status"] != "closed");
+    Ok(rows)
+}
+
 fn check_id(id: &str) -> Result<(), String> {
     if is_valid_issue_id(id) {
         Ok(())

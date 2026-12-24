@@ -14,7 +14,7 @@ it('enables journaling only after a user click and hides the opt-in for enabled 
   const host = document.getElementById('root')!
   const root = createRoot(host)
   const enable = vi.fn()
-  const backend: ProjectBackendStatus = { project_path: '/one', read_transport: 'http', write_transport: 'cli', live_update_mode: 'disabled', journal_enabled: false, historical_coverage: 'Retained history', reason: 'Project hooks use CLI' }
+  const backend: ProjectBackendStatus = { project_path: '/one', read_transport: 'http', write_transport: 'cli', live_update_mode: 'disabled', journal_enabled: false, shared_server: false, historical_coverage: 'Retained history', reason: 'Project hooks use CLI' }
   try {
     await act(async () => root.render(<ProjectBackendStatusView backend={backend} enabling={false} onEnable={enable} />))
     expect(enable).not.toHaveBeenCalled()
@@ -26,6 +26,11 @@ it('enables journaling only after a user click and hides the opt-in for enabled 
     await act(async () => root.render(<ProjectBackendStatusView backend={{ ...backend, journal_enabled: true, live_update_mode: 'streaming' }} enabling={false} onEnable={enable} />))
     expect(host.querySelector('button')).toBeNull()
     expect(host.textContent).toContain('streaming')
+    // Beads cannot turn them on there.
+    await act(async () => root.render(<ProjectBackendStatusView backend={{ ...backend, shared_server: true }} enabling={false} onEnable={enable} />))
+    expect(host.querySelector('button')).toBeNull()
+    expect(host.textContent).toContain('shared Beads server')
+    expect(host.textContent).toContain('within about 30 seconds')
   } finally {
     await act(async () => root.unmount())
     dom.window.close()
