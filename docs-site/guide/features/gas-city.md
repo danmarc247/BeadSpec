@@ -1,6 +1,6 @@
 # Gas City
 
-[Gas City](https://docs.gascity.com) runs several coding agents and hands them issues. BeadSpec shows its cities, agents and mail. It changes a city only when you answer something in [Needs you](./needs-you.md) or [send work](#send-work-to-a-city), after you confirm it. For what it does next to the other tools, see [How the Tools Fit](../how-the-tools-fit.md#gas-city).
+[Gas City](https://docs.gascity.com) runs several coding agents and hands them issues. BeadSpec shows its cities, agents, mail, orders and workflow runs. You can also [start and stop a city](#control-a-city), [look into the session of an agent](#look-into-a-session), [send work](#send-work-to-a-city) and answer agents, here or in [Needs you](./needs-you.md). Nothing in a city changes until you ask for it. For what it does next to the other tools, see [How the Tools Fit](../how-the-tools-fit.md#gas-city).
 
 Without Gas City or without a city, the view shows [the steps to set it up](../integrations.md#the-setup-page-of-a-tool).
 
@@ -52,6 +52,42 @@ BeadSpec first groups the issues in a convoy, then sends them one after another.
 Afterwards the dialog shows which issues are taken, in progress or done, and looks again every 10 seconds. You can close it; the convoy stays in the **Convoys** tab. **Sent** means that Gas City has the issue, not that an agent works on it.
 
 An issue that was sent cannot be called back from BeadSpec.
+
+## Look into a session
+
+Click the name of an agent on the map in **Overview**, or **Look at the session** in **Agents**. The window shows what the agent does and refreshes every 5 seconds:
+
+- **Conversation:** what was said, by you, by Gas City and by the agent. Long texts are folded.
+- **Terminal:** the last lines of its terminal, and the command to open it yourself.
+- The model, the effort and the permission mode of this session, as far as Gas City reports them.
+
+Looking does not disturb the agent. A message in the field below does reach it: the agent reads it when it is ready, or at once if you tick **Interrupt what it does now**. A message to a sleeping agent wakes it. **The agent answers with your account at the model provider, which can cost money.** An agent that asks for permission gets its answer in **Needs you**.
+
+![The session of an agent](../../public/screenshots/gas-city-session.webp)
+
+The menu with three dots has the rest:
+
+| Entry | What happens |
+|---|---|
+| **Put to sleep** | The agent stops. The conversation is kept, and the agent can be woken. |
+| **Wake** | The agent starts again and continues its conversation. |
+| **Restart** | The agent stops at once. Gas City starts it again within a minute, with the same conversation. |
+| **End conversation** | The agent stops, and the conversation cannot be opened again. Finished work is kept. |
+
+## Control a city
+
+| What | Where | Effect |
+|---|---|---|
+| **Pause** an agent, a rig or the city | **Agents**, **Rigs**, menu next to the name of the city | Agents finish their current work and take nothing new. Agents of a pool can only be paused together. |
+| **Resume** | The same places | Agents take waiting work again. |
+| **Stop city** | Menu next to the name of the city | All agents stop at once, also in the middle of a step, and so do the databases of the city. Issues and conversations are kept. The city no longer starts together with Gas City. |
+| **Start city** | The message in a city that is off | Agents start and take waiting work without asking. If Gas City itself is off, every registered city starts too. |
+
+Pausing happens at once and can be undone. Everything that lets agents work again, or that stops them in the middle of something, asks first and shows the `gc` command.
+
+In **Mail** you can answer a message, mark it as read and write to an agent that has a session. A sent message cannot be taken back.
+
+These buttons need a city that runs on this computer. For a city over SSH, BeadSpec shows the commands instead.
 
 ## Agents that do not get on
 

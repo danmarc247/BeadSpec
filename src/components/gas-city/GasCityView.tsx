@@ -13,14 +13,18 @@ import { Skeleton } from '../ui/Skeleton'
 import { Tabs } from '../ui/Tabs'
 import { AboutTab } from './about/AboutTab'
 import { CityBanner } from './CityBanner'
+import { ActionMenu } from './control/ActionButtons'
+import { cityAction, powerAction } from './control/cityActions'
+import { CityControls } from './control/CityControls'
+import { useCityPower } from './control/power'
 import { CityContext, type Consent } from './shared/cityContext'
 import { Problems } from './shared/Problems'
 import { CopyCommand } from './shared/CopyCommand'
 import { folderOf, gcCommand, shellCommand } from './shared/commands'
-import { CityStatePill } from './shared/StatePill'
+import { CityStatePill, Pill } from './shared/StatePill'
 import { SetupGuide } from './setup/SetupGuide'
 import { CITY_TABS } from './tabs'
-import { GAS_CITY_KEY, useCityList, useProjectCity } from './useGasCity'
+import { GAS_CITY_KEY, useCityList, useCityPaused, useProjectCity } from './useGasCity'
 import { PlainButton } from './shared/PlainButton'
 
 /** What the project's Gas City is doing, or how to get one. */
@@ -77,45 +81,61 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
 
   return (
     <CityContext.Provider value={{ city, gc: list.gc, dashboardUrl, project, consent, allow, openTab }}>
-      <Tabs.Root value={active.id} onValueChange={openTab} data-tour="gas-city" className="@container flex h-full flex-col overflow-hidden">
-        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 pt-4">
-          <div className="min-w-0">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <CityName city={city} cities={list.cities} more={list.truncated} onChoose={path => setState({ gasCity: path })} />
-              <CityStatePill state={city.state} />
+      <CityControls>
+        <Tabs.Root value={active.id} onValueChange={openTab} data-tour="gas-city" className="@container flex h-full flex-col overflow-hidden">
+          <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 pt-4">
+            <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <CityName city={city} cities={list.cities} more={list.truncated} onChoose={path => setState({ gasCity: path })} />
+                <CityStatePill state={city.state} />
+                {/* A city that is off has its start button in the banner. */}
+                {city.state === 'running' && <CityMenu city={city} />}
+              </div>
+              <ProjectRole city={city} project={project} onChoose={path => setState({ gasCity: path })} />
             </div>
-            <ProjectRole city={city} project={project} onChoose={path => setState({ gasCity: path })} />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs tabular-nums text-(--color-fg-muted)" title={city.state === 'running' ? 'Refreshes every minute while this view is open' : undefined}>
-              Updated {new Date(updatedAt).toLocaleTimeString()}
-            </span>
-            <Button size="sm" variant="ghost" leadingIcon={<Icon name="RefreshCw" size="sm" />} onClick={() => void queryClient.invalidateQueries({ queryKey: [GAS_CITY_KEY] })}>Refresh</Button>
-            <LearnButton id="gas-city" />
-            <Commands city={city} />
-            {dashboardUrl && (
-              <Button size="sm" data-tour="gas-city-dashboard" trailingIcon={<Icon name="ExternalLink" size="sm" />} onClick={() => void openUrl(dashboardUrl)}>Open dashboard</Button>
-            )}
-          </div>
-        </header>
-        <Tabs.List aria-label="Gas City" className="mt-2 shrink-0 gap-1 px-4">
-          {CITY_TABS.map(tab => (
-            <Tabs.Trigger key={tab.id} value={tab.id} data-tour="gas-city-tab" data-tour-item={tab.id} className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-2 -outline-offset-2">
-              <Icon name={tab.icon} size="sm" />
-              {tab.label}
-            </Tabs.Trigger>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs tabular-nums text-(--color-fg-muted)" title={city.state === 'running' ? 'Refreshes every minute while this view is open' : undefined}>
+                Updated {new Date(updatedAt).toLocaleTimeString()}
+              </span>
+              <Button size="sm" variant="ghost" leadingIcon={<Icon name="RefreshCw" size="sm" />} onClick={() => void queryClient.invalidateQueries({ queryKey: [GAS_CITY_KEY] })}>Refresh</Button>
+              <LearnButton id="gas-city" />
+              <Commands city={city} />
+              {dashboardUrl && (
+                <Button size="sm" data-tour="gas-city-dashboard" trailingIcon={<Icon name="ExternalLink" size="sm" />} onClick={() => void openUrl(dashboardUrl)}>Open dashboard</Button>
+              )}
+            </div>
+          </header>
+          <Tabs.List aria-label="Gas City" className="mt-2 shrink-0 gap-1 px-4">
+            {CITY_TABS.map(tab => (
+              <Tabs.Trigger key={tab.id} value={tab.id} data-tour="gas-city-tab" data-tour-item={tab.id} className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-2 -outline-offset-2">
+                <Icon name={tab.icon} size="sm" />
+                {tab.label}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+          {CITY_TABS.map(({ id, Component }) => (
+            <Tabs.Content key={id} value={id} data-tour={`gas-city-${id}`} className="min-h-0 flex-1 overflow-y-auto">
+              <div className="mx-auto max-w-6xl space-y-4 p-5">
+                {id !== 'about' && <CityBanner />}
+                {(city.state !== 'missing' || id === 'about') && <Component />}
+              </div>
+            </Tabs.Content>
           ))}
-        </Tabs.List>
-        {CITY_TABS.map(({ id, Component }) => (
-          <Tabs.Content key={id} value={id} data-tour={`gas-city-${id}`} className="min-h-0 flex-1 overflow-y-auto">
-            <div className="mx-auto max-w-6xl space-y-4 p-5">
-              {id !== 'about' && <CityBanner />}
-              {(city.state !== 'missing' || id === 'about') && <Component />}
-            </div>
-          </Tabs.Content>
-        ))}
-      </Tabs.Root>
+        </Tabs.Root>
+      </CityControls>
     </CityContext.Provider>
+  )
+}
+
+/** Pauses and stops the city. */
+function CityMenu({ city }: { city: CitySummary }) {
+  const isPaused = useCityPaused()
+  const power = useCityPower(city.path)
+  return (
+    <>
+      {isPaused && <Pill tone="neutral">Paused</Pill>}
+      {(!power || power.error) && <ActionMenu label={`Pause or stop ${city.name}`} actions={[cityAction(city, isPaused), powerAction(city)]} />}
+    </>
   )
 }
 

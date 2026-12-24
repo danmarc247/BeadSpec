@@ -1,0 +1,135 @@
+import type { Page } from '@playwright/test'
+import { expect, openTab, openView, still, test } from './demo'
+import { accessibilityProblems } from './accessibility'
+
+const sent = (page: Page, command: string) => page.evaluate(name =>
+  window.__DEMO__!.calls.filter(call => call.command === name).map(call => call.args), command)
+const session = (page: Page, name: string) => page.getByRole('dialog', { name })
+const pastTheEdge = (page: Page) => page.getByRole('dialog').last().evaluate(el => el.scrollWidth - el.clientWidth)
+
+async function openCity(page: Page, tab?: string) {
+  await openView(page, 'Gas City')
+  if (tab) await openTab(page, tab)
+}
+
+test('looks into the session of a working agent from the map, and writes to it', async ({ page, openDemo }) => {
+  await openDemo()
+  await openCity(page)
+  await page.getByTitle('Look at the session of harbor/coder-1').click()
+  const view = session(page, 'harbor/coder-1')
+  await expect(view.getByText('Working', { exact: true })).toBeVisible()
+  await expect(view.getByText(/permission mode Bypass permissions/)).toBeVisible()
+  await expect(view.getByText('Running the whole test suite before I commit.')).toBeInViewport()
+  await view.getByRole('tab', { name: 'Terminal' }).click()
+  await expect(view.getByText(/bypass permissions on/)).toBeVisible()
+  await view.getByRole('textbox', { name: 'Write to harbor/coder-1' }).fill('Name the bead in the commit')
+  await page.keyboard.press('Control+Enter')
+  await expect(view.getByText(/^Sent\./)).toBeVisible()
+  expect(await sent(page, 'write_to_session')).toMatchObject([{ message: 'Name the bead in the commit', interrupt: false }])
+  await view.getByRole('tab', { name: 'Conversation' }).click()
+  await expect(view.getByText('Understood. I take this into account.')).toBeInViewport({ timeout: 15_000 })
+})
+
+test('puts a session to sleep, wakes it and ends it, with a question where agents start or work is lost', async ({ page, openDemo }) => {
+  await openDemo()
+  await openCity(page, 'Agents')
+  await page.getByRole('button', { name: 'Look at mayor' }).click()
+  const view = session(page, 'mayor')
+  const more = async (entry: string) => {
+    await view.getByRole('button', { name: 'More for this session' }).click()
+    await page.getByRole('menuitem', { name: entry }).click()
+  }
+  await more('Put to sleep')
+  await expect(view.getByText('Asleep')).toBeVisible()
+  await expect(view.getByText(/This wakes the agent/)).toBeVisible()
+  await more('Wake…')
+  const question = page.getByRole('dialog', { name: 'Wake mayor?' })
+  await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await question.getByRole('button', { name: 'Wake', exact: true }).click()
+  await expect(view.getByText('Ready for a message')).toBeVisible()
+  await more('End conversation…')
+  await page.getByRole('dialog', { name: 'End the conversation of mayor?' }).getByRole('button', { name: 'End conversation' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Look at mayor' })).toHaveCount(0)
+})
+
+test('pauses a rig and takes that back, with the keyboard', async ({ page, openDemo }) => {
+  await openDemo()
+  await openCity(page, 'Rigs')
+  await page.getByRole('button', { name: 'Pause (harbor)' }).press('Enter')
+  await expect(page.getByText('Paused. Agents take no work from it.')).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).press('Enter')
+  await expect(page.getByRole('button', { name: 'Pause (harbor)' })).toBeVisible()
+  expect((await sent(page, 'change_city')).map(args => (args as { change: { kind: string } }).change.kind)).toEqual(['pause_rig', 'resume_rig'])
+})
+
+test('stops the city after a question and starts it again', async ({ page, openDemo }) => {
+  await openDemo()
+  await openCity(page)
+  await page.getByRole('button', { name: 'Pause or stop port-city' }).click()
+  await page.getByRole('menuitem', { name: 'Stop city…' }).click()
+  const question = page.getByRole('dialog', { name: 'Stop port-city?' })
+  await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await expect(question.getByText('gc stop /home/dev/port-city')).toBeVisible()
+  await question.getByRole('button', { name: 'Stop city' }).click()
+  await expect(page.getByText('Stopping port-city')).toBeVisible()
+  await expect(page.getByText('This city is off')).toBeVisible()
+  await page.getByRole('button', { name: 'Start city…' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Start city' }).click()
+  await expect(page.getByText('Starting port-city')).toBeVisible()
+  await expect(page.getByText('Who is working on what')).toBeVisible()
+})
+
+test('answers a message and writes a new one', async ({ page, openDemo }) => {
+  await openDemo()
+  await openCity(page, 'Mail')
+  await page.getByRole('textbox', { name: 'Reply to mayor' }).fill('Email only')
+  await page.getByRole('button', { name: 'Send reply' }).click()
+  await expect(page.getByText('Reply sent to mayor.')).toBeVisible()
+  await page.getByRole('button', { name: 'Write a message' }).click()
+  const form = page.getByRole('dialog', { name: 'Write to an agent' })
+  await form.getByRole('combobox', { name: 'To' }).selectOption('harbor/reviewer')
+  await form.getByRole('textbox', { name: 'Subject' }).fill('Next review')
+  await form.getByRole('textbox', { name: 'Message' }).fill('Please read the importer change first.')
+  await form.getByRole('button', { name: 'Send message' }).click()
+  await page.getByRole('button', { name: 'From you and between agents' }).click()
+  await expect(page.getByRole('list', { name: 'Messages' }).getByText('Next review')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Messages' }).getByText('Re: Email or text message for skippers?')).toBeVisible()
+})
+
+test('a session, a question and a new message fit in a narrow window', async ({ page, openDemo }) => {
+  await page.setViewportSize({ width: 520, height: 700 })
+  await openDemo()
+  await openCity(page, 'Agents')
+  await page.getByRole('button', { name: 'Look at harbor/coder-1' }).click()
+  await expect(session(page, 'harbor/coder-1').getByText('Working', { exact: true })).toBeVisible()
+  expect(await pastTheEdge(page)).toBe(0)
+  await page.getByRole('button', { name: 'More for this session' }).click()
+  await page.getByRole('menuitem', { name: 'Restart…' }).click()
+  await expect(page.getByRole('dialog', { name: 'Restart harbor/coder-1?' })).toBeVisible()
+  expect(await pastTheEdge(page)).toBe(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Restart harbor/coder-1?' })).toBeHidden()
+  await session(page, 'harbor/coder-1').getByRole('button', { name: 'Close' }).click()
+  await expect(session(page, 'harbor/coder-1')).toBeHidden()
+  await openTab(page, 'Mail')
+  await page.getByRole('button', { name: 'Write a message' }).click()
+  await expect(page.getByRole('dialog', { name: 'Write to an agent' })).toBeVisible()
+  expect(await pastTheEdge(page)).toBe(0)
+})
+
+for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
+  test(`a session and a question are readable, ${theme} theme`, async ({ page, openDemo }) => {
+    await openDemo({ theme })
+    await openCity(page, 'Agents')
+    await page.getByRole('button', { name: 'Look at harbor/coder-1' }).click()
+    await expect(session(page, 'harbor/coder-1').getByRole('log')).toBeVisible()
+    await still(page)
+    expect(await accessibilityProblems(page, '[role=dialog]')).toEqual([])
+    await page.getByRole('button', { name: 'More for this session' }).click()
+    await page.getByRole('menuitem', { name: 'End conversation…' }).click()
+    await expect(page.getByRole('dialog', { name: 'End the conversation of harbor/coder-1?' })).toBeVisible()
+    await still(page)
+    expect(await accessibilityProblems(page, '[role=dialog]')).toEqual([])
+  })
+}

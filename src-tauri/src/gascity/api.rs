@@ -67,12 +67,28 @@ impl Api {
         query: &[(&str, &str)],
         body: Option<&Value>,
     ) -> Result<Value, ApiError> {
+        self.change(Method::POST, city, path, query, body).await
+    }
+
+    /// Changes a setting of the city itself.
+    pub(crate) async fn patch(&self, city: &str, body: &Value) -> Result<Value, ApiError> {
+        self.change(Method::PATCH, city, &[], &[], Some(body)).await
+    }
+
+    async fn change(
+        &self,
+        method: Method,
+        city: &str,
+        path: &[&str],
+        query: &[(&str, &str)],
+        body: Option<&Value>,
+    ) -> Result<Value, ApiError> {
         let mut full = vec!["v0", "city", city];
         full.extend(path);
         let request = self
-            .request(Method::POST, &full, query, body)
+            .request(method, &full, query, body)
             .map_err(ApiError::from)?;
-        let what = path.last().copied().unwrap_or("supervisor");
+        let what = path.last().copied().unwrap_or(city);
         self.send(what, request).await.map_err(|mut error| {
             if error.status.is_none() {
                 error

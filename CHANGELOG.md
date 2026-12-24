@@ -16,6 +16,8 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **More actions in the menu of an issue:** add a note, mark an issue as related to, a duplicate of or replaced by another one, and delete it. Notes are shown below the description
 - **Undo for these actions,** with the message or `Ctrl+Z`, also after a restart. BeadSpec saves the affected issues in its data folder first, for up to 30 days. It asks before it deletes several issues, and where an undo is not possible or not tested yet, such as in WSL and over SSH
 - **Send to Gas City:** hands an OpenSpec change or selected issues to an agent of a city. The issues, the agent's settings and the commands are shown first, then the progress
+- **Gas City sessions:** what an agent says and shows in its terminal, with a field to write to it
+- **Control a city:** start, stop and pause a city, pause rigs and agents, put sessions to sleep or end them, and answer and write mail. What cannot be undone asks first
 
 ### Changed
 - The project is now called **BeadSpec+**, and its repository `BeadSpecPlus`. Old links and the search for new versions in installed copies still work. The app itself still shows the name BeadSpec

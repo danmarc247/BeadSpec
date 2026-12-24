@@ -9,6 +9,7 @@ use std::time::Duration;
 const MAX_FILE_BYTES: usize = 512 * 1024;
 const MAX_GC_OUTPUT: usize = 8 * 1024 * 1024;
 const GC_TIMEOUT: Duration = Duration::from_secs(40);
+const GC_POWER_TIMEOUT: Duration = Duration::from_secs(240);
 /// Calls from the app must not count as the user's own gc usage.
 const NO_TRACKING: [(&str, &str); 2] = [("DO_NOT_TRACK", "1"), ("GC_DISABLE_USAGE_METRICS", "1")];
 
@@ -239,8 +240,23 @@ impl Host {
             full.extend(["--city", city]);
         }
         full.extend(args);
-        let output = self.gc_output(gc, city, &full).await?;
+        let output = self.gc_output(gc, city, &full, GC_TIMEOUT).await?;
         parse_gc_output(&output, args)
+    }
+
+    /// Starts or stops a city in its folder. `gc start` waits until the city is ready, which
+    /// took 43 seconds for a small one.
+    pub(crate) async fn gc_power(
+        &self,
+        gc: Option<&Path>,
+        city: &str,
+        command: &str,
+    ) -> Result<Value, GcFailure> {
+        let args = [command, "--json"];
+        let output = self
+            .gc_output(gc, Some(city), &args, GC_POWER_TIMEOUT)
+            .await?;
+        parse_gc_output(&output, &args)
     }
 
     async fn gc_output(
@@ -248,6 +264,7 @@ impl Host {
         gc: Option<&Path>,
         city: Option<&str>,
         args: &[&str],
+        timeout: Duration,
     ) -> Result<ManagedOutput, GcFailure> {
         let failure = |message: String| GcFailure { message };
         match self {
@@ -266,7 +283,7 @@ impl Host {
                     &gc.to_string_lossy(),
                     args,
                     &folder,
-                    GC_TIMEOUT,
+                    timeout,
                     &env,
                     MAX_GC_OUTPUT,
                 )

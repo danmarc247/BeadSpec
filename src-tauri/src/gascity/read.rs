@@ -344,6 +344,7 @@ impl Reader<'_> {
                     created_at: time(message, "created_at"),
                     read: flag(message, "read"),
                     for_you: to == "human",
+                    rig: text(message, "rig"),
                     to,
                 })
             })

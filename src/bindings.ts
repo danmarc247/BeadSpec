@@ -176,6 +176,15 @@ export const commands = {
 	createCityConvoy: (projectPath: string, cityPath: string, title: string, issues: string[], options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("create_city_convoy", { projectPath, cityPath, title, issues }, options)),
 	/** Hands one issue to an agent, which works on the account of the user and can cost money. */
 	sendIssueToCity: (projectPath: string, cityPath: string, target: string, issueId: string, options?: InvokeOptions) => typedError<SendResult, string>(__TAURI_INVOKE("send_issue_to_city", { projectPath, cityPath, target, issueId }, options)),
+	/** The screen and the conversation of one session. Reading does not disturb the agent. */
+	lookAtSession: (cityPath: string, sessionId: string, options?: InvokeOptions) => typedError<SessionLook, string>(__TAURI_INVOKE("look_at_session", { cityPath, sessionId }, options)),
+	/** Pauses, resumes, wakes or ends a part of a running city. */
+	changeCity: (cityPath: string, change: CityChange, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_city", { cityPath, change }, options)),
+	/** Wakes a session that sleeps. The agent answers on the account of the user. */
+	writeToSession: (cityPath: string, sessionId: string, message: string, interrupt: boolean, options?: InvokeOptions) => typedError<WriteOutcome, string>(__TAURI_INVOKE("write_to_session", { cityPath, sessionId, message, interrupt }, options)),
+	sendCityMail: (cityPath: string, to: string, subject: string, body: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("send_city_mail", { cityPath, to, subject, body }, options)),
+	/** Starts or stops a whole city. A start can take several minutes. */
+	powerCity: (cityPath: string, on: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("power_city", { cityPath, on }, options)),
 	getNeedsYou: (projectPath: string, options?: InvokeOptions) => typedError<NeedsYou, string>(__TAURI_INVOKE("get_needs_you", { projectPath }, options)),
 	listWaitingWork: (projectPath: string, options?: InvokeOptions) => typedError<WaitingItem[], string>(__TAURI_INVOKE("list_waiting_work", { projectPath }, options)),
 	/** Comments by others after your own last one, on open issues. */
@@ -1099,6 +1108,17 @@ export type CityAgents = {
 	total: number,
 	truncated: boolean,
 };
+
+/**  A change that takes effect at once. Names are the full names of gc. */
+export type CityChange = 
+/**  A paused agent, rig or city finishes what it does and starts nothing new. */
+{ kind: "pause_city" } | { kind: "resume_city" } | { kind: "pause_rig"; name: string } | { kind: "resume_rig"; name: string } | { kind: "pause_agent"; name: string } | { kind: "resume_agent"; name: string } | 
+/**  Ends the process and keeps the conversation. */
+{ kind: "sleep_session"; id: string } | { kind: "wake_session"; id: string } | 
+/**  Ends the process. Gas City starts it again with the same conversation. */
+{ kind: "restart_session"; id: string } | 
+/**  Ends the conversation. It cannot be opened again. */
+{ kind: "close_session"; id: string };
 
 export type CityConvoys_Deserialize = {
 	info: SectionInfo,
@@ -2445,6 +2465,8 @@ export type MailRow = {
 	created_at: string | null,
 	read: boolean,
 	for_you: boolean,
+	/**  Where the message is kept. Needed to answer it. */
+	rig: string | null,
 };
 
 /**  A note without its text, which `ruflo memory list` leaves out. */
@@ -3264,6 +3286,38 @@ export type SessionAnswer =
 /**  The question is gone, or another one took its place. Nothing was sent. */
 "not_waiting";
 
+/**  A session as it is right now. Reading it does not disturb the agent. */
+export type SessionLook_Deserialize = {
+	session: SessionRow_Deserialize,
+	model?: string | null,
+	effort?: string | null,
+	permission_mode?: string | null,
+	/**  `None` when gc cannot tell. */
+	is_busy?: boolean | null,
+	/**  The last lines of its terminal, while it runs. */
+	screen?: string | null,
+	turns: SessionTurn_Deserialize[],
+	/**  There are earlier turns that are not included. */
+	truncated: boolean,
+	problems: string[],
+};
+
+/**  A session as it is right now. Reading it does not disturb the agent. */
+export type SessionLook = {
+	session: SessionRow,
+	model: string | null,
+	effort: string | null,
+	permission_mode: string | null,
+	/**  `None` when gc cannot tell. */
+	is_busy: boolean | null,
+	/**  The last lines of its terminal, while it runs. */
+	screen: string | null,
+	turns: SessionTurn[],
+	/**  There are earlier turns that are not included. */
+	truncated: boolean,
+	problems: string[],
+};
+
 export type SessionQuestion_Deserialize = {
 	request_id: string,
 	kind: string,
@@ -3336,6 +3390,22 @@ export type SessionSnapshot = {
 	created_at: string,
 	is_auto: boolean,
 	metadata: string | null,
+};
+
+/**  One entry of the conversation between an agent and whoever writes to it. */
+export type SessionTurn_Deserialize = {
+	/**  `user` is everything that was sent to the agent, also by Gas City itself. */
+	role: string,
+	text: string,
+	at?: string | null,
+};
+
+/**  One entry of the conversation between an agent and whoever writes to it. */
+export type SessionTurn = {
+	/**  `user` is everything that was sent to the agent, also by Gas City itself. */
+	role: string,
+	text: string,
+	at: string | null,
 };
 
 export type SharedItem_Deserialize = {
@@ -4351,6 +4421,14 @@ export type WorkspaceContext = {
 	label_worktree: string,
 	label_repo: string,
 };
+
+export type WriteOutcome = 
+/**  gc took it. Whether the agent read it shows only in the conversation. */
+"sent" | 
+/**  The agent waits for an answer to a question first. Nothing was sent. */
+"has_question" | 
+/**  The conversation has ended. Nothing was sent. */
+"closed";
 
 /**  What bd or the Beads server answered to a write command. */
 export type WriteResult = {

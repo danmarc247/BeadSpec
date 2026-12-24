@@ -72,7 +72,7 @@ impl City {
 }
 
 /// An address part, so that an ID cannot lead to another command.
-fn check(id: &str) -> Result<(), String> {
+pub(super) fn check(id: &str) -> Result<(), String> {
     match id {
         "" | "." | ".." => Err(format!("invalid id '{id}'")),
         _ => Ok(()),

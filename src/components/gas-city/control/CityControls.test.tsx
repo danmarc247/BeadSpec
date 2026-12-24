@@ -1,0 +1,212 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { SessionLook } from '../../../bindings'
+import { HashStateProvider } from '../../../contexts/HashStateContext'
+import { useProjectStore } from '../../../hooks/useProject'
+import { useTextDrafts } from '../../../stores/textDrafts'
+import { button, cleanupApps, click, findButton, mockCommands, press, renderApp, settle, textarea, type } from '../../../test/renderApp'
+import { ToastContainer } from '../../ui/Toast'
+import { useToastStore } from '../../ui/useToast'
+import running from '../fixtures/running.json'
+import stopped from '../fixtures/stopped.json'
+import { GasCityView } from '../GasCityView'
+
+const CITY = '/work/demo-city'
+const text = () => document.body.textContent ?? ''
+const alert = () => document.querySelector('[role=alert]')?.textContent
+const hash = () => JSON.parse(decodeURIComponent(window.location.hash.slice(1))) as Record<string, unknown>
+type Answer = (args: Record<string, unknown>) => unknown
+
+async function show(tab: string, answers: Record<string, unknown> = {}, base: Record<string, unknown> = running) {
+  window.location.hash = encodeURIComponent(JSON.stringify({ view: 'gascity', gasCityTab: tab }))
+  const all = { change_city: null, power_city: null, write_to_session: 'sent', send_city_mail: null, reply_to_city_mail: true, mark_city_mail: null, ...base, ...answers }
+  const calls = mockCommands(Object.fromEntries(Object.entries(all).map(([command, answer]) =>
+    [command, typeof answer === 'function' ? answer as Answer : () => answer])))
+  await renderApp(<HashStateProvider><GasCityView /><ToastContainer /></HashStateProvider>)
+  await settle()
+  return (command: string) => calls.filter(call => call.command === command).map(call => call.args)
+}
+
+const choose = async (menu: string | RegExp, item: string) => {
+  await click(button(menu))
+  const entry = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find(element => element.textContent === item)
+  if (!entry) throw new Error(`No entry ${item}`)
+  await click(entry)
+}
+
+beforeEach(() => {
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
+  globalThis.IntersectionObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof IntersectionObserver
+  useProjectStore.setState({ activeProject: '/work/alpha', activeProjectId: 'alpha', connecting: null })
+})
+afterEach(async () => {
+  useToastStore.setState({ toasts: [] })
+  useTextDrafts.setState({ drafts: {} })
+  await cleanupApps()
+})
+
+describe('pausing', () => {
+  it('happens at once, and can be undone', async () => {
+    const calls = await show('rigs')
+    await click(button('Pause (alpha)'))
+    expect(calls('change_city')).toEqual([{ cityPath: CITY, change: { kind: 'pause_rig', name: 'alpha' } }])
+    expect(text()).toContain('alpha is paused.')
+    await click(button('Undo'))
+    expect(calls('change_city')[1]).toEqual({ cityPath: CITY, change: { kind: 'resume_rig', name: 'alpha' } })
+  })
+
+  it('says why it did not work', async () => {
+    await show('rigs', { change_city: () => { throw 'Gas City took too long to answer' } })
+    await click(button('Pause (alpha)'))
+    expect(text()).toContain('Gas City took too long to answer')
+    expect(findButton('Undo')).toBeUndefined()
+  })
+
+  it('asks before agents work again', async () => {
+    const rigs = running.list_city_rigs.rigs.map(rig => rig.name === 'alpha' ? { ...rig, suspended: true } : rig)
+    const calls = await show('rigs', { list_city_rigs: { ...running.list_city_rigs, rigs } })
+    await click(button('Resume… (alpha)'))
+    expect(calls('change_city')).toEqual([])
+    expect(document.activeElement?.textContent).toBe('Cancel')
+    await click(button('Resume'))
+    expect(calls('change_city')).toEqual([{ cityPath: CITY, change: { kind: 'resume_rig', name: 'alpha' } }])
+    expect(document.querySelector('[role=dialog]')).toBeNull()
+  })
+})
+
+describe('starting and stopping', () => {
+  it('stops a city only after a question that says what is lost', async () => {
+    let finish = () => {}
+    const calls = await show('overview', { power_city: () => new Promise(resolve => { finish = () => resolve(null) }) })
+    await choose(/^Pause or stop/, 'Stop city…')
+    expect(text()).toContain('also in the middle of a step')
+    expect(calls('power_city')).toEqual([])
+    await click(button('Stop city'))
+    expect(calls('power_city')).toEqual([{ cityPath: CITY, on: false }])
+    expect(text()).toContain('Stopping demo-city')
+    expect(findButton(/^Pause or stop/)).toBeUndefined()
+    await act(async () => finish())
+    await settle()
+    expect(text()).not.toContain('Stopping demo-city')
+  })
+
+  it('keeps the reason on screen when a start fails', async () => {
+    await show('overview', { power_city: () => { throw 'port 3307 is in use' } }, stopped)
+    await click(button('Start city…'))
+    expect(text()).toContain('every other city registered on this computer')
+    await click(button('Start city'))
+    expect(text()).toContain('demo-city could not be started')
+    expect(text()).toContain('port 3307 is in use')
+    expect(button('Start city…')).toBeTruthy()
+  })
+})
+
+describe('the session of an agent', () => {
+  const row = running.list_city_agents.agents.find(agent => !agent.housekeeping && agent.session)!.session!
+  const look = (more: Partial<SessionLook> = {}, session: Partial<SessionLook['session']> = {}): SessionLook => ({
+    session: { ...row, ...session }, model: 'demo-model', effort: 'max', permission_mode: 'bypass', is_busy: false, screen: 'the screen',
+    turns: [{ role: 'user', text: 'List the bugs', at: null }, { role: 'assistant', text: `<b>Done</b> ${'x'.repeat(2000)} end`, at: null }],
+    truncated: false, problems: [], ...more,
+  })
+  const open = async (answers: Record<string, unknown>) => {
+    const calls = await show('agents', answers)
+    await click(button(`Look at ${row.title}`))
+    await settle()
+    return calls
+  }
+
+  it('shows what was said as plain text, and with which settings', async () => {
+    const calls = await open({ look_at_session: look() })
+    expect(calls('look_at_session')[0]).toEqual({ cityPath: CITY, sessionId: row.id })
+    expect(text()).toContain('permission mode bypass')
+    expect(text()).toContain('Ready for a message')
+    expect(text()).toContain('<b>Done</b>')
+    expect(text()).not.toContain('x end')
+    await click(button('Show all'))
+    expect(text()).toContain('x end')
+  })
+
+  it('sends a message with Ctrl+Enter, and interrupts only when asked to', async () => {
+    const calls = await open({ look_at_session: look({ is_busy: true }) })
+    await type(textarea(), 'Stop after this')
+    await press(textarea(), 'Enter', { ctrlKey: true })
+    await settle()
+    expect(calls('write_to_session')).toEqual([{ cityPath: CITY, sessionId: row.id, message: 'Stop after this', interrupt: false }])
+    expect(textarea().value).toBe('')
+    await type(textarea(), 'Now')
+    await click(document.querySelector('input[type=checkbox]')!)
+    await click(button('Send'))
+    expect(calls('write_to_session')[1]).toMatchObject({ message: 'Now', interrupt: true })
+  })
+
+  it.each([
+    ['has_question', 'waits for an answer to its question'],
+    ['closed', 'has ended'],
+  ])('keeps the text when nothing was sent: %s', async (outcome, reason) => {
+    await open({ look_at_session: look(), write_to_session: outcome })
+    await type(textarea(), 'Hello')
+    await click(button('Send'))
+    expect(alert()).toContain(reason)
+    expect(textarea().value).toBe('Hello')
+  })
+
+  it('leads to the question of the agent instead of a line to write in', async () => {
+    await open({ look_at_session: look({}, { waiting_for: 'approval' }) })
+    expect(document.querySelector('textarea')).toBeNull()
+    await click(button('Answer in Needs you'))
+    expect(hash().view).toBe('needs-you')
+  })
+
+  it('ends a conversation only after a question, and stays when that fails', async () => {
+    const calls = await open({ look_at_session: look(), change_city: () => { throw 'session is busy' } })
+    await choose('More for this session', 'End conversation…')
+    expect(text()).toContain('cannot be opened again')
+    await click(button('End conversation'))
+    expect(calls('change_city')).toEqual([{ cityPath: CITY, change: { kind: 'close_session', id: row.id } }])
+    expect(alert()).toContain('session is busy')
+    expect(button('End conversation')).toBeTruthy()
+  })
+})
+
+describe('mail', () => {
+  const [message] = running.list_city_mail.messages
+
+  it('is answered in the message', async () => {
+    const calls = await show('mail')
+    await type(textarea(), 'Yes, go on')
+    await click(button('Send reply'))
+    expect(calls('reply_to_city_mail')).toEqual([{ cityPath: CITY, mailId: message.bead.id, rig: message.rig, subject: message.subject, body: 'Yes, go on' }])
+    expect(text()).toContain('Reply sent to mayor.')
+    expect(textarea().value).toBe('')
+  })
+
+  it('keeps a reply that did not arrive', async () => {
+    await show('mail', { reply_to_city_mail: () => { throw 'no answer' } })
+    await type(textarea(), 'Yes')
+    await click(button('Send reply'))
+    expect(alert()).toContain('no answer')
+    expect(textarea().value).toBe('Yes')
+  })
+
+  it('is marked as read and back', async () => {
+    const calls = await show('mail')
+    await click(button('Mark as read'))
+    await click(button('Undo'))
+    expect(calls('mark_city_mail').map(({ read }) => read)).toEqual([true, false])
+  })
+
+  it('goes only to agents that have a session', async () => {
+    const calls = await show('mail')
+    await click(button('Write a message'))
+    const select = document.querySelector<HTMLSelectElement>('[role=dialog] select')!
+    const names = [...select.options].slice(1).map(option => option.value)
+    expect(names).toEqual(running.list_city_agents.agents.filter(agent => agent.session && !agent.housekeeping).map(agent => agent.name))
+    await act(async () => { select.value = names[0]; select.dispatchEvent(new Event('change', { bubbles: true })) })
+    await type(document.querySelector<HTMLInputElement>('[role=dialog] input')!, 'Plan')
+    await type(textarea(document.querySelector('[role=dialog]')!), 'What is next?')
+    await click(button('Send message'))
+    expect(calls('send_city_mail')).toEqual([{ cityPath: CITY, to: names[0], subject: 'Plan', body: 'What is next?' }])
+    expect(document.querySelector('[role=dialog]')).toBeNull()
+  })
+})
