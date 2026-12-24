@@ -56,9 +56,9 @@ You hand an issue to an agent with `gc sling`, watch the agents in the Gas City 
 
 - **Example:** In the sample, the agent `harbor/coder-1` has the issue `harbor-t1a`. Another agent, `mayor`, has sent you mail: “Email or text message for skippers?”. `gc mail inbox` lists that mail.
 - **What it does not do:** It has no link to OpenSpec. It reviews work only if you choose a workflow (formula) with a review step. We found no spending limit in it, so set one with your model provider.
-- **What it changes:** On the computer: the program `gc` and the programs it needs, a folder for the city, and a background service that starts with the computer. `gc supervisor uninstall` removes the service. In the project: `gc rig add` sets up Beads, edits `.gitignore` and may make a commit.
+- **What it changes:** On the computer: the program `gc` and the programs it needs, a folder for the city, and a background service that starts with the computer. The tab Computer of the Gas City view removes the service. In the project: `gc rig add` sets up Beads, edits `.gitignore` and may make a commit.
 - **Do you need it?** No. It is not needed for one agent that you start yourself. It needs Beads.
-- **If it is missing:** Install it in Settings > Tools & Updates. Then follow the steps in the Gas City view: `gc init <folder>` makes a city, and `gc rig add <folder>` adds your project.
+- **If it is missing:** Install it in Settings > Tools & Updates. Then follow the steps in the Gas City view: a form creates a city, and the tab Rigs of the city adds your project.
 
 ### GitNexus
 

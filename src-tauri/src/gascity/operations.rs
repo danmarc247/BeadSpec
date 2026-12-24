@@ -103,19 +103,6 @@ fn project(report: CityReport, value: &Value) -> Result<(Vec<CityReportRow>, boo
             "servers",
             &["name", "transport", "source", "description", "layer"],
         ),
-        Trace => (
-            "records",
-            &[
-                "record_type",
-                "ts",
-                "template",
-                "session_name",
-                "reason_code",
-                "outcome_code",
-                "tick_id",
-                "trace_id",
-            ],
-        ),
         Reliability => (
             "groups",
             &[
@@ -147,18 +134,6 @@ fn project(report: CityReport, value: &Value) -> Result<(Vec<CityReportRow>, boo
                 "url",
             ],
         ),
-        Metrics => (
-            "",
-            &[
-                "state",
-                "reason",
-                "endpoint_hostname",
-                "cleanup_pending",
-                "accepted_notice_version",
-                "required_notice_version",
-            ],
-        ),
-        Doctor => ("results", &["name", "status", "message", "fix_hint"]),
     };
     let invalid = || "This version of Gas City returned an unfamiliar report.".to_string();
     let mut rows = vec![];
@@ -234,6 +209,20 @@ fn project(report: CityReport, value: &Value) -> Result<(Vec<CityReportRow>, boo
     ))
 }
 
+/// The public address of a service, or the one that works on the computer of the city.
+fn service_address(api: &Api, city: &str, service: &Value) -> Option<String> {
+    let public = text(service, "url").filter(|url| {
+        reqwest::Url::parse(url).is_ok_and(|url| matches!(url.scheme(), "http" | "https"))
+    });
+    public.or_else(|| {
+        let mut url = api.base.clone();
+        let name = text(service, "service_name")?;
+        let parts = ["v0", "city", city, "svc", &name, ""];
+        url.path_segments_mut().ok()?.pop_if_empty().extend(parts);
+        Some(url.into())
+    })
+}
+
 impl GasCity {
     pub async fn report(
         &self,
@@ -272,10 +261,6 @@ impl GasCity {
                         city.quiet(&["mcp", "list", "--agent", target(subject)?, "--json"])
                             .await
                     }
-                    Trace => {
-                        city.quiet(&["trace", "show", "--since", "1h", "--json"])
-                            .await
-                    }
                     Reliability => city.quiet(&["analyze", "reliability", "--json"]).await,
                     Github => {
                         city.quiet(&[
@@ -289,18 +274,6 @@ impl GasCity {
                         ])
                         .await
                     }
-                    Metrics => city.quiet(&["metrics", "status", "--json"]).await,
-                    Doctor => {
-                        // A failed check also returns a useful report with ok=false.
-                        let out = city
-                            .gc_text(&["doctor", "--json"])
-                            .await
-                            .map_err(|e| e.message)?;
-                        Answer::Cli(
-                            serde_json::from_slice(&out.stdout)
-                                .map_err(|_| "No doctor report was returned.")?,
-                        )
-                    }
                     _ => unreachable!(),
                 }
             }
@@ -311,7 +284,14 @@ impl GasCity {
         let value = gather
             .take(answer)
             .ok_or("The city did not return this report.")?;
-        let (rows, truncated) = project(report, &value)?;
+        let (mut rows, truncated) = project(report, &value)?;
+        if let (Services, Some((api, name))) = (report, &city.api) {
+            for (row, service) in rows.iter_mut().zip(list(&value, "items")) {
+                if let Some(address) = service_address(api, name, service) {
+                    row.cells.push(("address".into(), address));
+                }
+            }
+        }
         Ok(CityReportData {
             info: gather.finish(&city),
             rows,
@@ -697,6 +677,20 @@ mod tests {
         .unwrap();
         assert_eq!(rows[0].cells[1].1, "a, b");
         assert!(cut);
+    }
+    #[test]
+    fn a_service_has_its_public_or_its_local_address() {
+        let base = reqwest::Url::parse("http://127.0.0.1:8372/").unwrap();
+        let api = Api::new(reqwest::Client::new(), base);
+        let of = |service: Value| service_address(&api, "my city", &service);
+        assert_eq!(
+            of(json!({"service_name":"hello","mount_path":"/svc/hello"})).unwrap(),
+            "http://127.0.0.1:8372/v0/city/my%20city/svc/hello/"
+        );
+        let public = json!({"service_name":"hello","url":"https://hello.example"});
+        assert_eq!(of(public).unwrap(), "https://hello.example");
+        let odd = json!({"service_name":"hello","url":"file:///etc/passwd"});
+        assert!(of(odd).unwrap().starts_with("http://127.0.0.1"));
     }
     #[test]
     fn readiness_is_listed_by_name() {

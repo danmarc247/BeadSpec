@@ -90,8 +90,8 @@ export const gasCity: Introduction = {
       },
       task: 'Select **Commands** at the top, and look for the one that stops the city.',
       done: {
-        manager: 'Stopping ends all agents of this city. The issues stay in Beads. BeadSpec+ shows the command, but does not run it. Find out who in your team can do that.',
-        developer: '`gc stop` ends the agents and takes the city off the list, until `gc start` brings it back. `gc suspend` only pauses it. The issues stay in Beads. BeadSpec+ shows these commands, but does not run them.',
+        manager: 'Stopping ends all agents of this city. The issues stay in Beads. The menu beside the name of the city also pauses or stops it. Agree in your team who may do that.',
+        developer: '`gc stop` ends the agents and takes the city off the list, until `gc start` brings it back. `gc suspend` only pauses it. The issues stay in Beads. The menu beside the name of the city does both, too.',
       },
       place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-commands' } },
       goal: { type: 'visible', mark: { tour: 'gas-city-command-list' } },

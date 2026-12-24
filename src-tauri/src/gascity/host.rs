@@ -16,6 +16,15 @@ const GC_ORDER_TIMEOUT: Duration = Duration::from_secs(310);
 /// Calls from the app must not count as the user's own gc usage.
 const NO_TRACKING: [(&str, &str); 2] = [("DO_NOT_TRACK", "1"), ("GC_DISABLE_USAGE_METRICS", "1")];
 
+/// `gc metrics` is about these reports, so it sees the real setting.
+fn tracking(args: &[&str]) -> &'static [(&'static str, &'static str)] {
+    if args.first() == Some(&"metrics") {
+        &[]
+    } else {
+        &NO_TRACKING
+    }
+}
+
 const READ_SCRIPT: &str = r#"for f do
   if [ -f "$f" ] && [ -r "$f" ]; then
     printf 'F %s\n' "$(head -c 524288 "$f" | wc -c | tr -d ' ')"
@@ -306,6 +315,19 @@ impl Host {
         args: &[&str],
         timeout: Duration,
     ) -> Result<ManagedOutput, GcFailure> {
+        self.gc_output_up_to(MAX_GC_OUTPUT, gc, city, args, timeout)
+            .await
+    }
+
+    /// The same for an answer that can be longer or has to be shorter.
+    pub(crate) async fn gc_output_up_to(
+        &self,
+        limit: usize,
+        gc: Option<&Path>,
+        city: Option<&str>,
+        args: &[&str],
+        timeout: Duration,
+    ) -> Result<ManagedOutput, GcFailure> {
         let failure = |message: String| GcFailure { message };
         match self {
             Self::Local(tools) => {
@@ -314,33 +336,32 @@ impl Host {
                     .gc_home
                     .as_ref()
                     .map(|home| home.to_string_lossy().into_owned());
-                let mut env = NO_TRACKING.to_vec();
+                let mut env = tracking(args).to_vec();
                 if let Some(home) = &home {
                     env.push(("GC_HOME", home));
                 }
                 let folder = city.map_or_else(std::env::temp_dir, PathBuf::from);
-                spawn_managed_with_limit(
-                    &gc.to_string_lossy(),
-                    args,
-                    &folder,
-                    timeout,
-                    &env,
-                    MAX_GC_OUTPUT,
-                )
-                .await
-                .map_err(|error| failure(error.to_string()))
+                spawn_managed_with_limit(&gc.to_string_lossy(), args, &folder, timeout, &env, limit)
+                    .await
+                    .map_err(|error| failure(error.to_string()))
             }
             Self::Wsl(wsl) => {
                 let mut command = vec!["gc"];
                 command.extend(args);
                 wsl.with_path(city.unwrap_or("/"))
                     .map_err(failure)?
-                    .run_with_options(&command, &NO_TRACKING, timeout, MAX_GC_OUTPUT)
+                    .run_with_options(&command, tracking(args), timeout, limit)
                     .await
                     .map_err(failure)
             }
             Self::Ssh(remote) => {
-                let mut full = vec!["env", "DO_NOT_TRACK=1", "GC_DISABLE_USAGE_METRICS=1", "gc"];
+                let env: Vec<_> = tracking(args)
+                    .iter()
+                    .map(|(key, value)| format!("{key}={value}"))
+                    .collect();
+                let mut full = vec!["env"];
+                full.extend(env.iter().map(String::as_str));
+                full.push("gc");
                 full.extend(args);
                 let output = remote
                     .with_path(city.unwrap_or("/"))

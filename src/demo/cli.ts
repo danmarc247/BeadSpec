@@ -41,11 +41,12 @@ export function createCliHandlers(folder: string): CliHandlers {
       const level = (given: string | null) => order.findIndex(known => known === given)
       const base = level(command.risk)
       const levels = request.flags.flatMap(given => command.flags.find(flag => flag.name === given.name)?.risk ?? []).map(level)
+      const mode = request.flags.reduce((now, given) => command.flags.find(flag => flag.name === given.name)?.mode ?? now, command.mode)
       const risk = order[Math.max(Math.min(base, ...levels), ...levels.filter(found => found > base))]
       const flags = request.flags.flatMap(({ name, values }) => (values.length ? values.map(value => `--${name}=${value}`) : [`--${name}`]))
       return {
         command: [request.program, ...request.command, ...flags, ...request.args.flat()].join(' '),
-        folder: request.city_path ?? request.project_path ?? folder, host: null, risk, mode: request.terminal && command.mode === 'run' ? 'terminal' : command.mode, asks: risk !== 'read' || request.terminal === true, notes: command.note ? [command.note] : [], token: String(++count),
+        folder: request.city_path ?? request.project_path ?? folder, host: null, risk, mode: request.terminal && mode === 'run' ? 'terminal' : mode, asks: risk !== 'read' || request.terminal === true, notes: command.note ? [command.note] : [], token: String(++count),
       }
     },
     runCliCommand: () => fail('Nothing runs in the sample project. Open your own project to use this.'),

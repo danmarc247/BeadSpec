@@ -21,6 +21,7 @@ import { PacksPage } from './packs/PacksPage'
 import { CityBanner } from './CityBanner'
 import { ActionMenu } from './control/ActionButtons'
 import { cityAction, powerAction } from './control/cityActions'
+import { ComputerTab } from './computer/ComputerTab'
 import { CityControls } from './control/CityControls'
 import { useCityPower } from './control/power'
 import { CityContext, useCityPlace, type Consent } from './shared/cityContext'
@@ -32,6 +33,9 @@ import { SetupGuide } from './setup/SetupGuide'
 import { CITY_TABS } from './tabs'
 import { GAS_CITY_KEY, useCityList, useCityPaused, useProjectCity } from './useGasCity'
 import { PlainButton } from './shared/PlainButton'
+
+/** Tabs that are not about the chosen city. */
+const FOR_ALL_CITIES = ['about', 'contexts', 'computer']
 
 /** What the project's Gas City is doing, or how to get one. */
 export function GasCityView() {
@@ -69,15 +73,16 @@ export function GasCityView() {
       </div>
     )
   }
-  if (!city && state.gasCityTab === 'commands') {
+  if (!city && (state.gasCityTab === 'commands' || state.gasCityTab === 'computer')) {
+    const isComputer = state.gasCityTab === 'computer'
     return (
       <div className="@container h-full overflow-y-auto">
         <div className="mx-auto max-w-6xl space-y-5 p-5">
           <header className="space-y-2">
             <Button variant="link" size="sm" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={() => setState({ gasCityTab: undefined })}>Set up Gas City</Button>
-            <h2 className="text-lg font-semibold">All commands of Gas City</h2>
+            <h2 className="text-lg font-semibold">{isComputer ? 'Gas City on the computer' : 'All commands of Gas City'}</h2>
           </header>
-          <CityCommands project={project} city={null} />
+          {isComputer ? <ComputerTab /> : <CityCommands project={project} city={null} />}
         </div>
       </div>
     )
@@ -86,7 +91,7 @@ export function GasCityView() {
     return (
       <div data-tour="gas-city" className="@container flex h-full flex-col">
         {list.data.problems.length > 0 && <div className="p-5 pb-0"><Problems title="BeadSpec+ could not read the list of cities." problems={list.data.problems} /></div>}
-        <div className="min-h-0 flex-1"><SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} more={<><RemoteCities /><PacksLink onOpen={() => setState({ gasCityTab: 'packs', gasCityPack: undefined })} /><p className="mb-8 text-sm"><Button variant="link" onClick={() => setState({ gasCityTab: 'commands' })}>All commands of Gas City</Button></p><AboutTab /></>} /></div>
+        <div className="min-h-0 flex-1"><SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} more={<><RemoteCities /><PacksLink onOpen={() => setState({ gasCityTab: 'packs', gasCityPack: undefined })} /><p className="mb-8 text-sm">{list.data.gc.found && <><Button variant="link" onClick={() => setState({ gasCityTab: 'computer' })}>Background service, accounts and usage reports</Button><br /></>}<Button variant="link" onClick={() => setState({ gasCityTab: 'commands' })}>All commands of Gas City</Button></p><AboutTab /></>} /></div>
       </div>
     )
   }
@@ -162,8 +167,8 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
           {tabs.map(({ id, Component }) => (
             <Tabs.Content key={id} value={id} data-tour={`gas-city-${id}`} className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto max-w-6xl space-y-4 p-5">
-                {id !== 'about' && id !== 'contexts' && <CityBanner />}
-                {(city.state !== 'missing' || id === 'about' || id === 'contexts') && <Component />}
+                {!FOR_ALL_CITIES.includes(id) && <CityBanner />}
+                {(city.state !== 'missing' || FOR_ALL_CITIES.includes(id)) && <Component />}
               </div>
             </Tabs.Content>
           ))}

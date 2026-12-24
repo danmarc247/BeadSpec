@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import type { CitySummary } from '../../bindings'
-import { useActiveProject } from '../../hooks/useProject'
 import { useToolsReport } from '../../hooks/useTools'
 import { cn } from '../../lib/cn'
-import { CommandAction } from '../cli/CommandAction'
+import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
+import { ForgetCity } from './computer/ForgetCity'
 import { ActionButton } from './control/ActionButtons'
 import { powerAction } from './control/cityActions'
 import { useCityPower } from './control/power'
@@ -21,23 +21,6 @@ function InstallGc({ place }: { place: string }) {
   return plan.supported
     ? <CopyCommand label={`Install it with ${plan.method_label}`} command={plan.command_preview} />
     : <p className="text-xs">{plan.notes.join(' ')}</p>
-}
-
-/** Takes a city off the list of this computer. Its folder stays as it is. */
-export function ForgetCity({ city, about }: { city: Pick<CitySummary, 'name' | 'path'>; about?: boolean }) {
-  const projectPath = useActiveProject()
-  return (
-    <CommandAction
-      program="gc" command="unregister" place={{ projectPath, cityPath: city.path }} preset={{ args: { 'path or name': folderOf(city.path) } }}
-      aria-label={about ? `Forget… ${city.name}` : undefined}
-      intro={(
-        <div className="space-y-2">
-          <p>Gas City takes <strong>{city.name}</strong> off its list. If it runs, its agents stop, also in the middle of a step.</p>
-          <p>The folder, its issues and its settings stay. You can add the city again later.</p>
-        </div>
-      )}
-    >Forget…</CommandAction>
-  )
 }
 
 /** A start or stop that is under way, or that failed. */
@@ -58,7 +41,7 @@ function PowerBanner({ city, on, error }: { city: CitySummary; on: boolean; erro
 
 /** Says why a city shows less than it could, and what to do about it. */
 export function CityBanner() {
-  const { city, gc } = useCity()
+  const { city, gc, openTab } = useCity()
   const power = useCityPower(city.path)
   const host = hostOf(city.path)
   if (needsMissingGc(city, gc)) {
@@ -92,8 +75,8 @@ export function CityBanner() {
       )
     case 'api_unreachable':
       return (
-        <Banner tone="warning" icon="Unplug" title="Gas City runs, but does not answer" command={<CopyCommand command="gc supervisor status" />}>
-          It may still be starting. If this stays, check it in a terminal.
+        <Banner tone="warning" icon="Unplug" title="Gas City runs, but does not answer" command={<Button size="sm" onClick={() => openTab('computer')}>Look at the background service</Button>}>
+          It may still be starting. If this stays, its log can name the reason.
         </Banner>
       )
     case 'remote':

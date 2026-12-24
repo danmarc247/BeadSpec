@@ -105,7 +105,8 @@ Change this rig sets another main branch, prefix, folder or database, and can re
       id: 'gas-city.health',
       kind: 'task',
       title: 'Check the city and its services',
-      text: 'Start with City health, then check Readiness for individual problems. Providers shows which coding tools are installed and signed in. Sign in opens the sign-in of a tool in your terminal, and Change defaults sets the model and the permission mode for new sessions. Services shows background processes and lets you restart one. Doctor checks can take a little longer.',
+      text: 'Start with City health, then check Readiness for individual problems. Providers shows which coding tools are installed and signed in. Sign in opens the sign-in of a tool in your terminal, and Change defaults sets the model and the permission mode for new sessions. Services shows background processes with their address, and lets you check or restart one. Doctor also works while a city is off. It lists each problem with its advice and can repair some of them, after a question. Trace shows what the city decided about its agents and why, and can record more about one agent for a set time.',
+      keywords: ['doctor', 'repair', 'trace', 'log', 'storage', 'diagnose', 'service'],
       related: ['gas-city.agents', 'gas-city.sandbox'],
     },
     {
@@ -268,12 +269,12 @@ Seen with Codex 0.180 on Linux.`,
       text: {
         manager: 'Setting up a city is a job for a developer, because agents get access to the code. The Gas City view shows the steps. Agree on a budget first, and tell people that a background service stays on that computer.',
         developer: `1. Install \`gc\` in Settings > Tools & Updates.
-2. Run \`gc init\` with a new folder. The city lives there, not in your project.
-3. Add your project as a rig.
+2. Choose **Create a city** in the Gas City view. It asks for a new folder, a template and the coding tool. The city lives in that folder, not in your project.
+3. Add your project in the tab Rigs of the city.
 4. Set a model that your account can use. An agent with another one starts, but does nothing.
 5. Start with one agent, one small issue and a dry run.
 
-\`gc init\` and \`gc start\` also install a background service that starts with your computer. A new city can take a few minutes until everything answers.`,
+Starting a city also installs a background service that starts with your computer. **Add an existing city** is for the folder of a city that is not on the list. A new city can take a few minutes until everything answers.`,
       },
       keywords: ['install', 'init', 'begin', 'setup', 'new city'],
       related: ['gas-city.service', 'gas-city.cost', 'gas-city.sandbox', 'gas-city.sling', 'gas-city.rigs'],
@@ -320,14 +321,18 @@ Seen with Codex 0.180 on Linux.`,
       kind: 'task',
       title: 'The background service, and how to remove it',
       text: {
-        manager: 'Starting a city installs a service that keeps running in the background, also after the computer restarts. Agents therefore continue to work unattended. If you do not use Gas City any more, ask a developer to remove the service.',
+        manager: `Starting a city installs a service that keeps running in the background, also after the computer restarts. Agents therefore continue to work unattended. The tab Computer shows whether it runs. If you do not use Gas City any more, ask a developer to remove the service there.
+
+The same tab lists the sign-ins of hosted services and shows whether Gas City reports how it is used.`,
         developer: `\`gc init\`, \`gc register\` and \`gc start\` install and enable a service. On Linux it is the systemd user unit \`gascity-supervisor\`, and it keeps running after you log out. On macOS it is a launchd service.
 
-To remove it, stop every city, then uninstall the service. If that is refused because the supervisor does not answer, run \`gc supervisor start\` and try again.
+The tab **Computer** starts, stops, installs and uninstalls it and shows its log. Stopping or uninstalling it ends the agents of every city. If uninstalling is refused because the service does not answer, start it and try again.
+
+The tab also lists all cities, the sign-ins of hosted services and the setting for usage reports. The sign-in itself takes place in your terminal and browser.
 
 On Linux, services of your user may still run after you log out. \`loginctl disable-linger\` ends that, for all of them.`,
       },
-      keywords: ['systemd', 'launchd', 'autostart', 'uninstall', 'remove', 'daemon', 'linger', 'supervisor', 'boot'],
+      keywords: ['account', 'login', 'sign in', 'telemetry', 'metrics', 'log', 'systemd', 'launchd', 'autostart', 'uninstall', 'remove', 'daemon', 'linger', 'supervisor', 'boot'],
       related: ['gas-city.stop', 'gas-city.city-gone'],
       commands: [
         { command: 'gc supervisor status', does: 'Says whether it runs.', changes: null },
@@ -366,11 +371,11 @@ A developer has to look at it. Until then the agent may cost money without getti
         manager: 'A city that was stopped disappears from the list until it is started. Its work list is still there. Ask the developer who runs the city to start it.',
         developer: `Check these in order:
 
-1. **It was stopped.** \`gc stop\` unregisters a city. Run \`gc start\` in its folder.
-2. **The supervisor is not running.** It is the background program that runs all cities. \`gc supervisor status\` tells you, and \`gc start\` starts it.
+1. **It was stopped.** \`gc stop\` unregisters a city. Choose **Add an existing city** in the tab Computer, or run \`gc start\` in its folder.
+2. **The supervisor is not running.** It is the background program that runs all cities. The tab Computer shows its state and its log, and can start it.
 3. **It is still starting.** A new city can need a few minutes.
 
-If it stays that way, run the doctor. It takes about 20 seconds.`,
+If it stays that way, open **Health → Doctor**. It takes about 20 seconds.`,
       },
       keywords: ['offline', 'not running', 'supervisor', 'no city', 'stopped', 'unreachable'],
       related: ['gas-city.stop', 'gas-city.dolt-identity'],

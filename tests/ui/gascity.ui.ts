@@ -62,6 +62,7 @@ test('the tabs work with the arrow keys and fit in a narrow window', async ({ pa
     ['Settings', 'These values are in the files of the city.'],
     ['Activity', 'The tide service answered 503'],
     ['Remote cities', 'Saved contexts'],
+    ['Computer', 'Background service'],
     ['All commands', 'Show commands for agents'],
     ['What is Gas City?', 'How the parts fit together'],
   ]) {
@@ -90,6 +91,7 @@ test('remains usable in a 520px window across every tab', async ({ page, openDem
     ['Settings', 'These values are in the files of the city.'],
     ['Activity', 'The tide service answered 503'],
     ['Remote cities', 'Saved contexts'],
+    ['Computer', 'Background service'],
     ['What is Gas City?', 'How the parts fit together'],
   ]) {
     await openTab(page, name)

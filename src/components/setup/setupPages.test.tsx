@@ -32,7 +32,7 @@ const open = (hash: object, more: Partial<AppOptions> = {}) => renderApp({ hash,
 
 const VIEWS = [
   ['changes', 'OpenSpec is not set up in this project', 'npm install -g @fission-ai/openspec@latest', 'openspec init /projects/harbor'],
-  ['gascity', 'Gas City is not installed', 'brew install gascity', 'gc --city ~/my-city rig add /projects/harbor'],
+  ['gascity', 'Gas City is not installed', 'brew install gascity', 'Register open project'],
   ['processes', 'GitNexus is not installed', 'npm install -g gitnexus@latest', 'Index this project'],
   ['memory', 'Ruflo is not installed', 'npm install -g ruflo@latest', 'ruflo memory store'],
   ['all', 'Beads is not set up in this project', 'brew install beads', 'Set up Beads'],
@@ -180,7 +180,7 @@ describe('the place of the project', () => {
     await open({ view: 'gascity' }, at(WSL))
     expect(page().textContent).toContain('No city found in this distribution')
     expect(find('button', 'Install Gas City')).toBeTruthy()
-    expect(page().textContent).toContain('gc --city ~/my-city rig add /home/dev/harbor')
+    expect(page().textContent).toContain('It has its own list of cities')
   })
 
   it.each([['changes', WSL], ['memory', WSL], ['changes', 'ssh://build-box/srv/harbor']])('has no setting for the path of a program that is elsewhere: %s in %s', async (view, project) => {

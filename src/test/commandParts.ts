@@ -51,7 +51,7 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
     'undoPackChange', 'planCityDispatch', 'getDispatchTargets', 'createCityConvoy', 'sendIssueToCity',
     'lookAtSession', 'changeCity', 'writeToSession', 'sendCityMail', 'powerCity', 'runCityOrder', 'lookAtRun',
     'listOrderArguments', 'listCityLoops', 'listCityWaits', 'listCityStranded', 'listRunCosts', 'validateCityFormula', 'deleteCityFormula',
-    'previewCityFormula', 'listCityFormulaRuns',
+    'previewCityFormula', 'listCityFormulaRuns', 'inspectGasCityMachine', 'checkCity', 'readCityTrace',
   ]),
   ...all(['git'], [
     'bdPreflight', 'bdOrphans', 'getGitRefsForIssue', 'listLinkedCommits', 'listLinkedPullRequests', 'getCommitFiles',

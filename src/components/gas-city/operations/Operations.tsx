@@ -1,11 +1,15 @@
 import { Providers } from '../providers/Providers'
 import { useId, useState } from 'react'
+import { openUrl } from '@tauri-apps/plugin-opener'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CityOperation, CityReport, CityReportRow } from '../../../bindings'
 import { commands, unwrap } from '../../../ipc'
 import { CommandAction } from '../../cli/CommandAction'
 import { Button } from '../../ui/Button'
 import { Field, TextInput } from '../../ui/Field'
+import { Icon } from '../../ui/Icon'
+import { Doctor } from '../health/Doctor'
+import { Tracing } from '../health/Tracing'
 import { CitySection } from '../shared/CitySection'
 import { useCity, useCityPlace } from '../shared/cityContext'
 import { matches } from '../shared/matches'
@@ -15,11 +19,11 @@ import { Pill } from '../shared/StatePill'
 import { GAS_CITY_KEY } from '../useGasCity'
 
 const reports = {
-  github: 'GitHub PR monitors', metrics: 'Usage metrics',
+  github: 'GitHub PR monitors',
   health: 'City health', readiness: 'Readiness', services: 'Services',
   maintenance: 'Database maintenance',
   history: 'Order history', thread: 'Mail thread', skills: 'Skills', mcp: 'MCP servers',
-  trace: 'Trace · last hour', reliability: 'Session reliability', doctor: 'Doctor checks',
+  reliability: 'Session reliability',
 } satisfies Record<CityReport, string>
 
 const actions = {
@@ -91,21 +95,34 @@ function ConfirmOperation({ path, name, id, options }: { path: string; name: str
 
 function Row({ row, report }: { row: CityReportRow; report: CityReport }) {
   const [[label, first], ...facts] = row.cells
+  const hidden = ['state', 'status', ...(label === 'display_name' ? ['name'] : [])]
   const title = ['enabled', 'sessions', 'state', 'status'].includes(label) ? label.replace(/_/g, ' ') + ' · ' + first : first
   const state = row.cells.find(([key]) => key === 'state' || key === 'status')?.[1]
   return <li className="space-y-2 p-4 text-sm">
     <div className="flex flex-wrap items-center gap-2">
       <strong className="min-w-0 break-words font-medium">{title}</strong>
-      {state && !['state', 'status'].includes(label) && <Pill tone={/^(ok|ready|running|passed)$/i.test(state) ? 'success' : /^(failed|error|unhealthy)$/i.test(state) ? 'danger' : 'neutral'}>{state}</Pill>}
+      {state && !['state', 'status'].includes(label) && <Pill tone={/^(ok|ready|running|passed|configured)$/i.test(state) ? 'success' : /^(failed|error|unhealthy)$/i.test(state) ? 'danger' : 'neutral'}>{state}</Pill>}
     </div>
     <dl className="flex flex-wrap gap-x-6 gap-y-2">
-      {facts.filter(([key]) => key !== 'state' && key !== 'status').map(([key, value]) => (
+      {facts.filter(([key]) => !hidden.includes(key)).map(([key, value]) => (
         <div key={key} className="min-w-0"><dt className="text-xs capitalize text-(--color-fg-muted)">{key.replace(/_/g, ' ')}</dt>
           <dd className="whitespace-pre-wrap break-words">{value}</dd></div>
       ))}
     </dl>
-    {report === 'services' && row.cells[0][0] === 'service_name' && <Operations id={title} options={['restart_service']} />}
+    {report === 'services' && label === 'service_name' && <Service name={first} address={row.cells.find(([key]) => key === 'address')?.[1]} />}
   </li>
+}
+
+/** A background process of the city, with its address on this computer or on the internet. */
+function Service({ name, address }: { name: string; address: string | undefined }) {
+  const place = useCityPlace()
+  return (
+    <div className="flex flex-wrap items-start gap-2">
+      {address && <Button size="sm" aria-label={`Open the address (${name})`} trailingIcon={<Icon name="ExternalLink" size="sm" />} onClick={() => void openUrl(address)}>Open the address</Button>}
+      <CommandAction program="gc" command="service doctor" place={place} preset={{ args: { name } }} aria-label={`Check service (${name})`}>Check service</CommandAction>
+      <Operations id={name} options={['restart_service']} />
+    </div>
+  )
 }
 
 function Report({ report, subject }: { report: CityReport; subject: string }) {
@@ -158,21 +175,31 @@ export function Inspect({ report, subject = '' }: { report: CityReport; subject?
   </div>
 }
 
-/** Not a report: it has buttons of its own. */
-const TITLES = { ...reports, providers: 'Providers' }
+/** Not reports: each has buttons of its own. */
+const views = {
+  providers: { label: 'Providers', View: Providers, whenOff: false },
+  doctor: { label: 'Doctor', View: Doctor, whenOff: true },
+  trace: { label: 'Trace', View: Tracing, whenOff: true },
+}
+type Choice = CityReport | keyof typeof views
+const viewOf = (choice: Choice) => (choice in views ? views[choice as keyof typeof views] : null)
+const nameOf = (choice: Choice) => viewOf(choice)?.label ?? reports[choice as CityReport]
 
-function ReportPicker({ choices }: { choices: (keyof typeof TITLES)[] }) {
+function ReportPicker({ choices }: { choices: Choice[] }) {
   const { city } = useCity()
-  const [selected, select] = useState(choices[0])
-  if (city.state !== 'running') return <Nothing icon="CircleHelp">Connect to a running local city to inspect {TITLES[selected].toLowerCase()}.</Nothing>
+  const isLive = city.state === 'running'
+  const [chosen, choose] = useState<Choice | null>(null)
+  const selected = chosen ?? (isLive ? undefined : choices.find(choice => viewOf(choice)?.whenOff)) ?? choices[0]
+  const view = viewOf(selected)
   return <>
     <div className="flex flex-wrap gap-1">
-      {choices.map(report => <Button size="sm" key={report} aria-pressed={selected === report} variant={selected === report ? 'secondary' : 'ghost'} onClick={() => select(report)}>{TITLES[report]}</Button>)}
+      {choices.map(choice => <Button size="sm" key={choice} aria-pressed={selected === choice} variant={selected === choice ? 'secondary' : 'ghost'} onClick={() => choose(choice)}>{nameOf(choice)}</Button>)}
     </div>
-    {selected === 'providers' ? <Providers /> : <Report key={selected} report={selected} subject="" />}
+    {!isLive && !view?.whenOff ? <Nothing icon="CircleHelp">Connect to a running local city to inspect {nameOf(selected).toLowerCase()}.</Nothing>
+      : view ? <view.View /> : <Report key={selected} report={selected as CityReport} subject="" />}
   </>
 }
 
 export function HealthTab() {
-  return <ReportPicker choices={['health', 'readiness', 'providers', 'services', 'maintenance', 'skills', 'reliability', 'trace', 'doctor', 'github', 'metrics']} />
+  return <ReportPicker choices={['health', 'readiness', 'providers', 'services', 'maintenance', 'skills', 'reliability', 'github', 'doctor', 'trace']} />
 }

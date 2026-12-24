@@ -841,11 +841,8 @@ pub enum CityReport {
     Thread,
     Skills,
     Mcp,
-    Trace,
     Reliability,
-    Doctor,
     Github,
-    Metrics,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]

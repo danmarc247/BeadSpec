@@ -8,7 +8,9 @@ Without Gas City or without a city, the view shows [the steps to set it up](../i
 
 ## Before you start a city
 
-**A background service is installed.** `gc init`, `gc register` and `gc start` install and enable it, so that agents go on without an open terminal and after a restart. On Linux it is the systemd user unit `gascity-supervisor`, and Gas City also lets the services of your user run after you log out. On macOS it is a launchd service. To [remove it](#remove-the-background-service) later, two commands are enough.
+**Create a city…** asks for a folder, a template and the coding tool, shows the command and runs `gc init`. Files that are already in the folder are kept. **Add an existing city…** puts the folder of a city on the list and starts it. Both are in the setup steps and later in the tab **Computer**.
+
+**A background service is installed.** `gc init`, `gc register` and `gc start` install and enable it, so that agents go on without an open terminal and after a restart. On Linux it is the systemd user unit `gascity-supervisor`, and Gas City also lets the services of your user run after you log out. On macOS it is a launchd service. You can [remove it](#the-tab-computer) later. If the service already runs with older settings, creating or adding a city restarts it, which interrupts the agents of every city on the computer.
 
 **Agents run commands without asking.** Gas City starts Claude Code and Codex that way unless you change it, and Codex without its sandbox (`permission_mode = "unrestricted"`). An agent can then change everything that you can change on that computer. See [Keep the Codex sandbox](#keep-the-codex-sandbox).
 
@@ -26,7 +28,11 @@ model = "a-model-of-your-account"
 
 ## Find out what is running
 
-Open **Health** in a running local city. Start with **Readiness** if an agent will not start, or **Services** if a background process stops answering. A service can be restarted individually. **Database maintenance** shows the last run and asks before starting garbage collection. **Doctor checks** runs a diagnostic without requesting repairs. The reliability report groups session outcomes, and the trace shows records from the last hour if tracing was enabled.
+Open **Health** in a local city. Most reports need a running city; **Doctor** and **Trace** also work while it is off. Start with **Readiness** if an agent will not start, or **Services** if a background process stops answering. A service can be checked and restarted individually, and its address opens in the browser. **Database maintenance** shows the last run and asks before starting garbage collection. The reliability report groups session outcomes.
+
+**Doctor** runs the checks of `gc doctor` and lists each problem with its advice. A single check can be run again. **Repair…** asks first, because a repair can overwrite settings or delete files. Packs can add checks of their own, which are scripts, so nothing runs before you choose it. On a city that is off, the checks can start its databases. **Storage** below it shows which database holds which data.
+
+**Trace** shows what the city decided about its agents and why, filtered by time, agent, kind and reason. **Start tracing…** records more about one agent and always ends after the chosen time.
 
 Under **Agents**, expand **Session and tools** to see a worker’s skills and MCP servers or change its provider. **Start a session** starts an agent or a provider, with an optional title, first message, short name, model and permission mode. Session details let you rename a session, keep it awake or change its permission mode. Check the provider’s permission settings before granting more access. **Create an agent** asks for a name, a provider and instructions. Tick **Start paused** to read the finished instructions with **Show its instructions** before the agent takes work. A reminder that waits for an agent, or could not be delivered, is listed below the agent.
 
@@ -60,7 +66,7 @@ Under **Packs → Registries**, adding or removing a registry changes settings a
 - **Patches:** changes to single settings of an agent, rig, provider, permanent session or GitHub monitor, also when it comes from a pack. You can add, change and remove them. Of environment variables, only the names are shown. Set their values in the file.
 - **Where values come from:** the file, pack or patch behind each value of an agent, rig or provider.
 
-**Health → GitHub PR monitors** queries all configured pull request monitors. Review failures before creating repair beads. Confirmation applies to the whole selected monitor, including results hidden by search. **Usage metrics** shows the local reporting status.
+**Health → GitHub PR monitors** queries all configured pull request monitors. Review failures before creating repair beads. Confirmation applies to the whole selected monitor, including results hidden by search.
 
 Use the Gas City CLI for extension-specific setup beyond the [chat controls](./gas-city-chat.md).
 
@@ -217,15 +223,13 @@ A rule only helps if **every part of a chained command** has one. In our run, `g
 We saw these causes and tried these rules on Linux only, with Codex 0.180 and Gas City 1.5.3. Other versions, systems and coding tools can behave differently. What is said about macOS comes from the source code of Gas City.
 :::
 
-## Remove the background service
+## The tab Computer
 
-Stop every city, then remove the service. This ends all agents on this computer. Your issues stay.
+This tab is about everything that the cities of a computer share. Without a city, open it with **Background service, accounts and usage reports** below the setup steps.
 
-```bash
-gc stop ~/my-city
-gc supervisor uninstall
-```
-
-If the second command is refused because the supervisor does not answer, run `gc supervisor start` and try again. `gc unregister` only takes a city off the list and leaves the service.
+- **Background service** shows whether the service runs, its address and its log. It can be started, stopped, reloaded, installed and uninstalled. **Stopping or uninstalling it ends the agents of every city.** Your issues stay. If uninstalling is refused because the service does not answer, start it and try again.
+- **Cities** lists all of them. **Forget…** takes a city off the list, stops its agents and leaves its folder and the service.
+- **Accounts of hosted services** lists the services that have a saved sign-in. **Sign in…** opens your terminal and browser, so BeadSpec+ never sees the key. A city on your own computer needs no account.
+- **Usage reports** shows whether Gas City reports which commands are used, and switches that on or off. Commands that BeadSpec+ runs are not reported.
 
 On Linux, services of your user may still run after you log out. If nothing else needs that, switch it off with `loginctl disable-linger`.

@@ -50,3 +50,25 @@ The app SHALL mark commands that only work inside an agent session or a hook and
 #### Scenario: Browsing agent commands
 - **WHEN** a user opens a command that only agents use
 - **THEN** the app explains its purpose and offers it for copying without a run button
+
+### Requirement: Shared parts of a computer
+The app SHALL show the background service, the cities, the sign-ins of hosted services and the usage reports of a computer, also without a city. It SHALL never show or pass on a saved sign-in key.
+
+#### Scenario: Stopping the background service
+- **WHEN** a user chooses to stop or uninstall the background service
+- **THEN** the app says that the agents of every city end, and asks first
+
+#### Scenario: Creating a city
+- **WHEN** a user creates a city in a folder that already has files
+- **THEN** the app asks for the folder, the template and the coding tool, shows the command, and keeps the files
+
+### Requirement: Diagnosis of a city that is off
+The app SHALL offer the checks of the doctor and the trace also for a city that does not run. It SHALL run the checks only when the user asks, because packs can add scripts to them.
+
+#### Scenario: Opening the doctor
+- **WHEN** a user opens the doctor
+- **THEN** no check runs until the user chooses one or all of them
+
+#### Scenario: Repairing a problem
+- **WHEN** a user chooses to repair what one check found
+- **THEN** the app asks first, repairs only that check, and runs it again

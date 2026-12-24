@@ -14,7 +14,7 @@ import { useCommandRun, type CommandQuestion } from './useCommandRun'
 
 const VIEWS: Record<string, string> = {
   overview: 'Overview', agents: 'Agents', rigs: 'Rigs', convoys: 'Convoys', orders: 'Orders', formulas: 'Formulas', waits: 'Waits & loops',
-  health: 'Health', mail: 'Mail', packs: 'Packs', chat: 'Chat', activity: 'Activity', contexts: 'Remote cities', openspec: 'OpenSpec',
+  health: 'Health', mail: 'Mail', packs: 'Packs', chat: 'Chat', activity: 'Activity', contexts: 'Remote cities', computer: 'Computer', openspec: 'OpenSpec',
 }
 const inputClass = 'w-full rounded-md border border-(--color-border-control) bg-(--color-bg) px-3 py-1.5 text-sm text-(--color-fg)'
 /** With more options than this, only the ones in use are open at first. */

@@ -173,6 +173,11 @@ export const commands = {
 	/** Cities on the project's machine, or on this one without a project. */
 	listGasCities: (projectPath: string | null, options?: InvokeOptions) => typedError<GasCityList, string>(__TAURI_INVOKE("list_gas_cities", { projectPath }, options)),
 	/**
+	 * The background service, hosted accounts and usage reports of the project's computer, or of
+	 * this one without a project.
+	 */
+	inspectGasCityMachine: (projectPath: string | null, options?: InvokeOptions) => typedError<GasCityMachine, string>(__TAURI_INVOKE("inspect_gas_city_machine", { projectPath }, options)),
+	/**
 	 * `load_details` allows reading a city that is not running, which starts
 	 * database servers that keep running. Pass it only after the user agreed.
 	 */
@@ -241,6 +246,13 @@ export const commands = {
 	/** Attach a workflow to an existing issue, with the same checks as direct dispatch. */
 	sendCityFormula: (projectPath: string, cityPath: string, target: string, issueId: string, formula: CityFormulaSelection, options?: InvokeOptions) => typedError<SendResult, string>(__TAURI_INVOKE("send_city_formula", { projectPath, cityPath, target, issueId, formula }, options)),
 	readCityReport: (cityPath: string, report: CityReport, subject: string, options?: InvokeOptions) => typedError<CityReportData, string>(__TAURI_INVOKE("read_city_report", { cityPath, report, subject }, options)),
+	/**
+	 * Runs the checks of a city, also of one that is off. Packs can bring scripts for it, and it can
+	 * start databases, so the user asks for it each time.
+	 */
+	checkCity: (cityPath: string, checks: string[], options?: InvokeOptions) => typedError<CityDoctor, string>(__TAURI_INVOKE("check_city", { cityPath, checks }, options)),
+	/** What the controller of a city decided. Only reads files. */
+	readCityTrace: (cityPath: string, filter: TraceFilter_Deserialize, options?: InvokeOptions) => typedError<CityTrace, string>(__TAURI_INVOKE("read_city_trace", { cityPath, filter }, options)),
 	runCityOperation: (cityPath: string, action: CityOperation, id: string, value: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("run_city_operation", { cityPath, action, id, value }, options)),
 	/**
 	 * Starts an agent, which works on the account of the user and can cost money.
@@ -1569,6 +1581,18 @@ export type CityConvoys = {
 	truncated: boolean,
 };
 
+export type CityDoctor_Deserialize = {
+	info: SectionInfo,
+	passed: number,
+	checks: DoctorCheck_Deserialize[],
+};
+
+export type CityDoctor = {
+	info: SectionInfo,
+	passed: number,
+	checks: DoctorCheck[],
+};
+
 export type CityEdit_Deserialize = 
 /**  In `city.toml`. */
 { kind: "values"; values: SettingValue_Deserialize[] } | 
@@ -1953,7 +1977,7 @@ export type CityReminders = {
 	truncated: boolean,
 };
 
-export type CityReport = "health" | "readiness" | "services" | "maintenance" | "history" | "thread" | "skills" | "mcp" | "trace" | "reliability" | "doctor" | "github" | "metrics";
+export type CityReport = "health" | "readiness" | "services" | "maintenance" | "history" | "thread" | "skills" | "mcp" | "reliability" | "github";
 
 export type CityReportData = {
 	info: SectionInfo,
@@ -2139,6 +2163,32 @@ export type CitySummary = {
 	registered: boolean,
 	state: CityState,
 	rigs: CityRig[],
+};
+
+export type CityTrace_Deserialize = {
+	info: SectionInfo,
+	/**  Agents whose decisions are recorded in detail, until a set time. */
+	traced: TracedAgent_Deserialize[],
+	/**  The newest first. */
+	records: TraceRecord_Deserialize[],
+	/**  How many match the filter, also those that are left out. */
+	total: number,
+	/**  What there is to choose from in this time, with how often it occurs. */
+	kinds: TraceCount[],
+	reasons: TraceCount[],
+};
+
+export type CityTrace = {
+	info: SectionInfo,
+	/**  Agents whose decisions are recorded in detail, until a set time. */
+	traced: TracedAgent[],
+	/**  The newest first. */
+	records: TraceRecord[],
+	/**  How many match the filter, also those that are left out. */
+	total: number,
+	/**  What there is to choose from in this time, with how often it occurs. */
+	kinds: TraceCount[],
+	reasons: TraceCount[],
 };
 
 export type CityUsage_Deserialize = {
@@ -3005,6 +3055,24 @@ export type DispatchTargets = {
 	targets: DispatchTarget[],
 };
 
+export type DoctorCheck_Deserialize = {
+	name: string,
+	status: DoctorStatus,
+	message?: string | null,
+	hint?: string | null,
+	details: string[],
+};
+
+export type DoctorCheck = {
+	name: string,
+	status: DoctorStatus,
+	message: string | null,
+	hint: string | null,
+	details: string[],
+};
+
+export type DoctorStatus = "error" | "warning" | "unknown" | "ok";
+
 /**  The extra rules for one document of a workflow. */
 export type DocumentRules = {
 	document: string,
@@ -3481,6 +3549,38 @@ export type GasCityList = {
 	problems: string[],
 };
 
+export type GasCityMachine_Deserialize = {
+	/**  The background service runs. `None` when nothing could tell. */
+	running?: boolean | null,
+	version?: string | null,
+	/**  Where its interface answers. */
+	address?: string | null,
+	/**
+	 *  It is set up to start with the computer. `None` with a settings folder of its own, whose
+	 *  service has another name.
+	 */
+	installed?: boolean | null,
+	accounts: HostedAccount_Deserialize[],
+	metrics?: UsageReports_Deserialize | null,
+	problems: string[],
+};
+
+export type GasCityMachine = {
+	/**  The background service runs. `None` when nothing could tell. */
+	running: boolean | null,
+	version: string | null,
+	/**  Where its interface answers. */
+	address: string | null,
+	/**
+	 *  It is set up to start with the computer. `None` with a settings folder of its own, whose
+	 *  service has another name.
+	 */
+	installed: boolean | null,
+	accounts: HostedAccount[],
+	metrics: UsageReports | null,
+	problems: string[],
+};
+
 export type GcInstall_Deserialize = {
 	found: boolean,
 	path?: string | null,
@@ -3697,6 +3797,22 @@ export type HookActions = {
 	/**  Such as `change.archive.before`. */
 	hook: string,
 	actions: LifecycleAction[],
+};
+
+/**  A hosted service that has a saved sign-in. The token itself never leaves this module. */
+export type HostedAccount_Deserialize = {
+	service: string,
+	signed_in_at?: string | null,
+	/**  Used when no service is named. */
+	is_default: boolean,
+};
+
+/**  A hosted service that has a saved sign-in. The token itself never leaves this module. */
+export type HostedAccount = {
+	service: string,
+	signed_in_at: string | null,
+	/**  Used when no service is named. */
+	is_default: boolean,
 };
 
 export type ImpactArea = {
@@ -7139,6 +7255,11 @@ export type ToolsEnvironmentReport = {
 	tools: ToolStatus[],
 };
 
+export type TraceCount = {
+	name: string,
+	count: number,
+};
+
 export type TraceErrorKind = "not_a_repository" | "git_missing" | 
 /**  git refuses to read a repository that another user owns. */
 "untrusted_repository" | "no_remote" | "not_github" | "gh_missing" | "signed_out" | "offline" | "no_access" | "rate_limited" | "too_large" | "not_found" | "invalid" | "failed";
@@ -7157,10 +7278,62 @@ export type TraceError = {
 	detail: string | null,
 };
 
+/**  What to show of the trace. An empty field shows everything. */
+export type TraceFilter_Deserialize = {
+	/**  Such as `15m` or `24h`. */
+	since: string,
+	agent?: string | null,
+	kind?: string | null,
+	reason?: string | null,
+};
+
+/**  What to show of the trace. An empty field shows everything. */
+export type TraceFilter = {
+	/**  Such as `15m` or `24h`. */
+	since: string,
+	agent: string | null,
+	kind: string | null,
+	reason: string | null,
+};
+
+export type TraceRecord_Deserialize = {
+	at?: string | null,
+	kind: string,
+	agent?: string | null,
+	session?: string | null,
+	reason?: string | null,
+	outcome?: string | null,
+};
+
+export type TraceRecord = {
+	at: string | null,
+	kind: string,
+	agent: string | null,
+	session: string | null,
+	reason: string | null,
+	outcome: string | null,
+};
+
 /**  What the user looks at. */
 export type TraceSubject = { kind: "issue"; id: string } | 
 /**  `name` is the folder; an archived one starts with a date that `slug` does not have. */
 { kind: "change"; name: string; slug: string };
+
+export type TracedAgent_Deserialize = {
+	agent: string,
+	/**  Gas City started it because the agent started. */
+	is_automatic: boolean,
+	level?: string | null,
+	ends_at?: string | null,
+};
+
+export type TracedAgent = {
+	agent: string,
+	/**  Gas City started it because the agent started. */
+	is_automatic: boolean,
+	level: string | null,
+	ends_at: string | null,
+};
 
 /**  A bead with what it says about an outside issue. */
 export type TrackerBead_Deserialize = {
@@ -7421,6 +7594,22 @@ export type UpdateWay =
 needs_file: boolean } | 
 /**  The user installs the file from the download page. */
 { kind: "page"; reason: string | null };
+
+/**  Whether gc reports how it is used to its makers. */
+export type UsageReports_Deserialize = {
+	/**  The word of gc, such as `enabled`, `disabled` or `pending-notice`. */
+	state: string,
+	reason?: string | null,
+	receiver?: string | null,
+};
+
+/**  Whether gc reports how it is used to its makers. */
+export type UsageReports = {
+	/**  The word of gc, such as `enabled`, `disabled` or `pending-notice`. */
+	state: string,
+	reason: string | null,
+	receiver: string | null,
+};
 
 export type UsageWindow = {
 	model_calls: number,

@@ -1,7 +1,7 @@
 import type {
   AgentRow, AgentState, AttentionItem, BeadLink, CityChange, CityEventRow, CityReminder, CityState, CitySummary, ConvoyRow, DispatchIssue, DispatchTarget,
-  GasCityList, LeftOutReason, MailRow,
-  OrderRow, RigRow, RunRow, SectionInfo, SessionRow, WorkingItem,
+  DoctorCheck, GasCityList, LeftOutReason, MailRow,
+  OrderRow, RigRow, RunRow, SectionInfo, SessionRow, TraceRecord, WorkingItem,
 } from '../bindings'
 import { groupRepeated, timesText } from '../lib/gas-city/repeated'
 import { createSessions } from './citySessions'
@@ -90,7 +90,7 @@ type GasCityHandlers = Pick<CommandHandlers,
   | 'startCityLoop' | 'accessRemoteCity' | 'configureCityProvider' | 'sendCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listExternalChat' | 'readExternalMessages' | 'changeCityBinding' | 'changeExternalGroup' | 'readCityReport' | 'runCityOperation'
   | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'
   | 'startCitySession' | 'listCityProviders' | 'checkCityProviders' | 'openProviderSignIn' | 'setProviderDefaults' | 'createCityAgent' | 'listCityReminders' | 'listSessionHelpers' | 'readSessionHelper' | 'cloneCityRig' | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'
-  | 'runCityOrder' | 'lookAtRun'>
+  | 'runCityOrder' | 'lookAtRun' | 'inspectGasCityMachine' | 'checkCity' | 'readCityTrace'>
   & ReturnType<typeof createPackHandlers> & ReturnType<typeof createCityWork>
   & typeof publishHandlers
 
@@ -111,6 +111,19 @@ const RUN_STEPS = [
   { title: 'Run the whole suite', status: 'active', agent: 'harbor/coder-1' },
   { title: 'Read the change', status: 'pending', agent: null },
   { title: 'Merge it', status: 'pending', agent: null },
+]
+
+const DOCTOR_CHECKS: DoctorCheck[] = [
+  { name: 'rig:tidepool:git', status: 'warning', message: 'The folder tidepool is not a Git repository.', hint: 'Run git init in the folder.', details: [] },
+  { name: 'order-firing-staleness', status: 'warning', message: '1 order did not run when it was due.', hint: null, details: ['wisp-compact: last run 3 days ago'] },
+  { name: 'city-config', status: 'ok', message: 'city.toml is valid.', hint: null, details: [] },
+  { name: 'dolt-binary', status: 'ok', message: 'Dolt is installed.', hint: null, details: [] },
+]
+
+const TRACE: TraceRecord[] = [
+  { at: minutesAgo(1), kind: 'template_tick_summary', agent: 'harbor/coder', session: null, reason: 'no_demand', outcome: 'no_change' },
+  { at: minutesAgo(3), kind: 'decision', agent: 'harbor/tester', session: 'pc-harbor-tester', reason: 'wake', outcome: 'success' },
+  { at: minutesAgo(6), kind: 'decision', agent: 'harbor/coder', session: 'pc-harbor-coder-2', reason: 'idle', outcome: 'deferred' },
 ]
 
 /** Long enough to see that it is under way. */
@@ -379,20 +392,36 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     readCityReport: (path, report) => {
       const sample = {
         github: { title: 'Update berth availability', monitor: 'harbor', number: '42', state: 'open', actionable: 'Yes', failure_kind: 'failed checks' },
-        metrics: { state: 'disabled', reason: 'Sample project' },
         health: { city: 'port-city', status: 'ok' },
         readiness: { name: 'claude', display_name: 'Claude Code', status: 'configured' },
-        services: { service_name: 'dashboard', state: 'running' },
+        services: { service_name: 'dashboard', state: 'running', address: 'http://127.0.0.1:8372/v0/city/port-city/svc/dashboard' },
         maintenance: { enabled: 'Yes', in_flight: 'No' },
         history: { created_at: minutesAgo(12), exit_code: '0' },
         thread: { subject: 'Review the fix', from: 'harbor/coder-1' },
         skills: { name: 'review', source: 'city' },
         mcp: { name: 'beads', transport: 'stdio' },
         reliability: { sessions: '12', crashed: '0' },
-        trace: { record_type: 'cycle', ts: minutesAgo(1) },
-        doctor: { name: 'Workspace', status: 'passed' },
       }
       return { info: info(path, 'files'), rows: [{ cells: Object.entries(sample[report]) }], truncated: false }
+    },
+    inspectGasCityMachine: () => ({
+      running: exists && state !== 'supervisor_off', version: '1.5.3', address: 'http://127.0.0.1:8372', installed: exists,
+      accounts: exists ? [{ service: 'https://gascity.com', signed_in_at: minutesAgo(60 * 24 * 12), is_default: true }] : [],
+      metrics: { state: 'disabled', reason: null, receiver: null }, problems: [],
+    }),
+    checkCity: (path, names) => {
+      const checks = DOCTOR_CHECKS.filter(({ name }) => names.length === 0 || names.includes(name))
+      return { info: info(path, 'files'), passed: checks.filter(({ status }) => status === 'ok').length, checks }
+    },
+    readCityTrace: (path, filter) => {
+      const fits = TRACE.filter(({ agent }) => !filter.agent || agent === filter.agent)
+      const count = (key: 'kind' | 'reason') => [...new Set(fits.map(record => record[key]))].filter(name => name !== null)
+        .map(name => ({ name, count: fits.filter(record => record[key] === name).length }))
+      const records = fits.filter(({ kind, reason }) => (!filter.kind || kind === filter.kind) && (!filter.reason || reason === filter.reason))
+      return {
+        info: info(path, 'files'), records, total: records.length, kinds: count('kind'), reasons: count('reason'),
+        traced: [{ agent: 'harbor/coder', is_automatic: false, level: 'detail', ends_at: new Date(Date.now() + 9 * 60_000).toISOString() }],
+      }
     },
     startCityLoop: () => fail('Starting a loop requires a running local city.'),
     accessRemoteCity: () => fail('No context of the sample has a helper.'),

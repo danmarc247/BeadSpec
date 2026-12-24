@@ -263,8 +263,9 @@ describe('other situations', () => {
     await show({ ...running, list_gas_cities: none })
     expect(document.querySelector('[data-tour="gas-city"]')).toBeTruthy()
     expect(text()).toContain('You have no city yet')
-    expect(text()).toContain('gc init ~/my-city')
-    expect(text()).toContain('gc --city ~/my-city rig add /work/alpha')
+    expect(findButton('Create a city…')).toBeTruthy()
+    expect(findButton('Add an existing city…')).toBeTruthy()
+    expect(text()).toContain('Register open project')
   })
 
   it.each([
@@ -284,7 +285,7 @@ describe('other situations', () => {
       preview_cli_command: { command: 'gc unregister /work/demo-city', folder: '/work/alpha', host: null, risk: 'destructive', mode: 'run', asks: true, notes: [], token: 't' },
       run_cli_command: { end: 'finished', exit_code: 0, output: 'Unregistered', truncated: false },
     })
-    await click(button('Forget…'))
+    await click(button('Forget… (demo-city)'))
     await settle()
     expect(calls.find(call => call.command === 'preview_cli_command')?.args.request).toMatchObject({ command: ['unregister'], args: [['/work/demo-city']], project_path: '/work/alpha' })
     expect(text()).toContain('The folder, its issues and its settings stay.')
@@ -454,9 +455,12 @@ it('loads one report at a time and requires confirmation before a service restar
 it('does not request new reports or start processes for an offline city', async () => {
   const calls = await show(stopped)
   await openTab('Waits & loops')
+  expect(text()).toContain('can be read from a running city')
   await openTab('Health')
+  expect(text()).toContain('the checks can start its databases')
+  await click(button('Readiness'))
   expect(text()).toContain('Connect to a running local city')
-  expect(calls.some(call => call.command === 'read_city_report')).toBe(false)
+  expect(calls.filter(call => /read_city_report|check_city|read_city_trace|run_cli_command/.test(call.command))).toEqual([])
 })
 
 it('reviews custom provider commands and environment before saving', async () => {

@@ -1,6 +1,8 @@
 //! Tauri commands for Gas City. Those that change a city are at the end.
 use crate::db::pool::ProjectRegistry;
+use crate::gascity::diagnostics::{CityDoctor, CityTrace, TraceFilter};
 use crate::gascity::dispatch;
+use crate::gascity::machine::GasCityMachine;
 use crate::gascity::model::*;
 use crate::gascity::packs::{model::*, PackChanges, Packs};
 use crate::gascity::settings::model::CitySettings;
@@ -28,6 +30,16 @@ pub async fn list_gas_cities(
     gas: Gas<'_>,
 ) -> Result<GasCityList, String> {
     gas.cities(project_path.as_deref()).await
+}
+
+/// The background service, hosted accounts and usage reports of the project's computer, or of
+/// this one without a project.
+#[tauri::command]
+pub async fn inspect_gas_city_machine(
+    project_path: Option<String>,
+    gas: Gas<'_>,
+) -> Result<GasCityMachine, String> {
+    gas.machine(project_path.as_deref()).await
 }
 
 /// `load_details` allows reading a city that is not running, which starts
@@ -435,6 +447,27 @@ pub async fn read_city_report(
     gas: Gas<'_>,
 ) -> Result<CityReportData, String> {
     gas.report(&city_path, report, &subject).await
+}
+
+/// Runs the checks of a city, also of one that is off. Packs can bring scripts for it, and it can
+/// start databases, so the user asks for it each time.
+#[tauri::command]
+pub async fn check_city(
+    city_path: String,
+    checks: Vec<String>,
+    gas: Gas<'_>,
+) -> Result<CityDoctor, String> {
+    gas.check_city(&city_path, &checks).await
+}
+
+/// What the controller of a city decided. Only reads files.
+#[tauri::command]
+pub async fn read_city_trace(
+    city_path: String,
+    filter: TraceFilter,
+    gas: Gas<'_>,
+) -> Result<CityTrace, String> {
+    gas.trace(&city_path, &filter).await
 }
 
 #[tauri::command]

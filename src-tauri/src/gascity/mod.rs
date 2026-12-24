@@ -14,10 +14,12 @@ pub mod contexts;
 mod control;
 mod costs;
 mod detect;
+pub mod diagnostics;
 pub mod dispatch;
 pub mod external_chat;
 pub mod formulas;
 mod host;
+pub mod machine;
 pub mod model;
 mod needs_you;
 pub mod operations;
@@ -333,6 +335,15 @@ impl GasCity {
         *self.supervisor.lock().await = None;
     }
 
+    async fn running_on(&self, host: &Host) -> (GcInstall, Supervisor) {
+        if host.is_remote() {
+            return remote_supervisor(host).await;
+        }
+        let gc = self.install().await;
+        let supervisor = self.supervisor(&gc).await;
+        (gc, supervisor)
+    }
+
     async fn ask_supervisor(&self, gc: &GcInstall) -> Supervisor {
         if let Some(base) = api::base_url(&self.tools) {
             let api = Api::new(self.client.clone(), base);
@@ -490,13 +501,7 @@ impl GasCity {
                 }
             }
         }
-        let (gc, supervisor) = if host.is_remote() {
-            remote_supervisor(&host).await
-        } else {
-            let gc = self.install().await;
-            let supervisor = self.supervisor(&gc).await;
-            (gc, supervisor)
-        };
+        let (gc, supervisor) = self.running_on(&host).await;
         let mut cities = Vec::new();
         for files in &registry.cities {
             let state = match files.exists {
