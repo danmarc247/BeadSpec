@@ -74,7 +74,7 @@ The system SHALL allow the user to open and switch between multiple Beads projec
 
 ### Requirement: Cross-Platform Keyboard Shortcut Abstraction
 
-The system SHALL use a platform-aware shortcut abstraction (`react-hotkeys-hook` with platform detection) for all keyboard shortcuts, ensuring correct Cmd/Ctrl mapping on macOS vs Windows/Linux.
+The system SHALL use a platform-aware shortcut abstraction for all keyboard shortcuts, ensuring correct Cmd/Ctrl mapping on macOS vs Windows/Linux.
 
 #### Scenario: App runs on macOS
 - **WHEN** a keyboard shortcut is defined as the primary modifier key + a letter

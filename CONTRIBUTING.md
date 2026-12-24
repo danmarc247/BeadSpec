@@ -93,7 +93,7 @@ Key layers:
 | Styling | Tailwind CSS 4 | `src/` |
 | Markdown | `react-markdown` | `src/components/markdown/` |
 | Graphs | React Flow | `src/components/` |
-| Keyboard shortcuts | `react-hotkeys-hook` (platform-aware Cmd/Ctrl) | `src/hooks/` |
+| Keyboard shortcuts | Table in `src/lib/shortcuts.ts`, used through `useShortcut` | `src/components/shortcuts/` |
 
 **IPC rule**: never call raw `invoke()` strings. Always use the typed wrappers from `src/bindings.ts`. After changing any Tauri command signature, run `bun run gen-bindings`.
 

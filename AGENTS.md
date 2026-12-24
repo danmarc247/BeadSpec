@@ -32,7 +32,7 @@ One Rust build takes 10 to 40 GB, and every worktree has its own. On 2026-12-23 
 | Frontend | React 19, TypeScript, Vite |
 | State | TanStack Query (server) + Zustand (UI) |
 | UI | Tailwind CSS, TipTap, React Flow |
-| Shortcuts | `react-hotkeys-hook` (platform-aware Cmd/Ctrl) |
+| Shortcuts | Table in `src/lib/shortcuts.ts`, used through `useShortcut` |
 | IPC | `specta` + `tauri-specta` — auto-generated TS bindings |
 
 ## Workflow Stack

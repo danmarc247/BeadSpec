@@ -100,7 +100,7 @@ Changes to issues go through `useIssueChanges`. It shows them at once, sends the
 
 ### Keyboard shortcuts
 
-Use `react-hotkeys-hook` with platform detection. Never hardcode `Ctrl` or `Cmd`. Use the `mod` modifier provided by the library, which maps to `Cmd` on macOS and `Ctrl` elsewhere.
+All shortcuts are listed in `src/lib/shortcuts.ts`. Components handle them with `useShortcut` from `src/components/shortcuts/`. Never hardcode `Ctrl` or `Cmd`. Use the `mod` modifier, which maps to `Cmd` on macOS and `Ctrl` elsewhere.
 
 ## IPC command surface
 
@@ -144,7 +144,6 @@ Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 | Markdown | `react-markdown` |
 | Graphs | React Flow |
 | Drag and drop | dnd-kit |
-| Keyboard shortcuts | `react-hotkeys-hook` |
 | Error types | `thiserror` |
 | File watching | `notify` |
 | Process enumeration | `sysinfo` |

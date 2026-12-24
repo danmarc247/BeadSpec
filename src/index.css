@@ -9,7 +9,6 @@
   --color-surface-hi: #20242b;      /* hover, resting fill of secondary controls */
   --color-surface-active: #2b3038;  /* pressed, current view, selected when unfocused */
   --color-surface-raised: #1f2329;  /* menus, dialogs, toasts */
-  --color-surface-overlay: var(--color-surface-raised); /* deprecated alias, kept */
 
   /* Lines */
   --color-border: #262a31;
@@ -123,7 +122,6 @@
   --color-surface-hi: #e8ebf0;
   --color-surface-active: #dce0e7;
   --color-surface-raised: #ffffff;
-  --color-surface-overlay: var(--color-surface-raised);
   --color-border: #e1e4ea;
   --color-border-strong: #c6cbd4;
   --color-border-control: #757c88;
@@ -169,7 +167,6 @@
   --color-surface-hi: #ebe2d1;
   --color-surface-active: #e0d5c0;
   --color-surface-raised: #fffcf5;
-  --color-surface-overlay: var(--color-surface-raised);
   --color-border: #e5dbc8;
   --color-border-strong: #cdc1ab;
   --color-border-control: #7a705d;
@@ -214,11 +211,8 @@
   --row2-h: 3.75rem;
   --control-h: 2rem;
   --nav-h: 2.125rem;
-  --band-h: 3.5rem;
   --gutter: 1.25rem;
   --shell-gap: 0.5rem; /* around and between panels */
-  --sidebar-w: 14.5rem;
-  --rail-w: 3.5rem;
 
   /* Secondary buttons: one plane above what they stand on */
   --fill: var(--color-surface-hi);
@@ -249,7 +243,6 @@
   --row2-h: 3.25rem;
   --control-h: 1.75rem;
   --nav-h: 1.875rem;
-  --band-h: 3rem;
   --gutter: 0.75rem;
   --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;

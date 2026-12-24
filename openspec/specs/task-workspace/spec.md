@@ -214,7 +214,7 @@ The system SHALL track which leaf pane is *active* and SHALL route keyboard shor
 
 ### Requirement: Keyboard Shortcuts for Tab and Pane Navigation
 
-The system SHALL provide platform-aware keyboard shortcuts for tab and pane management via `react-hotkeys-hook`.
+The system SHALL provide platform-aware keyboard shortcuts for tab and pane management.
 
 #### Scenario: User cycles tabs within the active pane
 - **WHEN** the user presses `Ctrl+Tab`
