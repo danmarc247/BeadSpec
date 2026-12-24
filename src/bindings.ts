@@ -166,6 +166,18 @@ export const commands = {
 	listCityActivity: (cityPath: string, routine: boolean, options?: InvokeOptions) => typedError<CityActivity, string>(__TAURI_INVOKE("list_city_activity", { cityPath, routine }, options)),
 	getCityUsage: (cityPath: string, options?: InvokeOptions) => typedError<CityUsage, string>(__TAURI_INVOKE("get_city_usage", { cityPath }, options)),
 	listCityRuns: (cityPath: string, options?: InvokeOptions) => typedError<CityRuns, string>(__TAURI_INVOKE("list_city_runs", { cityPath }, options)),
+	/** The packs a city uses and what is wrong with them. Starts nothing. */
+	listCityPacks: (cityPath: string, options?: InvokeOptions) => typedError<CityPacks, string>(__TAURI_INVOKE("list_city_packs", { cityPath }, options)),
+	/** The public registry of packs. It is asked at most once an hour, or now with `refresh`. */
+	getPackCatalogue: (refresh: boolean, options?: InvokeOptions) => typedError<PackCatalogue, string>(__TAURI_INVOKE("get_pack_catalogue", { refresh }, options)),
+	/** What each pack adds, read from its public repository without running anything of it. */
+	readPackContents: (wanted: PackRef_Deserialize[], options?: InvokeOptions) => typedError<PackLookup[], string>(__TAURI_INVOKE("read_pack_contents", { wanted }, options)),
+	/** Tries a change in a copy of the configuration. The city is only read. */
+	previewPackChange: (cityPath: string, change: PackChange_Deserialize, options?: InvokeOptions) => typedError<PackPreview, string>(__TAURI_INVOKE("preview_pack_change", { cityPath, change }, options)),
+	/** Makes the change of a preview. It is taken back when the city could not start with it. */
+	applyPackChange: (cityPath: string, preview: string, options?: InvokeOptions) => typedError<PackOutcome, string>(__TAURI_INVOKE("apply_pack_change", { cityPath, preview }, options)),
+	/** Puts the settings of the city back as they were before the last change of its packs. */
+	undoPackChange: (cityPath: string, options?: InvokeOptions) => typedError<PackOutcome, string>(__TAURI_INVOKE("undo_pack_change", { cityPath }, options)),
 	/** What waits for a person. Empty for a city that is not running. */
 	getCityNeeds: (cityPath: string, options?: InvokeOptions) => typedError<CityNeeds, string>(__TAURI_INVOKE("get_city_needs", { cityPath }, options)),
 	getSessionQuestion: (cityPath: string, sessionId: string, options?: InvokeOptions) => typedError<SessionQuestion | null, string>(__TAURI_INVOKE("get_session_question", { cityPath, sessionId }, options)),
@@ -182,6 +194,18 @@ export const commands = {
 	createCityConvoy: (projectPath: string, cityPath: string, title: string, issues: string[], options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("create_city_convoy", { projectPath, cityPath, title, issues }, options)),
 	/** Hands one issue to an agent, which works on the account of the user and can cost money. */
 	sendIssueToCity: (projectPath: string, cityPath: string, target: string, issueId: string, options?: InvokeOptions) => typedError<SendResult, string>(__TAURI_INVOKE("send_issue_to_city", { projectPath, cityPath, target, issueId }, options)),
+	/** The screen and the conversation of one session. Reading does not disturb the agent. */
+	lookAtSession: (cityPath: string, sessionId: string, options?: InvokeOptions) => typedError<SessionLook, string>(__TAURI_INVOKE("look_at_session", { cityPath, sessionId }, options)),
+	/** Pauses, resumes, wakes or ends a part of a running city. */
+	changeCity: (cityPath: string, change: CityChange, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_city", { cityPath, change }, options)),
+	/** Wakes a session that sleeps. The agent answers on the account of the user. */
+	writeToSession: (cityPath: string, sessionId: string, message: string, interrupt: boolean, options?: InvokeOptions) => typedError<WriteOutcome, string>(__TAURI_INVOKE("write_to_session", { cityPath, sessionId, message, interrupt }, options)),
+	sendCityMail: (cityPath: string, to: string, subject: string, body: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("send_city_mail", { cityPath, to, subject, body }, options)),
+	/** Starts or stops a whole city. A start can take several minutes. */
+	powerCity: (cityPath: string, on: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("power_city", { cityPath, on }, options)),
+	/** Runs an order now. A script runs on this computer, a formula gives work to an agent. */
+	runCityOrder: (cityPath: string, name: string, rig: string | null, isFormula: boolean, options?: InvokeOptions) => typedError<OrderRun, string>(__TAURI_INVOKE("run_city_order", { cityPath, name, rig, isFormula }, options)),
+	lookAtRun: (cityPath: string, runId: string, options?: InvokeOptions) => typedError<RunLook, string>(__TAURI_INVOKE("look_at_run", { cityPath, runId }, options)),
 	getNeedsYou: (projectPath: string, options?: InvokeOptions) => typedError<NeedsYou, string>(__TAURI_INVOKE("get_needs_you", { projectPath }, options)),
 	listWaitingWork: (projectPath: string, options?: InvokeOptions) => typedError<WaitingItem[], string>(__TAURI_INVOKE("list_waiting_work", { projectPath }, options)),
 	/** Comments by others after your own last one, on open issues. */
@@ -894,6 +918,36 @@ export type CapabilitySource = {
 	main: SpecFile | null,
 };
 
+export type CataloguePack_Deserialize = {
+	/**  Unique in the registry, such as `slack-full` or `someone/their-pack`. */
+	name: string,
+	/**  The name that `gc import add` gets. Agents and commands of the pack start with it. */
+	import_name: string,
+	description: string,
+	source: string,
+	publisher?: string | null,
+	/**  Maintained by the makers of Gas City. */
+	maintained: boolean,
+	featured: boolean,
+	/**  Newest first. Withdrawn versions are left out. */
+	releases: PackRelease_Deserialize[],
+};
+
+export type CataloguePack = {
+	/**  Unique in the registry, such as `slack-full` or `someone/their-pack`. */
+	name: string,
+	/**  The name that `gc import add` gets. Agents and commands of the pack start with it. */
+	import_name: string,
+	description: string,
+	source: string,
+	publisher: string | null,
+	/**  Maintained by the makers of Gas City. */
+	maintained: boolean,
+	featured: boolean,
+	/**  Newest first. Withdrawn versions are left out. */
+	releases: PackRelease[],
+};
+
 /**  What a stuck item waits for. Sorted by what a reader should see first. */
 export type CauseKind = "decision" | "marked" | 
 /**  The items wait for each other. */
@@ -1205,6 +1259,21 @@ export type CityAgents = {
 	truncated: boolean,
 };
 
+/**  A change that takes effect at once. Names are the full names of gc. */
+export type CityChange = 
+/**  A paused agent, rig or city finishes what it does and starts nothing new. */
+{ kind: "pause_city" } | { kind: "resume_city" } | { kind: "pause_rig"; name: string } | { kind: "resume_rig"; name: string } | { kind: "pause_agent"; name: string } | { kind: "resume_agent"; name: string } | 
+/**  Ends the process and keeps the conversation. */
+{ kind: "sleep_session"; id: string } | { kind: "wake_session"; id: string } | 
+/**  Ends the process. Gas City starts it again with the same conversation. */
+{ kind: "restart_session"; id: string } | 
+/**  Ends the conversation. It cannot be opened again. */
+{ kind: "close_session"; id: string } | 
+/**  It can run at once, when it missed a time of its schedule. */
+{ kind: "enable_order"; name: string } | { kind: "disable_order"; name: string } | 
+/**  Unfinished steps stay unfinished for good. */
+{ kind: "cancel_run"; id: string };
+
 export type CityChat_Deserialize = {
 	city_path: string,
 	city_name: string,
@@ -1387,6 +1456,60 @@ export type CityOverview = {
 	needs_you_total: number,
 	stuck: AttentionItem[],
 	stuck_total: number,
+};
+
+export type CityPack_Deserialize = {
+	/**  The name in the city, which is not always the one in the registry. */
+	name: string,
+	scope: PackScope,
+	source: string,
+	/**  The versions that an update may choose from, such as `^0.1`. */
+	constraint?: string | null,
+	/**  `None` when Gas City did not write down which version it uses. */
+	version?: string | null,
+	commit?: string | null,
+	/**  A folder on the computer of the city, which has no versions. */
+	local: boolean,
+	/**  Every city has it, and cannot work without it. */
+	built_in: boolean,
+};
+
+export type CityPack = {
+	/**  The name in the city, which is not always the one in the registry. */
+	name: string,
+	scope: PackScope,
+	source: string,
+	/**  The versions that an update may choose from, such as `^0.1`. */
+	constraint: string | null,
+	/**  `None` when Gas City did not write down which version it uses. */
+	version: string | null,
+	commit: string | null,
+	/**  A folder on the computer of the city, which has no versions. */
+	local: boolean,
+	/**  Every city has it, and cannot work without it. */
+	built_in: boolean,
+};
+
+export type CityPacks_Deserialize = {
+	info: SectionInfo,
+	packs: CityPack_Deserialize[],
+	/**  What is wrong with the packs, in the words of `gc import check`. */
+	issues: PackIssue_Deserialize[],
+	/**  Whether `gc import check` answered. */
+	checked: boolean,
+	/**  `None` also when the files were changed since. */
+	undo?: PackUndo_Deserialize | null,
+};
+
+export type CityPacks = {
+	info: SectionInfo,
+	packs: CityPack[],
+	/**  What is wrong with the packs, in the words of `gc import check`. */
+	issues: PackIssue[],
+	/**  Whether `gc import check` answered. */
+	checked: boolean,
+	/**  `None` also when the files were changed since. */
+	undo: PackUndo | null,
 };
 
 export type CityRig_Deserialize = {
@@ -2676,6 +2799,8 @@ export type MailRow = {
 	created_at: string | null,
 	read: boolean,
 	for_you: boolean,
+	/**  Where the message is kept. Needed to answer it. */
+	rig: string | null,
 };
 
 /**  A note without its text, which `ruflo memory list` leaves out. */
@@ -2868,6 +2993,24 @@ export type OrderRow = {
 	last_outcome: string | null,
 };
 
+/**  What came of an order that was run by hand. */
+export type OrderRun_Deserialize = {
+	/**  What the script wrote. */
+	output?: string | null,
+	/**  The run a formula started, and who it was given to. */
+	run?: BeadLink_Deserialize | null,
+	agent?: string | null,
+};
+
+/**  What came of an order that was run by hand. */
+export type OrderRun = {
+	/**  What the script wrote. */
+	output: string | null,
+	/**  The run a formula started, and who it was given to. */
+	run: BeadLink | null,
+	agent: string | null,
+};
+
 /**  An issue as the tracker shows it. All texts come from outside and are not trusted. */
 export type OutsideIssue_Deserialize = {
 	/**  `HAR-42` in Linear and Jira, `#112` in GitHub and GitLab. */
@@ -2912,6 +3055,379 @@ export type OutsideLink = { kind: "none" } |
 
 /**  What all trackers can say about progress. */
 export type OutsideState = "open" | "in_progress" | "closed";
+
+export type PackAgent_Deserialize = {
+	name: string,
+	description?: string | null,
+	/**  `city` or `rig`: one for the city, or one for each rig. */
+	scope?: string | null,
+	provider?: string | null,
+	/**  The city starts it and keeps it running. */
+	always_on: boolean,
+};
+
+export type PackAgent = {
+	name: string,
+	description: string | null,
+	/**  `city` or `rig`: one for the city, or one for each rig. */
+	scope: string | null,
+	provider: string | null,
+	/**  The city starts it and keeps it running. */
+	always_on: boolean,
+};
+
+/**  The public list of packs. */
+export type PackCatalogue_Deserialize = {
+	packs: CataloguePack_Deserialize[],
+	/**  When the registry was read. `None` when it never was. */
+	read_at?: string | null,
+	/**  Why `packs` is an older copy, or empty. */
+	problem?: string | null,
+};
+
+/**  The public list of packs. */
+export type PackCatalogue = {
+	packs: CataloguePack[],
+	/**  When the registry was read. `None` when it never was. */
+	read_at: string | null,
+	/**  Why `packs` is an older copy, or empty. */
+	problem: string | null,
+};
+
+/**  What to change about the packs of a city. */
+export type PackChange_Deserialize = {
+	kind: "add",
+} & PackWanted_Deserialize | {
+	kind: "update",
+} & PackWanted_Deserialize | { kind: "remove"; name: string; scope: PackScope } | 
+/**  Downloads missing or changed files again. */
+({ kind: "repair" }) & { name?: never; scope?: never };
+
+/**  What to change about the packs of a city. */
+export type PackChange = {
+	kind: "add",
+} & PackWanted | {
+	kind: "update",
+} & PackWanted | { kind: "remove"; name: string; scope: PackScope } | 
+/**  Downloads missing or changed files again. */
+({ kind: "repair" }) & { name?: never; scope?: never };
+
+export type PackContents_Deserialize = {
+	name?: string | null,
+	requires_gc?: string | null,
+	/**  Whether the files are the ones in the registry. `None` without a hash to compare. */
+	hash_matches?: boolean | null,
+	/**  SHA-256 of the folder, computed the way Gas City does. */
+	hash: string,
+	agents: PackAgent_Deserialize[],
+	orders: PackOrder_Deserialize[],
+	formulas: PackFormula_Deserialize[],
+	commands: PackPart_Deserialize[],
+	skills: PackPart_Deserialize[],
+	services: PackPart_Deserialize[],
+	/**  Checks that `gc doctor` runs. */
+	checks: PackPart_Deserialize[],
+	/**  Other packs that this one brings in. */
+	imports: PackImport_Deserialize[],
+	/**  Everything of the pack that can run on the computer. */
+	runs: PackRun[],
+	readme?: string | null,
+};
+
+export type PackContents = {
+	name: string | null,
+	requires_gc: string | null,
+	/**  Whether the files are the ones in the registry. `None` without a hash to compare. */
+	hash_matches: boolean | null,
+	/**  SHA-256 of the folder, computed the way Gas City does. */
+	hash: string,
+	agents: PackAgent[],
+	orders: PackOrder[],
+	formulas: PackFormula[],
+	commands: PackPart[],
+	skills: PackPart[],
+	services: PackPart[],
+	/**  Checks that `gc doctor` runs. */
+	checks: PackPart[],
+	/**  Other packs that this one brings in. */
+	imports: PackImport[],
+	/**  Everything of the pack that can run on the computer. */
+	runs: PackRun[],
+	readme: string | null,
+};
+
+export type PackFileChange_Deserialize = {
+	name: string,
+	before?: string | null,
+	after?: string | null,
+};
+
+export type PackFileChange = {
+	name: string,
+	before: string | null,
+	after: string | null,
+};
+
+export type PackFormula_Deserialize = {
+	name: string,
+	description?: string | null,
+	/**  A building block of other formulas. It cannot be started. */
+	internal: boolean,
+};
+
+export type PackFormula = {
+	name: string,
+	description: string | null,
+	/**  A building block of other formulas. It cannot be started. */
+	internal: boolean,
+};
+
+export type PackImport_Deserialize = {
+	name: string,
+	source: string,
+	/**  Known when the pack names it, or when it is in the same repository. */
+	commit?: string | null,
+};
+
+export type PackImport = {
+	name: string,
+	source: string,
+	/**  Known when the pack names it, or when it is in the same repository. */
+	commit: string | null,
+};
+
+export type PackIssue_Deserialize = {
+	/**  Such as `missing-cache`. */
+	code: string,
+	/**  Name and scope of the pack in `CityPack`. `None` when it is about all. */
+	pack?: string | null,
+	scope?: PackScope | null,
+	text: string,
+};
+
+export type PackIssue = {
+	/**  Such as `missing-cache`. */
+	code: string,
+	/**  Name and scope of the pack in `CityPack`. `None` when it is about all. */
+	pack: string | null,
+	scope: PackScope | null,
+	text: string,
+};
+
+/**  What is in a pack, or why that is not known. */
+export type PackLookup_Deserialize = {
+	source: string,
+	commit: string,
+	contents?: PackContents_Deserialize | null,
+	problem?: PackProblem | null,
+	/**  The words of `git`, for the technical details. */
+	detail?: string | null,
+};
+
+/**  What is in a pack, or why that is not known. */
+export type PackLookup = {
+	source: string,
+	commit: string,
+	contents: PackContents | null,
+	problem: PackProblem | null,
+	/**  The words of `git`, for the technical details. */
+	detail: string | null,
+};
+
+/**  One source in `packs.lock` that comes, goes or changes its version. */
+export type PackMove_Deserialize = {
+	source: string,
+	from?: string | null,
+	from_commit?: string | null,
+	to?: string | null,
+	to_commit?: string | null,
+};
+
+/**  One source in `packs.lock` that comes, goes or changes its version. */
+export type PackMove = {
+	source: string,
+	from: string | null,
+	from_commit: string | null,
+	to: string | null,
+	to_commit: string | null,
+};
+
+export type PackOrder_Deserialize = {
+	name: string,
+	description?: string | null,
+	trigger?: string | null,
+	when?: string | null,
+	formula?: string | null,
+};
+
+export type PackOrder = {
+	name: string,
+	description: string | null,
+	trigger: string | null,
+	when: string | null,
+	formula: string | null,
+};
+
+export type PackOutcome_Deserialize = {
+	/**  Why the change was taken back. The files are then the same as before. */
+	undone?: string | null,
+	/**  Why the city does not work, although the change was made. */
+	broken?: string | null,
+};
+
+export type PackOutcome = {
+	/**  Why the change was taken back. The files are then the same as before. */
+	undone: string | null,
+	/**  Why the city does not work, although the change was made. */
+	broken: string | null,
+};
+
+export type PackPart_Deserialize = {
+	name: string,
+	description?: string | null,
+};
+
+export type PackPart = {
+	name: string,
+	description: string | null,
+};
+
+/**  What a change does, tried in a copy of the configuration. */
+export type PackPreview_Deserialize = {
+	/**  Names this preview when the change is made. */
+	id: string,
+	/**  The arguments of each `gc` command, without `--city`. */
+	commands: string[][],
+	files: PackFileChange_Deserialize[],
+	packs: PackMove_Deserialize[],
+	/**  Why the change cannot be made. */
+	refused?: PackRefusal | null,
+	/**  Why the city does not work even without the change. */
+	broken?: string | null,
+};
+
+/**  What a change does, tried in a copy of the configuration. */
+export type PackPreview = {
+	/**  Names this preview when the change is made. */
+	id: string,
+	/**  The arguments of each `gc` command, without `--city`. */
+	commands: string[][],
+	files: PackFileChange[],
+	packs: PackMove[],
+	/**  Why the change cannot be made. */
+	refused: PackRefusal | null,
+	/**  Why the city does not work even without the change. */
+	broken: string | null,
+};
+
+export type PackProblem = 
+/**  `git` is not installed. */
+"no_git" | 
+/**  No connection, or the server did not answer. */
+"unreachable" | 
+/**  The repository or the commit does not exist any more. */
+"gone" | 
+/**  Not in a public repository, or its files make no sense. */
+"unreadable";
+
+/**  One pack at one commit. */
+export type PackRef_Deserialize = {
+	source: string,
+	commit: string,
+	/**  The SHA-256 in the registry, to compare the files with. */
+	hash?: string | null,
+};
+
+/**  One pack at one commit. */
+export type PackRef = {
+	source: string,
+	commit: string,
+	/**  The SHA-256 in the registry, to compare the files with. */
+	hash: string | null,
+};
+
+export type PackRefusal = {
+	reason: PackRefusalReason,
+	/**  The words of `gc`. */
+	detail: string,
+};
+
+export type PackRefusalReason = 
+/**  `gc` did not make the change. */
+"refused" | 
+/**  `gc` made it, but the city could not start with it. */
+"invalid" | 
+/**  `gc` took another version than the one on the page. */
+"other_version" | 
+/**  The configuration does not work in a copy, so nothing can be said about the change. */
+"not_tried";
+
+export type PackRelease_Deserialize = {
+	version: string,
+	commit: string,
+	hash?: string | null,
+	description?: string | null,
+};
+
+export type PackRelease = {
+	version: string,
+	commit: string,
+	hash: string | null,
+	description: string | null,
+};
+
+export type PackRun = {
+	moment: RunMoment,
+	kind: RunKind,
+	name: string,
+	/**  The exact command, or the setting it comes from. */
+	command: string,
+	file: string,
+};
+
+export type PackScope = { kind: "city" } | 
+/**  One project of the city. */
+{ kind: "rig"; rig: string } | 
+/**  Given to every rig that is added from now on. */
+{ kind: "new_rigs" };
+
+/**  The last change of a city, which can be taken back. */
+export type PackUndo_Deserialize = {
+	change: PackChange_Deserialize,
+	at: string,
+	/**  BeadSpec was ended during the change. */
+	interrupted: boolean,
+};
+
+/**  The last change of a city, which can be taken back. */
+export type PackUndo = {
+	change: PackChange,
+	at: string,
+	/**  BeadSpec was ended during the change. */
+	interrupted: boolean,
+};
+
+export type PackWanted_Deserialize = {
+	/**  The name in the city. */
+	name: string,
+	source: string,
+	scope: PackScope,
+	/**  For `--version`: a version, a range or `sha:` and a commit. `None` takes the newest one. */
+	version?: string | null,
+	/**  The commit that the page showed. With another one, the change is refused. */
+	commit?: string | null,
+};
+
+export type PackWanted = {
+	/**  The name in the city. */
+	name: string,
+	source: string,
+	scope: PackScope,
+	/**  For `--version`: a version, a range or `sha:` and a commit. `None` takes the newest one. */
+	version: string | null,
+	/**  The commit that the page showed. With another one, the change is refused. */
+	commit: string | null,
+};
 
 /**  A value that the person enters first. */
 export type Parameter = {
@@ -3427,6 +3943,32 @@ export type Risk =
 /**  Destroys something for good. Always asks and says what is lost. */
 "destroys";
 
+export type RunKind = "service" | "agent" | "order" | "all_agents" | "runtime" | "provider" | "mcp_server" | "hook" | "command" | "check";
+
+export type RunLook_Deserialize = {
+	run: RunRow_Deserialize,
+	steps: RunStep_Deserialize[],
+};
+
+export type RunLook = {
+	run: RunRow,
+	steps: RunStep[],
+};
+
+export type RunMoment = 
+/**  Some seconds after the pack was added to a running city, and at every start of the city. */
+"at_once" | 
+/**  An agent that the city keeps running. It uses the AI account. */
+"always_on" | 
+/**  When its order is due. */
+"schedule" | 
+/**  Again and again while the city runs. */
+"repeatedly" | 
+/**  When an agent starts or ends, or by the coding tool while it works. */
+"with_agent" | 
+/**  Only when a person or an agent asks for it. */
+"on_request";
+
 export type RunRow_Deserialize = {
 	bead: BeadLink_Deserialize,
 	formula?: string | null,
@@ -3445,6 +3987,20 @@ export type RunRow = {
 	started_at: string | null,
 	updated_at: string | null,
 	error: string | null,
+};
+
+export type RunStep_Deserialize = {
+	bead: BeadLink_Deserialize,
+	/**  `pending`, `active`, `completed`, `failed`, `canceled` or `skipped`. */
+	status: string,
+	assignee?: string | null,
+};
+
+export type RunStep = {
+	bead: BeadLink,
+	/**  `pending`, `active`, `completed`, `failed`, `canceled` or `skipped`. */
+	status: string,
+	assignee: string | null,
 };
 
 /**  What happened to an edit, with the file as it is now. */
@@ -3529,6 +4085,38 @@ export type SessionAnswer =
 /**  The question is gone, or another one took its place. Nothing was sent. */
 "not_waiting";
 
+/**  A session as it is right now. Reading it does not disturb the agent. */
+export type SessionLook_Deserialize = {
+	session: SessionRow_Deserialize,
+	model?: string | null,
+	effort?: string | null,
+	permission_mode?: string | null,
+	/**  `None` when gc cannot tell. */
+	is_busy?: boolean | null,
+	/**  The last lines of its terminal, while it runs. */
+	screen?: string | null,
+	turns: SessionTurn_Deserialize[],
+	/**  There are earlier turns that are not included. */
+	truncated: boolean,
+	problems: string[],
+};
+
+/**  A session as it is right now. Reading it does not disturb the agent. */
+export type SessionLook = {
+	session: SessionRow,
+	model: string | null,
+	effort: string | null,
+	permission_mode: string | null,
+	/**  `None` when gc cannot tell. */
+	is_busy: boolean | null,
+	/**  The last lines of its terminal, while it runs. */
+	screen: string | null,
+	turns: SessionTurn[],
+	/**  There are earlier turns that are not included. */
+	truncated: boolean,
+	problems: string[],
+};
+
 export type SessionQuestion_Deserialize = {
 	request_id: string,
 	kind: string,
@@ -3601,6 +4189,22 @@ export type SessionSnapshot = {
 	created_at: string,
 	is_auto: boolean,
 	metadata: string | null,
+};
+
+/**  One entry of the conversation between an agent and whoever writes to it. */
+export type SessionTurn_Deserialize = {
+	/**  `user` is everything that was sent to the agent, also by Gas City itself. */
+	role: string,
+	text: string,
+	at?: string | null,
+};
+
+/**  One entry of the conversation between an agent and whoever writes to it. */
+export type SessionTurn = {
+	/**  `user` is everything that was sent to the agent, also by Gas City itself. */
+	role: string,
+	text: string,
+	at: string | null,
 };
 
 export type SharedItem_Deserialize = {
@@ -4718,6 +5322,14 @@ export type WorkspaceContext = {
 	label_worktree: string,
 	label_repo: string,
 };
+
+export type WriteOutcome = 
+/**  gc took it. Whether the agent read it shows only in the conversation. */
+"sent" | 
+/**  The agent waits for an answer to a question first. Nothing was sent. */
+"has_question" | 
+/**  The conversation has ended. Nothing was sent. */
+"closed";
 
 /**  What bd or the Beads server answered to a write command. */
 export type WriteResult = {

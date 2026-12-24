@@ -9,7 +9,7 @@ const info = (name: string, values: Partial<ChangeInfo> = {}): ChangeInfo => ({
   name, slug: name, is_archived: false, has_proposal: true, has_design: false, has_tasks: true, last_modified: '100', specs: [], ...values,
 })
 const issue = (id: string, values: Partial<Task> = {}): Task => ({
-  id, title: `Issue ${id}`, status: 'open', priority: 2, task_type: 'task', assignee: null, labels: [], worker_provenance: null, is_system: false, run_id: null,
+  id, title: `Issue ${id}`, status: 'open', priority: 2, task_type: 'task', assignee: null, due_at: null, labels: [], worker_provenance: null, is_system: false, run_id: null,
   created_at: daysAgo(200), updated_at: daysAgo(1), ...values,
 })
 const counted = (done: number, total: number): ChangeSummary['tasks'] => ({ state: 'counted', done, total })

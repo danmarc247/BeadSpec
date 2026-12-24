@@ -12,17 +12,19 @@ const all = <Name extends keyof typeof commands>(parts: readonly Part[], names: 
  */
 export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
   ...all([], [
-    'updateTaskField', 'addLabel', 'removeLabel', 'addComment', 'deleteTask', 'linkDependency', 'unlinkDependency',
+    'updateTaskField', 'addLabel', 'removeLabel', 'addComment', 'linkDependency', 'unlinkDependency',
     'changeIssues', 'undoIssueChange', 'createIssue', 'connectProject', 'detectProjectCapabilities',
     'getProjectBackendStatus', 'enableProjectJournal', 'disconnectProject', 'listProjects', 'pickFolder',
     'checkProjectLocation', 'lookAtEnvironment', 'listSshHosts', 'listWslDistributions', 'previewBeadsSetup',
     'runBeadsSetup', 'listTasks', 'listReadyIssues', 'getTask', 'getTaskSummaries', 'getIssueRevision',
     'getTaskHistory', 'searchTasks', 'listWorkerFindings', 'getStoreHealth', 'bdDoctor', 'bdLint', 'bdStale',
-    'bdFormulaList', 'bdFormulaPour', 'getDoltHistoryForIssue', 'listRecentEvents', 'getNeedsYou', 'listWaitingWork',
+    'bdFormulaList', 'getDoltHistoryForIssue', 'listRecentEvents', 'getNeedsYou', 'listWaitingWork',
     'listReplies', 'answerQuestion', 'closeQuestion', 'sendComment', 'getProgressOverview', 'getEpicReadySnapshot',
     'claimTask', 'getShortcutStatus', 'registerQuickCaptureShortcut', 'validateBinaryPath', 'inspectCodingAgents',
     'previewCodingAgentChange', 'applyCodingAgentChange', 'inspectTools', 'checkAppRelease', 'runToolAction',
     'cancelToolAction', 'getUnseenIssues', 'markSeen', 'markAllSeen', 'undoMarkAllSeen', 'noteVisit',
+    'runAction', 'undoAction', 'listUndo', 'readFormula', 'previewFormula', 'startFormula', 'findEditors',
+    'openInEditor',
     // The branch and the folder of the project, for the labels of a new issue.
     'getWorkspaceContext',
   ]),
@@ -38,6 +40,10 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
     'getCityConvoy', 'listCityOrders', 'listCityMail', 'listCityActivity', 'getCityUsage', 'listCityRuns',
     'getCityNeeds', 'getSessionQuestion', 'answerCitySession', 'replyToCityMail', 'markCityMail', 'listSshCityRigs',
     'listWslCityRigs',
+    'inspectCityChat', 'saveSlackValues', 'deleteSlackValues', 'previewChatAction', 'runChatAction',
+    'listCityPacks', 'getPackCatalogue', 'readPackContents', 'previewPackChange', 'applyPackChange',
+    'undoPackChange', 'planCityDispatch', 'getDispatchTargets', 'createCityConvoy', 'sendIssueToCity',
+    'lookAtSession', 'changeCity', 'writeToSession', 'sendCityMail', 'powerCity', 'runCityOrder', 'lookAtRun',
   ]),
   ...all(['git'], [
     'bdPreflight', 'bdOrphans', 'getGitRefsForIssue', 'listLinkedCommits', 'listLinkedPullRequests', 'getCommitFiles',

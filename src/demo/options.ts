@@ -19,7 +19,6 @@ const CHOICES = {
   openspec: ['on', 'off'],
   gascity: ['running', 'starting', 'off', 'none', 'not-installed'],
   leftovers: ['off', 'on'],
-  packs: ['some', 'none', 'broken', 'saved', 'unreachable', 'no-git'],
   packs: ['some', 'none', 'broken', 'saved', 'unreachable', 'no-git', 'refused', 'taken-back'],
   progress: ['default', 'big', 'first-day', 'all-done', 'no-openspec', 'no-beads', 'beads-error', 'plans-error'],
   needs: ['default', 'none', 'failing'],

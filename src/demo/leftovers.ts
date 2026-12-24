@@ -49,7 +49,8 @@ export const LEFTOVER_FILES = CHANGES.map(({ name, days, files }) => ({
 }))
 
 const task = (id: string, title: string, values: Partial<DemoTask>): DemoTask => ({
-  id, title, status: 'closed', priority: 2, task_type: 'task', assignee: 'maya', description: null, labels: ['openspec:larger-board-text'],
+  id, title, status: 'closed', priority: 2, task_type: 'task', assignee: 'maya', description: null, design: null, acceptance_criteria: null, notes: null,
+  due_at: null, defer_until: null, estimated_minutes: null, external_ref: null, links: [], labels: ['openspec:larger-board-text'],
   dependencies: [], dependents: [], parent: null, worker: null, run: null, created_at: hoursAgo(60 * DAY), updated_at: hoursAgo(34 * DAY), ...values,
 })
 
