@@ -49,13 +49,13 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
   const next = position && nextStep(position)
   const folder = isArchived ? `openspec/changes/archive/${name}/` : `openspec/changes/${name}/`
   const openDocument = (path: string) => {
-    openDocTab(name, path.startsWith(folder) ? path.slice(folder.length) : path)
     setState({ view: 'all' })
+    openDocTab(name, path.startsWith(folder) ? path.slice(folder.length) : path)
   }
   const showIssues = () => {
     if (issues?.epic_id) {
-      openEpicTab(name, issues.epic_id)
       setState({ view: 'all' })
+      openEpicTab(name, issues.epic_id)
     } else setImporting(true)
   }
   const actions: Record<Exclude<NextAction, null>, ReactNode> = {

@@ -59,7 +59,7 @@ export function EpicDashboard({ change, epicId }: { change: string; epicId: stri
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <PanelHeader title="Epic Progress" />
-      <div className="flex-1 overflow-auto p-5 space-y-4">
+      <div data-scroller tabIndex={-1} className="flex-1 overflow-auto p-5 space-y-4 outline-none">
       <header className="rounded-lg border border-(--color-border)/60 bg-(--color-surface)/30 p-4">
         <div className="flex items-center justify-between gap-3">
           <div>

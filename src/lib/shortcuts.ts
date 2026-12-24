@@ -24,7 +24,7 @@ export const SHORTCUTS = {
   focusNext: { group: 'Navigation', description: 'Next issue, highlight only', combos: ['j'] },
   focusPrevious: { group: 'Navigation', description: 'Previous issue, highlight only', combos: ['k'] },
   pinFocused: { group: 'Navigation', description: 'Open highlighted issue in its own tab', combos: ['enter'] },
-  goBack: { group: 'Navigation', description: 'Back to the issue you came from', combos: ['backspace', 'alt+arrowleft'], display: ['backspace', 'alt+arrowleft'] },
+  goBack: { group: 'Navigation', description: 'Back to the issue you came from, or to the list in a narrow window', combos: ['backspace', 'alt+arrowleft'], display: ['backspace', 'alt+arrowleft'] },
   focusSearch: { group: 'Issues', description: 'Search issues', combos: ['/'] },
   quickStatus: { group: 'Issues', description: 'Change status of highlighted issue', combos: ['space'] },
   newIssue: { group: 'Issues', description: 'New issue', combos: ['n'] },

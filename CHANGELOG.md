@@ -19,6 +19,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Binary Paths** in Settings shows a message when a path does not lead to a program, or on Windows to a file that Windows cannot start. Spaces around a path are ignored
 - **Tools & Updates** recognises npm installs behind a linked Node.js folder on Windows, and keeps the list and the results when looking for the tools again fails
 - **Dependency graph:** cards react to the mouse. Before, only the keyboard could open an issue from the graph
+- **Narrow windows:** below a width of 800 pixels, All, Focus and Ready had no issue list. They now show the list, and an open issue in its place. The button Back to the list and the Back key return to the same place in the list. This also helps at a high zoom
 - The Needs you tab and the links to issues in Gas City have accessible names that match the text they show, for speech input
 - New and changed plans keep appearing after a switch between Git branches that replaces the folder of the plans at once
 

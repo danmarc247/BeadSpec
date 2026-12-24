@@ -19,26 +19,27 @@ export function useOpenTask() {
   const setState = useSetAppState()
   const isWorkView = useAppStateValue(state => WORK_VIEWS.has(state.view))
 
+  // Comes before the tab is opened: a change of the view brings a narrow window back to its list.
   const showWorkspace = useCallback(() => {
     if (!isWorkView) setState({ view: 'all' })
   }, [isWorkView, setState])
 
   const openTask = useCallback((id: string, { pin = false, from }: OpenTaskOptions = {}) => {
     useNavigationHistory.getState().visit(id, from)
+    showWorkspace()
     const workspace = useWorkspaceStore.getState()
     if (pin) workspace.openPinned(id)
     else workspace.openPreview(id)
-    showWorkspace()
   }, [showWorkspace])
 
   const openEpic = useCallback((change: string, epicId: string) => {
-    useWorkspaceStore.getState().openEpicTab(change, epicId)
     showWorkspace()
+    useWorkspaceStore.getState().openEpicTab(change, epicId)
   }, [showWorkspace])
 
   const openDoc = useCallback((change: string, artifact: string) => {
-    useWorkspaceStore.getState().openDocTab(change, artifact)
     showWorkspace()
+    useWorkspaceStore.getState().openDocTab(change, artifact)
   }, [showWorkspace])
 
   /** Return to an earlier issue of the trail; by default the previous one. */
@@ -49,8 +50,8 @@ export function useOpenTask() {
     if (activeTabId(workspace) !== trail[trail.length - 1]) return
     const id = returnTo(index ?? trail.length - 2)
     if (id === null) return
-    workspace.openPreview(id)
     showWorkspace()
+    workspace.openPreview(id)
   }, [showWorkspace])
 
   return { openTask, openEpic, openDoc, goBack }

@@ -8,6 +8,7 @@ import { formatCombo, isMac } from '../../lib/shortcuts'
 import { readyNote, type ListState } from '../../lib/taskView'
 import { openNewIssue } from '../../stores/newIssue'
 import { useSelectedIds, useSelection } from '../../stores/selection'
+import { areTabsAlone, useWorkspaceStore } from '../../stores/workspace'
 import { FilterBar } from '../filters/FilterBar'
 import { openSettingsPage } from '../settings/SettingsDialog'
 import { useShortcut } from '../shortcuts/useShortcut'
@@ -25,7 +26,13 @@ export function TaskListPanel() {
   const view = useTaskView()
   const showFilters = !['no-project', 'loading', 'error'].includes(view.listState)
 
-  useShortcut('focusSearch', () => document.getElementById('filter-search')?.focus(), showFilters)
+  useShortcut('focusSearch', () => {
+    const focus = () => document.getElementById('filter-search')?.focus()
+    const workspace = useWorkspaceStore.getState()
+    if (!areTabsAlone(workspace)) return focus()
+    workspace.showList()
+    requestAnimationFrame(focus)
+  }, showFilters)
 
   return (
     <section aria-label="Issues" className="h-full flex flex-col overflow-hidden">
@@ -49,6 +56,7 @@ export function TaskListPanel() {
 function SelectableTaskList({ view }: { view: View }) {
   const selectedIds = useSelectedIds()
   const { mode, readyIssues, projectTasks, visible } = view
+  const isHidden = useWorkspaceStore(areTabsAlone)
 
   const readyNotes = useMemo(() => {
     if (mode !== 'ready') return undefined
@@ -60,7 +68,7 @@ function SelectableTaskList({ view }: { view: View }) {
     <>
       <BulkActionToolbar visible={visible} />
       <TaskList tasks={visible} readyNotes={readyNotes} />
-      <ClearSelectionOnEscape enabled={selectedIds.size > 0} onClear={useSelection.getState().clear} />
+      <ClearSelectionOnEscape enabled={selectedIds.size > 0 && !isHidden} onClear={useSelection.getState().clear} />
     </>
   )
 }

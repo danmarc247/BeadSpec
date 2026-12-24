@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { ISSUE, expect, issueRow, openTab, openView, test, workspaceTabs } from './demo'
+import { accessibilityProblems } from './accessibility'
 
 // Faults that only show in a real browser: cut-off text, parts past the window, columns
 // that do not line up. The smallest usual laptop window makes most of them visible.
@@ -197,4 +198,206 @@ test('a tab row that is too narrow keeps its tabs whole and reachable', async ({
   await last.focus()
   const [row, tab] = [await box(tabs), await box(last)]
   expect(tab.x + tab.width).toBeLessThanOrEqual(row.x + row.width + 1)
+})
+
+// 731 px is what a page sees in a window of 1280 px at a zoom of 175 %.
+for (const width of [720, 731]) {
+  test.describe(`at a width of ${width} px`, () => {
+    test.use({ viewport: { width, height: 560 } })
+
+    const list = (page: Page) => page.getByRole('region', { name: 'Issues' })
+    const back = (page: Page) => page.getByRole('button', { name: 'Back to the list' })
+    const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+
+    for (const view of ['All', 'Focus', 'Ready']) {
+      test(`${view} shows its list, then the issue in its place`, async ({ page, openDemo }) => {
+        await openDemo()
+        await openView(page, view)
+        await expect(list(page)).toBeVisible()
+        expect((await box(list(page))).width).toBe(width)
+        const row = page.locator('[data-issue-row]').first()
+        const id = await row.getAttribute('data-issue-row')
+        await row.click()
+        await expect(list(page)).toBeHidden()
+        await expect(workspaceTabs(page)).toBeVisible()
+        await expect(workspaceTabs(page)).toHaveAttribute('aria-selected', 'true')
+        expect(await overflow(page)).toBeLessThanOrEqual(0)
+        await back(page).click()
+        await expect(list(page)).toBeVisible()
+        await expect(back(page)).toBeHidden()
+        await expect(page.locator(`[data-issue-row="${id}"]`).first()).toBeFocused()
+      })
+    }
+
+    test('the way back keeps the filter, the selection and the place in the list', async ({ page, openDemo }) => {
+      await openDemo({ issues: 500 })
+      await page.locator('#filter-search').fill('a')
+      const rows = page.locator('[data-issue-row]')
+      const scroller = () => rows.first().evaluate(row => {
+        let parent = row.parentElement!
+        while (parent.scrollHeight <= parent.clientHeight || getComputedStyle(parent).overflowY === 'visible') parent = parent.parentElement!
+        return parent.scrollTop
+      })
+      await rows.nth(1).click({ modifiers: ['Control'] })
+      await rows.nth(1).hover()
+      await page.mouse.wheel(0, 2000)
+      await expect.poll(scroller).toBeGreaterThan(1500)
+      const middle = rows.nth(8)
+      const id = await middle.getAttribute('data-issue-row')
+      const before = await scroller()
+      await page.locator(`[data-issue-row="${id}"]`).click()
+      await expect(list(page)).toBeHidden()
+      await page.keyboard.press('Backspace')
+      await expect(list(page)).toBeVisible()
+      await expect(page.locator(`[data-issue-row="${id}"]`)).toBeFocused()
+      expect(await scroller()).toBe(before)
+      await expect(page.locator('#filter-search')).toHaveValue('a')
+      await expect(page.getByText(/^1 selected/)).toBeVisible()
+    })
+  })
+}
+
+test.describe('in a narrow window', () => {
+  test.use({ viewport: { width: 720, height: 560 } })
+  const list = (page: Page) => page.getByRole('region', { name: 'Issues' })
+  const tabs = (page: Page) => page.getByRole('region', { name: 'Open tabs' })
+
+  test('the palette shows the issue, and the tabs of the navigation and the search the list', async ({ page, openDemo }) => {
+    await openDemo()
+    await page.keyboard.press('Control+k')
+    await page.keyboard.type(ISSUE.title)
+    await page.getByRole('dialog').getByText(ISSUE.title).first().click()
+    await expect(tabs(page).getByRole('heading', { name: ISSUE.title })).toBeVisible()
+    await expect(list(page)).toBeHidden()
+    // The same issue again, now from the list.
+    await openView(page, 'All')
+    await expect(list(page)).toBeVisible()
+    await issueRow(page, ISSUE.title).click()
+    await expect(list(page)).toBeHidden()
+    await page.keyboard.press('/')
+    await expect(page.locator('#filter-search')).toBeFocused()
+    await expect(list(page)).toBeVisible()
+  })
+
+  test('the arrow keys highlight in the list, and walk from issue to issue in an open one', async ({ page, openDemo }) => {
+    await openDemo()
+    await expect(page.locator('[data-issue-row]').first()).toBeVisible()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expect(list(page)).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(list(page)).toBeHidden()
+    const first = await workspaceTabs(page).last().textContent()
+    await page.keyboard.press('ArrowDown')
+    await expect(workspaceTabs(page).filter({ hasNotText: first! })).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Alt+ArrowLeft')
+    await expect(list(page)).toBeVisible()
+  })
+
+  test('a double click opens the issue in its own tab and presses nothing in it', async ({ page, openDemo }) => {
+    await openDemo()
+    const rows = page.locator('[data-issue-row]')
+    // The second time every issue is loaded, so its controls are under the pointer at once.
+    for (const round of [1, 2]) {
+      for (const index of [0, 2, 4]) {
+        const id = await rows.nth(index).getAttribute('data-issue-row')
+        await rows.nth(index).dblclick()
+        await expect(tabs(page)).toBeVisible()
+        const tab = workspaceTabs(page).and(page.locator('[aria-selected=true]'))
+        await expect(tab.locator('[title]').first()).toHaveAttribute('title', new RegExp(id!))
+        await expect(tab, `round ${round}`).not.toHaveClass(/italic/)
+        await page.getByRole('button', { name: 'Back to the list' }).click()
+      }
+    }
+    await expect(workspaceTabs(page)).toHaveCount(3)
+    expect(await page.evaluate(() => window.__DEMO__!.calls.filter(call => /update|close|claim|assign/.test(call.command)))).toEqual([])
+  })
+
+  test('issues and documents open from other views and from a notification', async ({ page, openDemo }) => {
+    await openDemo({ finished: 'single' })
+    await openView(page, 'Progress')
+    await page.locator('[data-tour="progress-next"]').getByRole('button').first().click()
+    await expect(tabs(page)).toBeVisible()
+    await expect(list(page)).toBeHidden()
+
+    await openView(page, 'OpenSpec')
+    await page.getByRole('button', { name: /add-berth-reservations/ }).first().click()
+    await page.locator('[data-tour="openspec-change-overview"]').getByRole('button', { name: /Proposal/ }).first().click()
+    await expect(tabs(page).getByText('add-berth-reservations/proposal.md').first()).toBeVisible()
+    await expect(list(page)).toBeHidden()
+
+    await openView(page, 'Memory')
+    await page.locator('[data-toast]').getByRole('button', { name: 'Open' }).click({ timeout: 20_000 })
+    await expect(tabs(page).getByRole('heading', { name: 'Show the berth number in the reservation email' })).toBeVisible()
+    await expect(list(page)).toBeHidden()
+  })
+
+  test('the way back finds the row of an issue that was not opened from the list', async ({ page, openDemo }) => {
+    await openDemo({ issues: 500 })
+    await expect(page.locator('[data-issue-row]').first()).toBeVisible()
+    const shown = await page.locator('[data-issue-row]').evaluateAll(all => all.map(row => row.getAttribute('data-issue-row')))
+    const far = await page.evaluate(seen => [...window.__DEMO__!.project.tasks.values()].filter(task => task.status === 'open' && !seen.includes(task.id)).pop()!.id, shown)
+    await page.keyboard.press('Control+k')
+    await page.keyboard.type(far)
+    await page.getByRole('dialog').getByRole('option').filter({ hasText: far }).first().click()
+    await expect(tabs(page)).toBeVisible()
+    await page.getByRole('button', { name: 'Back to the list' }).click()
+    await expect(page.locator(`[data-issue-row="${far}"]`)).toBeFocused()
+    await expect(page.locator(`[data-issue-row="${far}"]`)).toBeInViewport()
+  })
+
+  test('Page Down scrolls an issue and a document right after they open', async ({ page, openDemo }) => {
+    await openDemo()
+    await issueRow(page, ISSUE.title).click()
+    const panel = page.getByRole('tabpanel', { name: 'Details' })
+    await expect(panel).toBeFocused()
+    await page.keyboard.press('PageDown')
+    await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
+
+    await page.setViewportSize({ width: 1280, height: 400 })
+    await openView(page, 'OpenSpec')
+    await page.getByRole('button', { name: /add-berth-reservations/ }).first().click()
+    await page.locator('[data-tour="openspec-change-overview"]').getByRole('button', { name: /Proposal/ }).first().click()
+    const document_ = tabs(page).locator('[data-scroller]')
+    await document_.getByRole('paragraph').first().click()
+    await page.keyboard.press('PageDown')
+    await expect.poll(() => document_.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
+  })
+
+  test('another width keeps the open issue and a comment that is not sent', async ({ page, openDemo }) => {
+    await openDemo()
+    await issueRow(page, ISSUE.title).click()
+    const comment = page.getByRole('textbox', { name: 'Add a comment' })
+    await comment.fill('Half a sentence')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await expect(list(page)).toBeVisible()
+    await expect(comment).toHaveValue('Half a sentence')
+    await page.setViewportSize({ width: 720, height: 560 })
+    await expect(list(page)).toBeHidden()
+    await expect(comment).toHaveValue('Half a sentence')
+    await page.getByRole('button', { name: 'Back to the list' }).click()
+    await issueRow(page, ISSUE.title).click()
+    await expect(comment).toHaveValue('Half a sentence')
+  })
+
+  test('nothing of an open dependency graph shows through the list', async ({ page, openDemo }) => {
+    await openDemo()
+    await issueRow(page, ISSUE.title).click()
+    await openTab(page, 'Dependencies')
+    const card = page.locator('.react-flow__node').first()
+    await expect(card).toBeVisible()
+    await page.getByRole('button', { name: 'Back to the list' }).click()
+    await expect(card).toBeHidden()
+  })
+
+  for (const theme of ['dark', 'oled', 'light', 'cream']) {
+    test(`the list and an open issue are readable in the theme ${theme}`, async ({ page, openDemo }) => {
+      await openDemo({ theme })
+      await expect(page.locator('[data-issue-row]').first()).toBeVisible()
+      expect(await accessibilityProblems(page, '[aria-label="Issues"]')).toEqual([])
+      await issueRow(page, ISSUE.title).click()
+      await expect(page.getByRole('button', { name: 'Back to the list' })).toBeVisible()
+      expect(await accessibilityProblems(page, '[aria-label="Open tabs"]')).toEqual([])
+    })
+  }
 })

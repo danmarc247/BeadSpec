@@ -562,3 +562,10 @@
 section[data-learn-mark] {
   outline-offset: 8px;
 }
+
+/* A part that keeps its size and state while another one is shown in its place.
+   The graph makes its cards visible by itself, so they are named here too. */
+.out-of-sight,
+.out-of-sight * {
+  visibility: hidden !important;
+}

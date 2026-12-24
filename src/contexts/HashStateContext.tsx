@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, ReactNode } from 'react'
 import { useStore } from 'zustand'
+import { useWorkspaceStore } from '../stores/workspace'
 import { createHashStore, useHashSync, type AppHashState, type HashStore } from '../hooks/useHashState'
 
 interface HashStateContextValue {
@@ -16,7 +17,14 @@ const HashStateContext = createContext<HashStateContextValue>({
 export function HashStateProvider({ children }: { children: ReactNode }) {
   const [value] = useState<HashStateContextValue>(() => {
     const store = createHashStore()
-    return { store, setState: patch => store.setState(patch) }
+    return {
+      store,
+      setState: patch => {
+        // Who asks for a view or a filter wants to see its list, also where a narrow window shows an issue.
+        if (patch.view || patch.filters) useWorkspaceStore.getState().showList()
+        store.setState(patch)
+      },
+    }
   })
 
   return (

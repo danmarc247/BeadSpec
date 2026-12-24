@@ -28,6 +28,10 @@ export interface WorkspaceState {
   recentlyClosed: RecentlyClosed[]
   innerSubTab: Record<string, IssueTab> // key: `${paneId}:${taskId}`
   openspecExpanded: Record<string, boolean> // key: `${paneId}:${taskId}` → is expanded
+  /** The window has no room for the issue list next to the tabs. */
+  isNarrow: boolean
+  /** What was asked for last. A narrow window shows only this part. */
+  side: 'list' | 'tabs'
 }
 
 export interface WorkspaceActions {
@@ -63,6 +67,8 @@ export interface WorkspaceActions {
   leaveInnerSubTab: (tab: IssueTab) => void
   // OpenSpec section expanded state (persists across tab switches within session)
   setOpenspecExpanded: (paneId: string, taskId: string, open: boolean) => void
+  setNarrow: (isNarrow: boolean) => void
+  showList: () => void
   // Reset all workspace state (called on project switch)
   resetAll: () => void
 }
@@ -70,6 +76,10 @@ export interface WorkspaceActions {
 // ── Store ─────────────────────────────────────────────────────────────────────
 
 const RECENTLY_CLOSED_LIMIT = 20
+/** Below this width of the page, in pixels, the list and the tabs take turns. */
+const SIDE_BY_SIDE = 800
+
+export const isNarrowWidth = (width: number) => width < SIDE_BY_SIDE
 
 function makeLeaf(): LeafPane {
   return { kind: 'leaf', id: crypto.randomUUID(), tabs: [], pinned: {}, activeTabId: null }
@@ -85,6 +95,8 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
     recentlyClosed: [],
     innerSubTab: {},
     openspecExpanded: {},
+    isNarrow: false,
+    side: 'list',
 
     // ── Open ────────────────────────────────────────────────────────────────
 
@@ -96,8 +108,8 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
 
         // Already open here: show it, and leave a pinned tab pinned.
         if (leaf.tabs.some((t) => t.id === taskId)) {
-          if (leaf.activeTabId === taskId) return s
-          return { root: replaceLeaf(s.root, paneId, (l) => ({ ...l, activeTabId: taskId })) }
+          if (leaf.activeTabId === taskId) return s.side === 'tabs' ? s : { side: 'tabs' }
+          return { side: 'tabs', root: replaceLeaf(s.root, paneId, (l) => ({ ...l, activeTabId: taskId })) }
         }
 
         // Remove any existing preview tab (unpinned) and insert the new one.
@@ -109,7 +121,7 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
 
         const newLeaf: LeafPane = { ...leaf, tabs, activeTabId: taskId }
 
-        return { root: replaceLeaf(s.root, paneId, () => newLeaf) }
+        return { side: 'tabs', root: replaceLeaf(s.root, paneId, () => newLeaf) }
       })
     },
 
@@ -122,13 +134,13 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
         if (leaf.tabs.some((t) => t.id === taskId)) {
           // Already open — just promote and activate.
           const newPinned = { ...leaf.pinned, [taskId]: true }
-          return { root: replaceLeaf(s.root, paneId, (l) => ({ ...l, pinned: newPinned, activeTabId: taskId })) }
+          return { side: 'tabs', root: replaceLeaf(s.root, paneId, (l) => ({ ...l, pinned: newPinned, activeTabId: taskId })) }
         }
 
         // Remove existing preview of the same task (if any) and append as pinned.
         const tabs = [...leaf.tabs.filter((t) => t.id !== taskId), { kind: 'task', id: taskId } as TabId]
         const newPinned = { ...leaf.pinned, [taskId]: true }
-        return { root: replaceLeaf(s.root, paneId, (l) => ({ ...l, tabs, pinned: newPinned, activeTabId: taskId })) }
+        return { side: 'tabs', root: replaceLeaf(s.root, paneId, (l) => ({ ...l, tabs, pinned: newPinned, activeTabId: taskId })) }
       })
     },
 
@@ -153,6 +165,7 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
         const existing = findTabInTree(s.root, id)
         if (existing) {
           return {
+            side: 'tabs',
             root: replaceLeaf(s.root, existing.paneId, (l) => ({ ...l, activeTabId: id })),
             activePaneId: existing.paneId,
           }
@@ -160,6 +173,7 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
 
         // Open as pinned in active pane
         return {
+          side: 'tabs',
           root: replaceLeaf(s.root, s.activePaneId, (l) => ({
             ...l,
             tabs: [...l.tabs, docTab],
@@ -177,11 +191,13 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
         const existing = findTabInTree(s.root, id)
         if (existing) {
           return {
+            side: 'tabs',
             root: replaceLeaf(s.root, existing.paneId, (l) => ({ ...l, activeTabId: id })),
             activePaneId: existing.paneId,
           }
         }
         return {
+          side: 'tabs',
           root: replaceLeaf(s.root, s.activePaneId, (l) => ({
             ...l,
             tabs: [...l.tabs, epicTab],
@@ -413,11 +429,13 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
     // ── Focus ────────────────────────────────────────────────────────────────
 
     setActivePane(paneId) {
-      set({ activePaneId: paneId })
+      // Working in the tabs asks for them too, so that a window that gets narrow does not hide them.
+      set((s) => (s.activePaneId === paneId && s.side === 'tabs' ? s : { activePaneId: paneId, side: 'tabs' }))
     },
 
     setActiveTab(paneId, taskId) {
       set((s) => ({
+        side: 'tabs',
         root: replaceLeaf(s.root, paneId, (l) => ({ ...l, activeTabId: taskId })),
       }))
     },
@@ -438,7 +456,7 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
           return { ...l, tabs, pinned: { ...l.pinned, ...(pinned ? { [taskId]: true } : {}) }, activeTabId: taskId }
         })
 
-        return { root, recentlyClosed: rest }
+        return { side: 'tabs', root, recentlyClosed: rest }
       })
     },
 
@@ -468,6 +486,14 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
       }))
     },
 
+    setNarrow(isNarrow) {
+      set((s) => (s.isNarrow === isNarrow ? s : { isNarrow }))
+    },
+
+    showList() {
+      set((s) => (s.side === 'list' ? s : { side: 'list' }))
+    },
+
     resetAll() {
       const leaf = makeLeaf()
       set({
@@ -476,6 +502,7 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
         recentlyClosed: [],
         innerSubTab: {},
         openspecExpanded: {},
+        side: 'list',
       })
     },
   }
@@ -486,6 +513,15 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
 /** The tab shown in the focused pane, wherever that pane is in the split tree. */
 export function activeTabId(state: Pick<WorkspaceState, 'root' | 'activePaneId'>): string | null {
   return findLeaf(state.root, state.activePaneId)?.activeTabId ?? null
+}
+
+function hasTabs(root: PaneNode): boolean {
+  return root.kind === 'split' ? root.children.some(hasTabs) : root.tabs.length > 0
+}
+
+/** Whether a narrow window shows the tabs in place of the issue list. Without tabs it shows the list. */
+export function areTabsAlone({ isNarrow, side, root }: Pick<WorkspaceState, 'isNarrow' | 'side' | 'root'>): boolean {
+  return isNarrow && side === 'tabs' && hasTabs(root)
 }
 
 /** Whether a plan document is open in any pane. */

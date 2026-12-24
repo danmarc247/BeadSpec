@@ -2,10 +2,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useFeatureFlag } from '../contexts/SettingsContext'
 import { useShortcut } from '../components/shortcuts/useShortcut'
-import { useWorkspaceStore } from '../stores/workspace'
+import { activeTabId, areTabsAlone, useWorkspaceStore } from '../stores/workspace'
 import { findLeaf, isOpenSpecTab } from '../utils/paneTree'
 import { useNavigationHistory } from './useNavigationHistory'
 import { useOpenTask } from './useOpenTask'
+import { useHasBeads } from './useProject'
 
 /** The active pane with the tabs that are shown; tabs of a module that is off cannot be reached. */
 function activeLeaf(openspecEnabled: boolean) {
@@ -28,22 +29,33 @@ export function useWorkspaceShortcuts() {
   const { goBack } = useOpenTask()
   const canGoBack = useNavigationHistory((s) => s.trail.length > 1)
 
-  useShortcut('goBack', () => goBack(), canGoBack)
+  const tabsAlone = useWorkspaceStore(areTabsAlone)
+  const hasBeads = useHasBeads()
+  // A narrow window can hide the tabs behind the list. Nobody should close or split what they do not see.
+  const seesTabs = !useWorkspaceStore(s => s.isNarrow) || tabsAlone || !hasBeads
+
+  useShortcut('goBack', () => {
+    const { trail } = useNavigationHistory.getState()
+    const workspace = useWorkspaceStore.getState()
+    const cameFromIssue = trail.length > 1 && activeTabId(workspace) === trail[trail.length - 1]
+    if (cameFromIssue || !tabsAlone) goBack()
+    else workspace.showList()
+  }, canGoBack || tabsAlone)
   useShortcut('refresh', () => { void queryClient.invalidateQueries() })
   useShortcut('closeTab', () => {
     const leaf = activeLeaf(openspecEnabled)
     const tab = leaf?.tabs.find(t => t.id === leaf.activeTabId)
     if (leaf && tab) useWorkspaceStore.getState().closeTab(leaf.id, tab.id)
-  })
+  }, seesTabs)
   useShortcut('reopenTab', () => useWorkspaceStore.getState().reopenLast())
   useShortcut('splitRight', () => {
     const { activePaneId, splitPane } = useWorkspaceStore.getState()
     splitPane(activePaneId, 'horizontal')
-  })
+  }, seesTabs)
   useShortcut('splitDown', () => {
     const { activePaneId, splitPane } = useWorkspaceStore.getState()
     splitPane(activePaneId, 'vertical')
-  })
+  }, seesTabs)
   useShortcut('nextTab', () => showTab(openspecEnabled, (active, count) => (active + 1) % count))
   useShortcut('previousTab', () => showTab(openspecEnabled, (active, count) => (active - 1 + count) % count))
   useShortcut('jumpToTab', (index) => showTab(openspecEnabled, () => index))

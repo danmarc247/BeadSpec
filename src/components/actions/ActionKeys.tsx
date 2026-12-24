@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useActiveProject } from '../../hooks/useProject'
 import { findAction, hasOptions, offer } from '../../lib/actions/registry'
-import { activeTabId, useWorkspaceStore } from '../../stores/workspace'
+import { activeTabId, areTabsAlone, useWorkspaceStore } from '../../stores/workspace'
 import { parseDocTabId } from '../../utils/paneTree'
 import { useViews } from '../layout/useViews'
 import { useShortcut } from '../shortcuts/useShortcut'
@@ -15,12 +15,14 @@ export function ActionKeys() {
   const { toast } = useToast()
   const project = useActiveProject()
   const activeTab = useWorkspaceStore(activeTabId)
+  // An issue that is shown alone is the current one, whatever is highlighted in the hidden list.
+  const tabsAlone = useWorkspaceStore(areTabsAlone)
 
   useEffect(() => {
     const isIssue = activeTab !== null && !parseDocTabId(activeTab) && !activeTab.startsWith('epic:')
     if (isIssue) useCurrentIssue.setState({ project, id: activeTab, from: 'tab' })
     else if (useCurrentIssue.getState().from === 'tab') useCurrentIssue.setState({ id: null })
-  }, [project, activeTab])
+  }, [project, activeTab, tabsAlone])
 
   const press = (id: string) => {
     const context = getContext()

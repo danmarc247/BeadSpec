@@ -6,7 +6,7 @@ import { useOpenTask } from '../../hooks/useOpenTask'
 import { useTasks } from '../../hooks/useTasks'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { statusChange } from '../../lib/actions/issueActions'
-import { activeTabId, useWorkspaceStore } from '../../stores/workspace'
+import { activeTabId, areTabsAlone, useWorkspaceStore } from '../../stores/workspace'
 import { useSelectedIds, useSelection } from '../../stores/selection'
 import { ActionMenu } from '../actions/ActionMenu'
 import { useCurrentIssue } from '../actions/uiState'
@@ -287,6 +287,8 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
   const hasNotes = readyNotes !== undefined
   const { openTask } = useOpenTask()
   const activeTaskId = useWorkspaceStore(activeTabId)
+  // A narrow window shows the open issue in place of this list. The keys are about that issue then.
+  const tabsAlone = useWorkspaceStore(areTabsAlone)
   const project = useActiveProject()
   const selectedIds = useSelectedIds()
   const { allTasks } = useTasks()
@@ -385,24 +387,35 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
 
   // When the highlighted issue leaves the list, the one that took its place is next.
   const focusedFlatIdx = useMemo(() => {
+    if (tabsAlone && visibleTasks[focusedRow?.index ?? -1]?.task.id !== activeTaskId) {
+      const index = visibleTasks.findIndex(v => v.task.id === activeTaskId)
+      return index === -1 ? null : index
+    }
     if (focusedRow === null || visibleTasks.length === 0) return null
     const index = visibleTasks.findIndex(v => v.key === focusedRow.key)
     return index === -1 ? Math.min(focusedRow.index, visibleTasks.length - 1) : index
-  }, [focusedRow, visibleTasks])
+  }, [focusedRow, visibleTasks, tabsAlone, activeTaskId])
 
   const moveFocus = (step: 1 | -1, preview: boolean) => {
-    if (visibleTasks.length === 0) return
+    if (visibleTasks.length === 0 || (tabsAlone && focusedFlatIdx === null)) return
     const next = focusedFlatIdx === null
       ? 0
       : Math.max(0, Math.min(focusedFlatIdx + step, visibleTasks.length - 1))
     setQuickStatusKey(null)
     highlight({ key: visibleTasks[next].key, index: next })
     rowVirtualizer.scrollToIndex(visibleTasks[next].row)
-    if (preview) openTask(visibleTasks[next].task.id)
+    // A narrow window has no place for a preview next to the list, and next to an open issue no highlight to see.
+    if (tabsAlone || (preview && !useWorkspaceStore.getState().isNarrow)) openTask(visibleTasks[next].task.id)
   }
 
   const focused = focusedFlatIdx === null ? undefined : visibleTasks[focusedFlatIdx]
   const focusedId = focused?.task.id
+
+  // The way back leads to the row of the open issue, also when a link or the palette opened it.
+  const openRow = tabsAlone && focused && focused.key !== focusedRow?.key ? focused : null
+  useEffect(() => {
+    if (openRow) rowVirtualizer.scrollToIndex(openRow.row)
+  }, [openRow, rowVirtualizer])
 
   // The keys of the action list are about the highlighted row, until the user opens another issue.
   // When the row leaves the list, they follow the highlight, but never away from the open issue.
@@ -432,11 +445,14 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
   })
 
   const openMenuAtFocus = () => {
-    const task = focused?.task ?? allTasks.find(({ id }) => selectedIds.has(id))
+    const task = focused?.task ?? allTasks.find(({ id }) => tabsAlone ? id === activeTaskId : selectedIds.has(id))
     if (!task) return
     const row = parentRef.current?.querySelector(`[data-index="${focused?.row}"]`) ?? parentRef.current
     const { left, top, height } = row!.getBoundingClientRect()
-    openMenu(task, { x: left + 24, y: top + Math.min(height, 48) })
+    const point = { x: left + 24, y: top + Math.min(height, 48) }
+    // Issues that are ticked in the hidden list are not meant.
+    if (tabsAlone) setMenu({ point, issues: [task] })
+    else openMenu(task, point)
   }
 
   useShortcut('focusNext', () => moveFocus(1, false))
@@ -444,11 +460,11 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
   useShortcut('previewNext', () => moveFocus(1, true))
   useShortcut('previewPrevious', () => moveFocus(-1, true))
   useShortcut('pinFocused', () => { if (focused) openTask(focused.task.id, { pin: true }) }, focused !== undefined)
-  useShortcut('quickStatus', () => setQuickStatusKey(focused?.key ?? null), focused !== undefined)
+  useShortcut('quickStatus', () => setQuickStatusKey(focused?.key ?? null), focused !== undefined && !tabsAlone)
   useShortcut('dismiss', closeQuickStatus, quickStatusRow !== undefined)
-  useShortcut('toggleSelected', () => { if (focused) toggleSelected(focused.task.id, focused.key) }, focused !== undefined)
-  useShortcut('selectAll', () => { if (project) useSelection.getState().select(project, tasks.map(task => task.id)) }, hasKeyboardFocus)
-  useShortcut('issueMenu', openMenuAtFocus, focused !== undefined || selectedIds.size > 0)
+  useShortcut('toggleSelected', () => { if (focused) toggleSelected(focused.task.id, focused.key) }, focused !== undefined && !tabsAlone)
+  useShortcut('selectAll', () => { if (project) useSelection.getState().select(project, tasks.map(task => task.id)) }, hasKeyboardFocus && !tabsAlone)
+  useShortcut('issueMenu', openMenuAtFocus, focused !== undefined || selectedIds.size > 0 || tabsAlone)
 
   const changeStatus = (task: Task, status: string) => {
     closeQuickStatus()

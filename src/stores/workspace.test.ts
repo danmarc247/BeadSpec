@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { useWorkspaceStore } from './workspace'
+import { areTabsAlone, useWorkspaceStore } from './workspace'
 import type { LeafPane, PaneNode } from './workspace'
 import { findLeaf } from '../utils/paneTree'
 import { appSources } from '../test/sources'
@@ -400,5 +400,51 @@ describe('setInnerSubTab', () => {
     getStore().setInnerSubTab('pane-2', 'task-a', 'dependencies')
     expect(getStore().innerSubTab['pane-1:task-a']).toBe('activity')
     expect(getStore().innerSubTab['pane-2:task-a']).toBe('dependencies')
+  })
+})
+
+// ── Narrow window: list or tabs ──────────────────────────────────────────────
+
+describe('the part that a narrow window shows', () => {
+  beforeEach(() => {
+    getStore().resetAll()
+    getStore().setNarrow(true)
+  })
+
+  it.each<[string, () => void]>([
+    ['an issue', () => getStore().openPreview('task-a')],
+    ['an issue in its own tab', () => getStore().openPinned('task-a')],
+    ['a document', () => getStore().openDocTab('change', 'tasks.md')],
+    ['an epic', () => getStore().openEpicTab('change', 'epic-1')],
+  ])('is the tabs once %s is opened, and again after a return to the list', (_, open) => {
+    expect(areTabsAlone(getStore())).toBe(false)
+    open()
+    expect(areTabsAlone(getStore())).toBe(true)
+    getStore().showList()
+    expect(areTabsAlone(getStore())).toBe(false)
+    open()
+    expect(areTabsAlone(getStore())).toBe(true)
+  })
+
+  it('is the list when the last tab closes, and the tabs when it is opened again', () => {
+    getStore().openPreview('task-a')
+    getStore().closeTab(getStore().activePaneId, 'task-a')
+    expect(areTabsAlone(getStore())).toBe(false)
+    getStore().reopenLast()
+    expect(areTabsAlone(getStore())).toBe(true)
+  })
+
+  it('is the list in another project', () => {
+    getStore().openPreview('task-a')
+    getStore().resetAll()
+    getStore().openPreview('task-b')
+    getStore().showList()
+    expect(areTabsAlone(getStore())).toBe(false)
+  })
+
+  it('does not exist in a wide window', () => {
+    getStore().setNarrow(false)
+    getStore().openPreview('task-a')
+    expect(areTabsAlone(getStore())).toBe(false)
   })
 })

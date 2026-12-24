@@ -5,6 +5,7 @@ import { ViewSwitcher } from './ViewSwitcher'
 import { ConnectionFailed } from '../projects/ConnectionFailed'
 import { WorkspaceRoot } from '../workspace/WorkspacePane'
 import { useWorkspaceShortcuts } from '../../hooks/useWorkspaceShortcuts'
+import { useFocusShownPart } from './useFocusShownPart'
 import { initWorkspacePersistence } from '../../stores/workspacePersist'
 import { KpiBar } from '../filters/KpiBar'
 import { usePersistedGroupBy } from '../../hooks/usePersistedGroupBy'
@@ -16,7 +17,7 @@ import { RefreshButton } from './RefreshButton'
 import { LiveModeToggle } from './LiveModeToggle'
 import { onDemand } from '../onDemand'
 import { useViews } from './useViews'
-import { hasDocumentTab, useWorkspaceStore } from '../../stores/workspace'
+import { activeTabId, areTabsAlone, hasDocumentTab, isNarrowWidth, useWorkspaceStore } from '../../stores/workspace'
 import { HiddenTabNote } from './useTabMenu'
 import { tabKey } from '../../lib/tabs'
 import type { TopLevelView } from './viewSelection'
@@ -26,6 +27,8 @@ import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject, useHasBeads, useProjectCapabilities, useProjectStore } from '../../hooks/useProject'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useThemeEffect } from '../../lib/theme'
+import { cn } from '../../lib/cn'
+import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 
 /** Views that fill the window. Their code is not in the first load. The others show the issue list next to the tabs. */
@@ -48,7 +51,6 @@ const ISSUE_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'fo
 export function AppLayout() {
   const [leftWidth, setLeftWidth] = useState(30)
   const [isLoaded, setIsLoaded] = useState(false)
-  const [isNarrow, setIsNarrow] = useState(() => window.innerWidth < 800)
   const dragging = useRef(false)
   const { settings } = useSettings()
   useThemeEffect(settings.theme)
@@ -69,7 +71,7 @@ export function AppLayout() {
 
   useEffect(() => {
     const obs = new ResizeObserver(entries => {
-      setIsNarrow(entries[0].contentRect.width < 800)
+      useWorkspaceStore.getState().setNarrow(isNarrowWidth(entries[0].contentRect.width))
     })
     obs.observe(document.documentElement)
     return () => obs.disconnect()
@@ -121,26 +123,7 @@ export function AppLayout() {
             <Page />
           </div>
         ) : (
-          <div className="flex flex-1 overflow-hidden">
-            {!hasBeads ? null : isNarrow ? (
-              <div className="w-12 flex-shrink-0 border-r border-(--color-border) bg-(--color-surface) flex flex-col items-center py-3">
-                <span className="text-(--color-fg-muted) text-lg">≡</span>
-              </div>
-            ) : (
-              <>
-                <div
-                  className="flex-shrink-0 overflow-hidden border-r border-(--color-border)"
-                  style={{ width: `${leftWidth}%` }}
-                >
-                  <TaskListPanel />
-                </div>
-                <ResizableDivider onMouseDown={onMouseDown} />
-              </>
-            )}
-            <div className="flex-1 overflow-hidden">
-              <DetailPanel />
-            </div>
-          </div>
+          <WorkArea hasList={hasBeads} listWidth={leftWidth} onResizeStart={onMouseDown} />
         )}
       </div>
   )
@@ -194,6 +177,79 @@ const TopBar = memo(function TopBar() {
     </div>
   )
 })
+
+/** How long the second click of a double click can take, as on Windows. */
+const DOUBLE_CLICK_MS = 500
+
+/**
+ * The issue list next to the open tabs. A narrow window shows one of them at a time. The other one keeps
+ * its place and size, and with it the scroll position and texts that are not saved.
+ */
+function WorkArea({ hasList, listWidth, onResizeStart }: { hasList: boolean; listWidth: number; onResizeStart: () => void }) {
+  const isNarrow = useWorkspaceStore(state => state.isNarrow) && hasList
+  const tabsAlone = useWorkspaceStore(areTabsAlone) && hasList
+  const listAlone = isNarrow && !tabsAlone
+  const { listRef, tabsRef, rememberFocus } = useFocusShownPart(isNarrow, tabsAlone)
+  const [awaitsSecondClick, setAwaitsSecondClick] = useState(false)
+
+  useEffect(() => {
+    if (!awaitsSecondClick) return
+    const timer = setTimeout(() => setAwaitsSecondClick(false), DOUBLE_CLICK_MS)
+    return () => clearTimeout(timer)
+  }, [awaitsSecondClick])
+
+  return (
+    <div className="relative flex flex-1 overflow-hidden">
+      {hasList && (
+        <div
+          ref={listRef}
+          inert={tabsAlone}
+          onFocus={event => {
+            rememberFocus(event)
+            if (!isNarrow) useWorkspaceStore.getState().showList()
+          }}
+          onClick={event => {
+            const isRow = event.target instanceof Element && event.target.closest('[data-issue-row]') !== null
+            if (isRow && event.detail > 0 && areTabsAlone(useWorkspaceStore.getState())) setAwaitsSecondClick(true)
+          }}
+          className={cn('overflow-hidden', isNarrow ? 'absolute inset-0' : 'flex-shrink-0 border-r border-(--color-border)', tabsAlone && 'out-of-sight')}
+          style={isNarrow ? undefined : { width: `${listWidth}%` }}
+        >
+          <TaskListPanel />
+        </div>
+      )}
+      {hasList && !isNarrow && <ResizableDivider onMouseDown={onResizeStart} />}
+      <section
+        ref={tabsRef}
+        aria-label="Open tabs"
+        inert={listAlone}
+        className={cn('flex flex-col overflow-hidden outline-none', isNarrow ? 'absolute inset-0' : 'flex-1', listAlone && 'out-of-sight')}
+      >
+        {tabsAlone && (
+          <div className="flex-shrink-0 border-b border-(--color-border) px-2 py-1">
+            <Button variant="ghost" size="xs" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={() => useWorkspaceStore.getState().showList()}>
+              Back to the list
+            </Button>
+          </div>
+        )}
+        <div className="min-h-0 flex-1"><DetailPanel /></div>
+      </section>
+      {/* The first click of a double click has replaced the list. The second one still belongs to the row. */}
+      {awaitsSecondClick && tabsAlone && (
+        <div
+          aria-hidden
+          className="absolute inset-0 z-20"
+          onPointerDown={event => {
+            event.preventDefault()
+            const workspace = useWorkspaceStore.getState()
+            const id = activeTabId(workspace)
+            if (id !== null) workspace.promoteToPinned(id)
+          }}
+        />
+      )}
+    </div>
+  )
+}
 
 const DetailPanel = memo(function DetailPanel() {
   return (

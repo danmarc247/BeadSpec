@@ -39,7 +39,7 @@ export function OpenSpecDocPanel({ change, artifact }: OpenSpecDocPanelProps) {
   )
 
   return (
-    <div className="h-full overflow-y-auto p-6">
+    <div data-scroller tabIndex={-1} className="h-full overflow-y-auto p-6 outline-none">
       <div className="text-xs text-(--color-fg-subtle) mb-4 font-mono">{change}/{artifact}</div>
       <OpenSpecDocReferenceNav
         references={docReferences}

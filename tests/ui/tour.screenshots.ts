@@ -154,6 +154,8 @@ const ENVIRONMENTS = ['Herdr', 'OpenChamber', 'T3 Code', 'Paseo', 'Rex', 'Parade
 const SETTINGS = ['Your view', 'Appearance', 'Notifications', 'Quick Capture', 'Tools & Updates', 'Task source', 'Coding agents', 'Agent environments', 'Binary Paths']
 
 const VIEWS: Stop[] = [
+  { name: 'all-narrow', viewport: { width: 720, height: 560 }, prepare: loaded },
+  { name: 'all-narrow-issue', viewport: { width: 720, height: 560 }, prepare: async page => { await loaded(page); await issueRow(page, ISSUE.title).click() } },
   {
     name: 'all-start',
     prepare: page => expect(page.getByRole('list', { name: 'Suggestions' }).getByRole('button')).toHaveCount(3),
