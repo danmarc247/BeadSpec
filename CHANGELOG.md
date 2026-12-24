@@ -29,7 +29,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Clean up** in the OpenSpec view lists finished changes and archives several one after another, with a preview first and a result for each. It also lists open issues that look forgotten, with the reason
 
 ### Changed
-- The project is now called **BeadSpec+**, and its repository `BeadSpecPlus`. Old links and the search for new versions in installed copies still work. Help texts and installers still use the name BeadSpec+
+- The project is now called **BeadSpec+**, and its repository `BeadSpecPlus`. The app, its windows, the tray, the help and the docs show the new name. Files, folders and the installed app are still named `BeadSpec`, so updates and saved data are kept, and old links still work
 - A new icon, **BS+**, in the app, its installers, the tray and the web pages
 - The divider between the issue list and the open issue can be moved with the arrow keys
 - **Flag for decision** is no longer in the header of an issue. Use **Ask a person to decide** in its menu

@@ -27,6 +27,8 @@ import { useFieldDraft } from './useFieldDraft'
 
 /** Links of one kind to show. The tab with the dependencies has all of them. */
 const MAX_LINKS = 4
+/** How long the focus is looked after when a choice was closed. */
+const ROW_GONE_MS = 3000
 /** The menu gives the focus back when it closes. What it opens has to come after that. */
 const AFTER_MENU_MS = 50
 
@@ -62,6 +64,7 @@ export function IssueFacts({ task, project, onWrite, onShowLinks }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const addButton = useRef<HTMLButtonElement>(null)
   const hadOverlay = useRef(false)
+  const closedAt = useRef(-Infinity)
 
   const groups = linkGroups(task.links)
   const shownIds = [...new Set([...(task.parent ? [task.parent] : []), ...groups.flatMap(({ links }) => links.slice(0, MAX_LINKS).map(({ id }) => id))])]
@@ -75,14 +78,15 @@ export function IssueFacts({ task, project, onWrite, onShowLinks }: Props) {
 
   const hasOverlay = openDay !== null || picking !== null
   useEffect(() => {
-    if (hasOverlay) hadOverlay.current = true
-    else if (hadOverlay.current) {
-      hadOverlay.current = false
-      // The row that the choice was opened from can be gone.
-      const timer = setTimeout(() => { if (document.activeElement === document.body) addButton.current?.focus() })
-      return () => clearTimeout(timer)
-    }
+    if (!hasOverlay && hadOverlay.current) closedAt.current = performance.now()
+    hadOverlay.current = hasOverlay
   }, [hasOverlay])
+  useEffect(() => {
+    if (hasOverlay || performance.now() - closedAt.current > ROW_GONE_MS) return
+    // The row that the choice was opened from can go now, or when the change is saved.
+    const timer = setTimeout(() => { if (document.activeElement === document.body) addButton.current?.focus() })
+    return () => clearTimeout(timer)
+  }, [hasOverlay, task])
 
   const change = (wanted: IssueChange) => void apply(project, [task], wanted)
   const setDue = (value: string | null) => { setOpenDay(null); change({ kind: 'edit', field: 'due', value }) }

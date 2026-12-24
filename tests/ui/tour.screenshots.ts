@@ -1082,7 +1082,7 @@ const DIALOGS: Stop[] = [
     prepare: async page => {
       await openView(page, 'Gas City')
       await openTab(page, 'Orders')
-      await page.getByRole('button', { name: 'Run nightly-tests now…' }).click()
+      await page.getByRole('button', { name: 'Run now… nightly-tests' }).click()
       await expect(dialog(page)).toBeVisible()
     },
   },

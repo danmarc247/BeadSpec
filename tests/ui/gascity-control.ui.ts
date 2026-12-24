@@ -33,7 +33,7 @@ test('looks into the session of a working agent from the map, and writes to it',
 test('puts a session to sleep, wakes it and ends it, with a question where agents start or work is lost', async ({ page, openDemo }) => {
   await openDemo()
   await openCity(page, 'Agents')
-  await page.getByRole('button', { name: 'Look at mayor' }).click()
+  await page.getByRole('button', { name: 'Look at the session of mayor' }).click()
   const view = session(page, 'mayor')
   const more = async (entry: string) => {
     await view.getByRole('button', { name: 'More for this session' }).click()
@@ -50,7 +50,7 @@ test('puts a session to sleep, wakes it and ends it, with a question where agent
   await more('End conversation…')
   await page.getByRole('dialog', { name: 'End the conversation of mayor?' }).getByRole('button', { name: 'End conversation' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Look at mayor' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Look at the session of mayor' })).toHaveCount(0)
 })
 
 test('pauses a rig and takes that back, with the keyboard', async ({ page, openDemo }) => {
@@ -101,7 +101,7 @@ test('a session, a question and a new message fit in a narrow window', async ({ 
   await page.setViewportSize({ width: 520, height: 700 })
   await openDemo()
   await openCity(page, 'Agents')
-  await page.getByRole('button', { name: 'Look at harbor/coder-1' }).click()
+  await page.getByRole('button', { name: 'Look at the session of harbor/coder-1' }).click()
   await expect(session(page, 'harbor/coder-1').getByText('Working', { exact: true })).toBeVisible()
   expect(await pastTheEdge(page)).toBe(0)
   await page.getByRole('button', { name: 'More for this session' }).click()
@@ -122,7 +122,7 @@ for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
   test(`a session and a question are readable, ${theme} theme`, async ({ page, openDemo }) => {
     await openDemo({ theme })
     await openCity(page, 'Agents')
-    await page.getByRole('button', { name: 'Look at harbor/coder-1' }).click()
+    await page.getByRole('button', { name: 'Look at the session of harbor/coder-1' }).click()
     await expect(session(page, 'harbor/coder-1').getByRole('log')).toBeVisible()
     await still(page)
     expect(await accessibilityProblems(page, '[role=dialog]')).toEqual([])
@@ -138,12 +138,12 @@ test('shows when orders run next, runs one, and turns one off and on', async ({ 
   await openDemo()
   await openCity(page, 'Orders')
   await expect(page.getByRole('img', { name: /^nightly-tests: next at/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Run nightly-tests now…' }).click()
+  await page.getByRole('button', { name: 'Run now… nightly-tests' }).click()
   await page.getByRole('dialog', { name: 'Run nightly-tests now?' }).getByRole('button', { name: 'Run now' }).click()
   const result = page.getByRole('dialog', { name: 'nightly-tests has started' })
   await expect(result.getByText('harbor/coder')).toBeVisible()
   await result.getByRole('button', { name: 'Close' }).click()
-  await page.getByRole('button', { name: 'Run refresh-tide-tables now…' }).click()
+  await page.getByRole('button', { name: 'Run now… refresh-tide-tables' }).click()
   await page.getByRole('button', { name: 'Run now' }).click()
   await expect(page.getByRole('alert')).toContainText('The tide service answered 503')
   await page.keyboard.press('Escape')
