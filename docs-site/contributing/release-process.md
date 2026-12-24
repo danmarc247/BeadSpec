@@ -52,4 +52,4 @@ Users update by hand. BeadSpec can look for new releases of this repository. It 
 
 ## Secrets
 
-The workflow reads `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. They are for signing updates, which are not in use.
+The build does not get the key for signing updates, because it runs code of every package. Updates will be signed in a job of their own. All actions in `release.yml` are pinned to a commit, and the build uses no shared cache. `scripts/release-workflow.test.mjs` checks this.
