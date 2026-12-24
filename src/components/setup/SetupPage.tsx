@@ -213,10 +213,9 @@ export function InstallStep({ number, id, name, project, tooOld = false, childre
     <SetupStep number={number} title={label}>
       {children}
       {isPending ? <div role="status" aria-label={`Looking for ${name}`} className="w-full"><Skeleton className="h-8 w-full rounded-md" /></div>
+        : tool && open ? <div className="w-full"><ToolManager targetPath={project} only={id} start={action} /></div>
         : error ? <p>BeadSpec could not look for the program: {errorMessage(error)}</p>
-        : tool && (open
-          ? <div className="w-full"><ToolManager targetPath={project} only={id} start={action} /></div>
-          : <Install tool={tool} action={action} label={label} onOpen={() => setOpen(true)} />)}
+        : tool && <Install tool={tool} action={action} label={label} onOpen={() => setOpen(true)} />}
       {/* Settings has no path for Gas City. */}
       {id !== 'gc' && <PathLink program={id} project={project} />}
     </SetupStep>

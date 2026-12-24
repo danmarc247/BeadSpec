@@ -93,6 +93,24 @@ describe('the setup page', () => {
     expect(document.querySelector('article[aria-labelledby^=setup-]')).toBeNull()
   })
 
+  it('keeps the result of an install when the next look fails', async () => {
+    let isLost = false
+    await open({ view: 'changes' }, {
+      handlers: handlers({
+        inspect_tools: () => { if (isLost) throw 'The connection was lost.'; return { ...noTools.inspectTools('/projects/harbor', 'known'), read_only: false } },
+        run_tool_action: () => {
+          isLost = true
+          return { tool_id: 'openspec', action: 'install', outcome: 'failed', message: 'The command failed with exit code 1.', environment_label: 'This computer', command_preview: '', output: 'npm error', truncated: false }
+        },
+      }),
+    })
+    await click(find('button', 'Install OpenSpec'))
+    await click(find('button', 'Run this command'))
+    await settle()
+    expect(page().textContent).toContain('The command failed with exit code 1.')
+    expect(page().textContent).toContain('Could not look for the tools again')
+  })
+
   it('ticks what is there', async () => {
     await open({ view: 'changes' }, { handlers: handlers({ inspect_tools: ({ targetPath }) => allTools.inspectTools(String(targetPath), 'known') }) })
     expect(page().textContent).toContain('OpenSpec is installed, version 2.4.1 (done)')

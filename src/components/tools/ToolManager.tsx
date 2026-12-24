@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ToolActionKind, ToolActionResult, ToolStatus, ToolsEnvironmentReport } from '../../bindings'
+import { errorMessage } from '../../lib/errorMessage'
 import { formatRelative } from '../../lib/format/date'
 import { hasUpdate, planFor, showsInterruption } from '../../lib/toolUpdates'
 import { useActiveProject } from '../../hooks/useProject'
@@ -122,7 +123,7 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
     )
   }
 
-  if (error || !report) {
+  if (!report) {
     return (
       <div className="px-6 py-4">
         <ErrorState
@@ -134,6 +135,18 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
       </div>
     )
   }
+
+  // The list, the results and an open command stay: they are still true for the last look.
+  const lookFailed = error !== null && (
+    <div className="rounded-lg border border-(--color-border) bg-(--color-surface)">
+      <ErrorState
+        title="Could not look for the tools again"
+        description="The list shows what was found before."
+        details={errorMessage(error)}
+        retry={() => void refetch()}
+      />
+    </div>
+  )
 
   const rows = (tools: ToolStatus[]) => (
     <div className="divide-y divide-(--color-border) overflow-hidden rounded-lg border border-(--color-border) bg-(--color-surface)">
@@ -157,7 +170,7 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
     </div>
   )
 
-  if (only) return <div className="@container flex flex-col gap-3">{rows(report.tools.filter(tool => tool.id === only))}</div>
+  if (only) return <div className="@container flex flex-col gap-3">{lookFailed}{rows(report.tools.filter(tool => tool.id === only))}</div>
 
   const updates = report.tools.filter(hasUpdate).length
   // An install that was opened or has just finished stays where the user sees it.
@@ -195,6 +208,8 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
           </Button>
         </div>
       </div>
+
+      {lookFailed}
 
       {updatingAll !== 'closed' && (
         <UpdateAll

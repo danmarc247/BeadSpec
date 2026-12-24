@@ -204,6 +204,24 @@ describe('ToolManager', () => {
     expect(box?.textContent).toContain('npm error code EACCES')
   })
 
+  it('says that nothing is known when the first look fails', async () => {
+    const { host } = await renderApp(<ToolManager />, { inspect_tools: () => { throw 'No route to host' } })
+    expect(host.textContent).toContain('Could not look for the tools')
+    expect(host.textContent).toContain('No route to host')
+    expect(host.querySelector('[data-testid="tools-summary"]')).toBeNull()
+  })
+
+  it('names the last known version when a site does not answer', async () => {
+    const report = localReport()
+    const problem = 'The download site allows no more checks for now. Try again in an hour'
+    const tools = report.tools.map(tool => ['gh', 'dolt'].includes(tool.id) ? { ...tool, installed: true, latest_check_error: problem, ...tool.id === 'dolt' && { latest_version: null } } : tool)
+    const { host } = await renderApp(<ToolManager />, { inspect_tools: () => ({ ...report, tools }) })
+    const row = (id: string) => host.querySelector(`[data-testid="tool-row-${id}"]`)?.textContent
+    expect(row('gh')).toContain('v2.108.0')
+    expect(row('gh')).toContain(`This was the newest version at the last check. ${problem}`)
+    expect(row('dolt')).toContain(`Newest version unknown: ${problem}`)
+  })
+
   it('drops an open confirmation when another project becomes active', async () => {
     const { host, argsOf } = await renderApp(<ToolManager />, {
       inspect_tools: ({ targetPath }) => localReport({ environment_label: String(targetPath) }),
@@ -280,6 +298,33 @@ describe('ToolManager', () => {
       expect(entry(host, 'gh').textContent).toContain('Something changed')
       expect(entry(host, 'codex').textContent).toContain('codex ran')
       expect(host.textContent).toContain('1 updated, 2 failed')
+    })
+
+    it('keeps the results when the next look at the computer fails, until it works again', async () => {
+      let isLost = false
+      const { host } = await renderApp(<ToolManager />, {
+        inspect_tools: () => { if (isLost) throw 'The connection to the SSH host was lost.'; return localReport() },
+        run_tool_action: ({ confirmed }) => {
+          const { tool_id } = confirmed as ConfirmedAction
+          if (tool_id !== 'openspec') { isLost = true; throw 'The connection to the SSH host was lost.' }
+          return result({ message: 'openspec ran' })
+        },
+      })
+      await click(button('Update all…'))
+      await click(button('Run 3 updates'))
+      await settle()
+      const check = () => {
+        expect(entry(host, 'openspec').textContent).toContain('openspec ran')
+        expect(entry(host, 'codex').textContent).toContain('The connection to the SSH host was lost.')
+        expect(host.textContent).toContain('1 updated, 2 failed')
+      }
+      check()
+      expect(host.textContent).toContain('Could not look for the tools again')
+      isLost = false
+      await click(button('Try again'))
+      await settle()
+      check()
+      expect(host.textContent).not.toContain('Could not look for the tools again')
     })
 
     it('stops the running update and starts no other one', async () => {

@@ -767,6 +767,17 @@ const DIALOGS: Stop[] = [
     },
   },
   {
+    name: 'tools-update-all-lost',
+    query: { tools: 'lost' },
+    prepare: async page => {
+      await updateAll(page)
+      await dialog(page).getByRole('button', { name: /^Run \d updates$/ }).click()
+      const problem = dialog(page).getByRole('alert').filter({ hasText: 'Could not look for the tools again' })
+      await expect(problem).toBeVisible()
+      await problem.scrollIntoViewIfNeeded()
+    },
+  },
+  {
     name: 'tools-failed',
     query: { tools: 'failing' },
     prepare: async page => {

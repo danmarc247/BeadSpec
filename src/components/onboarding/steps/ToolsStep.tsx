@@ -55,7 +55,7 @@ export function ToolsStep() {
 
   return (
     <StepPage title={title} lead={lead}>
-      {error
+      {error && !open
         ? (
           <Notice title="Could not look for the tools" details={String(error)} actions={<Button size="sm" onClick={() => void refetch()}>Try again</Button>}>
             You can go on. Settings shows the tools later.

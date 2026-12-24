@@ -22,7 +22,7 @@ const CHOICES = {
   needs: ['default', 'none', 'failing'],
   ruflo: ['on', 'off'],
   doctor: ['on', 'unsupported'],
-  tools: ['preview', 'failing', 'missing', 'working'],
+  tools: ['preview', 'failing', 'missing', 'working', 'lost'],
   place: [
     'found', 'empty', 'plans-only', 'folder-missing', 'not-a-folder', 'no-permission', 'ssh-missing', 'host-key-unknown',
     'host-key-changed', 'not-signed-in', 'host-not-found', 'host-unreachable', 'wsl-missing', 'distribution-missing', 'other',

@@ -245,7 +245,10 @@ const NPM_FAILURE = [
   'npm error The operation was rejected by your operating system.',
 ].join('\n')
 
-/** `failing` and `working` pretend to run commands. With `working`, only the update of OpenSpec fails. */
+/**
+ * `failing`, `working` and `lost` pretend to run commands. With `working`, only the update of
+ * OpenSpec fails. With `lost`, the connection breaks off after the first command, until the next try.
+ */
 export function createToolsHandlers({ tools: mode, gitnexus, openspec, gascity, ruflo }: Pick<DemoOptions, 'tools' | 'gitnexus' | 'openspec' | 'gascity' | 'ruflo'>) {
   const isMissing = (id: string) =>
     (id === 'gc' ? gascity === 'not-installed' : mode === 'missing')
@@ -254,6 +257,8 @@ export function createToolsHandlers({ tools: mode, gitnexus, openspec, gascity, 
   const versions: Record<string, string | undefined> =
     Object.fromEntries(TOOLS.filter(tool => isMissing(tool.id)).map(tool => [tool.id, undefined]))
   let checked = false
+  let connection: 'open' | 'used' | 'lost' = 'open'
+  const LOST = 'The connection to the computer of the project was lost.'
   const report = (targetPath: string | null, check: LatestCheck): ToolsEnvironmentReport => {
     // Like the app, the demo keeps what it was told.
     checked ||= check !== 'known'
@@ -264,7 +269,13 @@ export function createToolsHandlers({ tools: mode, gitnexus, openspec, gascity, 
   }
   let releaseChecked = false
   return {
-    inspectTools: report,
+    inspectTools: (targetPath: string | null, check: LatestCheck) => {
+      if (connection === 'lost') {
+        connection = 'open'
+        return fail(LOST)
+      }
+      return report(targetPath, check)
+    },
     checkAppRelease: (check: LatestCheck) => {
       releaseChecked ||= check !== 'known'
       return buildDemoAppRelease(releaseChecked ? 'now' : 'known')
@@ -273,7 +284,14 @@ export function createToolsHandlers({ tools: mode, gitnexus, openspec, gascity, 
     runToolAction: async (targetPath: string | null, { tool_id, action, command }: ConfirmedAction): Promise<ToolActionResult> => {
       if (mode === 'preview' || mode === 'missing') return fail('This is the demo. Commands are shown but not run.')
       const shared = { tool_id, action, environment_label: report(targetPath, 'known').environment_label, command_preview: command, truncated: false }
-      if (mode === 'failing' || tool_id === 'openspec') {
+      if (mode === 'lost') {
+        if (connection !== 'open') {
+          connection = 'lost'
+          return fail(LOST)
+        }
+        connection = 'used'
+      }
+      if (mode === 'failing' || (mode === 'working' && tool_id === 'openspec')) {
         return { ...shared, outcome: 'failed', message: 'The command failed with exit code 243.', output: NPM_FAILURE }
       }
       const tool = TOOLS.find(({ id }) => id === tool_id)

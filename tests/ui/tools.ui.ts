@@ -115,6 +115,22 @@ test('Update all runs the selected updates and shows each result', async ({ page
   await expect(dialog.getByTestId('tool-row-codex')).toContainText('Up to date')
 })
 
+test('the results of Update all stay when the connection is lost', async ({ page, openDemo }) => {
+  await openDemo({ tools: 'lost' })
+  const dialog = await openTools(page)
+  await dialog.getByRole('button', { name: 'Check for updates' }).click()
+  await dialog.getByRole('button', { name: 'Update all…' }).click()
+  await dialog.getByRole('button', { name: 'Run 3 updates' }).click()
+  const results = dialog.getByTestId('update-all')
+  await expect(results).toContainText('1 updated, 2 failed')
+  const problem = dialog.getByRole('alert').filter({ hasText: 'Could not look for the tools again' })
+  await expect(problem).toBeVisible()
+  await problem.getByRole('button', { name: 'Try again' }).press('Enter')
+  await expect(problem).toHaveCount(0)
+  await expect(results).toContainText('OpenSpec 2.4.2 is installed now.')
+  await expect(dialog.getByTestId('tool-row-openspec')).toContainText('Up to date')
+})
+
 test('the automatic check is off at first, then counts and lists new versions without a pop-up', async ({ page, openDemo }) => {
   await openDemo()
   const dialog = await openTools(page)
