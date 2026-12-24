@@ -41,7 +41,7 @@ describe('changing issues', () => {
     expect(await listed()).toContain('quiet harbor-s6j')
     const [{ outcome }] = await handlers.changeIssues(PATH, [seen('harbor-s6j')], release)
     if (outcome.kind !== 'changed') throw new Error('not changed')
-    expect(project.get('harbor-s6j')).toMatchObject({ status: 'open', assignee: '' })
+    expect(project.get('harbor-s6j')).toMatchObject({ status: 'open', assignee: null })
     expect(await listed()).not.toContain('quiet harbor-s6j')
     await handlers.undoIssueChange(PATH, release, outcome.before, outcome.after)
     expect(project.get('harbor-s6j')).toMatchObject({ status: 'in_progress', assignee: 'me' })

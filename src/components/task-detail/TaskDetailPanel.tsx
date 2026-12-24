@@ -12,7 +12,6 @@ import { useWorkspaceStore, type IssueTab as TabId } from "../../stores/workspac
 import { ISSUE_TABS, shownTabs, tabKey } from "../../lib/tabs";
 import { HiddenTabNote, useTabMenu } from "../layout/useTabMenu";
 import { DetailPanelSkeleton } from "../ui/Skeleton";
-import { MarkdownView } from "../markdown/MarkdownView";
 import { InlineTitle } from "./InlineTitle";
 import { StatusDropdown } from "./StatusDropdown";
 import { PrioritySelector } from "./PrioritySelector";
@@ -20,7 +19,7 @@ import { AssigneePicker } from "./AssigneePicker";
 import { LabelManager } from "./LabelManager";
 import { OutsideFilterIndicator } from "./OutsideFilterIndicator";
 import { onDemand } from "../onDemand";
-import { DescriptionEditor } from "./DescriptionEditor";
+import { IssueBody } from "./IssueBody";
 import { CommentsSection } from "./CommentsSection";
 import { ActivityTimeline } from "./ActivityTimeline";
 import { BreadcrumbBar } from "./BreadcrumbBar";
@@ -42,7 +41,6 @@ import { useModuleSettingsStore } from "../../stores/moduleSettings";
 import { useTasksValue } from "../../hooks/useTasks";
 import { findScopeChangeChild } from "../../lib/findScopeChangeChild";
 import { errorMessage } from "../../lib/errorMessage";
-import { formatAbsolute } from "../../lib/format/date";
 import { Button } from "../ui/Button";
 import { ActionMenu } from "../actions/ActionMenu";
 import { Icon } from "../ui/Icon";
@@ -376,30 +374,16 @@ function DetailsTab({
     <div className="flex flex-col divide-y divide-(--color-border)">
       <OutsideIssueCard taskId={task.id} />
 
-      {/* Description section */}
-      <div className="p-5">
-        <DescriptionEditor
-          key={`${project}:${task.id}`}
-          taskId={task.id}
-          project={project}
-          description={task.description}
-          onOpenImpact={enableGitCodeViews ? (symbol) => {
-            setInnerSubTab(paneId, task.id, "impact")
-            setState({ impactSymbol: symbol })
-          } : undefined}
-        />
-        {task.notes && (
-          <section aria-label="Notes" className="mt-4">
-            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-(--color-fg-subtle)">Notes</h3>
-            <MarkdownView source={task.notes} project={project} />
-          </section>
-        )}
-        <div className="mt-3 flex items-center gap-1.5 text-xs text-(--color-fg-subtle)">
-          <span>Created {formatDate(task.created_at)}</span>
-          <span>·</span>
-          <span>Updated {formatDate(task.updated_at)}</span>
-        </div>
-      </div>
+      <IssueBody
+        key={`${project}:${task.id}`}
+        task={task}
+        project={project}
+        onShowLinks={() => setInnerSubTab(paneId, task.id, "dependencies")}
+        onOpenImpact={enableGitCodeViews ? (symbol) => {
+          setInnerSubTab(paneId, task.id, "impact")
+          setState({ impactSymbol: symbol })
+        } : undefined}
+      />
 
       {/* OpenSpec panel — shown for openspec:* labelled tasks when OpenSpec feature is enabled */}
       {openspecEnabled && openspecChangeName && (
@@ -432,10 +416,5 @@ function DetailsTab({
       </div>
     </div>
   );
-}
-
-function formatDate(iso: string): string {
-  if (!iso) return "—";
-  return formatAbsolute(iso) || iso;
 }
 

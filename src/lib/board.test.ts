@@ -5,7 +5,7 @@ import { planOf } from './planLabels'
 import { workflowRuns } from './workflowRuns'
 
 const task = (id: string, over: Partial<Task> = {}): Task => ({
-  id, title: id, status: 'open', priority: 2, task_type: 'task', assignee: null, labels: [], worker_provenance: null, run_id: null,
+  id, title: id, status: 'open', priority: 2, task_type: 'task', assignee: null, due_at: null, labels: [], worker_provenance: null, run_id: null,
   is_system: false, created_at: '2026-12-24T08:00:00Z', updated_at: '2026-12-24T08:00:00Z', ...over,
 })
 const shape = (columns: ReturnType<typeof boardColumns>) => columns.map(({ label, tasks }) => [label, ...tasks.map(t => t.id)])

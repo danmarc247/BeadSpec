@@ -25,7 +25,7 @@ function backend(count: number) {
   let revision = 100
   const states = new Map<string, IssueState>(issues(count).map(({ id }) => [id, {
     id, issue_type: 'task', status: 'open', priority: 2, assignee: null, labels: [], defer_until: null,
-    close_reason: null, revision: '1', updated_at: null,
+    close_reason: null, revision: '1', updated_at: null, value: null,
   }]))
   const touch = (id: string, patch: Partial<IssueState>) => {
     const next = { ...states.get(id)!, ...patch, revision: String(++revision) }

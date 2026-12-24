@@ -59,7 +59,7 @@ describe('Follow MCP context', () => {
 
   it('stays in the project while a description is unsaved, without a dialog', async () => {
     const app = await follow({ handlers: connectAny })
-    const { draftKey, setDraft } = await import('../stores/descriptionDrafts')
+    const { draftKey, setDraft } = await import('../stores/fieldDrafts')
     setDraft(draftKey(PROJECT, 'harbor-9k2.2'), { text: 'draft', base: '', status: 'editing' })
     await ask({ kind: 'view', view: 'ready' }, OTHER)
     expect(app.calls.filter(c => c.command === 'connect_project')).toHaveLength(1)

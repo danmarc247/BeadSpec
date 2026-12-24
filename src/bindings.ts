@@ -2104,8 +2104,13 @@ export type IssueChange_Deserialize = { kind: "status"; status: string } | { kin
  *  from everybody else for as long as it has a name.
  */
 { kind: "release" } | 
-/**  `until` is a day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp. */
-{ kind: "put_off"; until: string } | 
+/**
+ *  `until` is a day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp.
+ *  `None` brings the issue back now.
+ */
+{ kind: "put_off"; until?: string | null } | 
+/**  `None` empties the field. */
+{ kind: "edit"; field: IssueField; value?: string | null } | { kind: "add_link"; link: TaskLink } | { kind: "remove_link"; link: TaskLink } | 
 /**  `force` also closes an issue that is blocked, has open children or is held by somebody else. */
 { kind: "close"; reason?: string | null; force: boolean };
 
@@ -2119,10 +2124,21 @@ export type IssueChange = { kind: "status"; status: string } | { kind: "priority
  *  from everybody else for as long as it has a name.
  */
 { kind: "release" } | 
-/**  `until` is a day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp. */
-{ kind: "put_off"; until: string } | 
+/**
+ *  `until` is a day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp.
+ *  `None` brings the issue back now.
+ */
+{ kind: "put_off"; until: string | null } | 
+/**  `None` empties the field. */
+{ kind: "edit"; field: IssueField; value: string | null } | { kind: "add_link"; link: TaskLink } | { kind: "remove_link"; link: TaskLink } | 
 /**  `force` also closes an issue that is blocked, has open children or is held by somebody else. */
 { kind: "close"; reason: string | null; force: boolean };
+
+export type IssueField = "title" | "description" | "design" | "acceptance_criteria" | "notes" | 
+/**  A day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp. */
+"due" | 
+/**  Whole minutes. */
+"estimate" | "external_ref" | "parent";
 
 /**  An issue as an import left it. An undo only goes ahead while it is still like that. */
 export type IssueMark_Deserialize = {
@@ -2163,6 +2179,11 @@ export type IssueState_Deserialize = {
 	close_reason?: string | null,
 	/**  `None` before bd 1.4, which has no guard against a write in between. */
 	revision?: string | null,
+	/**
+	 *  What this change is about: the value of the field for an edit, and for a link its kind,
+	 *  if there is one between the two issues.
+	 */
+	value?: string | null,
 	updated_at?: string | null,
 };
 
@@ -2178,6 +2199,11 @@ export type IssueState = {
 	close_reason: string | null,
 	/**  `None` before bd 1.4, which has no guard against a write in between. */
 	revision: string | null,
+	/**
+	 *  What this change is about: the value of the field for an edit, and for a link its kind,
+	 *  if there is one between the two issues.
+	 */
+	value: string | null,
 	updated_at: string | null,
 };
 
@@ -3101,6 +3127,8 @@ export type SeenIssue_Deserialize = {
 	status: string,
 	priority: number,
 	assignee?: string | null,
+	/**  For an edit: what was in the field. */
+	value?: string | null,
 	/**  What else the choice was based on, if anything. */
 	shown?: Shown_Deserialize | null,
 };
@@ -3111,6 +3139,8 @@ export type SeenIssue = {
 	status: string,
 	priority: number,
 	assignee: string | null,
+	/**  For an edit: what was in the field. */
+	value: string | null,
 	/**  What else the choice was based on, if anything. */
 	shown: Shown | null,
 };
@@ -3494,10 +3524,20 @@ export type TaskDetail_Deserialize = {
 	task_type: string,
 	assignee?: string | null,
 	description?: string | null,
+	design?: string | null,
+	acceptance_criteria?: string | null,
 	notes?: string | null,
+	due_at?: string | null,
+	defer_until?: string | null,
+	estimated_minutes?: number | null,
+	/**  Where the work is tracked elsewhere, such as `gh-9` or a web address. */
+	external_ref?: string | null,
+	parent?: string | null,
 	labels: string[],
 	dependencies: string[],
 	dependents: string[],
+	/**  The same neighbours with the kind of each link. */
+	links: TaskLink[],
 	created_at: string,
 	updated_at: string,
 };
@@ -3510,10 +3550,20 @@ export type TaskDetail = {
 	task_type: string,
 	assignee: string | null,
 	description: string | null,
+	design: string | null,
+	acceptance_criteria: string | null,
 	notes: string | null,
+	due_at: string | null,
+	defer_until: string | null,
+	estimated_minutes: number | null,
+	/**  Where the work is tracked elsewhere, such as `gh-9` or a web address. */
+	external_ref: string | null,
+	parent: string | null,
 	labels: string[],
 	dependencies: string[],
 	dependents: string[],
+	/**  The same neighbours with the kind of each link. */
+	links: TaskLink[],
 	created_at: string,
 	updated_at: string,
 };
@@ -3602,6 +3652,8 @@ export type Task_Deserialize = {
 	 *  That issue belongs to its own run. Needs the other issues, so it is only known in lists.
 	 */
 	run_id?: string | null,
+	/**  When it has to be done. See `issue_fields::due_end_ms` for a day without a time. */
+	due_at?: string | null,
 	created_at: string,
 	updated_at: string,
 };
@@ -3622,6 +3674,8 @@ export type Task = {
 	 *  That issue belongs to its own run. Needs the other issues, so it is only known in lists.
 	 */
 	run_id: string | null,
+	/**  When it has to be done. See `issue_fields::due_end_ms` for a day without a time. */
+	due_at: string | null,
 	created_at: string,
 	updated_at: string,
 };

@@ -6,7 +6,9 @@ Click any issue in the task list to open its detail panel as a tab. It has the t
 
 ## Details tab
 
-Fields are edited in place and sent to `bd` right away. The description is saved when you leave it.
+Fields are edited in place and sent to `bd` right away. Texts are saved when you leave them. Every change can be undone with the message that appears, or with `Ctrl+Z` / `⌘Z`.
+
+Only fields with a value are shown. The others are in the menu **Add a field**.
 
 | Field | How to edit |
 |---|---|
@@ -15,24 +17,35 @@ Fields are edited in place and sent to `bd` right away. The description is saved
 | Priority | Click the priority indicator → pick P0–P4 |
 | Assignee | Click the assignee field → type a username |
 | Labels | Click **+** next to labels to add; click a label chip to remove |
-| Description | Click **Edit** (see below) |
+| Due date | Click the date → pick a day or remove it. The date turns amber once the day has passed |
+| Put off until | Click the date → pick a day, or **Bring back now** |
+| Estimate | Click it and type, for example, `90m`, `1.5h` or `1h 30m` |
+| Reference | Click it and type the ID or web address of the work in another system. A web address can be opened in the browser |
+| Part of | Pencil to choose another parent, **✕** to remove it |
+| Links | **✕** to remove a link. **Add a field** has **Waits for**, **Needed by** and **Found during**. The menu of the issue has **Related to**, **Duplicate of** and **Replaced by** |
+| Description, acceptance criteria, design, notes | Click **Edit** (see below) |
 
-### Description
+### Texts
 
-Descriptions are shown as rendered Markdown, including tables, checklists and code blocks. Click **Edit** to change the Markdown source.
+The description, the acceptance criteria, the design and the notes are shown as rendered Markdown, including tables, checklists and code blocks. Click **Edit** to change the Markdown source.
 
 - **Your text is not rewritten.** Only your own edits change it. Text such as `Vec<String>` or `<id>` stays as it is.
 - **Save** by leaving the editor, with `⌘Enter` / `Ctrl+Enter`, or with **Save**. `Esc` cancels, and the message that appears can undo that.
 - **Preview** shows the result without saving.
 - The buttons insert a heading, checklist, quote or code block, and **Link an issue** inserts a link to another issue.
 - **If saving fails**, your text stays in the editor. Unsaved text is also kept when you close the tab or the app.
-- **If the description changed somewhere else** while you were editing, nothing is overwritten. You see the other version and decide which one to keep.
 
 HTML is shown as text. Images from the web are not loaded; click their name to open them in your browser.
 
-### Notes
+### When somebody else changed the same field
 
-The notes of an issue are shown below its description. **Add a note…** in the menu of the issue adds to them.
+An agent or a colleague can change a field while you are editing it. BeadSpec compares the field with what you saw before it writes, and overwrites nothing. It shows your value and the one that is in the issue now:
+
+- **Use mine** saves your value.
+- **Use the other version** or **Keep the other** drops yours. The message that appears can undo that.
+- **Merge by hand**, for texts, keeps the other version above the editor, with the words marked that yours does not have. Take over what you need, then click **Save**.
+
+Changes of other fields do not matter.
 
 ### Human decision flag
 

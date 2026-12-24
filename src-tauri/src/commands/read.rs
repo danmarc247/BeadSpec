@@ -1,5 +1,6 @@
 use crate::bd::api::BeadsDataSource;
 use crate::bd::snapshot::IssueSnapshot;
+use crate::commands::issue_fields::IssueField;
 use crate::commands::workers::{parse_worker_provenance, WorkerProvenance};
 use crate::db::pool::ProjectRegistry;
 use serde_json::Value;
@@ -24,6 +25,8 @@ pub struct Task {
     /// The workflow run this issue belongs to, as the id of the issue the run started with.
     /// That issue belongs to its own run. Needs the other issues, so it is only known in lists.
     pub run_id: Option<String>,
+    /// When it has to be done. See `issue_fields::due_end_ms` for a day without a time.
+    pub due_at: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -48,10 +51,20 @@ pub struct TaskDetail {
     pub task_type: String,
     pub assignee: Option<String>,
     pub description: Option<String>,
+    pub design: Option<String>,
+    pub acceptance_criteria: Option<String>,
     pub notes: Option<String>,
+    pub due_at: Option<String>,
+    pub defer_until: Option<String>,
+    pub estimated_minutes: Option<u32>,
+    /// Where the work is tracked elsewhere, such as `gh-9` or a web address.
+    pub external_ref: Option<String>,
+    pub parent: Option<String>,
     pub labels: Vec<String>,
     pub dependencies: Vec<String>, // IDs of issues this task depends on
     pub dependents: Vec<String>,   // IDs of issues that depend on this task
+    /// The same neighbours with the kind of each link.
+    pub links: Vec<TaskLink>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -175,6 +188,7 @@ pub(crate) fn task_from_issue(value: &Value) -> Task {
         worker_provenance: value["notes"].as_str().and_then(parse_worker_provenance),
         is_system: is_system_issue(value),
         run_id: None,
+        due_at: IssueField::Due.read(value),
         created_at: string_field(value, "created_at"),
         updated_at: string_field(value, "updated_at"),
     }
@@ -476,6 +490,7 @@ pub async fn load_task_detail(
             }
         }
     }
+    let links = links_of(&issue, &edges, issue_id);
     let task = task_from_issue(&issue);
     Ok(TaskDetail {
         id: task.id,
@@ -485,16 +500,58 @@ pub async fn load_task_detail(
         task_type: task.task_type,
         assignee: task.assignee,
         description: issue["description"].as_str().map(ToOwned::to_owned),
-        notes: issue["notes"]
+        design: IssueField::Design.read(&issue),
+        acceptance_criteria: IssueField::AcceptanceCriteria.read(&issue),
+        notes: IssueField::Notes.read(&issue),
+        due_at: task.due_at,
+        defer_until: issue["defer_until"]
             .as_str()
-            .filter(|notes| !notes.trim().is_empty())
+            .filter(|date| !date.is_empty())
             .map(ToOwned::to_owned),
+        estimated_minutes: issue["estimated_minutes"]
+            .as_u64()
+            .filter(|minutes| *minutes > 0)
+            .and_then(|minutes| minutes.try_into().ok()),
+        external_ref: IssueField::ExternalRef.read(&issue),
+        parent: IssueField::Parent.read(&issue).or_else(|| {
+            let mut parents = links
+                .iter()
+                .filter(|link| link.outgoing && link.kind == "parent-child");
+            parents.next().map(|link| link.id.clone())
+        }),
         labels: task.labels,
         dependencies,
         dependents,
+        links,
         created_at: task.created_at,
         updated_at: task.updated_at,
     })
+}
+
+/// Every link of an issue: its own from the raw edges, which also name issues of other
+/// projects, and those of other issues from the issue itself.
+fn links_of(issue: &Value, edges: &[Value], issue_id: &str) -> Vec<TaskLink> {
+    let own = edges.iter().filter(|edge| edge["issue_id"] == issue_id);
+    let own = own.map(|edge| (&edge["depends_on_id"], &edge["type"], true));
+    let others = edges
+        .iter()
+        .filter(|edge| edge["depends_on_id"] == issue_id);
+    let others = others.map(|edge| (&edge["issue_id"], &edge["type"], false));
+    let dependents = issue["dependents"].as_array().into_iter().flatten();
+    let dependents = dependents.map(|other| (&other["id"], &other["dependency_type"], false));
+    let mut links: Vec<TaskLink> = Vec::new();
+    for (id, kind, outgoing) in own.chain(others).chain(dependents) {
+        let Some(id) = id.as_str() else { continue };
+        let link = TaskLink {
+            id: id.to_owned(),
+            kind: kind.as_str().unwrap_or("blocks").to_owned(),
+            outgoing,
+        };
+        if !links.contains(&link) {
+            links.push(link);
+        }
+    }
+    links
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]

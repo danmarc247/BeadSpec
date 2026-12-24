@@ -6,19 +6,20 @@ import { runChange, showValues, undoChange } from '../lib/changeRunner'
 import { errorMessage } from '../lib/errorMessage'
 import { undoImport } from '../lib/importRunner'
 import {
-  changedText, countIssues, noUndoReason, willChange, withChange, type IssueInfo,
+  changedText, countIssues, noUndoReason, willChange, withChange, withoutChange, seenIssue, type IssueInfo,
 } from '../lib/issueChanges'
+import { FIELD_LABELS } from '../lib/issueFields'
 import { priorityLabel } from '../lib/priority'
-import { projectBaseName } from '../lib/projectPath'
 import { statusLabel } from '../lib/status'
 import { useChangeDialog } from '../stores/changeDialog'
-import { useChangeHistory, type ChangeEntry, type ImportEntry, type ProjectRef } from '../stores/changeHistory'
+import { projectRef, useChangeHistory, type ChangeEntry, type ImportEntry } from '../stores/changeHistory'
+import { keepAsDraft } from '../stores/fieldDrafts'
 import { useProjectStore } from './useProject'
 
-export const projectRef = (path: string): ProjectRef => ({ path, name: projectBaseName(path) })
+export { projectRef }
 
 /** Long enough to read the message and to reach for the button. */
-const UNDO_MS = 8000
+export const UNDO_MS = 8000
 
 const named = (ids: readonly string[]) => (ids.length === 1 ? ids[0] : countIssues(ids.length))
 
@@ -89,12 +90,22 @@ export function useIssueChanges() {
     const run = runChange(client, { project, issues, change })
     await showValues(client, path, [withChange(issue, change)])
     const { results: [{ outcome }], entry } = await run
-    if (outcome.kind === 'failed' || outcome.kind === 'unchanged') await showValues(client, path, [issue])
+    if (outcome.kind === 'failed' || outcome.kind === 'unchanged') await showValues(client, path, [withoutChange(issue, change)])
     switch (outcome.kind) {
       case 'changed':
         toast(changedText(change, issue.id), entry ? { undoFn: () => void undo(entry), undoes: entry.id, duration: UNDO_MS } : undefined)
         return true
       case 'conflict':
+        if (change.kind === 'edit' && outcome.now) {
+          // Kept with the issue, where both values are shown and one of them can be chosen.
+          keepAsDraft(path, issue, change.field, change.value, seenIssue(issue, change).value ?? '')
+          toast(`${issue.id} was not changed: ${FIELD_LABELS[change.field]} was changed elsewhere in the meantime. Your value is kept in the issue.`, { duration: UNDO_MS })
+          return false
+        }
+        if (change.kind === 'add_link' && outcome.now) {
+          toast(`${issue.id} was not changed: there is another link to ${change.link.id} already. Remove that one first.`, { duration: UNDO_MS })
+          return false
+        }
         toast(outcome.now
           ? `${issue.id} was not changed, because it changed in the meantime: it is ${statusLabel(outcome.now.status)}, ${priorityLabel(outcome.now.priority)}, ${outcome.now.assignee ? `assigned to ${outcome.now.assignee}` : 'not assigned'}.`
           : `${issue.id} no longer exists.`, { duration: UNDO_MS })

@@ -30,7 +30,7 @@ const TIDEPOOL = '/projects/tidepool'
 const PLAN = 'openspec:add-berth-reservations'
 
 const task = (id: string, over: Partial<Task> = {}): Task => ({
-  id, title: `Title of ${id}`, status: 'open', priority: 2, task_type: 'task', assignee: null, labels: [],
+  id, title: `Title of ${id}`, status: 'open', priority: 2, task_type: 'task', assignee: null, due_at: null, labels: [],
   worker_provenance: null, is_system: false, run_id: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', ...over,
 })
 const plan = (slug: string, done: number, total: number, is_archived = false): ChangeSummary => ({

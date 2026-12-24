@@ -6,7 +6,7 @@ import { useSettings } from '../contexts/SettingsContext'
 import { useSetAppState } from '../contexts/HashStateContext'
 import { errorMessage } from '../lib/errorMessage'
 import type { AppView } from '../lib/hashState'
-import { hasUnsavedDescriptions } from '../stores/descriptionDrafts'
+import { hasUnsavedFields } from '../stores/fieldDrafts'
 import { useOpenTask } from './useOpenTask'
 import { useProjectStore } from './useProject'
 import { useSwitchProject } from './useSwitchProject'
@@ -59,8 +59,8 @@ export function useFollowMcp() {
     const current = useProjectStore.getState().activeProject
     if (current !== project_path) {
       // An agent must not make a question pop up while the user is typing.
-      if (hasUnsavedDescriptions(current)) {
-        toast(`An agent wants to open ${nameOf(target)} in another project. This project has an unsaved description, so it stays open.`)
+      if (hasUnsavedFields(current)) {
+        toast(`An agent wants to open ${nameOf(target)} in another project. This project has unsaved text, so it stays open.`)
         return
       }
       try {

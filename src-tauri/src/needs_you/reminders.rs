@@ -262,7 +262,7 @@ mod tests {
     }
     fn put_off(reminders: &Reminders, until: &str) {
         let change = IssueChange::PutOff {
-            until: until.into(),
+            until: Some(until.into()),
         };
         let results = changed(state("deferred", Some(until), &[]));
         reminders.after_change(P, &change, &reminders.times(P), &results);
@@ -372,7 +372,7 @@ mod tests {
     fn undo_brings_back_the_time_from_before() {
         let (_folder, reminders) = new();
         let again = IssueChange::PutOff {
-            until: LATER.into(),
+            until: Some(LATER.into()),
         };
         put_off(&reminders, UNTIL);
         put_off(&reminders, LATER);
@@ -449,7 +449,7 @@ mod tests {
     fn a_question_is_not_remembered() {
         let (_folder, reminders) = new();
         let change = IssueChange::PutOff {
-            until: UNTIL.into(),
+            until: Some(UNTIL.into()),
         };
         let results = changed(state("deferred", Some(UNTIL), &["human"]));
         reminders.after_change(P, &change, &Times::new(), &results);

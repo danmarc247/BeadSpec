@@ -1,5 +1,6 @@
 import type { IssueChange } from '../../bindings'
-import { dayAfter, putOffChoices, willChange, type IssueInfo } from '../issueChanges'
+import { isDay } from '../dueDate'
+import { dayAfter, dueChoices, putOffChoices, willChange, type IssueInfo } from '../issueChanges'
 import { formatDay, formatUntil } from '../format/date'
 import { isPlanLabel, planLabel, planOf, planTitle } from '../planLabels'
 import { PRIORITIES, priorityLabel } from '../priority'
@@ -109,10 +110,29 @@ const plan: ChoiceAction = {
   },
 }
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/
+const dueOn = (context: ActionContext, day: string | null, label: string) =>
+  option(context, day ?? 'none', label, { kind: 'edit', field: 'due', value: day })
+
+const setDue: ChoiceAction = {
+  id: 'issue.due', group: 'issue', label: 'Set a due date', icon: 'CalendarClock', level: 'A', undo: 'real',
+  keywords: 'deadline date due overdue',
+  applies: some,
+  unavailable: whileOpen,
+  options: context => [
+    ...dueChoices(context.today).map(({ name, until }) => dueOn(context, until, `${name}, ${formatUntil(until)}`)),
+    ...(context.issues.some(issue => issue.due_at) ? [dueOn(context, null, 'No due date')] : []),
+  ],
+  typed: {
+    placeholder: 'Another date, as 2027-01-31',
+    parse: (text, context) => {
+      const day = text.trim()
+      return isDay(day) ? dueOn(context, day, `Due ${formatDay(day)}`) : 'Enter a date as year-month-day'
+    },
+  },
+}
 
 const putOff: ChoiceAction = {
-  id: 'issue.putOff', group: 'issue', label: { manager: 'Put off until', developer: 'Defer until' }, icon: 'CalendarClock', level: 'A', undo: 'real',
+  id: 'issue.putOff', group: 'issue', label: { manager: 'Put off until', developer: 'Defer until' }, icon: 'Pause', level: 'A', undo: 'real',
   keywords: 'defer snooze later postpone date put off',
   applies: some,
   unavailable: whileOpen,
@@ -122,9 +142,7 @@ const putOff: ChoiceAction = {
     placeholder: 'Another date, as 2027-01-31',
     parse: (text, { today }) => {
       const until = text.trim()
-      const day = new Date(`${until}T00:00`)
-      // Rejects 2027-02-31, which would otherwise become a day in March.
-      if (!DAY.test(until) || Number.isNaN(day.getTime()) || dayAfter(day, 0) !== until) return 'Enter a date as year-month-day'
+      if (!isDay(until)) return 'Enter a date as year-month-day'
       if (until <= dayAfter(today, 0)) return 'Choose a day after today'
       return { id: until, label: `Until ${formatDay(until)}`, change: { kind: 'put_off', until } }
     },
@@ -170,6 +188,7 @@ export const ISSUE_ACTIONS: readonly Action[] = [
   addLabel,
   removeLabel,
   plan,
+  setDue,
   putOff,
   close,
   flag,

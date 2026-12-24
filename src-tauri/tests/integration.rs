@@ -355,12 +355,13 @@ async fn work_that_was_put_off_comes_back_after_bd_has_opened_it() {
     let now = Utc::now();
     let until = now + Duration::from_secs(8);
     let until = until.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
-    let change = IssueChange::PutOff { until };
+    let change = IssueChange::PutOff { until: Some(until) };
     let seen = SeenIssue {
         id: id.clone(),
         status: "blocked".into(),
         priority: 0,
         assignee: None,
+        value: None,
         shown: None,
     };
     let results = change_all(source, &[seen], &change, now.fixed_offset())

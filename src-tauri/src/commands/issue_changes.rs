@@ -1,12 +1,13 @@
 //! Changes to issues that can be checked and undone, one by one, and creating issues.
 //!
 //! Every change reads the issue first, writes only if it is still that version, and reads it
-//! again: bd also reports success for changes it did not make. Labels do not move an issue's
-//! revision, so for them the label itself is compared.
+//! again: bd also reports success for changes it did not make. Labels, links and the parent do not
+//! move an issue's revision, so for them the value itself is compared.
 
 use crate::bd::api::{encode_segment, BeadsDataSource};
 use crate::commands::external::is_valid_issue_id;
-use crate::commands::read::issue_labels;
+use crate::commands::issue_fields::{IssueField, MAX_TITLE};
+use crate::commands::read::{issue_labels, TaskLink};
 use crate::db::pool::ProjectRegistry;
 use crate::needs_you::reminders::{Project, Reminders};
 use crate::progress::parse_ts_ms;
@@ -16,8 +17,11 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use tauri::State;
 
-/// The longest title bd accepts.
-const MAX_TITLE: usize = 500;
+/// How often an edit is sent again, because the issue changed in another place. Only bd's guard
+/// refuses it then, so nothing was written.
+const EDIT_TRIES: usize = 3;
+/// bd keeps these links in both directions, with commands of their own.
+const RELATES_TO: &str = "relates-to";
 
 /// An issue belongs to a plan by the label `openspec:<name of the plan>`.
 const PLAN_PREFIX: &str = "openspec:";
@@ -51,8 +55,20 @@ pub enum IssueChange {
     /// from everybody else for as long as it has a name.
     Release,
     /// `until` is a day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp.
+    /// `None` brings the issue back now.
     PutOff {
-        until: String,
+        until: Option<String>,
+    },
+    /// `None` empties the field.
+    Edit {
+        field: IssueField,
+        value: Option<String>,
+    },
+    AddLink {
+        link: TaskLink,
+    },
+    RemoveLink {
+        link: TaskLink,
     },
     /// `force` also closes an issue that is blocked, has open children or is held by somebody else.
     Close {
@@ -74,6 +90,10 @@ pub struct IssueState {
     pub close_reason: Option<String>,
     /// `None` before bd 1.4, which has no guard against a write in between.
     pub revision: Option<String>,
+    /// What this change is about: the value of the field for an edit, and for a link its kind,
+    /// if there is one between the two issues.
+    #[serde(default)]
+    pub value: Option<String>,
     #[serde(default)]
     pub updated_at: Option<String>,
 }
@@ -85,6 +105,9 @@ pub struct SeenIssue {
     pub status: String,
     pub priority: i32,
     pub assignee: Option<String>,
+    /// For an edit: what was in the field.
+    #[serde(default)]
+    pub value: Option<String>,
     /// What else the choice was based on, if anything.
     #[serde(default)]
     pub shown: Option<Shown>,
@@ -194,8 +217,16 @@ impl IssueState {
                 Value::Number(revision) => Some(revision.to_string()),
                 _ => None,
             },
+            value: None,
             updated_at: text("updated_at"),
         }
+    }
+    fn for_change(issue: &Value, change: &IssueChange) -> Self {
+        let mut state = Self::of(issue);
+        if let IssueChange::Edit { field, .. } = change {
+            state.value = field.read(issue);
+        }
+        state
     }
     fn has_label(&self, label: &str) -> bool {
         self.labels.iter().any(|own| own == label)
@@ -221,8 +252,32 @@ impl IssueState {
 }
 
 impl IssueChange {
-    fn check(&self, now: DateTime<FixedOffset>) -> Result<(), String> {
+    fn link(&self) -> Option<&TaskLink> {
         match self {
+            Self::AddLink { link } | Self::RemoveLink { link } => Some(link),
+            _ => None,
+        }
+    }
+
+    fn check(&self, issues: &[&str], now: DateTime<FixedOffset>) -> Result<(), String> {
+        issues.iter().try_for_each(|id| check_id(id))?;
+        match self {
+            Self::Edit { field, value } => issues
+                .iter()
+                .try_for_each(|id| field.check(id, value.as_deref())),
+            Self::AddLink { link } | Self::RemoveLink { link } => {
+                if !is_word(&link.kind) {
+                    return Err(format!("'{}' is not a kind of link", link.kind));
+                }
+                if issues.contains(&link.id.as_str()) {
+                    return Err("An issue cannot be linked to itself".into());
+                }
+                match self {
+                    // Links to other projects look like external:project:name.
+                    Self::RemoveLink { .. } if link.id.starts_with("external:") => Ok(()),
+                    _ => check_id(&link.id),
+                }
+            }
             Self::Status { status } if !is_word(status) => {
                 Err(format!("'{status}' is not a status"))
             }
@@ -240,7 +295,7 @@ impl IssueChange {
                 }
                 check_label(&label)
             }
-            Self::PutOff { until } => {
+            Self::PutOff { until: Some(until) } => {
                 if let Some(at) = parse_ts_ms(until) {
                     return if at <= now.timestamp_millis() as f64 {
                         Err("Choose a time after now".into())
@@ -277,18 +332,36 @@ impl IssueChange {
             Self::Release => {
                 issue.status == "open" && issue.assignee.is_none() && issue.defer_until.is_none()
             }
-            Self::PutOff { .. } => issue.status == "deferred" && issue.defer_until.is_some(),
+            Self::PutOff { until: Some(_) } => {
+                issue.status == "deferred" && issue.defer_until.is_some()
+            }
+            Self::PutOff { until: None } => {
+                issue.status != "deferred" && issue.defer_until.is_none()
+            }
+            Self::Edit { field, value } => field.is_same(value.as_deref(), issue.value.as_deref()),
+            Self::AddLink { link } => issue.value.as_deref() == Some(&link.kind),
+            Self::RemoveLink { .. } => issue.value.is_none(),
             Self::Close { .. } => issue.status == "closed",
         }
     }
 
     /// A new date can still replace an old one.
     fn is_done_before(&self, issue: &IssueState) -> bool {
-        !matches!(self, Self::PutOff { .. }) && self.is_done(issue)
+        !matches!(self, Self::PutOff { until: Some(_) }) && self.is_done(issue)
     }
 
     /// Whether something the person based this change on is different now.
     fn is_outdated(&self, seen: &SeenIssue, now: &IssueState) -> bool {
+        match self {
+            // Whatever else happened to the issue, the field is still the one that was edited.
+            Self::Edit { field, .. } => {
+                return !field.is_same(seen.value.as_deref(), now.value.as_deref())
+            }
+            // There is a link between the two already, of another kind.
+            Self::AddLink { .. } => return now.value.is_some(),
+            Self::RemoveLink { link } => return now.value.as_deref() != Some(&link.kind),
+            _ => {}
+        }
         // A label can be added or removed whatever else happened to the issue.
         !matches!(
             self,
@@ -340,9 +413,25 @@ impl IssueChange {
                     None => write,
                 }
             }
-            Self::PutOff { until } => Write::update(id)
+            Self::PutOff { until: Some(until) } => Write::update(id)
                 .text("status", "status", "deferred")
                 .native(format!("--defer={until}")),
+            // Work that was started meanwhile keeps its status.
+            Self::PutOff { until: None } if issue.status != "deferred" => {
+                Write::update(id).native("--defer=".into())
+            }
+            Self::PutOff { until: None } => Write::update(id)
+                .text("status", "status", "open")
+                .native("--defer=".into()),
+            Self::Edit { field, value } => {
+                let write = Write::edit(id, *field, value.as_deref());
+                if !field.is_guarded() {
+                    return write;
+                }
+                write
+            }
+            Self::AddLink { link } => return Write::link(id, link, true),
+            Self::RemoveLink { link } => return Write::link(id, link, false),
         };
         write.guarded(issue.revision.as_deref())
     }
@@ -415,6 +504,52 @@ impl Write {
         }
         self.patch(key, json!(labels));
     }
+    fn edit(id: &str, field: IssueField, value: Option<&str>) -> Self {
+        let mut write = Self::update(id);
+        let edit = field.write(value);
+        write.args.extend(edit.args);
+        match edit.patch {
+            Some((key, value)) => {
+                // What --force is to the command.
+                if key == "notes" && !value.is_empty() {
+                    write.body("force_notes_overwrite", json!(true));
+                }
+                write.patch(key, json!(value));
+            }
+            None => write.request = None,
+        }
+        write
+    }
+    fn link(id: &str, link: &TaskLink, add: bool) -> Self {
+        let (from, to) = ends(id, link);
+        let command = |words: &[&str]| words.iter().map(|word| (*word).to_owned()).collect();
+        if link.kind == RELATES_TO {
+            let verb = if add { "relate" } else { "unrelate" };
+            return Self {
+                args: command(&["dep", verb, from, to]),
+                request: None,
+            };
+        }
+        let mut edge = json!({"issue_id": from, "depends_on_id": to});
+        if !add {
+            return Self {
+                args: command(&["dep", "remove", from, to]),
+                request: Some((
+                    "dependencies.remove",
+                    "POST",
+                    "/dependencies:remove".into(),
+                    edge.as_object().cloned().unwrap_or_default(),
+                )),
+            };
+        }
+        edge["type"] = json!(link.kind);
+        let mut body = Map::new();
+        body.insert("edges".into(), json!([edge]));
+        Self {
+            args: command(&["dep", "add", from, to, &format!("--type={}", link.kind)]),
+            request: Some(("dependencies.add", "POST", "/dependencies:add".into(), body)),
+        }
+    }
     fn body(&mut self, key: &str, value: Value) {
         if let Some((_, _, _, body)) = &mut self.request {
             body.insert(key.into(), value);
@@ -458,6 +593,15 @@ impl Write {
             }
             None => source.run_cli(&args).await,
         }
+    }
+}
+
+/// The issue that depends on the other one, and that other one.
+fn ends<'a>(id: &'a str, link: &'a TaskLink) -> (&'a str, &'a str) {
+    if link.outgoing {
+        (id, &link.id)
+    } else {
+        (&link.id, id)
     }
 }
 
@@ -514,29 +658,46 @@ async fn read_issue(source: &BeadsDataSource, id: &str) -> Result<Option<Value>,
     }
 }
 
-async fn read_state(source: &BeadsDataSource, id: &str) -> Result<Option<IssueState>, String> {
-    let issue = read_issue(source, id).await?;
-    Ok(issue.as_ref().map(IssueState::of))
+async fn read_state(
+    source: &BeadsDataSource,
+    id: &str,
+    change: &IssueChange,
+) -> Result<Option<IssueState>, String> {
+    let Some(issue) = read_issue(source, id).await? else {
+        return Ok(None);
+    };
+    let mut state = IssueState::for_change(&issue, change);
+    if let Some(link) = change.link() {
+        let (from, to) = ends(id, link);
+        let edges = source.dependencies(&[from.to_owned()]).await?;
+        state.value = edges
+            .iter()
+            .find(|edge| edge["issue_id"] == from && edge["depends_on_id"] == to)
+            .and_then(|edge| edge["type"].as_str().map(str::to_owned));
+    }
+    Ok(Some(state))
 }
 
 /// One bd command for all of them where every command costs a process.
 async fn read_states(
     source: &BeadsDataSource,
     ids: &[&str],
+    change: &IssueChange,
 ) -> Result<Vec<Option<IssueState>>, String> {
-    if ids.len() > 1 && !source.is_http() {
+    if ids.len() > 1 && !source.is_http() && change.link().is_none() {
         let args = [&["show"], ids, &["--json"]].concat();
         // bd leaves out the ones it does not know, unless it knows none.
         if let Ok(text) = source.run_cli(&args).await {
             let rows: Vec<Value> = serde_json::from_str(&text)
                 .map_err(|error| format!("Invalid Beads JSON: {error}"))?;
             let find = |id: &&str| rows.iter().find(|row| row["id"] == **id);
-            return Ok(ids.iter().map(|id| find(id).map(IssueState::of)).collect());
+            let state = |issue| IssueState::for_change(issue, change);
+            return Ok(ids.iter().map(|id| find(id).map(state)).collect());
         }
     }
     let mut states = Vec::with_capacity(ids.len());
     for id in ids {
-        states.push(read_state(source, id).await?);
+        states.push(read_state(source, id, change).await?);
     }
     Ok(states)
 }
@@ -569,30 +730,40 @@ async fn close_refusal(source: &BeadsDataSource, id: &str, error: &str) -> Optio
     })
 }
 
-/// Write one change. `None` when it was written and still has to be read back.
+/// Write one change. `None` when it was written and still has to be read back. `state` is the
+/// issue as it was right before.
 async fn write_change(
     source: &BeadsDataSource,
     seen: &SeenIssue,
-    before: Option<&IssueState>,
+    state: &mut Option<IssueState>,
     change: &IssueChange,
 ) -> Option<ChangeOutcome> {
-    let Some(before) = before else {
-        return Some(ChangeOutcome::Conflict { now: None });
+    let tries = match change {
+        IssueChange::Edit { .. } => EDIT_TRIES,
+        _ => 1,
     };
-    if change.is_done_before(before) {
-        return Some(ChangeOutcome::Unchanged);
+    let mut error = String::new();
+    for _ in 0..tries {
+        let Some(before) = state else {
+            return Some(ChangeOutcome::Conflict { now: None });
+        };
+        if change.is_done_before(before) {
+            return Some(ChangeOutcome::Unchanged);
+        }
+        if change.is_outdated(seen, before) {
+            return Some(ChangeOutcome::Conflict {
+                now: Some(before.clone()),
+            });
+        }
+        error = change.write(before).send(source).await.err()?;
+        if !is_stale(&error) {
+            break;
+        }
+        // Nothing was written. An edit still fits when something else changed.
+        *state = read_state(source, &seen.id, change).await.unwrap_or(None);
     }
-    if change.is_outdated(seen, before) {
-        return Some(ChangeOutcome::Conflict {
-            now: Some(before.clone()),
-        });
-    }
-    let error = change.write(before).send(source).await.err()?;
     if is_stale(&error) {
-        return Some(match read_state(source, &seen.id).await {
-            Ok(now) => ChangeOutcome::Conflict { now },
-            Err(_) => ChangeOutcome::Conflict { now: None },
-        });
+        return Some(ChangeOutcome::Conflict { now: state.clone() });
     }
     let closes = matches!(change, IssueChange::Close { .. })
         || matches!(change, IssueChange::Status { status } if status == "closed");
@@ -612,18 +783,15 @@ pub async fn change_all(
     change: &IssueChange,
     now: DateTime<FixedOffset>,
 ) -> Result<Vec<ChangeResult>, String> {
-    change.check(now)?;
-    for issue in issues {
-        check_id(&issue.id)?;
-    }
+    let ids: Vec<&str> = issues.iter().map(|issue| issue.id.as_str()).collect();
+    change.check(&ids, now)?;
     if issues.is_empty() {
         return Ok(Vec::new());
     }
-    let ids: Vec<&str> = issues.iter().map(|issue| issue.id.as_str()).collect();
-    let before = read_states(source, &ids).await?;
+    let mut before = read_states(source, &ids, change).await?;
     let mut outcomes = Vec::with_capacity(issues.len());
-    for (issue, before) in issues.iter().zip(&before) {
-        outcomes.push(write_change(source, issue, before.as_ref(), change).await);
+    for (issue, before) in issues.iter().zip(&mut before) {
+        outcomes.push(write_change(source, issue, before, change).await);
     }
 
     let written: Vec<&str> = ids
@@ -635,7 +803,7 @@ pub async fn change_all(
     let mut after = if written.is_empty() {
         Ok(Vec::new())
     } else {
-        read_states(source, &written).await
+        read_states(source, &written, change).await
     }
     .map(Vec::into_iter);
     let results = issues.iter().zip(before).zip(outcomes);
@@ -668,6 +836,14 @@ fn confirmed(
         (Some(before), Some(after)) if change.is_done(&after) => {
             ChangeOutcome::Changed { before, after }
         }
+        (_, Some(after))
+            if matches!(change, IssueChange::Edit { .. }) || change.link().is_some() =>
+        {
+            failed(format!(
+                "bd accepted the change, but {} is as it was before",
+                after.id
+            ))
+        }
         (_, Some(after)) => failed(format!(
             "bd accepted the change, but {} is still {}",
             after.id, after.status
@@ -692,7 +868,7 @@ pub async fn undo(
             "Closing a gate cannot be undone: it already released the work behind it".into(),
         );
     }
-    let Some(now) = read_state(source, &after.id).await? else {
+    let Some(now) = read_state(source, &after.id, change).await? else {
         return Ok(UndoOutcome::ChangedSince { now: None });
     };
     let write = match change {
@@ -708,7 +884,29 @@ pub async fn undo(
         IssueChange::Plan { .. } if now.plan_labels() == after.plan_labels() => {
             Write::plans(&now, &before.plan_labels())
         }
-        IssueChange::Plan { .. } => {
+        IssueChange::Edit { field, .. }
+            if field.is_same(now.value.as_deref(), after.value.as_deref()) =>
+        {
+            let write = Write::edit(&now.id, *field, before.value.as_deref());
+            if field.is_guarded() {
+                write.guarded(now.revision.as_deref())
+            } else {
+                write
+            }
+        }
+        IssueChange::AddLink { link } | IssueChange::RemoveLink { link }
+            if now.value == after.value =>
+        {
+            Write::link(
+                &now.id,
+                link,
+                matches!(change, IssueChange::RemoveLink { .. }),
+            )
+        }
+        IssueChange::Plan { .. }
+        | IssueChange::Edit { .. }
+        | IssueChange::AddLink { .. }
+        | IssueChange::RemoveLink { .. } => {
             return Ok(UndoOutcome::ChangedSince { now: Some(now) });
         }
         _ if !now.is_version(after) || !now.same_fields(after) => {
@@ -718,19 +916,23 @@ pub async fn undo(
     };
     if let Err(error) = write.send(source).await {
         return Ok(if is_stale(&error) {
-            let now = read_state(source, &after.id).await.ok().flatten();
+            let now = read_state(source, &after.id, change).await.ok().flatten();
             UndoOutcome::ChangedSince { now }
         } else {
             UndoOutcome::Failed { error }
         });
     }
-    let now = read_state(source, &after.id)
+    let now = read_state(source, &after.id, change)
         .await
         .map_err(|error| format!("The undo was sent, but it could not be confirmed: {error}"))?;
     let is_back = |now: &IssueState| match change {
         IssueChange::AddLabel { label } => !now.has_label(label),
         IssueChange::RemoveLabel { label } => now.has_label(label),
         IssueChange::Plan { .. } => now.plan_labels() == before.plan_labels(),
+        IssueChange::Edit { field, .. } => {
+            field.is_same(now.value.as_deref(), before.value.as_deref())
+        }
+        IssueChange::AddLink { .. } | IssueChange::RemoveLink { .. } => now.value == before.value,
         // Opening a closed issue also removed a date that no longer meant anything.
         _ if before.status == "closed" => now.status == "closed",
         _ => now.same_fields(before),

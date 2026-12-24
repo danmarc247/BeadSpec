@@ -10,11 +10,14 @@ import { Icon } from '../ui/Icon'
 type Task = Pick<SearchResult, 'id' | 'title' | 'status'>
 
 interface Props {
+  title?: string
+  /** An issue that cannot be chosen. */
+  not?: string
   onSelect: (task: Task) => void
   onClose: () => void
 }
 
-export function TaskPickerModal({ onSelect, onClose }: Props) {
+export function TaskPickerModal({ title = 'Select a task', not, onSelect, onClose }: Props) {
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const project = useActiveProject()
@@ -38,7 +41,7 @@ export function TaskPickerModal({ onSelect, onClose }: Props) {
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose() }}>
       <Dialog.Content className="w-96 p-0">
-        <Dialog.Header className="sr-only">Select a task</Dialog.Header>
+        <Dialog.Header className={title === 'Select a task' ? 'sr-only' : undefined}>{title}</Dialog.Header>
         <Dialog.Body className="p-0">
           <div className="flex items-center px-4 border-b border-(--color-border)">
           <Icon name="Link2" size="sm" className="text-(--color-fg-subtle) mr-2" />
@@ -52,7 +55,7 @@ export function TaskPickerModal({ onSelect, onClose }: Props) {
           </div>
           <div className="max-h-64 overflow-y-auto">
             {!query && <div className="px-4 py-6 text-center text-sm text-(--color-fg-subtle)">Type to search tasks</div>}
-            {results.map(t => (
+            {results.filter(({ id }) => id !== not).map(t => (
               <Button
                 key={t.id}
                 variant="ghost"

@@ -192,6 +192,7 @@ impl App {
             status: issue["status"].as_str().unwrap().into(),
             priority: issue["priority"].as_i64().unwrap() as i32,
             assignee: issue["assignee"].as_str().map(Into::into),
+            value: None,
             shown: None,
         };
         let now = Local::now().fixed_offset();

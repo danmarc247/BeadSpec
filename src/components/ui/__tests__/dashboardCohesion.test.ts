@@ -23,7 +23,7 @@ const timestampTargets = [
   'src/components/task-detail/CommentsSection.tsx',
   'src/components/changes-browser/ChangeCard.tsx',
   'src/components/task-detail/MemoryTrajectoryTab.tsx',
-  'src/components/task-detail/TaskDetailPanel.tsx',
+  'src/components/task-detail/IssueBody.tsx',
   'src/components/reviews/ReviewRow.tsx',
 ]
 

@@ -2,6 +2,7 @@ import type {
   ChangeOutcome, ChangeResult, CloseRefusal, IssueChange, IssueState, NewIssue, SeenIssue, Task, UndoOutcome,
 } from '../bindings'
 import { isPlanLabel, planLabel } from '../lib/planLabels'
+import { patchOf } from '../lib/issueFields'
 import { HARBOR, detailOf, type Handlers } from './app'
 
 /** Issues that can be changed, for tests of the whole app. The rules of bd itself are tested against the real bd. */
@@ -15,7 +16,7 @@ export function changeableIssues(start: readonly Task[] = HARBOR.tasks) {
     const task = tasks.get(id)
     return task ? {
       id, issue_type: task.task_type, status: task.status, priority: task.priority, assignee: task.assignee || null, labels: [...task.labels],
-      defer_until: null, close_reason: null, revision: String(revisions.get(id) ?? 1), updated_at: null,
+      defer_until: null, close_reason: null, revision: String(revisions.get(id) ?? 1), updated_at: null, value: null,
     } : null
   }
 
@@ -38,6 +39,10 @@ export function changeableIssues(start: readonly Task[] = HARBOR.tasks) {
       case 'release': return { status: 'open', assignee: null }
       case 'put_off': return { status: 'deferred' }
       case 'close': return { status: 'closed' }
+      // The fields that only an open issue has are tested with the sample project.
+      case 'edit': return patchOf(change.field, change.value) as Partial<Task>
+      case 'add_link':
+      case 'remove_link': return {}
     }
   }
 

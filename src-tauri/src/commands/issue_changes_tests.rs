@@ -101,7 +101,7 @@ fn moving_to_another_plan_replaces_the_label_in_one_command() {
     assert!(plan(None).is_done(&issue(json!({"labels": ["openspec:paused"]}))));
     assert!(!plan(None).is_done(&planned));
     for name in ["", "two words", "paused"] {
-        assert!(plan(Some(name)).check(now()).is_err(), "{name:?}");
+        assert!(plan(Some(name)).check(&["B-1"], now()).is_err(), "{name:?}");
     }
 }
 
@@ -129,12 +129,119 @@ fn opening_and_putting_off_go_through_the_command_that_can_do_it() {
     );
     assert!(write.request.is_none(), "HTTP has no defer field");
     let put_off = IssueChange::PutOff {
-        until: "2027-01-04".into(),
+        until: Some("2027-01-04".into()),
     };
     assert_eq!(
         args(&put_off.write(&issue(json!({})))),
         "update B-1 --status=deferred --defer=2027-01-04 --if-revision=-42"
     );
+}
+
+fn edit(field: IssueField, value: Option<&str>) -> IssueChange {
+    IssueChange::Edit {
+        field,
+        value: value.map(Into::into),
+    }
+}
+fn link(id: &str, kind: &str, outgoing: bool) -> TaskLink {
+    TaskLink {
+        id: id.into(),
+        kind: kind.into(),
+        outgoing,
+    }
+}
+
+#[test]
+fn an_issue_comes_back_from_being_put_off_with_the_status_it_has() {
+    let back = IssueChange::PutOff { until: None };
+    let date = "2098-12-31T23:00:00Z";
+    let deferred = issue(json!({"status": "deferred", "defer_until": date}));
+    assert_eq!(
+        args(&back.write(&deferred)),
+        "update B-1 --status=open --defer= --if-revision=-42"
+    );
+    let started = issue(json!({"status": "in_progress", "defer_until": date}));
+    assert_eq!(
+        args(&back.write(&started)),
+        "update B-1 --defer= --if-revision=-42"
+    );
+    assert!(back.is_done_before(&issue(json!({}))));
+    assert!(!back.is_done(&started) && !back.is_done(&deferred));
+}
+
+#[test]
+fn an_edit_is_guarded_by_the_revision_except_for_the_parent() {
+    let open = issue(json!({}));
+    let write = edit(IssueField::Notes, Some("b")).write(&open);
+    assert_eq!(
+        args(&write),
+        "update B-1 --notes=b --force --if-revision=-42"
+    );
+    assert_eq!(
+        body(&write),
+        json!({"patch": {"notes": "b"}, "force_notes_overwrite": true, "expected_version": "-42"})
+    );
+    let write = edit(IssueField::Notes, None).write(&open);
+    assert_eq!(args(&write), "update B-1 --clear-notes --if-revision=-42");
+    assert_eq!(
+        body(&write),
+        json!({"patch": {"notes": ""}, "expected_version": "-42"})
+    );
+    let write = edit(IssueField::Estimate, Some("90")).write(&open);
+    assert_eq!(args(&write), "update B-1 --estimate=90 --if-revision=-42");
+    assert!(write.request.is_none(), "HTTP has no estimate");
+    // bd refuses the guard here: the parent does not move the revision.
+    let write = edit(IssueField::Parent, None).write(&open);
+    assert_eq!(args(&write), "update B-1 --parent=");
+}
+
+#[test]
+fn an_edit_is_outdated_only_when_its_own_field_changed() {
+    let seen = SeenIssue {
+        id: "B-1".into(),
+        status: "open".into(),
+        priority: 2,
+        assignee: None,
+        value: Some("old".into()),
+        shown: None,
+    };
+    let now = |value: &str| IssueState {
+        value: Some(value.into()),
+        ..issue(json!({"status": "closed", "priority": 0}))
+    };
+    let mine = edit(IssueField::Design, Some("mine"));
+    assert!(!mine.is_outdated(&seen, &now("old")));
+    assert!(mine.is_outdated(&seen, &now("theirs")));
+    assert!(mine.is_done_before(&now("mine")));
+}
+
+#[test]
+fn a_link_goes_the_way_it_points() {
+    let state = issue(json!({}));
+    let add = |link| IssueChange::AddLink { link };
+    let remove = |link| IssueChange::RemoveLink { link };
+    let write = add(link("B-2", "blocks", true)).write(&state);
+    assert_eq!(args(&write), "dep add B-1 B-2 --type=blocks");
+    assert_eq!(
+        body(&write),
+        json!({"edges": [{"issue_id": "B-1", "depends_on_id": "B-2", "type": "blocks"}]})
+    );
+    let write = add(link("B-2", "discovered-from", false)).write(&state);
+    assert_eq!(args(&write), "dep add B-2 B-1 --type=discovered-from");
+    let write = remove(link("external:x:y", "blocks", true)).write(&state);
+    assert_eq!(args(&write), "dep remove B-1 external:x:y");
+    assert_eq!(
+        body(&write),
+        json!({"issue_id": "B-1", "depends_on_id": "external:x:y"})
+    );
+    let write = remove(link("B-2", "relates-to", false)).write(&state);
+    assert_eq!(args(&write), "dep unrelate B-2 B-1");
+
+    let check = |change: IssueChange| change.check(&["B-1"], now());
+    assert!(check(remove(link("external:x:y", "blocks", true))).is_ok());
+    assert!(check(add(link("external:x:y", "blocks", true))).is_err());
+    assert!(check(add(link("B-1", "blocks", true))).is_err());
+    assert!(check(add(link("B-2", "--force", true))).is_err());
 }
 
 #[test]
@@ -163,6 +270,7 @@ fn a_change_is_outdated_only_when_it_matters() {
         status: "open".into(),
         priority: 2,
         assignee: None,
+        value: None,
         shown: None,
     };
     let taken = issue(json!({"assignee": "ann"}));
@@ -181,13 +289,14 @@ fn a_change_is_outdated_only_when_it_matters() {
 #[test]
 fn a_change_from_an_old_list_is_outdated_when_its_reason_is_gone() {
     let put_off = IssueChange::PutOff {
-        until: "2027-01-01".into(),
+        until: Some("2027-01-01".into()),
     };
     let seen = |is_question, updated_at: Option<&str>| SeenIssue {
         id: "B-1".into(),
         status: "open".into(),
         priority: 2,
         assignee: None,
+        value: None,
         shown: Some(Shown {
             is_question,
             updated_at: updated_at.map(Into::into),
@@ -231,6 +340,7 @@ fn releasing_takes_the_name_off_in_the_same_command_and_can_be_undone() {
         status: "in_progress".into(),
         priority: 2,
         assignee: Some("bob".into()),
+        value: None,
         shown: None,
     };
     assert!(IssueChange::Release.is_outdated(&seen, &held));
@@ -248,23 +358,23 @@ fn refuses_values_that_mean_something_else_to_bd() {
         label(" "),
         label("two\nlines"),
         IssueChange::PutOff {
-            until: "2026-12-23".into(),
+            until: Some("2026-12-23".into()),
         },
         IssueChange::PutOff {
-            until: "tomorrow".into(),
+            until: Some("tomorrow".into()),
         },
         IssueChange::PutOff {
-            until: "2026-12-23T20:30:00Z".into(),
+            until: Some("2026-12-23T20:30:00Z".into()),
         },
     ] {
-        assert!(change.check(now()).is_err(), "{change:?}");
+        assert!(change.check(&["B-1"], now()).is_err(), "{change:?}");
     }
-    assert!(label("openspec:add-berths").check(now()).is_ok());
+    assert!(label("openspec:add-berths").check(&["B-1"], now()).is_ok());
     // bd stores the time, and lists the issue as ready again once it has passed.
     let in_an_hour = IssueChange::PutOff {
-        until: "2026-12-23T21:30:00Z".into(),
+        until: Some("2026-12-23T21:30:00Z".into()),
     };
-    assert!(in_an_hour.check(now()).is_ok());
+    assert!(in_an_hour.check(&["B-1"], now()).is_ok());
     assert_eq!(
         args(&in_an_hour.write(&issue(json!({})))),
         "update B-1 --status=deferred --defer=2026-12-23T21:30:00Z --if-revision=-42"
@@ -334,6 +444,7 @@ mod with_a_stand_in {
             status: "open".into(),
             priority: 2,
             assignee: None,
+            value: None,
             shown: None,
         }
     }
@@ -381,6 +492,32 @@ mod with_a_stand_in {
             .unwrap();
         assert_eq!(results[0].outcome, ChangeOutcome::Unchanged);
         assert_eq!(bd.count("update"), 0);
+    }
+
+    /// Another agent keeps changing the issue. The edit goes through while its own field is
+    /// still the same, and stops as soon as it is not.
+    #[tokio::test]
+    async fn an_edit_survives_changes_of_other_fields() {
+        for (theirs, expected) in [("old", 3), ("theirs", 1)] {
+            let bd = FakeBd::new();
+            let mut first = row("B-1", "open");
+            first["design"] = json!("old");
+            let mut then = row("B-1", "closed");
+            then["design"] = json!(theirs);
+            bd.answer("show", &json!([first]));
+            bd.answer("update.failed-show", &json!([then]));
+            bd.fail("update", "precondition failed: revision mismatch");
+            let source = bd.connect().await;
+            let mut issue = seen("B-1");
+            issue.value = Some("old".into());
+            let change = edit(IssueField::Design, Some("mine"));
+            let results = change_all(&source, &[issue], &change, now()).await.unwrap();
+            let ChangeOutcome::Conflict { now: Some(now) } = &results[0].outcome else {
+                panic!("{results:?}")
+            };
+            assert_eq!(now.value.as_deref(), Some(theirs));
+            assert_eq!(bd.count("update"), expected);
+        }
     }
 
     #[tokio::test]

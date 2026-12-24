@@ -17,9 +17,10 @@ import { DemoSpecs, LARGE_CHANGE } from './specs'
 import { sampleRuns } from './workflows'
 
 export interface DemoTask extends TaskDetail {
+  /** Those that neither order the work nor build the hierarchy; see linksOf() for all of them. */
+  links: TaskLink[]
   /** Ruflo worker that filed the issue, if any. */
   worker: string | null
-  parent: string | null
   /** The issue that the workflow run around it started with. */
   run: string | null
 }
@@ -32,8 +33,6 @@ export class DemoProject {
   readonly changes: ChangeInfo[] = []
   readonly specs: DemoSpecs
   readonly imports = new DemoImports(this)
-  /** The day on which a deferred issue comes back. */
-  readonly deferUntil = new Map<string, string>()
   private readonly idsByLabel = new Map<string, Set<string>>()
   private readonly comments = new Map<string, HistoryEntry[]>()
   private readonly versions = new Map<string, number>()
@@ -77,6 +76,7 @@ export class DemoProject {
     if (this.tasks.has(REPLIED.id)) this.comments.set(REPLIED.id, REPLIED.comments)
     for (const task of this.tasks.values()) {
       for (const id of task.dependencies) this.tasks.get(id)?.dependents.push(task.id)
+      for (const { id, kind, outgoing } of task.links) if (outgoing) this.tasks.get(id)?.links.push({ id: task.id, kind, outgoing: false })
     }
   }
 
@@ -123,7 +123,7 @@ export class DemoProject {
     return { revision: this._revision, tasks, missing }
   }
 
-  private linksOf({ id, parent, dependencies, dependents }: DemoTask): TaskLink[] {
+  linksOf({ id, parent, dependencies, dependents, links }: DemoTask): TaskLink[] {
     const link = (kind: string, outgoing: boolean) => (other: string) => ({ id: other, kind, outgoing })
     const parts = [...this.tasks.values()].filter(task => task.parent === id && task.status !== 'deleted').map(task => task.id)
     return [
@@ -131,6 +131,7 @@ export class DemoProject {
       ...(parent ? [parent] : []).map(link('parent-child', true)),
       ...dependents.map(link('blocks', false)),
       ...parts.map(link('parent-child', false)),
+      ...links,
     ]
   }
 
@@ -155,8 +156,9 @@ export class DemoProject {
     const now = new Date().toISOString()
     const id = `harbor-n${++this.created}`
     this.insert({
-      id, title, description, notes: null, status: 'open', priority: priority ?? 2, task_type: type ?? 'task', assignee: null,
-      labels: [], dependencies: [], dependents: [], created_at: now, updated_at: now, worker: null, parent: null, run: null,
+      id, title, description, design: null, acceptance_criteria: null, notes: null, status: 'open', priority: priority ?? 2, task_type: type ?? 'task',
+      assignee: null, due_at: null, defer_until: null, estimated_minutes: null, external_ref: null, parent: null,
+      labels: [], dependencies: [], dependents: [], links: [], created_at: now, updated_at: now, worker: null, run: null,
     })
     this._revision += 1
     return id
@@ -168,6 +170,10 @@ export class DemoProject {
     for (const other of [...task.dependencies, ...task.dependents].map(otherId => this.get(otherId))) {
       other.dependencies = other.dependencies.filter(x => x !== id)
       other.dependents = other.dependents.filter(x => x !== id)
+    }
+    for (const other of this.tasks.values()) {
+      if (other.links.some(link => link.id === id)) other.links = other.links.filter(link => link.id !== id)
+      if (other.parent === id) other.parent = null
     }
     this.tasks.delete(id)
     this._revision += 1
@@ -193,13 +199,40 @@ export class DemoProject {
   }
 
   setField(id: string, field: string, value: string) {
-    const task = this.get(id)
-    if (field === 'priority') task.priority = Number(value)
-    else if (field === 'title' || field === 'description' || field === 'assignee' || field === 'status') task[field] = value
+    if (field === 'priority') this.edit(id, { priority: Number(value) })
+    else if (field === 'title' || field === 'description' || field === 'assignee' || field === 'status') this.edit(id, { [field]: value })
     else fail(`Unsupported field: ${field}`)
-    task.updated_at = new Date().toISOString()
+  }
+
+  edit(id: string, values: Partial<DemoTask>) {
+    Object.assign(this.get(id), values, { updated_at: new Date().toISOString() })
     this.versions.set(id, this.version(id) + 1)
     this._revision += 1
+  }
+
+  /** The kind of the link from one issue to another, if there is one. Beads allows one for each direction. */
+  linkKind(from: string, to: string): string | null {
+    return this.linksOf(this.get(from)).find(link => link.outgoing && link.id === to)?.kind ?? null
+  }
+
+  addLink(from: string, to: string, kind: string) {
+    if (kind === 'blocks') return this.link(from, to)
+    this.putLink(from, { id: to, kind, outgoing: true })
+    this.putLink(to, { id: from, kind, outgoing: false })
+    this._revision += 1
+  }
+
+  removeLink(from: string, to: string, kind: string) {
+    if (kind === 'blocks') return this.unlink(from, to)
+    const [source, target] = [this.get(from), this.get(to)]
+    source.links = source.links.filter(link => !(link.id === to && link.kind === kind && link.outgoing))
+    target.links = target.links.filter(link => !(link.id === from && link.kind === kind && !link.outgoing))
+    this._revision += 1
+  }
+
+  private putLink(id: string, link: TaskLink) {
+    const task = this.get(id)
+    task.links = [...task.links, link]
   }
 
   addLabel(id: string, label: string) {
@@ -286,6 +319,7 @@ export const toTask = (task: DemoTask): Task => ({
   task_type: task.task_type,
   assignee: task.assignee,
   labels: task.labels,
+  due_at: task.due_at,
   worker_provenance: task.worker
     ? { worker: task.worker, notes_first_line: `Auto-filed by ruflo-${task.worker} worker on main` }
     : null,

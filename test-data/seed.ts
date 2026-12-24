@@ -6,7 +6,12 @@ export interface SeedIssue {
   id: string
   title: string
   description?: string
+  design?: string
+  acceptance_criteria?: string
   notes?: string
+  due_at?: string
+  estimated_minutes?: number
+  external_ref?: string
   issue_type: string
   status: string
   priority: number
@@ -40,6 +45,12 @@ export function shiftTime(time: string, project: SeedProject, now: number): stri
   return isoTime(Date.parse(time) + now - Date.parse(project.referenceTime))
 }
 
+/** A due date is a day, which Beads stores as its first moment on this computer. */
+function startOfDay(time: string): string {
+  const date = new Date(time)
+  return isoTime(new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime())
+}
+
 export function contextLabels({ name, branch }: SeedProject): string[] {
   return [`branch:${branch}`, `repo:${name}`, `worktree:${name}`]
 }
@@ -55,6 +66,7 @@ export function loadIssues(
     ...issue,
     created_at: shift(issue.created_at),
     updated_at: shift(issue.updated_at),
+    ...(issue.due_at && { due_at: startOfDay(shift(issue.due_at)) }),
     ...(issue.closed_at && { closed_at: shift(issue.closed_at) }),
     ...(issue.comments && { comments: issue.comments.map(c => ({ ...c, created_at: shift(c.created_at) })) }),
   }))

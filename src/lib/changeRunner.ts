@@ -4,7 +4,7 @@ import { invalidateProjectData, refreshMentioned } from '../hooks/projectInvalid
 import { commands, unwrap } from '../ipc'
 import { useChangeHistory, type IssueEntry, type ProjectRef } from '../stores/changeHistory'
 import { errorMessage } from './errorMessage'
-import { noUndoReason, seenIssue, type IssueInfo } from './issueChanges'
+import { noUndoReason, seenIssue, valuesOf, type IssueInfo, type ShownValues } from './issueChanges'
 
 /** Issues per call: small enough to show progress and to stop soon, and still one read for all of them. */
 export const CHUNK = 5
@@ -77,22 +77,28 @@ export function runChange(client: QueryClient, { project, issues, change, signal
  * change made right away would be compared with the old values, and refused as outdated.
  */
 async function refresh(client: QueryClient, project: string, change: IssueChange, states: readonly IssueState[]) {
-  await showValues(client, project, states)
+  await showValues(client, project, states.map(state => valuesOf(state, change)))
   void invalidateProjectData(client, project)
   if (movesIssues(change)) void refreshMentioned(client, project)
 }
 
-type Values = Pick<IssueState, 'id' | 'status' | 'priority' | 'assignee' | 'labels'>
+/** An issue with those of the values that it has. A row of a list has fewer fields than an open issue. */
+function patched<T extends Task | TaskDetail>(issue: T, { linked, ...values }: ShownValues): T {
+  const known = Object.entries(values).filter(([key]) => key in issue)
+  const next: T = { ...issue, ...Object.fromEntries(known) }
+  if (!linked || !('links' in next)) return next
+  const { link, isThere } = linked
+  const others = next.links.filter(({ id, kind, outgoing }) => id !== link.id || kind !== link.kind || outgoing !== link.outgoing)
+  return { ...next, links: isThere ? [...others, link] : others }
+}
 
 /** Put these values into the loaded list and the open issues. */
-export async function showValues(client: QueryClient, project: string, states: readonly Values[]) {
+export async function showValues(client: QueryClient, project: string, states: readonly ShownValues[]) {
   if (states.length > 0) {
     const byId = new Map(states.map(state => [state.id, state]))
     const patch = <T extends Task | TaskDetail>(issue: T): T => {
       const state = byId.get(issue.id)
-      if (!state) return issue
-      const { status, priority, assignee, labels } = state
-      return { ...issue, status, priority, assignee, labels }
+      return state ? patched(issue, state) : issue
     }
     // A load that is under way would bring the old values back.
     await client.cancelQueries({ predicate: ({ queryKey }) => queryKey[1] === project && (queryKey[0] === 'tasks' || queryKey[0] === 'task') })
@@ -104,7 +110,7 @@ export async function showValues(client: QueryClient, project: string, states: r
 async function changeGroup(project: string, group: readonly IssueInfo[], change: IssueChange): Promise<IssueResult[]> {
   const failed = (error: string): ChangeOutcome => ({ kind: 'failed', error, refusal: null })
   try {
-    const answers = new Map((await unwrap(commands.changeIssues(project, group.map(seenIssue), change))).map(({ id, outcome }) => [id, outcome]))
+    const answers = new Map((await unwrap(commands.changeIssues(project, group.map(issue => seenIssue(issue, change)), change))).map(({ id, outcome }) => [id, outcome]))
     return group.map(issue => ({ issue, outcome: answers.get(issue.id) ?? failed('No answer for this issue') }))
   } catch (error) {
     return group.map(issue => ({ issue, outcome: failed(errorMessage(error)) }))

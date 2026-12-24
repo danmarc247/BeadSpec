@@ -102,7 +102,7 @@ export function DependencyGraphTab({ task, project }: Props) {
         <EmptyState
           icon={<Icon name="GitBranch" size="sm" />}
           title="No dependencies"
-          description="Nothing has to be done before this item, and nothing waits for it. Link this issue with bd dep add."
+          description="Nothing has to be done before this item, and nothing waits for it. Links are added in the Details tab, with “Add a field”."
         />
       ) : error && !map ? (
         <ErrorState title="Could not load the dependencies" details={errorMessage(error)} retry={() => void refetch()} />

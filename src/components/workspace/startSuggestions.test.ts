@@ -3,7 +3,7 @@ import type { Task } from '../../bindings'
 import { suggest } from './startSuggestions'
 
 const task = (id: string, patch: Partial<Task> = {}): Task => ({
-  id, title: id, status: 'open', priority: 2, task_type: 'task', assignee: null, labels: [], worker_provenance: null,
+  id, title: id, status: 'open', priority: 2, task_type: 'task', assignee: null, due_at: null, labels: [], worker_provenance: null,
   is_system: false, run_id: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', ...patch,
 })
 const pick = (tasks: Task[], ready = tasks, questions = ['question']) => suggest(tasks, ready, 'me', questions).map(({ task: { id }, reason }) => `${reason} ${id}`)

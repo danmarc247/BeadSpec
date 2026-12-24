@@ -30,7 +30,8 @@ const inspection = (berth: string): RunStep[] => [
 export function runIssues(id: string, title: string, description: string, steps: RunStep[], created_at: string): DemoTask[] {
   const idOf = (key: string) => `${id}-${key}`
   const issue = (patch: Partial<DemoTask> & Pick<DemoTask, 'id' | 'title'>): DemoTask => ({
-    status: 'open', priority: 2, task_type: 'task', assignee: null, description: null, notes: null, labels: [], dependencies: [], dependents: [],
+    status: 'open', priority: 2, task_type: 'task', assignee: null, description: null, design: null, acceptance_criteria: null, notes: null,
+    due_at: null, defer_until: null, estimated_minutes: null, external_ref: null, labels: [], dependencies: [], dependents: [], links: [],
     created_at, updated_at: created_at, worker: null, parent: id, run: id, ...patch,
   })
   return [

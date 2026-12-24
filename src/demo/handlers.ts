@@ -146,7 +146,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     },
     getTask: (_path, id) => {
       const { worker: _worker, ...detail } = project.get(id)
-      return detail
+      return { ...detail, links: project.linksOf(project.get(id)) }
     },
     getTaskSummaries: (_path, ids) => project.summaries(ids),
     getIssueRevision: () => project.revision,

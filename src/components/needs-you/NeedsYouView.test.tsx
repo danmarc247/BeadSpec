@@ -22,7 +22,7 @@ type Asked = { issues: SeenIssue[]; change: IssueChange }
 const changing = ({ onChange = () => {}, onUndo = () => {} }: { onChange?: () => void; onUndo?: () => void } = {}): Handlers => ({
   change_issues: args => {
     const { issues: [{ id, status, priority, assignee }], change } = args as unknown as Asked
-    const state: IssueState = { id, issue_type: 'task', status, priority, assignee, labels: [], defer_until: null, close_reason: null, revision: '1', updated_at: null }
+    const state: IssueState = { id, issue_type: 'task', status, priority, assignee, labels: [], defer_until: null, close_reason: null, revision: '1', updated_at: null, value: null }
     onChange()
     const to = change.kind === 'put_off' ? 'deferred' : change.kind === 'close' ? 'closed' : 'open'
     return [{ id, outcome: { kind: 'changed', before: state, after: { ...state, status: to, revision: '2' } } }]
@@ -343,7 +343,7 @@ describe('putting off', () => {
     const before = Date.now()
     await click(find('button', /^In 1 hour/))
     const [{ change }] = asked(app, 'change_issues') as unknown as Asked[]
-    const until = change.kind === 'put_off' ? Date.parse(change.until) : NaN
+    const until = change.kind === 'put_off' ? Date.parse(change.until ?? '') : NaN
     expect(until).toBeGreaterThanOrEqual(before + 3_600_000)
     expect(until).toBeLessThanOrEqual(Date.now() + 3_600_000)
   })

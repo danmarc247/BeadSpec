@@ -8,7 +8,7 @@ const T0 = Date.parse('2026-12-23T12:00:00Z')
 const iso = (ms: number) => new Date(ms).toISOString()
 
 const issue = (id: string, status: string, over: Partial<Task> = {}): Task => ({
-  id, title: `Title of ${id}`, status, priority: 2, task_type: 'task', assignee: null, labels: [],
+  id, title: `Title of ${id}`, status, priority: 2, task_type: 'task', assignee: null, due_at: null, labels: [],
   worker_provenance: null, is_system: false, run_id: null, created_at: iso(T0 - 86_400_000), updated_at: iso(T0), ...over,
 })
 

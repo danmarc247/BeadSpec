@@ -5,8 +5,9 @@ import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { useActiveProject } from '../../hooks/useProject'
 import { runChange, type ChangeRun, type IssueResult } from '../../lib/changeRunner'
 import {
-  changedText, countIssues, describeChange, describeRefusal, noUndoReason, willChange, type IssueInfo,
+  changedText, countIssues, describeChange, describeRefusal, noUndoReason, readable, willChange, type IssueInfo,
 } from '../../lib/issueChanges'
+import { storedValue } from '../../lib/issueFields'
 import { priorityLabel } from '../../lib/priority'
 import { projectOriginTag } from '../../lib/projectPath'
 import { statusLabel } from '../../lib/status'
@@ -178,6 +179,10 @@ function currentValue(issue: IssueInfo, change: IssueChange): string {
     case 'assignee': return issue.assignee ? `Now ${issue.assignee}` : 'Not assigned'
     case 'add_label':
     case 'remove_label': return ''
+    case 'edit': {
+      const value = storedValue(issue, change.field)
+      return value ? `Now ${readable(change.field, value)}` : 'Not set'
+    }
     default: return `Now ${statusLabel(issue.status)}`
   }
 }

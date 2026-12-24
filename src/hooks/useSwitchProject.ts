@@ -4,7 +4,7 @@ import type { ProjectMeta } from '../bindings'
 import { useSetAppState } from '../contexts/HashStateContext'
 import { whenProjectIsIdle } from '../lib/changeRunner'
 import { NEW_PROJECT_STATE } from '../lib/hashState'
-import { hasUnsavedDescriptions } from '../stores/descriptionDrafts'
+import { hasUnsavedFields } from '../stores/fieldDrafts'
 import { useSelection } from '../stores/selection'
 import { useWorkspaceStore } from '../stores/workspace'
 import { writeGroupBy } from '../stores/layoutStore'
@@ -52,8 +52,8 @@ export function useSwitchProject() {
       setCapabilities,
       setWorkspaceContext,
     } = useProjectStore.getState()
-    if (hasUnsavedDescriptions(previous)) {
-      const message = 'A description in this project has unsaved changes. They are kept as a draft on that issue. Switch project anyway?'
+    if (hasUnsavedFields(previous)) {
+      const message = 'An issue in this project has unsaved changes. They are kept as a draft on that issue. Switch project anyway?'
       if (!window.confirm(message)) return null
     }
     // Clear the active project before connecting, so React Query stops asking the

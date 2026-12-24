@@ -36,6 +36,7 @@ fn seen(id: &str, status: &str, assignee: Option<&str>, is_question: bool) -> Se
         status: status.into(),
         priority: 2,
         assignee: assignee.map(Into::into),
+        value: None,
         shown: Some(shown),
     }
 }
@@ -169,7 +170,7 @@ async fn answers_and_dates_do_what_the_view_says() {
     assert_eq!(state(&source, &held).await.0, "closed");
 
     let put_off = IssueChange::PutOff {
-        until: "2099-01-04".into(),
+        until: Some("2099-01-04".into()),
     };
     for status in ["open", "in_progress", "blocked"] {
         let is_held = status == "in_progress";

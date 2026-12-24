@@ -8,6 +8,8 @@ use beadspec_lib::commands::issue_changes::{
     change_all, create, undo, ChangeOutcome, IssueChange, IssueState, NewIssue, SeenIssue,
     UndoOutcome,
 };
+use beadspec_lib::commands::issue_fields::IssueField;
+use beadspec_lib::commands::read::{load_task_detail, TaskLink};
 use chrono::Local;
 use common::{Mode, Project};
 use serde_json::{json, Value};
@@ -28,12 +30,17 @@ impl App<'_> {
             status: issue["status"].as_str().unwrap().into(),
             priority: issue["priority"].as_i64().unwrap() as i32,
             assignee: issue["assignee"].as_str().map(Into::into),
+            value: None,
             shown: None,
         }
     }
     async fn change(&self, id: &str, change: &IssueChange) -> ChangeOutcome {
         let now = Local::now().fixed_offset();
-        let mut results = change_all(&self.source, &[self.seen(id)], change, now)
+        let mut seen = self.seen(id);
+        if let IssueChange::Edit { field, .. } = change {
+            seen.value = field.read(&self.show(id));
+        }
+        let mut results = change_all(&self.source, &[seen], change, now)
             .await
             .unwrap();
         results.remove(0).outcome
@@ -106,11 +113,12 @@ fn changes() -> Vec<IssueChange> {
         IssueChange::Plan { plan: None },
         IssueChange::Release,
         IssueChange::PutOff {
-            until: text("2098-02-03"),
+            until: Some(text("2098-02-03")),
         },
         IssueChange::PutOff {
-            until: text("2098-02-03T15:04:05.678Z"),
+            until: Some(text("2098-02-03T15:04:05.678Z")),
         },
+        IssueChange::PutOff { until: None },
         IssueChange::Close {
             reason: Some(text("Fixed; see \"berth\" $(touch pwned)")),
             force: false,
@@ -181,6 +189,168 @@ async fn every_change_and_its_undo(mode: Mode) {
     app.source.stop().await;
 }
 
+fn edit(field: IssueField, value: Option<&str>) -> IssueChange {
+    IssueChange::Edit {
+        field,
+        value: value.map(text),
+    }
+}
+
+/// From empty to a value, to another one, and to empty again; then all of it undone.
+async fn every_edit_and_its_undo(mode: Mode) {
+    use IssueField::*;
+    let project = Project::new(mode);
+    let app = App {
+        source: project.connect().await,
+        project: &project,
+    };
+    let (one, two) = (project.create("Epic one"), project.create("Epic two"));
+    let hostile = "--force\n$(touch pwned) `id` \"q\" \u{e4}\n\n- [ ] x\n";
+    for (field, first, second) in [
+        (Title, "--title $(touch pwned)", "Plain"),
+        (Description, hostile, "b"),
+        (Design, hostile, "b"),
+        (AcceptanceCriteria, hostile, "b"),
+        (Notes, hostile, "b"),
+        (Due, "2098-02-03", "2098-02-03T15:04:05+01:00"),
+        (Estimate, "90", "15"),
+        (ExternalRef, "gh-9", "https://example.invalid/a?b=c&d"),
+        (Parent, &one, &two),
+    ] {
+        let id = project.create("Berth plan");
+        let mut done = Vec::new();
+        let empty = (field != Title).then_some(None);
+        for value in [Some(Some(first)), Some(Some(second)), empty]
+            .into_iter()
+            .flatten()
+        {
+            let change = edit(field, value);
+            let was = field.read(&app.show(&id));
+            let states = app.changed(&id, &change).await;
+            assert_eq!(states.0.value, was, "{mode:?} {field:?}");
+            let now = field.read(&app.show(&id));
+            assert!(
+                field.is_same(now.as_deref(), value),
+                "{mode:?} {field:?}: {now:?}"
+            );
+            assert_eq!(app.change(&id, &change).await, ChangeOutcome::Unchanged);
+            done.push((change, states));
+        }
+        for (change, states) in done.iter().rev() {
+            let outcome = app.undo(change, states).await;
+            assert!(
+                matches!(outcome, UndoOutcome::Undone { .. }),
+                "{mode:?} {change:?}: {outcome:?}"
+            );
+            let now = field.read(&app.show(&id));
+            assert!(field.is_same(now.as_deref(), states.0.value.as_deref()));
+        }
+    }
+    assert!(!project.dir.path().join("pwned").exists());
+    app.source.stop().await;
+}
+
+async fn an_edit_never_replaces_the_text_of_somebody_else(mode: Mode) {
+    let project = Project::new(mode);
+    let app = App {
+        source: project.connect().await,
+        project: &project,
+    };
+    let id = project.create("Contested");
+    let now = Local::now().fixed_offset();
+    let mine = edit(IssueField::Notes, Some("mine"));
+    let seen = app.seen(&id);
+
+    // Another field is no reason to stop, not even for the undo.
+    project.bd(&["update", &id, "--priority=0", "--design=theirs"]);
+    let results = change_all(&app.source, std::slice::from_ref(&seen), &mine, now).await;
+    let ChangeOutcome::Changed { before, after } = results.unwrap().remove(0).outcome else {
+        panic!("not changed")
+    };
+    project.bd(&["update", &id, "--design=again"]);
+    let states = (before, after);
+    assert!(matches!(
+        app.undo(&mine, &states).await,
+        UndoOutcome::Undone { .. }
+    ));
+    assert_eq!(app.show(&id)["design"], "again");
+
+    let states = app.changed(&id, &mine).await;
+    project.bd(&["update", &id, "--append-notes=theirs"]);
+    let theirs = app.show(&id);
+    // `seen` is from the time when there were no notes.
+    let results = change_all(
+        &app.source,
+        &[seen],
+        &edit(IssueField::Notes, Some("b")),
+        now,
+    )
+    .await;
+    let ChangeOutcome::Conflict { now: Some(now) } = &results.unwrap()[0].outcome else {
+        panic!("no conflict")
+    };
+    assert_eq!(now.value.as_deref(), Some("mine\ntheirs"));
+    assert!(matches!(
+        app.undo(&mine, &states).await,
+        UndoOutcome::ChangedSince { now: Some(_) }
+    ));
+    assert_eq!(app.show(&id), theirs);
+    app.source.stop().await;
+}
+
+async fn every_link_and_its_undo(mode: Mode) {
+    let project = Project::new(mode);
+    let app = App {
+        source: project.connect().await,
+        project: &project,
+    };
+    let (a, b) = (project.create("A"), project.create("B"));
+    let links = || async {
+        let detail = load_task_detail(&app.source, &a).await.unwrap();
+        detail.links
+    };
+    for kind in ["blocks", "discovered-from", "related", "relates-to"] {
+        for outgoing in [true, false] {
+            let link = TaskLink {
+                id: b.clone(),
+                kind: kind.into(),
+                outgoing,
+            };
+            let add = IssueChange::AddLink { link: link.clone() };
+            let remove = IssueChange::RemoveLink { link: link.clone() };
+            assert_eq!(app.change(&a, &remove).await, ChangeOutcome::Unchanged);
+            let added = app.changed(&a, &add).await;
+            assert!(links().await.contains(&link), "{mode:?} {link:?}");
+            assert_eq!(app.change(&a, &add).await, ChangeOutcome::Unchanged);
+            let other = IssueChange::AddLink {
+                link: TaskLink {
+                    kind: "tracks".into(),
+                    ..link.clone()
+                },
+            };
+            assert!(matches!(
+                app.change(&a, &other).await,
+                ChangeOutcome::Conflict { now: Some(_) }
+            ));
+            let removed = app.changed(&a, &remove).await;
+            assert_eq!(links().await, []);
+            for (change, states, count) in [(&remove, &removed, true), (&add, &added, false)] {
+                let outcome = app.undo(change, states).await;
+                assert!(
+                    matches!(outcome, UndoOutcome::Undone { .. }),
+                    "{mode:?} {change:?}: {outcome:?}"
+                );
+                assert_eq!(links().await.contains(&link), count);
+            }
+            assert!(matches!(
+                app.undo(&add, &added).await,
+                UndoOutcome::ChangedSince { .. }
+            ));
+        }
+    }
+    app.source.stop().await;
+}
+
 async fn somebody_else_was_faster(mode: Mode) {
     let project = Project::new(mode);
     let app = App {
@@ -209,6 +379,8 @@ async fn somebody_else_was_faster(mode: Mode) {
     for foreign in ["--title=Theirs", "--priority=1"] {
         project.bd(&["update", &id, "--priority=2"]);
         let states = app.changed(&id, &priority).await;
+        // A change within the same second is not told apart, see is_version().
+        tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
         project.bd(&["update", &id, foreign]);
         let theirs = app.show(&id);
         let outcome = app.undo(&priority, &states).await;
@@ -345,6 +517,12 @@ macro_rules! real_bd {
 real_bd! {
     embedded_undo: every_change_and_its_undo(Mode::Embedded);
     server_http_undo: every_change_and_its_undo(Mode::ServerHttp);
+    embedded_edits: every_edit_and_its_undo(Mode::Embedded);
+    server_http_edits: every_edit_and_its_undo(Mode::ServerHttp);
+    embedded_edit_races: an_edit_never_replaces_the_text_of_somebody_else(Mode::Embedded);
+    server_http_edit_races: an_edit_never_replaces_the_text_of_somebody_else(Mode::ServerHttp);
+    embedded_links: every_link_and_its_undo(Mode::Embedded);
+    server_http_links: every_link_and_its_undo(Mode::ServerHttp);
     embedded_races: somebody_else_was_faster(Mode::Embedded);
     server_http_races: somebody_else_was_faster(Mode::ServerHttp);
     embedded_close: closing_names_everything_in_the_way(Mode::Embedded);

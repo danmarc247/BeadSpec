@@ -84,7 +84,7 @@ export const STEPS: readonly StoryStep[] = [
     title: 'Turn tasks into issues',
     text: {
       manager: 'With “Import to Beads”, BeadSpec creates one issue for each open task of the plan, here {issue}. A preview shows what will be created. There you can leave out tasks and set which issue waits for which.',
-      developer: 'With **Import to Beads**, BeadSpec creates an epic (one issue that holds the whole change together) and one issue for each open numbered task. Task 1.2 becomes `{issue}`. A preview shows what will be created. There you can leave out tasks and set which issue waits for which.',
+      developer: 'With **Import to Beads**, BeadSpec creates an epic (one issue that holds the whole change together) and one issue for each open numbered task. Task 1.2 becomes `{issue}`. A preview shows what will be created. There you can leave out tasks and set which issue waits for which. You can change that later, with **Add a field** in the issue or with `bd dep add`.',
     },
     truth: { keeper: 'beads', text: 'From here on Beads, for who does it and how far it is. OpenSpec still holds what was agreed.' },
     passed: {

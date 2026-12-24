@@ -41,11 +41,11 @@ export function createNeedsYouHandlers(
   const isStaged = needs === 'default' && scenario === 'default'
 
   const later = project.tasks.get('harbor-u5p')
-  if (later?.status === 'deferred') project.deferUntil.set(later.id, inDays(12))
+  if (later?.status === 'deferred') later.defer_until = inDays(12)
   const due = isStaged ? project.tasks.get('harbor-r2k') : undefined
   if (due) {
     due.status = 'deferred'
-    project.deferUntil.set(due.id, days(1))
+    due.defer_until = days(1)
   }
 
   const guard = () => {
@@ -61,9 +61,9 @@ export function createNeedsYouHandlers(
     const stage = isStaged ? STAGED[task.id] : undefined
     // After a change it is not quiet any more.
     const isAsStaged = stage?.kind === 'quiet' ? project.version(task.id) === 1 : task.status === 'open'
-    const until = project.deferUntil.get(task.id)
+    const until = task.defer_until
     const isPutOff = task.status === 'deferred'
-    const isDue = isPutOff && until !== undefined && Date.parse(until) <= Date.now()
+    const isDue = isPutOff && until !== null && Date.parse(until) <= Date.now()
     const kind: NeedKind | undefined = isPutOff && !isDue ? undefined
       : isQuestion(task) ? 'question'
       : isDue ? 'due'
@@ -88,7 +88,7 @@ export function createNeedsYouHandlers(
       return {
         items: tasks.flatMap(task => toItem(task) ?? []),
         put_off: tasks.filter(task => task.status === 'deferred' && toItem(task) === null).map(task => ({
-          id: task.id, title: task.title, until: project.deferUntil.get(task.id) ?? null, is_question: isQuestion(task),
+          id: task.id, title: task.title, until: task.defer_until, is_question: isQuestion(task),
         })),
         waiting_total: tasks.filter(isWaiting).length,
         revision: project.revision,

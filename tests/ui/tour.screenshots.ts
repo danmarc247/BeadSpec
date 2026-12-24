@@ -1143,6 +1143,50 @@ const DIALOGS: Stop[] = [
     },
   },
   {
+    name: 'issue-fields',
+    prepare: async page => {
+      await issueRow(page, 'Rotate the webhook signing key without downtime').click()
+      await expect(page.getByRole('region', { name: 'Notes' })).toBeVisible()
+    },
+  },
+  {
+    name: 'issue-add-field',
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('button', { name: 'Add a field' }).click()
+      await expect(page.getByRole('menuitem', { name: 'Acceptance criteria' })).toBeVisible()
+    },
+  },
+  {
+    name: 'issue-due-date',
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('button', { name: /^Due date:/ }).click()
+      await expect(page.getByRole('dialog', { name: 'Due date' })).toBeVisible()
+    },
+  },
+  {
+    name: 'issue-text-conflict',
+    query: { edits: 'conflict' },
+    prepare: async page => {
+      await issueRow(page, 'Rotate the webhook signing key without downtime').click()
+      await page.getByRole('button', { name: 'Edit design' }).click()
+      await page.getByRole('textbox', { name: 'Design, markdown source' }).fill('Keep two keys at the same time. The old one expires after 24 hours.')
+      await page.keyboard.press('ControlOrMeta+Enter')
+      await expect(page.getByRole('group', { name: 'The other version' })).toBeVisible()
+    },
+  },
+  {
+    name: 'issue-date-conflict',
+    query: { edits: 'conflict' },
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('button', { name: /^Due date:/ }).click()
+      await page.getByRole('dialog', { name: 'Due date' }).getByRole('button', { name: /^In two weeks/ }).click()
+      await expect(page.getByRole('button', { name: 'Use mine' })).toBeVisible()
+    },
+  },
+  {
     name: 'issue-connect-menu',
     prepare: async page => {
       await openIssueMenu(page)

@@ -4,7 +4,7 @@ import { HARBOR } from '../test/app'
 import { countInRuns, foldRuns, runSummary, workflowRuns } from './workflowRuns'
 
 const issue = (id: string, patch: Partial<Task> = {}): Task => ({
-  id, title: `Title of ${id}`, status: 'open', priority: 2, task_type: 'task', assignee: null, labels: [],
+  id, title: `Title of ${id}`, status: 'open', priority: 2, task_type: 'task', assignee: null, due_at: null, labels: [],
   worker_provenance: null, is_system: false, run_id: null, created_at: '', updated_at: '', ...patch,
 })
 const step = (id: string, run_id = 'mol', patch: Partial<Task> = {}) => issue(id, { run_id, ...patch })

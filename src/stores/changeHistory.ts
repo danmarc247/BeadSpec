@@ -1,10 +1,13 @@
 import { create } from 'zustand'
 import type { ImportRecord, IssueChange, IssueState } from '../bindings'
+import { projectBaseName } from '../lib/projectPath'
 
 export interface ProjectRef {
   path: string
   name: string
 }
+
+export const projectRef = (path: string): ProjectRef => ({ path, name: projectBaseName(path) })
 
 export interface ChangeStep {
   before: IssueState

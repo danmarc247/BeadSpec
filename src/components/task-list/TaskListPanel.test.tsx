@@ -224,9 +224,7 @@ describe('rows', () => {
 
   it('and tabs show a new title, label or priority at once', async () => {
     const issues = changeableIssues()
-    await renderApp({
-      handlers: { ...issues.handlers, update_task_field: ({ issueId, field, value }) => issues.set(String(issueId), { [String(field)]: value }) },
-    })
+    await renderApp({ handlers: issues.handlers })
     await click(row('harbor-yrh'))
     const tab = () => document.querySelector('[aria-label="Tabs"] [aria-current=true]')!
     expect(tab().textContent).toContain('Berth conflict report')
@@ -248,12 +246,12 @@ describe('rows', () => {
   })
 
   it('keep the typed title in its field when saving fails, and show the old one after Escape', async () => {
-    await renderApp({ handlers: { update_task_field: () => { throw 'database is read only' } } })
+    await renderApp({ handlers: { change_issues: () => { throw 'database is read only' } } })
     await click(row('harbor-yrh'))
     await click(find('h1 button', 'Berth conflict report'))
     await type(document.activeElement as HTMLInputElement, 'Never saved')
     await press({ key: 'Enter', code: 'Enter' })
-    expect(text()).toContain('Could not update the title: database is read only')
+    expect(text()).toContain('database is read only')
     expect((document.activeElement as HTMLInputElement).value).toBe('Never saved')
     expect(row('harbor-yrh').textContent).toContain('Berth conflict report')
     await press({ key: 'Escape', code: 'Escape' })

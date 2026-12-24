@@ -59,7 +59,10 @@ function installBrowser() {
 
 export function detailOf(task: Task): TaskDetail {
   const { worker_provenance: _worker, is_system: _system, ...shared } = task
-  return { ...shared, description: null, notes: null, dependencies: [], dependents: [] }
+  return {
+    ...shared, description: null, design: null, acceptance_criteria: null, notes: null, defer_until: null, estimated_minutes: null,
+    external_ref: null, parent: null, dependencies: [], dependents: [], links: [],
+  }
 }
 
 /**

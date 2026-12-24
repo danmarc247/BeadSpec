@@ -93,7 +93,7 @@ describe('MarkdownView safety', () => {
 
 describe('MarkdownView references', () => {
   const task = (id: string, title: string): Task => ({
-    id, title, status: 'open', priority: 2, task_type: 'task', assignee: null, labels: [],
+    id, title, status: 'open', priority: 2, task_type: 'task', assignee: null, due_at: null, labels: [],
     worker_provenance: null, is_system: false, run_id: null, created_at: '', updated_at: '',
   })
 

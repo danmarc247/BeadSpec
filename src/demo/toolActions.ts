@@ -29,7 +29,7 @@ export function createToolActionHandlers(project: DemoProject): Pick<CommandHand
       const fill = ([one, many]: readonly [string, string]) => (issues.length === 1 ? one : many)
         .replace('{issue}', id).replace('{count}', String(issues.length)).replace('{other}', values.other ?? '')
       const tasks = issues.map(issue => project.get(issue))
-      if (values.other && (tasks[0].dependencies.includes(values.other) || tasks[0].dependents.includes(values.other))) {
+      if (values.other && project.linksOf(tasks[0]).some(link => link.id === values.other)) {
         fail(`${id} and ${values.other} are already linked. Remove that link first.`)
       }
 
@@ -48,10 +48,10 @@ export function createToolActionHandlers(project: DemoProject): Pick<CommandHand
       const before = project.save()
       switch (request.action) {
         case 'beads.note': project.addNote(id, values.text); break
-        case 'beads.relate': project.link(id, values.other); break
+        case 'beads.relate': project.addLink(id, values.other, 'relates-to'); break
         case 'beads.delete': for (const issue of issues) project.remove(issue); break
         default:
-          project.link(id, values.other)
+          project.addLink(id, values.other, request.action === 'beads.duplicate' ? 'duplicates' : 'supersedes')
           project.setField(id, 'status', 'closed')
       }
       const after = project.save()

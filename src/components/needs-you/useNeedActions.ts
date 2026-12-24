@@ -147,7 +147,7 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
   }
   /** bd opens an issue when its time has come, so only the backend has to hear of the decision. */
   const takeUp = async (issue: IssueInfo, change: IssueChange): Promise<Report> => {
-    const [{ outcome }] = await inTurn(project, () => unwrap(commands.changeIssues(project, [seenIssue(issue)], change)))
+    const [{ outcome }] = await inTurn(project, () => unwrap(commands.changeIssues(project, [seenIssue(issue, change)], change)))
     if (outcome.kind === 'failed') throw new Error(outcome.error)
     if (outcome.kind === 'conflict') throw new TooLate('This issue changed in the meantime.')
     return { message: `${issue.id} is taken up again.` }

@@ -113,6 +113,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `news` | `none`, `some` (issues and plans that others changed since the last look, and a last visit 3 hours ago), `quiet` (a last visit, and nothing happened since) |
 | `actor` | Name used by the Focus view (`me`) |
 | `editor` | `ask` (none chosen yet), `chosen`, `remote` (the chosen one cannot open the file, so its path can be copied), `none` (none found) |
+| `edits` | `alone`, `conflict` (somebody else changes the same field right before the first edit) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |
 | `window` | `main`, `quick-capture`, `design` (the [design system](./design-system.md) page) |
 
