@@ -114,8 +114,8 @@ function Canvas({ graph, items, width }: DependencyCanvasProps) {
   }, [flow, layout, paneWidth, paneHeight])
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="min-h-0 flex-1" role="group" aria-label="Dependency graph">
+    <div className="flex h-full flex-col overflow-y-auto">
+      <div className="min-h-40 flex-1" role="group" aria-label="Dependency graph">
         <ReactFlow<AnyNode>
           nodes={nodes}
           edges={edges}

@@ -95,6 +95,16 @@ export function seedFromHash(taskId: string | null): void {
 // ── Wire store subscriptions on init ─────────────────────────────────────────
 
 let started: Promise<void> | null = null
+let unsubscribe: (() => void) | undefined
+
+/** Stop the old workspace from saving into the next window's store. */
+export async function stopWorkspacePersistence() {
+  await started
+  unsubscribe?.()
+  unsubscribe = undefined
+  started = null
+  cancelPendingWorkspaceSave()
+}
 
 /** Runs once per window, however often the layout mounts. */
 export function initWorkspacePersistence(): Promise<void> {
@@ -109,5 +119,6 @@ export async function restoreWorkspace(hash: string): Promise<void> {
   seedFromHash(taskId)
 
   // Subscribe to state changes — schedule a debounced write on each mutation.
-  useWorkspaceStore.subscribe(() => schedulePersist())
+  unsubscribe?.()
+  unsubscribe = useWorkspaceStore.subscribe(() => schedulePersist())
 }

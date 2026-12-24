@@ -40,7 +40,7 @@ describe('the start page of an empty pane', () => {
 
   it('has no suggestions for a project without issues', async () => {
     await renderApp({ tasks: [], handlers: { list_ready_issues: () => [] } })
-    expect(pane().textContent).toContain('Nothing here yet')
+    await vi.waitFor(() => expect(pane()?.textContent).toContain('Nothing here yet'))
     expect(pane().querySelector('li')).toBeNull()
     await click(find('button', 'Create the first issue'))
     expect(find('[role=dialog]', /New issue/)).toBeTruthy()

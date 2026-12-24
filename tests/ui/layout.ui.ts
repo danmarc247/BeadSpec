@@ -399,11 +399,21 @@ test.describe('in a narrow window', () => {
     await openDemo()
     await issueRow(page, ISSUE.title).click()
     await openTab(page, 'Dependencies')
+    const warnings: string[] = []
+    page.on('console', message => {
+      if (/ResizeObserver loop|React Flow.*width and.*height/i.test(message.text())) warnings.push(message.text())
+    })
+    page.on('pageerror', error => {
+      if (/ResizeObserver loop/.test(error.message)) warnings.push(error.message)
+    })
     await page.getByRole('button', { name: 'Show as graph' }).click()
     const card = page.locator('.react-flow__node').first()
     await expect(card).toBeVisible()
     await page.getByRole('button', { name: 'Back to the list' }).click()
     await expect(card).toBeHidden()
+    await issueRow(page, ISSUE.title).click()
+    await expect(card).toBeVisible()
+    expect(warnings).toEqual([])
   })
 
   for (const theme of ['dark', 'oled', 'light', 'cream']) {

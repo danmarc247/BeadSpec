@@ -159,19 +159,21 @@ async fn disconnected_clones_do_not_restart_children() {
 async fn disconnect_during_journal_enable_remains_permanent() {
     let (source, dir, request) = mock_source(json!({}), 200).await;
     let binary = dir.path().join("bd");
-    std::fs::write(
+    crate::test_programs::write_program(
         &binary,
         r#"#!/bin/sh
 case "$6" in
-set) touch enable-started; sleep 0.2; echo '{"value":true}' ;;
+set)
+    touch enable-started
+    while [ ! -f disconnected ]; do sleep 0.02; done
+    echo '{"value":true}' ;;
 *) echo unexpected-command >&2; exit 1 ;;
 esac
 "#,
-    )
-    .unwrap();
+    );
     let enabling = source.clone();
     let enable = tokio::spawn(async move { enabling.enable_journal().await });
-    tokio::time::timeout(Duration::from_secs(2), async {
+    tokio::time::timeout(Duration::from_secs(20), async {
         while !dir.path().join("enable-started").exists() {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
@@ -179,6 +181,7 @@ esac
     .await
     .unwrap();
     source.stop().await;
+    std::fs::write(dir.path().join("disconnected"), "").unwrap();
     assert!(enable.await.unwrap().is_err());
     assert!(
         source.inner.closed.load(Ordering::Acquire),
