@@ -1,5 +1,5 @@
 //! Issues from the findings of a code scan: a SARIF file that a scanner wrote earlier, or the
-//! TODO and FIXME comments of the project. BeadSpec starts no scanner.
+//! TODO and FIXME comments of the project. BeadSpec+ starts no scanner.
 //!
 //! Each finding has a key that stays the same when lines above it are added or removed. The
 //! key is stored in the metadata of the issue, so a finding that has an issue is recognised

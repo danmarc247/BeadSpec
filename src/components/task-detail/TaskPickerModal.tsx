@@ -26,7 +26,7 @@ export function TaskPickerModal({ title = 'Select a task', not, onSelect, onClos
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
     if (step === undefined) return
     event.preventDefault()
-    const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-stop]')]
+    const stops = [...event.currentTarget.closest('[data-stops]')!.querySelectorAll<HTMLElement>('[data-stop]')]
     stops[(stops.indexOf(document.activeElement as HTMLElement) + step + stops.length) % stops.length]?.focus()
   }
 
@@ -34,12 +34,12 @@ export function TaskPickerModal({ title = 'Select a task', not, onSelect, onClos
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose() }}>
       <Dialog.Content className="w-96 p-0">
         <Dialog.Header className={title === 'Select a task' ? 'sr-only' : undefined}>{title}</Dialog.Header>
-        <Dialog.Body className="p-0" autoFocus onKeyDown={moveFocus}>
+        <Dialog.Body className="p-0" data-stops>
           <div className="flex items-center px-4 border-b border-(--color-border)">
           <Icon name="Link2" size="sm" className="text-(--color-fg-subtle) mr-2" />
           <input
-            autoFocus
             data-stop
+            onKeyDown={moveFocus}
             aria-label="Search tasks to reference"
             value={query}
             onChange={e => setQuery(e.target.value)}
@@ -55,6 +55,7 @@ export function TaskPickerModal({ title = 'Select a task', not, onSelect, onClos
               <Button
                 key={t.id}
                 data-stop
+                onKeyDown={moveFocus}
                 variant="ghost"
                 size="sm"
                 onClick={() => onSelect(t)}

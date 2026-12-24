@@ -186,7 +186,7 @@ function Sources({ problem, onFile, onComments }: { problem: string | null; onFi
         Create issues from problems that were found in the code. You choose the findings first. A finding that has an issue already is not imported again.
       </p>
       <Source icon="FileCode" title="A SARIF file" button="Choose a file…" onClick={onFile}>
-        The result of a code scanner, for example CodeQL, Semgrep, ESLint or Trivy. Run the scanner yourself and let it write a file in the SARIF format. BeadSpec only reads the file.
+        The result of a code scanner, for example CodeQL, Semgrep, ESLint or Trivy. Run the scanner yourself and let it write a file in the SARIF format. BeadSpec+ only reads the file.
       </Source>
       {problem && <p role="alert" className="text-(--color-danger-fg)">{problem}</p>}
       <Source icon="MessageSquare" title="TODO and FIXME comments" button="Find comments" onClick={onComments}>

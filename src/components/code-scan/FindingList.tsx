@@ -54,7 +54,6 @@ export function FindingList({ findings, selected, disabled, onSelect, onOpenIssu
   })
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (!(event.target as HTMLElement).matches('[data-row]')) return
     const to = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + 10, PageUp: at - 10, Home: 0, End: rows.length - 1 }[event.key]
     if (to !== undefined) {
       event.preventDefault()
@@ -78,10 +77,10 @@ export function FindingList({ findings, selected, disabled, onSelect, onOpenIssu
   const free = importable(findings)
   const all = selectionOf(findings, selected)
   return (
-    <div ref={frame} className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
+    <div ref={frame} className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-(--color-border) px-5 py-2">
-        <label className="flex items-center gap-2.5 text-sm text-(--color-fg)">
-          <Check state={all} disabled={disabled || free.length === 0} onChange={() => onSelect(toggled(findings, selected))} />
+        <label htmlFor="all-findings" className="flex items-center gap-2.5 text-sm text-(--color-fg)">
+          <Check id="all-findings" state={all} disabled={disabled || free.length === 0} onChange={() => onSelect(toggled(findings, selected))} />
           Select all {free.length.toLocaleString('en')}
         </label>
         <Button size="xs" variant="ghost" onClick={() => setClosed(closed.size > 0 ? new Set() : ruleIds(findings))}>
@@ -103,6 +102,7 @@ export function FindingList({ findings, selected, disabled, onSelect, onOpenIssu
             selected={selected}
             disabled={disabled}
             onFocus={() => setCurrent(rows[i].id)}
+            onKeyDown={onKeyDown}
             onSelect={found => onSelect(toggled(found, selected))}
             onOpen={setOpen}
             onOpenIssue={onOpenIssue}
@@ -114,6 +114,7 @@ export function FindingList({ findings, selected, disabled, onSelect, onOpenIssu
 }
 
 interface CheckProps {
+  id?: string
   state: 'all' | 'some' | 'none'
   disabled?: boolean
   onChange: () => void
@@ -121,11 +122,13 @@ interface CheckProps {
   index?: number
   isCurrent?: boolean
   onFocus?: () => void
+  onKeyDown?: (event: KeyboardEvent) => void
 }
 
-function Check({ state, disabled, onChange, label, index, isCurrent = true, onFocus }: CheckProps) {
+function Check({ id, state, disabled, onChange, label, index, isCurrent = true, onFocus, onKeyDown }: CheckProps) {
   return (
     <input
+      id={id}
       type="checkbox"
       ref={element => { if (element) element.indeterminate = state === 'some' }}
       checked={state === 'all'}
@@ -135,6 +138,7 @@ function Check({ state, disabled, onChange, label, index, isCurrent = true, onFo
       data-row={index}
       tabIndex={isCurrent ? 0 : -1}
       onFocus={onFocus}
+      onKeyDown={onKeyDown}
       onChange={() => { if (!disabled) onChange() }}
       className="h-4 w-4 shrink-0 accent-(--color-accent) aria-disabled:opacity-40"
     />
@@ -148,17 +152,18 @@ interface RowProps {
   selected: ReadonlySet<string>
   disabled: boolean
   onFocus: () => void
+  onKeyDown: (event: KeyboardEvent) => void
   onSelect: (findings: ScannedFinding[]) => void
   onOpen: (rule: string, open: boolean) => void
   onOpenIssue: (id: string) => void
 }
 
-function Row({ row, index, isCurrent, selected, disabled, onFocus, onSelect, onOpen, onOpenIssue }: RowProps) {
+function Row({ row, index, isCurrent, selected, disabled, onFocus, onKeyDown, onSelect, onOpen, onOpenIssue }: RowProps) {
   const { toast } = useToast()
   const check = (findings: ScannedFinding[], label: string) => (
     <Check
       state={selectionOf(findings, selected)} disabled={disabled || importable(findings).length === 0} label={label}
-      index={index} isCurrent={isCurrent} onFocus={onFocus} onChange={() => onSelect(findings)}
+      index={index} isCurrent={isCurrent} onFocus={onFocus} onKeyDown={onKeyDown} onChange={() => onSelect(findings)}
     />
   )
   const count = (findings: ScannedFinding[]) => <span className="shrink-0 text-xs tabular-nums text-(--color-fg-muted)">{findings.length.toLocaleString('en')}</span>
@@ -169,7 +174,7 @@ function Row({ row, index, isCurrent, selected, disabled, onFocus, onSelect, onO
       <div className={cn('flex min-h-8.5 items-center gap-2.5 py-1.5 text-sm', index > 0 && 'border-t border-(--color-border)')}>
         {check(row.findings, `Rule ${rule}, ${countText(row.findings.length, scanFilters.noun)}`)}
         <Button
-          variant="ghost" size="xs" tabIndex={-1} aria-expanded={isOpen} aria-label={`${isOpen ? 'Close' : 'Open'} rule ${rule}`}
+          variant="ghost" size="xs" tabIndex={-1} aria-expanded={isOpen}
           className="h-auto min-w-0 flex-1 justify-start gap-1.5 px-1 py-0.5 text-left font-normal" onClick={() => onOpen(row.id, !isOpen)}
         >
           <Icon name={isOpen ? 'ChevronDown' : 'ChevronRight'} size="sm" className="shrink-0" />

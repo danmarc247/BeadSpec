@@ -48,7 +48,7 @@ const check = (label: RegExp) => find('input[type=checkbox]', label) as HTMLInpu
 describe('the import from a code scan', () => {
   it('says that no scanner is started, and reads a file only after it was chosen', async () => {
     const { calls } = await open()
-    expect(text()).toContain('BeadSpec only reads the file')
+    expect(text()).toContain('BeadSpec+ only reads the file')
     expect(calls.some(({ command }) => command === 'read_code_scan')).toBe(false)
     await openFile()
     expect(calls.find(({ command }) => command === 'read_code_scan')?.args).toEqual({

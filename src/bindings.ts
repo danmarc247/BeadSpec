@@ -13,12 +13,15 @@ export const commands = {
 	addLabel: (projectPath: string, issueId: string, label: string, options?: InvokeOptions) => typedError<WriteResult, string>(__TAURI_INVOKE("add_label", { projectPath, issueId, label }, options)),
 	removeLabel: (projectPath: string, issueId: string, label: string, options?: InvokeOptions) => typedError<WriteResult, string>(__TAURI_INVOKE("remove_label", { projectPath, issueId, label }, options)),
 	addComment: (projectPath: string, issueId: string, body: string, options?: InvokeOptions) => typedError<WriteResult, string>(__TAURI_INVOKE("add_comment", { projectPath, issueId, body }, options)),
-	deleteTask: (projectPath: string, issueId: string, options?: InvokeOptions) => typedError<WriteResult, string>(__TAURI_INVOKE("delete_task", { projectPath, issueId }, options)),
 	linkDependency: (projectPath: string, blockedId: string, blockingId: string, options?: InvokeOptions) => typedError<WriteResult, string>(__TAURI_INVOKE("link_dependency", { projectPath, blockedId, blockingId }, options)),
 	unlinkDependency: (projectPath: string, blockedId: string, blockingId: string, options?: InvokeOptions) => typedError<WriteResult, string>(__TAURI_INVOKE("unlink_dependency", { projectPath, blockedId, blockingId }, options)),
 	changeIssues: (projectPath: string, issues: SeenIssue_Deserialize[], change: IssueChange_Deserialize, options?: InvokeOptions) => typedError<ChangeResult[], string>(__TAURI_INVOKE("change_issues", { projectPath, issues, change }, options)),
 	undoIssueChange: (projectPath: string, change: IssueChange_Deserialize, before: IssueState_Deserialize, after: IssueState_Deserialize, options?: InvokeOptions) => typedError<UndoOutcome, string>(__TAURI_INVOKE("undo_issue_change", { projectPath, change, before, after }, options)),
 	createIssue: (projectPath: string, issue: NewIssue_Deserialize, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("create_issue", { projectPath, issue }, options)),
+	runAction: (projectPath: string, request: ActionRequest, token: string | null, options?: InvokeOptions) => typedError<ActionOutcome, string>(__TAURI_INVOKE("run_action", { projectPath, request, token }, options)),
+	undoAction: (projectPath: string, entry: string, token: string | null, options?: InvokeOptions) => typedError<ActionUndoOutcome, string>(__TAURI_INVOKE("undo_action", { projectPath, entry, token }, options)),
+	/** What can be undone in this project, newest first. Also after a restart. */
+	listUndo: (projectPath: string, options?: InvokeOptions) => typedError<UndoInfo[], string>(__TAURI_INVOKE("list_undo", { projectPath }, options)),
 	connectProject: (projectPath: string, options?: InvokeOptions) => typedError<ProjectMeta, string>(__TAURI_INVOKE("connect_project", { projectPath }, options)),
 	detectProjectCapabilities: (projectPath: string, options?: InvokeOptions) => typedError<ProjectCapabilities, string>(__TAURI_INVOKE("detect_project_capabilities", { projectPath }, options)),
 	getProjectBackendStatus: (projectPath: string, options?: InvokeOptions) => typedError<ProjectBackendStatus, string>(__TAURI_INVOKE("get_project_backend_status", { projectPath }, options)),
@@ -81,12 +84,9 @@ export const commands = {
 	bdOrphans: (projectId: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("bd_orphans", { projectId }, options)),
 	/** Run `bd formula list --json` in the given project. Read op — 10s timeout. */
 	bdFormulaList: (projectId: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("bd_formula_list", { projectId }, options)),
-	/**
-	 * Run `bd mol pour <formula_name>` in the given project. Write op — 30s timeout.
-	 * 
-	 * Returns an error when [`is_valid_formula_name`] refuses the name.
-	 */
-	bdFormulaPour: (projectId: string, formulaName: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("bd_formula_pour", { projectId, formulaName }, options)),
+	readFormula: (projectPath: string, name: string, options?: InvokeOptions) => typedError<FormulaForm, string>(__TAURI_INVOKE("read_formula", { projectPath, name }, options)),
+	previewFormula: (projectPath: string, name: string, values: FormulaValue[], options?: InvokeOptions) => typedError<FormulaPreview, string>(__TAURI_INVOKE("preview_formula", { projectPath, name, values }, options)),
+	startFormula: (projectPath: string, name: string, values: FormulaValue[], labels: string[], options?: InvokeOptions) => typedError<StartedFormula, string>(__TAURI_INVOKE("start_formula", { projectPath, name, values, labels }, options)),
 	/** Search the notes of a project by meaning. */
 	rufloMemorySearch: (projectPath: string, query: string, options?: InvokeOptions) => typedError<MemoryHit[], string>(__TAURI_INVOKE("ruflo_memory_search", { projectPath, query }, options)),
 	/** The newest `limit` notes, without their texts. */
@@ -140,6 +140,15 @@ export const commands = {
 	 * while it is on screen, so nothing runs for hidden windows and closed projects.
 	 */
 	readRufloEvents: (projectPath: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("read_ruflo_events", { projectPath }, options)),
+	/** Reads files and asks `gc` about its configuration. Starts and changes nothing. */
+	inspectCityChat: (cityPath: string, options?: InvokeOptions) => typedError<CityChat, string>(__TAURI_INVOKE("inspect_city_chat", { cityPath }, options)),
+	/** Stores the values on the computer of the city. An empty value keeps the stored one. */
+	saveSlackValues: (cityPath: string, botToken: string, appToken: string, workspace: string, options?: InvokeOptions) => typedError<CityChat, string>(__TAURI_INVOKE("save_slack_values", { cityPath, botToken, appToken, workspace }, options)),
+	deleteSlackValues: (cityPath: string, options?: InvokeOptions) => typedError<CityChat, string>(__TAURI_INVOKE("delete_slack_values", { cityPath }, options)),
+	/** The commands and changes of an action, without running anything. */
+	previewChatAction: (cityPath: string, action: ChatAction, options?: InvokeOptions) => typedError<ChatPlan, string>(__TAURI_INVOKE("preview_chat_action", { cityPath, action }, options)),
+	/** Runs the commands that `preview_chat_action` showed and the user confirmed. */
+	runChatAction: (cityPath: string, action: ChatAction, confirmedCommand: string, options?: InvokeOptions) => typedError<ChatResult, string>(__TAURI_INVOKE("run_chat_action", { cityPath, action, confirmedCommand }, options)),
 	/** Which city a project belongs to. Reads files and starts nothing. */
 	getGasCityContext: (projectPath: string, options?: InvokeOptions) => typedError<GasCityContext, string>(__TAURI_INVOKE("get_gas_city_context", { projectPath }, options)),
 	/** Cities on the project's machine, or on this one without a project. */
@@ -165,6 +174,18 @@ export const commands = {
 	listCityActivity: (cityPath: string, routine: boolean, options?: InvokeOptions) => typedError<CityActivity, string>(__TAURI_INVOKE("list_city_activity", { cityPath, routine }, options)),
 	getCityUsage: (cityPath: string, options?: InvokeOptions) => typedError<CityUsage, string>(__TAURI_INVOKE("get_city_usage", { cityPath }, options)),
 	listCityRuns: (cityPath: string, options?: InvokeOptions) => typedError<CityRuns, string>(__TAURI_INVOKE("list_city_runs", { cityPath }, options)),
+	/** The packs a city uses and what is wrong with them. Starts nothing. */
+	listCityPacks: (cityPath: string, options?: InvokeOptions) => typedError<CityPacks, string>(__TAURI_INVOKE("list_city_packs", { cityPath }, options)),
+	/** The public registry of packs. It is asked at most once an hour, or now with `refresh`. */
+	getPackCatalogue: (refresh: boolean, options?: InvokeOptions) => typedError<PackCatalogue, string>(__TAURI_INVOKE("get_pack_catalogue", { refresh }, options)),
+	/** What each pack adds, read from its public repository without running anything of it. */
+	readPackContents: (wanted: PackRef_Deserialize[], options?: InvokeOptions) => typedError<PackLookup[], string>(__TAURI_INVOKE("read_pack_contents", { wanted }, options)),
+	/** Tries a change in a copy of the configuration. The city is only read. */
+	previewPackChange: (cityPath: string, change: PackChange_Deserialize, options?: InvokeOptions) => typedError<PackPreview, string>(__TAURI_INVOKE("preview_pack_change", { cityPath, change }, options)),
+	/** Makes the change of a preview. It is taken back when the city could not start with it. */
+	applyPackChange: (cityPath: string, preview: string, options?: InvokeOptions) => typedError<PackOutcome, string>(__TAURI_INVOKE("apply_pack_change", { cityPath, preview }, options)),
+	/** Puts the settings of the city back as they were before the last change of its packs. */
+	undoPackChange: (cityPath: string, options?: InvokeOptions) => typedError<PackOutcome, string>(__TAURI_INVOKE("undo_pack_change", { cityPath }, options)),
 	/** What waits for a person. Empty for a city that is not running. */
 	getCityNeeds: (cityPath: string, options?: InvokeOptions) => typedError<CityNeeds, string>(__TAURI_INVOKE("get_city_needs", { cityPath }, options)),
 	getSessionQuestion: (cityPath: string, sessionId: string, options?: InvokeOptions) => typedError<SessionQuestion | null, string>(__TAURI_INVOKE("get_session_question", { cityPath, sessionId }, options)),
@@ -173,6 +194,26 @@ export const commands = {
 	/** `false` when the reply was sent, but the message is still marked as unread. */
 	replyToCityMail: (cityPath: string, mailId: string, rig: string | null, subject: string, body: string, options?: InvokeOptions) => typedError<boolean, string>(__TAURI_INVOKE("reply_to_city_mail", { cityPath, mailId, rig, subject, body }, options)),
 	markCityMail: (cityPath: string, mailId: string, rig: string | null, read: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("mark_city_mail", { cityPath, mailId, rig, read }, options)),
+	/** What handing over a change, or the given issues, would do. Reads only the project. */
+	planCityDispatch: (projectPath: string, change: string | null, issues: string[], options?: InvokeOptions) => typedError<DispatchPlan, string>(__TAURI_INVOKE("plan_city_dispatch", { projectPath, change, issues }, options)),
+	/** The agents of a city that work on this project. */
+	getDispatchTargets: (projectPath: string, cityPath: string, options?: InvokeOptions) => typedError<DispatchTargets, string>(__TAURI_INVOKE("get_dispatch_targets", { projectPath, cityPath }, options)),
+	/** Groups issues in a convoy and returns its ID. Starts no agent. */
+	createCityConvoy: (projectPath: string, cityPath: string, title: string, issues: string[], options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("create_city_convoy", { projectPath, cityPath, title, issues }, options)),
+	/** Hands one issue to an agent, which works on the account of the user and can cost money. */
+	sendIssueToCity: (projectPath: string, cityPath: string, target: string, issueId: string, options?: InvokeOptions) => typedError<SendResult, string>(__TAURI_INVOKE("send_issue_to_city", { projectPath, cityPath, target, issueId }, options)),
+	/** The screen and the conversation of one session. Reading does not disturb the agent. */
+	lookAtSession: (cityPath: string, sessionId: string, options?: InvokeOptions) => typedError<SessionLook, string>(__TAURI_INVOKE("look_at_session", { cityPath, sessionId }, options)),
+	/** Pauses, resumes, wakes or ends a part of a running city. */
+	changeCity: (cityPath: string, change: CityChange, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_city", { cityPath, change }, options)),
+	/** Wakes a session that sleeps. The agent answers on the account of the user. */
+	writeToSession: (cityPath: string, sessionId: string, message: string, interrupt: boolean, options?: InvokeOptions) => typedError<WriteOutcome, string>(__TAURI_INVOKE("write_to_session", { cityPath, sessionId, message, interrupt }, options)),
+	sendCityMail: (cityPath: string, to: string, subject: string, body: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("send_city_mail", { cityPath, to, subject, body }, options)),
+	/** Starts or stops a whole city. A start can take several minutes. */
+	powerCity: (cityPath: string, on: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("power_city", { cityPath, on }, options)),
+	/** Runs an order now. A script runs on this computer, a formula gives work to an agent. */
+	runCityOrder: (cityPath: string, name: string, rig: string | null, isFormula: boolean, options?: InvokeOptions) => typedError<OrderRun, string>(__TAURI_INVOKE("run_city_order", { cityPath, name, rig, isFormula }, options)),
+	lookAtRun: (cityPath: string, runId: string, options?: InvokeOptions) => typedError<RunLook, string>(__TAURI_INVOKE("look_at_run", { cityPath, runId }, options)),
 	getNeedsYou: (projectPath: string, options?: InvokeOptions) => typedError<NeedsYou, string>(__TAURI_INVOKE("get_needs_you", { projectPath }, options)),
 	listWaitingWork: (projectPath: string, options?: InvokeOptions) => typedError<WaitingItem[], string>(__TAURI_INVOKE("list_waiting_work", { projectPath }, options)),
 	/** Comments by others after your own last one, on open issues. */
@@ -180,6 +221,16 @@ export const commands = {
 	answerQuestion: (projectPath: string, issueId: string, text: string, then: AnswerThen, commentAdded: boolean, options?: InvokeOptions) => typedError<AnswerOutcome, string>(__TAURI_INVOKE("answer_question", { projectPath, issueId, text, then, commentAdded }, options)),
 	closeQuestion: (projectPath: string, issueId: string, options?: InvokeOptions) => typedError<AnswerOutcome, string>(__TAURI_INVOKE("close_question", { projectPath, issueId }, options)),
 	sendComment: (projectPath: string, issueId: string, text: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("send_comment", { projectPath, issueId, text }, options)),
+	getUnseenIssues: (projectPath: string, options?: InvokeOptions) => typedError<UnseenIssues, string>(__TAURI_INVOKE("get_unseen_issues", { projectPath }, options)),
+	getUnseenPlans: (projectPath: string, options?: InvokeOptions) => typedError<UnseenPlan[], string>(__TAURI_INVOKE("get_unseen_plans", { projectPath }, options)),
+	/** The user looked at these issues and plans. */
+	markSeen: (projectPath: string, issues: string[], plans: string[], options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("mark_seen", { projectPath, issues, plans }, options)),
+	/** `plans` is false while OpenSpec is switched off: they were not on screen then. */
+	markAllSeen: (projectPath: string, plans: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("mark_all_seen", { projectPath, plans }, options)),
+	/** Takes the last `mark_all_seen` back. False when the app was started again since then. */
+	undoMarkAllSeen: (projectPath: string, options?: InvokeOptions) => typedError<boolean, string>(__TAURI_INVOKE("undo_mark_all_seen", { projectPath }, options)),
+	/** The user is there. True when a new visit begins with this. */
+	noteVisit: (projectPath: string, options?: InvokeOptions) => typedError<boolean, string>(__TAURI_INVOKE("note_visit", { projectPath }, options)),
 	/** List all OpenSpec changes (active and archived) for the given project. */
 	listChanges: (projectPath: string, options?: InvokeOptions) => typedError<ChangeInfo[], string>(__TAURI_INVOKE("list_changes", { projectPath }, options)),
 	/**
@@ -206,8 +257,12 @@ export const commands = {
 	getChangeBeadsProgress: (projectPath: string, changeSlug: string, options?: InvokeOptions) => typedError<ChangeBeadsProgress, string>(__TAURI_INVOKE("get_change_beads_progress", { projectPath, changeSlug }, options)),
 	/** Run OpenSpec directly and read its structured validation report. */
 	runOpenspecValidate: (projectPath: string, change: string, options?: InvokeOptions) => typedError<ValidationResult, string>(__TAURI_INVOKE("run_openspec_validate", { projectPath, change }, options)),
-	/** Import unchecked OpenSpec tasks as children of a Beads epic. */
-	importChangeToBeads: (projectPath: string, change: string, options?: InvokeOptions) => typedError<CommandOutput, string>(__TAURI_INVOKE("import_change_to_beads", { projectPath, change }, options)),
+	/** Show what an import of a change into Beads would create and what is there already. */
+	previewImport: (projectPath: string, change: string, options?: InvokeOptions) => typedError<ImportPreview, string>(__TAURI_INVOKE("preview_import", { projectPath, change }, options)),
+	/** Import the chosen tasks of a change into Beads. */
+	runImport: (projectPath: string, change: string, choices: ImportChoices, options?: InvokeOptions) => typedError<ImportResult, string>(__TAURI_INVOKE("run_import", { projectPath, change, choices }, options)),
+	/** Take an import back while its issues are as it left them. */
+	undoImport: (projectPath: string, record: ImportRecord_Deserialize, options?: InvokeOptions) => typedError<ImportUndoOutcome, string>(__TAURI_INVOKE("undo_import", { projectPath, record }, options)),
 	/** The tasks of a change that Beads sees differently, for a person to settle. */
 	listPlanDifferences: (projectPath: string, change: string, options?: InvokeOptions) => typedError<TaskDifference[], string>(__TAURI_INVOKE("list_plan_differences", { projectPath, change }, options)),
 	recordOpenspecValidation: (projectPath: string, changeSlug: string, resultJson: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("record_openspec_validation", { projectPath, changeSlug, resultJson }, options)),
@@ -255,7 +310,7 @@ export const commands = {
 	registerQuickCaptureShortcut: (shortcut: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("register_quick_capture_shortcut", { shortcut }, options)),
 	/** Check the path that the settings name for `tool`, one of the fields of `BinaryPaths`. */
 	validateBinaryPath: (tool: string, path: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("validate_binary_path", { tool, path }, options)),
-	/** Which coding agents there are where the project lives, and what they have from BeadSpec. */
+	/** Which coding agents there are where the project lives, and what they have from BeadSpec+. */
 	inspectCodingAgents: (targetPath: string | null, options?: InvokeOptions) => typedError<CodingAgentsReport, string>(__TAURI_INVOKE("inspect_coding_agents", { targetPath }, options)),
 	/** The exact change an action would make. Changes nothing. */
 	previewCodingAgentChange: (targetPath: string | null, agentId: AgentId, action: AgentActionKind, replaceOwn: boolean, options?: InvokeOptions) => typedError<AgentPlan, string>(__TAURI_INVOKE("preview_coding_agent_change", { targetPath, agentId, action, replaceOwn }, options)),
@@ -269,7 +324,7 @@ export const commands = {
 	 * Contacts the internet only for the newest versions, and with `Known` not at all.
 	 */
 	inspectTools: (targetPath: string | null, check: LatestCheck, options?: InvokeOptions) => typedError<ToolsEnvironmentReport, string>(__TAURI_INVOKE("inspect_tools", { targetPath, check }, options)),
-	/** Whether there is a newer version of BeadSpec, and what it changes. */
+	/** Whether there is a newer version of BeadSpec+, and what it changes. */
 	checkAppRelease: (check: LatestCheck, options?: InvokeOptions) => typedError<AppRelease, string>(__TAURI_INVOKE("check_app_release", { check }, options)),
 	/**
 	 * Install, update, restore or remove one tool. Only the command that the user
@@ -284,6 +339,10 @@ export const commands = {
 	getGithubRepository: (projectPath: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("get_github_repository", { projectPath }, options),
 	/** Opens a draft, a folder, a session or a new worktree in an agent environment. Only on a click. */
 	openInAgentApp: (agentApp: AgentApp, request: AgentAppRequest_Deserialize, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("open_in_agent_app", { agentApp, request }, options)),
+	/** The editors on this computer. Starts none of them. */
+	findEditors: (options?: InvokeOptions) => __TAURI_INVOKE<FoundEditor[]>("find_editors", undefined, options),
+	/** Opens one file of a project in the editor that the user chose. Only on a click. */
+	openInEditor: (editor: EditorChoice, file: EditorFile_Deserialize, options?: InvokeOptions) => typedError<null, EditorError>(__TAURI_INVOKE("open_in_editor", { editor, file }, options)),
 };
 
 /** Built-in Tauri events */
@@ -325,7 +384,11 @@ export const tauriEvents = {
 /* Constants */
 export const ADDED_LATER_MINUTES = 60 as const;
 
+export const DUE_SOON_DAYS = 7 as const;
+
 export const QUIET_MINUTES = 240 as const;
+
+export const TOOL_ACTIONS = [{"conditions":["one_issue"],"done":["Note added to {issue}.",""],"help":{"developer":"Appends to the notes field of the issue.","manager":"Adds a paragraph to the notes of the issue. They are shown below the description."},"icon":"StickyNote","id":"beads.note","keywords":"notes append write","label":{"developer":"Add a note…","manager":"Add a note…"},"parameters":[{"kind":"long_text","label":"Note","name":"text"}],"question":{"confirm":"Add note","many":"","one":"Add this note to {issue}?"},"risk":"reversible","section":"change","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue"],"done":["{issue} and {other} are related.",""],"help":{"developer":"Adds a relates-to link in both directions. It does not block.","manager":"Links two issues that belong together. Neither has to wait for the other."},"icon":"Link2","id":"beads.relate","keywords":"relate link see also connect","label":{"developer":"Related to…","manager":"Related to…"},"parameters":[{"kind":"issue","label":"Related issue","name":"other"}],"question":{"confirm":"Link","many":"","one":"Link {issue} and {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","not_closed"],"done":["{issue} closed as a duplicate of {other}.",""],"help":{"developer":"Closes this issue with a duplicates link to the other one.","manager":"Closes this issue and links it to the one that describes the same work."},"icon":"Copy","id":"beads.duplicate","keywords":"duplicate same double close","label":{"developer":"Duplicate of…","manager":"Duplicate of…"},"parameters":[{"kind":"issue","label":"Issue to keep","name":"other"}],"question":{"confirm":"Close as duplicate","many":"","one":"Close {issue} as a duplicate of {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","not_closed"],"done":["{issue} closed. {other} replaces it.",""],"help":{"developer":"Closes this issue with a supersedes link to its replacement.","manager":"Closes this issue and links it to the one that takes its place."},"icon":"Replace","id":"beads.supersede","keywords":"supersede replace replaced obsolete close","label":{"developer":"Replaced by…","manager":"Replaced by…"},"parameters":[{"kind":"issue","label":"Replacement","name":"other"}],"question":{"confirm":"Close as replaced","many":"","one":"Close {issue}, replaced by {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":[],"done":["{issue} deleted.","{count} issues deleted."],"help":{"developer":"Deletes the issue and its links. In the texts of linked issues, its ID becomes [deleted:ID].","manager":"Deletes the issue with its comments and removes its links to other issues."},"icon":"Trash2","id":"beads.delete","keywords":"remove erase","label":{"developer":"Delete","manager":"Delete"},"parameters":[],"question":{"confirm":"Delete","many":"Delete {count} issues?","one":"Delete {issue}?"},"risk":"reversible","section":"remove","tool":"beads","undo":{"except":"Entries of the audit log do not come back.","kind":"rows"}}] as const;
 
 /* Types */
 /**  The text of a requirement at the moment someone accepted it. */
@@ -336,6 +399,111 @@ export type Acceptance = {
 	/**  Seconds since 1970. */
 	at: number,
 };
+
+export type ActionInfo_Deserialize = {
+	id: string,
+	tool: Tool,
+	label: Wording,
+	/**  One sentence for the form and the page of the tool. */
+	help: Wording,
+	/**  A name from `src/components/ui/Icon.tsx`. */
+	icon: string,
+	/**  More words to find it by. */
+	keywords: string,
+	risk: Risk,
+	section: Section,
+	conditions: Condition[],
+	parameters: Parameter[],
+	question: Question,
+	/**  The message when it is done, for one issue and for several. */
+	done: [string, string],
+	undo: Undo_Deserialize,
+};
+
+export type ActionInfo = {
+	id: string,
+	tool: Tool,
+	label: Wording,
+	/**  One sentence for the form and the page of the tool. */
+	help: Wording,
+	/**  A name from `src/components/ui/Icon.tsx`. */
+	icon: string,
+	/**  More words to find it by. */
+	keywords: string,
+	risk: Risk,
+	section: Section,
+	conditions: Condition[],
+	parameters: Parameter[],
+	question: Question,
+	/**  The message when it is done, for one issue and for several. */
+	done: [string, string],
+	undo: Undo,
+};
+
+export type ActionOutcome_Deserialize = 
+/**  Nothing was changed yet. */
+{ kind: "asks"; question: ActionQuestion_Deserialize } | { kind: "done"; message: string; 
+/**  The entry to undo it with. */
+undo?: string | null; 
+/**  The tool reported an error after it had changed something. */
+error?: string | null };
+
+export type ActionOutcome = 
+/**  Nothing was changed yet. */
+{ kind: "asks"; question: ActionQuestion } | { kind: "done"; message: string; 
+/**  The entry to undo it with. */
+undo: string | null; 
+/**  The tool reported an error after it had changed something. */
+error: string | null };
+
+export type ActionQuestion_Deserialize = {
+	/**  Send this back with the same request to go ahead. */
+	token: string,
+	title: string,
+	/**  What else has to be known, each a sentence or two. */
+	details: string[],
+	/**  The issues it is about, with their titles. */
+	issues: ([string, string])[],
+	/**  The command that will run, if it is one. */
+	command?: string | null,
+	confirm: string,
+	/**  Whether it can be undone afterwards. */
+	has_undo: boolean,
+};
+
+export type ActionQuestion = {
+	/**  Send this back with the same request to go ahead. */
+	token: string,
+	title: string,
+	/**  What else has to be known, each a sentence or two. */
+	details: string[],
+	/**  The issues it is about, with their titles. */
+	issues: ([string, string])[],
+	/**  The command that will run, if it is one. */
+	command: string | null,
+	confirm: string,
+	/**  Whether it can be undone afterwards. */
+	has_undo: boolean,
+};
+
+export type ActionRequest = {
+	action: string,
+	issues: string[],
+	/**  By the name of the parameter. */
+	values: { [key in string]: string },
+};
+
+export type ActionUndoOutcome_Deserialize = { kind: "asks"; question: ActionQuestion_Deserialize } | { kind: "undone"; title: string; 
+/**  Issues that are not exactly as they were. */
+different: string[] } | 
+/**  Nothing was changed, because these issues are not as the action left them. */
+{ kind: "changed_since"; title: string; issues: string[] };
+
+export type ActionUndoOutcome = { kind: "asks"; question: ActionQuestion } | { kind: "undone"; title: string; 
+/**  Issues that are not exactly as they were. */
+different: string[] } | 
+/**  Nothing was changed, because these issues are not as the action left them. */
+{ kind: "changed_since"; title: string; issues: string[] };
 
 /**  An item currently being worked on (`in_progress` or `hooked`), for the Live Active-Work spotlight. */
 export type ActiveItem_Deserialize = {
@@ -461,14 +629,14 @@ export type AgentAppsPlace = {
 export type AgentAppsReport_Deserialize = {
 	/**  This computer, and the WSL distribution or SSH host of the open project. */
 	places: AgentAppsPlace_Deserialize[],
-	/**  BeadSpec's MCP server, if it is installed next to the app. */
+	/**  BeadSpec+'s MCP server, if it is installed next to the app. */
 	mcp_program?: string | null,
 };
 
 export type AgentAppsReport = {
 	/**  This computer, and the WSL distribution or SSH host of the open project. */
 	places: AgentAppsPlace[],
-	/**  BeadSpec's MCP server, if it is installed next to the app. */
+	/**  BeadSpec+'s MCP server, if it is installed next to the app. */
 	mcp_program: string | null,
 };
 
@@ -477,7 +645,7 @@ export type AgentChange = {
 	kind: AgentChangeKind,
 	title: string,
 	path: string,
-	/**  The agent's own command that makes the change, where BeadSpec does not write the file. */
+	/**  The agent's own command that makes the change, where BeadSpec+ does not write the file. */
 	commands: string[],
 	lines: AgentChangeLine[],
 	notes: string[],
@@ -509,7 +677,7 @@ export type AgentCounts = {
 export type AgentId = "claude_code" | "codex" | "opencode" | "antigravity" | "pi";
 
 export type AgentLineKind = "same" | "added" | "removed" | 
-/**  Stands for content that BeadSpec does not show. */
+/**  Stands for content that BeadSpec+ does not show. */
 "hidden";
 
 export type AgentPart = {
@@ -524,9 +692,9 @@ export type AgentPart = {
 export type AgentPartKind = "skill" | "server";
 
 export type AgentPartState = "missing" | "current" | "outdated" | 
-/**  BeadSpec wrote it, and the person changed it. */
+/**  BeadSpec+ wrote it, and the person changed it. */
 "edited" | 
-/**  It has our name, but BeadSpec did not write it. */
+/**  It has our name, but BeadSpec+ did not write it. */
 "foreign" | 
 /**  It starts a program that is not there any more. */
 "program_missing" | 
@@ -573,14 +741,14 @@ export type AgentRow = {
 	session: SessionRow | null,
 };
 
-/**  BeadSpec's MCP server program where the agents run. */
+/**  BeadSpec+'s MCP server program where the agents run. */
 export type AgentServerProgram_Deserialize = {
 	path?: string | null,
 	version?: string | null,
 	problem?: string | null,
 };
 
-/**  BeadSpec's MCP server program where the agents run. */
+/**  BeadSpec+'s MCP server program where the agents run. */
 export type AgentServerProgram = {
 	path: string | null,
 	version: string | null,
@@ -758,6 +926,36 @@ export type CapabilitySource = {
 	delta: SpecFile,
 	/**  The main spec. `None` for a new capability. */
 	main: SpecFile | null,
+};
+
+export type CataloguePack_Deserialize = {
+	/**  Unique in the registry, such as `slack-full` or `someone/their-pack`. */
+	name: string,
+	/**  The name that `gc import add` gets. Agents and commands of the pack start with it. */
+	import_name: string,
+	description: string,
+	source: string,
+	publisher?: string | null,
+	/**  Maintained by the makers of Gas City. */
+	maintained: boolean,
+	featured: boolean,
+	/**  Newest first. Withdrawn versions are left out. */
+	releases: PackRelease_Deserialize[],
+};
+
+export type CataloguePack = {
+	/**  Unique in the registry, such as `slack-full` or `someone/their-pack`. */
+	name: string,
+	/**  The name that `gc import add` gets. Agents and commands of the pack start with it. */
+	import_name: string,
+	description: string,
+	source: string,
+	publisher: string | null,
+	/**  Maintained by the makers of Gas City. */
+	maintained: boolean,
+	featured: boolean,
+	/**  Newest first. Withdrawn versions are left out. */
+	releases: PackRelease[],
 };
 
 /**  What a stuck item waits for. Sorted by what a reader should see first. */
@@ -940,6 +1138,103 @@ export type ChangedFile = {
 	mode_change: string | null,
 };
 
+export type ChatAction = 
+/**  Adds the pack, the default agent and the stored values, as far as they are missing. */
+{ kind: "set_up"; agent: string } | { kind: "restart" } | { kind: "connect"; channel: string; agent: string } | { kind: "disconnect"; channel: string } | { kind: "send_test"; channel: string } | { kind: "remove" };
+
+/**  Why chat cannot be set up in this city from here. */
+export type ChatBlocker = 
+/**  Gas City runs on Linux, macOS and in WSL. */
+"windows" | "no_city" | "no_gas_city" | 
+/**  The city's configuration could not be read by `gc`. */
+"bad_config" | 
+/**  Neither systemd nor launchd runs for this user. */
+"no_service_manager" | 
+/**  `gc start` has not created the background service yet. */
+"no_service" | 
+/**  Messages reach only agents with a named session. */
+"no_agents";
+
+export type ChatChannel = {
+	id: string,
+	direct: boolean,
+	agents: string[],
+};
+
+export type ChatMessage_Deserialize = {
+	/**  RFC 3339 */
+	time?: string | null,
+	channel: string,
+	agent: string,
+};
+
+export type ChatMessage = {
+	/**  RFC 3339 */
+	time: string | null,
+	channel: string,
+	agent: string,
+};
+
+export type ChatPackKind = "slack_channel" | "slack_mini" | "slack_full" | "discord";
+
+export type ChatPack_Deserialize = {
+	kind: ChatPackKind,
+	/**  The name of the import, which is also the first word of its commands. */
+	name: string,
+	source: string,
+	/**  `ready`, `starting`, `degraded` or `stopped`; none when Gas City lists no service. */
+	service_state?: string | null,
+	service_reason?: string | null,
+};
+
+export type ChatPack = {
+	kind: ChatPackKind,
+	/**  The name of the import, which is also the first word of its commands. */
+	name: string,
+	source: string,
+	/**  `ready`, `starting`, `degraded` or `stopped`; none when Gas City lists no service. */
+	service_state: string | null,
+	service_reason: string | null,
+};
+
+export type ChatPlan = {
+	command: string,
+	/**  What else changes, one sentence each. */
+	changes: string[],
+};
+
+export type ChatProblem = "no_go" | "old_go" | "build_failed" | "values_missing" | 
+/**  The app-level token field holds another kind of token. */
+"wrong_app_token" | 
+/**  Slack refused the app-level token. */
+"app_token_refused" | "no_connection" | "wrong_workspace" | "city_not_ready" | "delivery_failed" | "service_stopped" | 
+/**  No agent receives messages from Slack. */
+"no_route" | 
+/**  The pack was added under another name, so the command that agents use to answer is missing. */
+"wrong_name";
+
+export type ChatResult_Deserialize = {
+	succeeded: boolean,
+	message: string,
+	output: string,
+	/**  The state afterwards, when it could be read. */
+	chat?: CityChat_Deserialize | null,
+};
+
+export type ChatResult = {
+	succeeded: boolean,
+	message: string,
+	output: string,
+	/**  The state afterwards, when it could be read. */
+	chat: CityChat | null,
+};
+
+export type ChatState = "not_set_up" | 
+/**  Some steps are done. */
+"unfinished" | 
+/**  Set up, but the city is not running. */
+"city_stopped" | "starting" | "running" | "failed";
+
 export type CityActivity_Deserialize = {
 	info: SectionInfo,
 	events: CityEventRow_Deserialize[],
@@ -972,6 +1267,49 @@ export type CityAgents = {
 	other_sessions: SessionRow[],
 	total: number,
 	truncated: boolean,
+};
+
+/**  A change that takes effect at once. Names are the full names of gc. */
+export type CityChange = 
+/**  A paused agent, rig or city finishes what it does and starts nothing new. */
+{ kind: "pause_city" } | { kind: "resume_city" } | { kind: "pause_rig"; name: string } | { kind: "resume_rig"; name: string } | { kind: "pause_agent"; name: string } | { kind: "resume_agent"; name: string } | 
+/**  Ends the process and keeps the conversation. */
+{ kind: "sleep_session"; id: string } | { kind: "wake_session"; id: string } | 
+/**  Ends the process. Gas City starts it again with the same conversation. */
+{ kind: "restart_session"; id: string } | 
+/**  Ends the conversation. It cannot be opened again. */
+{ kind: "close_session"; id: string } | 
+/**  It can run at once, when it missed a time of its schedule. */
+{ kind: "enable_order"; name: string } | { kind: "disable_order"; name: string } | 
+/**  Unfinished steps stay unfinished for good. */
+{ kind: "cancel_run"; id: string };
+
+export type CityChat_Deserialize = {
+	city_path: string,
+	city_name: string,
+	environment_label: string,
+	blocker?: ChatBlocker | null,
+	/**  Programs that the Slack pack needs and that are missing: `go`, `jq`, `curl`, `git`. */
+	missing_tools: string[],
+	city_running: boolean,
+	/**  Agents that can receive messages. */
+	agents: string[],
+	slack: SlackChat_Deserialize,
+	discord?: ChatPack_Deserialize | null,
+};
+
+export type CityChat = {
+	city_path: string,
+	city_name: string,
+	environment_label: string,
+	blocker: ChatBlocker | null,
+	/**  Programs that the Slack pack needs and that are missing: `go`, `jq`, `curl`, `git`. */
+	missing_tools: string[],
+	city_running: boolean,
+	/**  Agents that can receive messages. */
+	agents: string[],
+	slack: SlackChat,
+	discord: ChatPack | null,
 };
 
 export type CityConvoys_Deserialize = {
@@ -1128,6 +1466,60 @@ export type CityOverview = {
 	needs_you_total: number,
 	stuck: AttentionItem[],
 	stuck_total: number,
+};
+
+export type CityPack_Deserialize = {
+	/**  The name in the city, which is not always the one in the registry. */
+	name: string,
+	scope: PackScope,
+	source: string,
+	/**  The versions that an update may choose from, such as `^0.1`. */
+	constraint?: string | null,
+	/**  `None` when Gas City did not write down which version it uses. */
+	version?: string | null,
+	commit?: string | null,
+	/**  A folder on the computer of the city, which has no versions. */
+	local: boolean,
+	/**  Every city has it, and cannot work without it. */
+	built_in: boolean,
+};
+
+export type CityPack = {
+	/**  The name in the city, which is not always the one in the registry. */
+	name: string,
+	scope: PackScope,
+	source: string,
+	/**  The versions that an update may choose from, such as `^0.1`. */
+	constraint: string | null,
+	/**  `None` when Gas City did not write down which version it uses. */
+	version: string | null,
+	commit: string | null,
+	/**  A folder on the computer of the city, which has no versions. */
+	local: boolean,
+	/**  Every city has it, and cannot work without it. */
+	built_in: boolean,
+};
+
+export type CityPacks_Deserialize = {
+	info: SectionInfo,
+	packs: CityPack_Deserialize[],
+	/**  What is wrong with the packs, in the words of `gc import check`. */
+	issues: PackIssue_Deserialize[],
+	/**  Whether `gc import check` answered. */
+	checked: boolean,
+	/**  `None` also when the files were changed since. */
+	undo?: PackUndo_Deserialize | null,
+};
+
+export type CityPacks = {
+	info: SectionInfo,
+	packs: CityPack[],
+	/**  What is wrong with the packs, in the words of `gc import check`. */
+	issues: PackIssue[],
+	/**  Whether `gc import check` answered. */
+	checked: boolean,
+	/**  `None` also when the files were changed since. */
+	undo: PackUndo | null,
 };
 
 export type CityRig_Deserialize = {
@@ -1379,13 +1771,6 @@ export type CodingAgentsReport = {
 	agents: CodingAgent[],
 };
 
-/**  Generic output from a shelled-out CLI command. */
-export type CommandOutput = {
-	stdout: string,
-	stderr: string,
-	exit_code: number,
-};
-
 export type CommitFiles_Deserialize = {
 	files: ChangedFile_Deserialize[],
 	/**  All changed files. More than `files` for very large commits. */
@@ -1408,6 +1793,13 @@ export type CommitRef = {
 	subject: string,
 	date: string,
 };
+
+/**  Why an action cannot be used, or does not make sense, for these issues. */
+export type Condition = 
+/**  Shown for one issue only. */
+"one_issue" | 
+/**  Greyed out with a reason while the issue is closed. */
+"not_closed";
 
 /**  What the user agreed to. */
 export type ConfirmedAction = {
@@ -1515,6 +1907,107 @@ export type DifferenceKind =
 /**  Several tasks or issues fit, or the issues of one task disagree. */
 "unclear";
 
+export type DispatchIssue_Deserialize = {
+	id: string,
+	title: string,
+	status: string,
+	issue_type: string,
+	priority: number,
+	assignee?: string | null,
+	state: DispatchState,
+	reason?: LeftOutReason | null,
+	waits_for: ItemRef[],
+	/**  The agent it was handed to before. */
+	sent_to?: string | null,
+};
+
+export type DispatchIssue = {
+	id: string,
+	title: string,
+	status: string,
+	issue_type: string,
+	priority: number,
+	assignee: string | null,
+	state: DispatchState,
+	reason: LeftOutReason | null,
+	waits_for: ItemRef[],
+	/**  The agent it was handed to before. */
+	sent_to: string | null,
+};
+
+export type DispatchPlan_Deserialize = {
+	/**  What starts now, then what waits, then what is left out. */
+	issues: DispatchIssue_Deserialize[],
+	/**  How many issues did not fit in the list. */
+	more: number,
+};
+
+export type DispatchPlan = {
+	/**  What starts now, then what waits, then what is left out. */
+	issues: DispatchIssue[],
+	/**  How many issues did not fit in the list. */
+	more: number,
+};
+
+/**  Whether an agent of a city can take an issue that is handed over now. */
+export type DispatchState = "ready" | 
+/**  Can be sent, and starts once the issues before it are done. */
+"waits" | 
+/**  Not sent, because no agent would take it. */
+"left_out";
+
+/**  An agent or a pool of agents that can take issues of one project. */
+export type DispatchTarget_Deserialize = {
+	/**  The full name that gc routes to. */
+	name: string,
+	/**  How many can run at the same time. `None` when gc does not say. */
+	max?: number | null,
+	running: number,
+	busy: number,
+	suspended: boolean,
+	provider?: string | null,
+	/**  Start settings of the provider. An agent can have its own, which gc does not list. */
+	permission_mode?: string | null,
+	effort?: string | null,
+	/**  The agent works without asking for permission. */
+	unrestricted: boolean,
+};
+
+/**  An agent or a pool of agents that can take issues of one project. */
+export type DispatchTarget = {
+	/**  The full name that gc routes to. */
+	name: string,
+	/**  How many can run at the same time. `None` when gc does not say. */
+	max: number | null,
+	running: number,
+	busy: number,
+	suspended: boolean,
+	provider: string | null,
+	/**  Start settings of the provider. An agent can have its own, which gc does not list. */
+	permission_mode: string | null,
+	effort: string | null,
+	/**  The agent works without asking for permission. */
+	unrestricted: boolean,
+};
+
+export type DispatchTargets_Deserialize = {
+	info: SectionInfo,
+	/**  `None` when the project is the city itself. */
+	rig?: string | null,
+	city_suspended: boolean,
+	rig_suspended: boolean,
+	targets: DispatchTarget_Deserialize[],
+};
+
+export type DispatchTargets = {
+	info: SectionInfo,
+	/**  `None` when the project is the city itself. */
+	rig: string | null,
+	city_suspended: boolean,
+	rig_suspended: boolean,
+	targets: DispatchTarget[],
+};
+
 /**  A single row from `dolt_diff` for the issues table. */
 export type DoltRevision_Deserialize = {
 	diff_type: string,
@@ -1544,6 +2037,48 @@ export type DroppedItem = {
 	id: string,
 	title: string,
 	rule: DropRule,
+};
+
+/**  Open work that is overdue, or due within `DUE_SOON_DAYS`. */
+export type DueItem = {
+	id: string,
+	title: string,
+	status: string,
+	due_at: string,
+	pieces: number[],
+};
+
+/**  What the user chose in Settings. */
+export type EditorChoice = { kind: "found"; id: string } | 
+/**  `arguments` has the places `{file}` and `{line}`. */
+{ kind: "own"; program: string; arguments: string };
+
+export type EditorError_Deserialize = {
+	message: string,
+	/**  The complete path, for the user to copy. Missing when the file must not be opened. */
+	path?: string | null,
+};
+
+export type EditorError = {
+	message: string,
+	/**  The complete path, for the user to copy. Missing when the file must not be opened. */
+	path: string | null,
+};
+
+export type EditorFile_Deserialize = {
+	project_path: string,
+	root: FileRoot,
+	/**  Relative to `root`, with `/`. */
+	path: string,
+	line?: number | null,
+};
+
+export type EditorFile = {
+	project_path: string,
+	root: FileRoot,
+	/**  Relative to `root`, with `/`. */
+	path: string,
+	line: number | null,
 };
 
 export type EnvironmentKind = "local" | "wsl" | "ssh" | "demo";
@@ -1611,6 +2146,11 @@ export type FilePatch = {
 	incomplete: boolean,
 };
 
+/**  The folder that the path of a file starts from. */
+export type FileRoot = "project" | 
+/**  The Git repository of the project, which can be a folder above it. */
+"repository";
+
 export type FileStatus = "added" | "modified" | "deleted" | "renamed" | "copied" | "type_changed";
 
 /**  The issue that was created from a finding. */
@@ -1631,7 +2171,7 @@ export type FindingState =
 "found" | 
 /**  Only a folder with its settings is there. */
 "used_before" | 
-/**  Another program has this name, or a version that BeadSpec cannot recognise. */
+/**  Another program has this name, or a version that BeadSpec+ cannot recognise. */
 "not_recognised";
 
 /**  What the window should show. Also the payload of [`FOCUS_EVENT`]. */
@@ -1654,6 +2194,75 @@ export type FocusView =
 "progress" | "openspec" | "gas_city" | 
 /**  What GitNexus knows about the code. */
 "code_flows" | "activity" | "health";
+
+export type FormulaForm_Deserialize = {
+	description: string,
+	/**  The author recommends temporary issues ("vapor"), and starting creates permanent ones. */
+	temporary: boolean,
+	variables: FormulaVariable_Deserialize[],
+};
+
+export type FormulaForm = {
+	description: string,
+	/**  The author recommends temporary issues ("vapor"), and starting creates permanent ones. */
+	temporary: boolean,
+	variables: FormulaVariable[],
+};
+
+export type FormulaPreview_Deserialize = {
+	issues: PlannedIssue[],
+	/**  What bd printed, when the issues cannot be read from it. */
+	output?: string | null,
+};
+
+export type FormulaPreview = {
+	issues: PlannedIssue[],
+	/**  What bd printed, when the issues cannot be read from it. */
+	output: string | null,
+};
+
+export type FormulaValue = {
+	name: string,
+	value: string,
+};
+
+export type FormulaVariableKind = "text" | "number" | "yes_no";
+
+export type FormulaVariable_Deserialize = {
+	name: string,
+	description: string,
+	default?: string | null,
+	/**  The only values allowed. Empty when any value is. */
+	choices: string[],
+	/**  Regular expression in the syntax of Go. It may match any part of the value. */
+	pattern?: string | null,
+	kind: FormulaVariableKind,
+	/**  bd does not start the formula without a value. */
+	required: boolean,
+	/**  False for a name that a step uses and the formula does not explain. */
+	declared: boolean,
+};
+
+export type FormulaVariable = {
+	name: string,
+	description: string,
+	default: string | null,
+	/**  The only values allowed. Empty when any value is. */
+	choices: string[],
+	/**  Regular expression in the syntax of Go. It may match any part of the value. */
+	pattern: string | null,
+	kind: FormulaVariableKind,
+	/**  bd does not start the formula without a value. */
+	required: boolean,
+	/**  False for a name that a step uses and the formula does not explain. */
+	declared: boolean,
+};
+
+export type FoundEditor = {
+	id: string,
+	name: string,
+	path: string,
+};
 
 export type GasCityContext_Deserialize = {
 	project_path: string,
@@ -1742,7 +2351,7 @@ export type GitnexusErrorKind = "not_installed" | "not_a_repository" | "not_inde
 "not_found" | 
 /**  This project is already being indexed. */
 "busy" | "timeout" | 
-/**  This GitNexus lacks a command or option BeadSpec uses. */
+/**  This GitNexus lacks a command or option BeadSpec+ uses. */
 "unsupported" | 
 /**  Indexing needed more memory than there is. */
 "out_of_memory" | "other";
@@ -1865,6 +2474,146 @@ export type ImpactFlowGroup = {
 	flow_count: number,
 };
 
+/**  What the user chose from an [`ImportPreview`]. */
+export type ImportChoices = {
+	fingerprint: string,
+	create: NewTaskIssue[],
+	/**  Issues that get the number and text of their task. */
+	rename: string[],
+};
+
+/**  An issue that exists already. */
+export type ImportIssue = {
+	id: string,
+	title: string,
+	status: string,
+	labels: string[],
+	/**  Issues that have to be closed first. */
+	waits_for: string[],
+};
+
+/**  What an import would do, and what is there already. */
+export type ImportPreview_Deserialize = {
+	/**  The epic an earlier import made. */
+	epic?: ImportIssue | null,
+	epic_title: string,
+	/**  Labels of every new issue. */
+	labels: string[],
+	tasks: ImportTask_Deserialize[],
+	/**  Issues whose task is no longer in `tasks.md`. */
+	removed: ImportIssue[],
+	/**  Issues of the change that never had a task, such as follow-ups. */
+	other: ImportIssue[],
+	/**  Identifies the tasks and issues this preview is about. */
+	fingerprint: string,
+};
+
+/**  What an import would do, and what is there already. */
+export type ImportPreview = {
+	/**  The epic an earlier import made. */
+	epic: ImportIssue | null,
+	epic_title: string,
+	/**  Labels of every new issue. */
+	labels: string[],
+	tasks: ImportTask[],
+	/**  Issues whose task is no longer in `tasks.md`. */
+	removed: ImportIssue[],
+	/**  Issues of the change that never had a task, such as follow-ups. */
+	other: ImportIssue[],
+	/**  Identifies the tasks and issues this preview is about. */
+	fingerprint: string,
+};
+
+/**  What it takes to undo an import. */
+export type ImportRecord_Deserialize = {
+	created: IssueMark_Deserialize[],
+	renamed: RenamedIssue_Deserialize[],
+};
+
+/**  What it takes to undo an import. */
+export type ImportRecord = {
+	created: IssueMark[],
+	renamed: RenamedIssue[],
+};
+
+export type ImportResult_Deserialize = {
+	epic_id?: string | null,
+	epic_created: boolean,
+	/**  The new issues of tasks, in the order of `tasks.md`. */
+	created: string[],
+	renamed: string[],
+	/**  What did not work, although the rest was imported. */
+	problems: string[],
+	/**  `None` when the result could not be read back. */
+	undo?: ImportRecord_Deserialize | null,
+};
+
+export type ImportResult = {
+	epic_id: string | null,
+	epic_created: boolean,
+	/**  The new issues of tasks, in the order of `tasks.md`. */
+	created: string[],
+	renamed: string[],
+	/**  What did not work, although the rest was imported. */
+	problems: string[],
+	/**  `None` when the result could not be read back. */
+	undo: ImportRecord | null,
+};
+
+export type ImportTaskState = 
+/**  There is no issue yet. */
+"new" | 
+/**  The task has at least one issue. */
+"linked" | 
+/**  The task has an issue, whose title has the number the task had before. */
+"renumbered" | 
+/**  An issue has the number of this task, but another text. */
+"rewritten" | 
+/**  Several tasks and issues have the same text, and the numbers do not tell them apart. */
+"unclear" | 
+/**  Ticked in `tasks.md`, without an issue. Finished work is not imported. */
+"done";
+
+export type ImportTask_Deserialize = {
+	/**  Line in `tasks.md`, counted from 1. Names the task in [`ImportChoices`]. */
+	line: number,
+	number: string,
+	text: string,
+	/**  The heading above the task. */
+	section?: string | null,
+	/**  Ticked in `tasks.md`. */
+	done: boolean,
+	state: ImportTaskState,
+	issues: ImportIssue[],
+	/**  The title that brings the issue in line with the task. Only for one open issue that differs. */
+	new_title?: string | null,
+	/**  Lines of the tasks that the text names as coming first, such as "(after 1.2)". */
+	after: number[],
+};
+
+export type ImportTask = {
+	/**  Line in `tasks.md`, counted from 1. Names the task in [`ImportChoices`]. */
+	line: number,
+	number: string,
+	text: string,
+	/**  The heading above the task. */
+	section: string | null,
+	/**  Ticked in `tasks.md`. */
+	done: boolean,
+	state: ImportTaskState,
+	issues: ImportIssue[],
+	/**  The title that brings the issue in line with the task. Only for one open issue that differs. */
+	new_title: string | null,
+	/**  Lines of the tasks that the text names as coming first, such as "(after 1.2)". */
+	after: number[],
+};
+
+export type ImportUndoOutcome = { kind: "undone" } | 
+/**  These issues were changed after the import. Nothing was undone. */
+{ kind: "changed_since"; ids: string[] } | 
+/**  The new issues are gone, but these did not get their old title back. */
+{ kind: "incomplete"; ids: string[]; error: string };
+
 export type ImportedFinding = {
 	key: string,
 	outcome: FindingOutcome,
@@ -1877,28 +2626,68 @@ export type InstallMethod = "homebrew" | "npm" | "bun" | "pnpm" | "yarn" | "wing
 export type IssueChange_Deserialize = { kind: "status"; status: string } | { kind: "priority"; priority: number } | 
 /**  `None` takes the assignee away. */
 { kind: "assignee"; assignee?: string | null } | { kind: "add_label"; label: string } | { kind: "remove_label"; label: string } | 
+/**  Moves the issue to another plan, which is kept as a label. `None` takes it out of its plan. */
+{ kind: "plan"; plan?: string | null } | 
 /**
  *  Gives up work that somebody started: open again, with no name on it. bd keeps an issue
  *  from everybody else for as long as it has a name.
  */
 { kind: "release" } | 
-/**  `until` is a day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp. */
-{ kind: "put_off"; until: string } | 
+/**
+ *  `until` is a day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp.
+ *  `None` brings the issue back now.
+ */
+{ kind: "put_off"; until?: string | null } | 
+/**  `None` empties the field. */
+{ kind: "edit"; field: IssueField; value?: string | null } | { kind: "add_link"; link: TaskLink } | { kind: "remove_link"; link: TaskLink } | 
 /**  `force` also closes an issue that is blocked, has open children or is held by somebody else. */
 { kind: "close"; reason?: string | null; force: boolean };
 
 export type IssueChange = { kind: "status"; status: string } | { kind: "priority"; priority: number } | 
 /**  `None` takes the assignee away. */
 { kind: "assignee"; assignee: string | null } | { kind: "add_label"; label: string } | { kind: "remove_label"; label: string } | 
+/**  Moves the issue to another plan, which is kept as a label. `None` takes it out of its plan. */
+{ kind: "plan"; plan: string | null } | 
 /**
  *  Gives up work that somebody started: open again, with no name on it. bd keeps an issue
  *  from everybody else for as long as it has a name.
  */
 { kind: "release" } | 
-/**  `until` is a day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp. */
-{ kind: "put_off"; until: string } | 
+/**
+ *  `until` is a day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp.
+ *  `None` brings the issue back now.
+ */
+{ kind: "put_off"; until: string | null } | 
+/**  `None` empties the field. */
+{ kind: "edit"; field: IssueField; value: string | null } | { kind: "add_link"; link: TaskLink } | { kind: "remove_link"; link: TaskLink } | 
 /**  `force` also closes an issue that is blocked, has open children or is held by somebody else. */
 { kind: "close"; reason: string | null; force: boolean };
+
+export type IssueField = "title" | "description" | "design" | "acceptance_criteria" | "notes" | 
+/**  A day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp. */
+"due" | 
+/**  Whole minutes. */
+"estimate" | "external_ref" | "parent";
+
+/**  An issue as an import left it. An undo only goes ahead while it is still like that. */
+export type IssueMark_Deserialize = {
+	id: string,
+	/**  `None` before bd 1.4. */
+	revision?: string | null,
+	labels: string[],
+	comments: number,
+	links: number,
+};
+
+/**  An issue as an import left it. An undo only goes ahead while it is still like that. */
+export type IssueMark = {
+	id: string,
+	/**  `None` before bd 1.4. */
+	revision: string | null,
+	labels: string[],
+	comments: number,
+	links: number,
+};
 
 export type IssueMatch = {
 	id: string,
@@ -1919,6 +2708,12 @@ export type IssueState_Deserialize = {
 	close_reason?: string | null,
 	/**  `None` before bd 1.4, which has no guard against a write in between. */
 	revision?: string | null,
+	/**
+	 *  What this change is about: the value of the field for an edit, and for a link its kind,
+	 *  if there is one between the two issues.
+	 */
+	value?: string | null,
+	updated_at?: string | null,
 };
 
 /**  Everything a change here can touch, and the version it was read at. */
@@ -1933,6 +2728,12 @@ export type IssueState = {
 	close_reason: string | null,
 	/**  `None` before bd 1.4, which has no guard against a write in between. */
 	revision: string | null,
+	/**
+	 *  What this change is about: the value of the field for an edit, and for a link its kind,
+	 *  if there is one between the two issues.
+	 */
+	value: string | null,
+	updated_at: string | null,
 };
 
 export type ItemRef = {
@@ -1956,6 +2757,18 @@ export type LatestCheck =
 "daily" | 
 /**  Asks for everything. */
 "now";
+
+export type LeftOutReason = "missing" | "closed" | 
+/**  Holds other issues, which are listed in its place. */
+"group" | 
+/**  A person or an agent has it already. */
+"taken" | 
+/**  Waits for the answer of a person. */
+"question" | "blocked" | "put_off" | 
+/**  Carries a label that keeps Gas City away from it. */
+"held" | 
+/**  A record that Beads or Gas City keeps for itself. */
+"system";
 
 export type LineKind = "context" | "added" | "removed";
 
@@ -2035,7 +2848,7 @@ export type LiveUpdateMode = "streaming" | "polling" | "disabled" | "reconnectin
 
 /**  What stands in the way. The interface has the words and the next step for each one. */
 export type LocationProblemKind = 
-/**  The text is no path or address that BeadSpec can use. */
+/**  The text is no path or address that BeadSpec+ can use. */
 "address" | "folder_missing" | "not_a_folder" | "no_permission" | "ssh_missing" | "host_key_unknown" | "host_key_changed" | 
 /**  The host answered, but no key of the user was accepted. */
 "not_signed_in" | "host_not_found" | "host_unreachable" | "wsl_missing" | "distribution_missing" | "other";
@@ -2065,6 +2878,8 @@ export type MailRow_Deserialize = {
 	created_at?: string | null,
 	read: boolean,
 	for_you: boolean,
+	/**  Where the message is kept. Needed to answer it. */
+	rig?: string | null,
 };
 
 export type MailRow = {
@@ -2076,6 +2891,8 @@ export type MailRow = {
 	created_at: string | null,
 	read: boolean,
 	for_you: boolean,
+	/**  Where the message is kept. Needed to answer it. */
+	rig: string | null,
 };
 
 /**  A note without its text, which `ruflo memory list` leaves out. */
@@ -2125,7 +2942,9 @@ export type NeedKind =
 /**  Everything inside is done, the group itself is still open. */
 "finished" | 
 /**  Was put off until a date that has passed. */
-"due";
+"due" | 
+/**  Its due date has passed. */
+"overdue";
 
 export type NeedsYouItem_Deserialize = {
 	kind: NeedKind,
@@ -2135,7 +2954,11 @@ export type NeedsYouItem_Deserialize = {
 	status: string,
 	assignee?: string | null,
 	priority: number,
-	/**  When it last changed, or when the last part of a finished group was closed. */
+	due_at?: string | null,
+	/**
+	 *  When it last changed. For some kinds: when the last part was closed, or the date that
+	 *  has passed.
+	 */
 	since: string,
 	/**  How many other open issues cannot go on before this one. */
 	holds: number,
@@ -2155,7 +2978,11 @@ export type NeedsYouItem = {
 	status: string,
 	assignee: string | null,
 	priority: number,
-	/**  When it last changed, or when the last part of a finished group was closed. */
+	due_at: string | null,
+	/**
+	 *  When it last changed. For some kinds: when the last part was closed, or the date that
+	 *  has passed.
+	 */
 	since: string,
 	/**  How many other open issues cannot go on before this one. */
 	holds: number,
@@ -2201,6 +3028,13 @@ export type NewIssue = {
 	parent: string | null,
 };
 
+export type NewTaskIssue = {
+	/**  Line of the task. */
+	line: number,
+	/**  Lines of the tasks that have to be finished first. */
+	after: number[],
+};
+
 export type NextItem = {
 	id: string,
 	title: string,
@@ -2210,7 +3044,7 @@ export type NextItem = {
 
 /**  Whose notes to use. */
 export type NotesPlace = "project" | 
-/**  Where BeadSpec 0.3 and older kept all notes. */
+/**  Where BeadSpec+ 0.3 and older kept all notes. */
 "home";
 
 export type OrderRow_Deserialize = {
@@ -2249,6 +3083,24 @@ export type OrderRow = {
 	reason: string | null,
 	last_run: string | null,
 	last_outcome: string | null,
+};
+
+/**  What came of an order that was run by hand. */
+export type OrderRun_Deserialize = {
+	/**  What the script wrote. */
+	output?: string | null,
+	/**  The run a formula started, and who it was given to. */
+	run?: BeadLink_Deserialize | null,
+	agent?: string | null,
+};
+
+/**  What came of an order that was run by hand. */
+export type OrderRun = {
+	/**  What the script wrote. */
+	output: string | null,
+	/**  The run a formula started, and who it was given to. */
+	run: BeadLink | null,
+	agent: string | null,
 };
 
 /**  An issue as the tracker shows it. All texts come from outside and are not trusted. */
@@ -2296,6 +3148,392 @@ export type OutsideLink = { kind: "none" } |
 /**  What all trackers can say about progress. */
 export type OutsideState = "open" | "in_progress" | "closed";
 
+export type PackAgent_Deserialize = {
+	name: string,
+	description?: string | null,
+	/**  `city` or `rig`: one for the city, or one for each rig. */
+	scope?: string | null,
+	provider?: string | null,
+	/**  The city starts it and keeps it running. */
+	always_on: boolean,
+};
+
+export type PackAgent = {
+	name: string,
+	description: string | null,
+	/**  `city` or `rig`: one for the city, or one for each rig. */
+	scope: string | null,
+	provider: string | null,
+	/**  The city starts it and keeps it running. */
+	always_on: boolean,
+};
+
+/**  The public list of packs. */
+export type PackCatalogue_Deserialize = {
+	packs: CataloguePack_Deserialize[],
+	/**  When the registry was read. `None` when it never was. */
+	read_at?: string | null,
+	/**  Why `packs` is an older copy, or empty. */
+	problem?: string | null,
+};
+
+/**  The public list of packs. */
+export type PackCatalogue = {
+	packs: CataloguePack[],
+	/**  When the registry was read. `None` when it never was. */
+	read_at: string | null,
+	/**  Why `packs` is an older copy, or empty. */
+	problem: string | null,
+};
+
+/**  What to change about the packs of a city. */
+export type PackChange_Deserialize = {
+	kind: "add",
+} & PackWanted_Deserialize | {
+	kind: "update",
+} & PackWanted_Deserialize | { kind: "remove"; name: string; scope: PackScope } | 
+/**  Downloads missing or changed files again. */
+({ kind: "repair" }) & { name?: never; scope?: never };
+
+/**  What to change about the packs of a city. */
+export type PackChange = {
+	kind: "add",
+} & PackWanted | {
+	kind: "update",
+} & PackWanted | { kind: "remove"; name: string; scope: PackScope } | 
+/**  Downloads missing or changed files again. */
+({ kind: "repair" }) & { name?: never; scope?: never };
+
+export type PackContents_Deserialize = {
+	name?: string | null,
+	requires_gc?: string | null,
+	/**  Whether the files are the ones in the registry. `None` without a hash to compare. */
+	hash_matches?: boolean | null,
+	/**  SHA-256 of the folder, computed the way Gas City does. */
+	hash: string,
+	agents: PackAgent_Deserialize[],
+	orders: PackOrder_Deserialize[],
+	formulas: PackFormula_Deserialize[],
+	commands: PackPart_Deserialize[],
+	skills: PackPart_Deserialize[],
+	services: PackPart_Deserialize[],
+	/**  Checks that `gc doctor` runs. */
+	checks: PackPart_Deserialize[],
+	/**  Other packs that this one brings in. */
+	imports: PackImport_Deserialize[],
+	/**  Everything of the pack that can run on the computer. */
+	runs: PackRun[],
+	readme?: string | null,
+};
+
+export type PackContents = {
+	name: string | null,
+	requires_gc: string | null,
+	/**  Whether the files are the ones in the registry. `None` without a hash to compare. */
+	hash_matches: boolean | null,
+	/**  SHA-256 of the folder, computed the way Gas City does. */
+	hash: string,
+	agents: PackAgent[],
+	orders: PackOrder[],
+	formulas: PackFormula[],
+	commands: PackPart[],
+	skills: PackPart[],
+	services: PackPart[],
+	/**  Checks that `gc doctor` runs. */
+	checks: PackPart[],
+	/**  Other packs that this one brings in. */
+	imports: PackImport[],
+	/**  Everything of the pack that can run on the computer. */
+	runs: PackRun[],
+	readme: string | null,
+};
+
+export type PackFileChange_Deserialize = {
+	name: string,
+	before?: string | null,
+	after?: string | null,
+};
+
+export type PackFileChange = {
+	name: string,
+	before: string | null,
+	after: string | null,
+};
+
+export type PackFormula_Deserialize = {
+	name: string,
+	description?: string | null,
+	/**  A building block of other formulas. It cannot be started. */
+	internal: boolean,
+};
+
+export type PackFormula = {
+	name: string,
+	description: string | null,
+	/**  A building block of other formulas. It cannot be started. */
+	internal: boolean,
+};
+
+export type PackImport_Deserialize = {
+	name: string,
+	source: string,
+	/**  Known when the pack names it, or when it is in the same repository. */
+	commit?: string | null,
+};
+
+export type PackImport = {
+	name: string,
+	source: string,
+	/**  Known when the pack names it, or when it is in the same repository. */
+	commit: string | null,
+};
+
+export type PackIssue_Deserialize = {
+	/**  Such as `missing-cache`. */
+	code: string,
+	/**  Name and scope of the pack in `CityPack`. `None` when it is about all. */
+	pack?: string | null,
+	scope?: PackScope | null,
+	text: string,
+};
+
+export type PackIssue = {
+	/**  Such as `missing-cache`. */
+	code: string,
+	/**  Name and scope of the pack in `CityPack`. `None` when it is about all. */
+	pack: string | null,
+	scope: PackScope | null,
+	text: string,
+};
+
+/**  What is in a pack, or why that is not known. */
+export type PackLookup_Deserialize = {
+	source: string,
+	commit: string,
+	contents?: PackContents_Deserialize | null,
+	problem?: PackProblem | null,
+	/**  The words of `git`, for the technical details. */
+	detail?: string | null,
+};
+
+/**  What is in a pack, or why that is not known. */
+export type PackLookup = {
+	source: string,
+	commit: string,
+	contents: PackContents | null,
+	problem: PackProblem | null,
+	/**  The words of `git`, for the technical details. */
+	detail: string | null,
+};
+
+/**  One source in `packs.lock` that comes, goes or changes its version. */
+export type PackMove_Deserialize = {
+	source: string,
+	from?: string | null,
+	from_commit?: string | null,
+	to?: string | null,
+	to_commit?: string | null,
+};
+
+/**  One source in `packs.lock` that comes, goes or changes its version. */
+export type PackMove = {
+	source: string,
+	from: string | null,
+	from_commit: string | null,
+	to: string | null,
+	to_commit: string | null,
+};
+
+export type PackOrder_Deserialize = {
+	name: string,
+	description?: string | null,
+	trigger?: string | null,
+	when?: string | null,
+	formula?: string | null,
+};
+
+export type PackOrder = {
+	name: string,
+	description: string | null,
+	trigger: string | null,
+	when: string | null,
+	formula: string | null,
+};
+
+export type PackOutcome_Deserialize = {
+	/**  Why the change was taken back. The files are then the same as before. */
+	undone?: string | null,
+	/**  Why the city does not work, although the change was made. */
+	broken?: string | null,
+};
+
+export type PackOutcome = {
+	/**  Why the change was taken back. The files are then the same as before. */
+	undone: string | null,
+	/**  Why the city does not work, although the change was made. */
+	broken: string | null,
+};
+
+export type PackPart_Deserialize = {
+	name: string,
+	description?: string | null,
+};
+
+export type PackPart = {
+	name: string,
+	description: string | null,
+};
+
+/**  What a change does, tried in a copy of the configuration. */
+export type PackPreview_Deserialize = {
+	/**  Names this preview when the change is made. */
+	id: string,
+	/**  The arguments of each `gc` command, without `--city`. */
+	commands: string[][],
+	files: PackFileChange_Deserialize[],
+	packs: PackMove_Deserialize[],
+	/**  Why the change cannot be made. */
+	refused?: PackRefusal | null,
+	/**  Why the city does not work even without the change. */
+	broken?: string | null,
+};
+
+/**  What a change does, tried in a copy of the configuration. */
+export type PackPreview = {
+	/**  Names this preview when the change is made. */
+	id: string,
+	/**  The arguments of each `gc` command, without `--city`. */
+	commands: string[][],
+	files: PackFileChange[],
+	packs: PackMove[],
+	/**  Why the change cannot be made. */
+	refused: PackRefusal | null,
+	/**  Why the city does not work even without the change. */
+	broken: string | null,
+};
+
+export type PackProblem = 
+/**  `git` is not installed. */
+"no_git" | 
+/**  No connection, or the server did not answer. */
+"unreachable" | 
+/**  The repository or the commit does not exist any more. */
+"gone" | 
+/**  Not in a public repository, or its files make no sense. */
+"unreadable";
+
+/**  One pack at one commit. */
+export type PackRef_Deserialize = {
+	source: string,
+	commit: string,
+	/**  The SHA-256 in the registry, to compare the files with. */
+	hash?: string | null,
+};
+
+/**  One pack at one commit. */
+export type PackRef = {
+	source: string,
+	commit: string,
+	/**  The SHA-256 in the registry, to compare the files with. */
+	hash: string | null,
+};
+
+export type PackRefusal = {
+	reason: PackRefusalReason,
+	/**  The words of `gc`. */
+	detail: string,
+};
+
+export type PackRefusalReason = 
+/**  `gc` did not make the change. */
+"refused" | 
+/**  `gc` made it, but the city could not start with it. */
+"invalid" | 
+/**  `gc` took another version than the one on the page. */
+"other_version" | 
+/**  The configuration does not work in a copy, so nothing can be said about the change. */
+"not_tried";
+
+export type PackRelease_Deserialize = {
+	version: string,
+	commit: string,
+	hash?: string | null,
+	description?: string | null,
+};
+
+export type PackRelease = {
+	version: string,
+	commit: string,
+	hash: string | null,
+	description: string | null,
+};
+
+export type PackRun = {
+	moment: RunMoment,
+	kind: RunKind,
+	name: string,
+	/**  The exact command, or the setting it comes from. */
+	command: string,
+	file: string,
+};
+
+export type PackScope = { kind: "city" } | 
+/**  One project of the city. */
+{ kind: "rig"; rig: string } | 
+/**  Given to every rig that is added from now on. */
+{ kind: "new_rigs" };
+
+/**  The last change of a city, which can be taken back. */
+export type PackUndo_Deserialize = {
+	change: PackChange_Deserialize,
+	at: string,
+	/**  BeadSpec+ was ended during the change. */
+	interrupted: boolean,
+};
+
+/**  The last change of a city, which can be taken back. */
+export type PackUndo = {
+	change: PackChange,
+	at: string,
+	/**  BeadSpec+ was ended during the change. */
+	interrupted: boolean,
+};
+
+export type PackWanted_Deserialize = {
+	/**  The name in the city. */
+	name: string,
+	source: string,
+	scope: PackScope,
+	/**  For `--version`: a version, a range or `sha:` and a commit. `None` takes the newest one. */
+	version?: string | null,
+	/**  The commit that the page showed. With another one, the change is refused. */
+	commit?: string | null,
+};
+
+export type PackWanted = {
+	/**  The name in the city. */
+	name: string,
+	source: string,
+	scope: PackScope,
+	/**  For `--version`: a version, a range or `sha:` and a commit. `None` takes the newest one. */
+	version: string | null,
+	/**  The commit that the page showed. With another one, the change is refused. */
+	commit: string | null,
+};
+
+/**  A value that the person enters first. */
+export type Parameter = {
+	name: string,
+	kind: ParameterKind,
+	label: string,
+};
+
+export type ParameterKind = 
+/**  Another issue of the project. */
+"issue" | 
+/**  Text of any length. */
+"long_text";
+
 export type PieceKind = "plan" | "group";
 
 /**  One document of the change's workflow, as its schema defines it. */
@@ -2308,6 +3546,12 @@ export type PlanArtifact = {
 	requires: string[],
 	/**  Existing files, from the change folder. */
 	files: string[],
+};
+
+export type PlannedIssue = {
+	title: string,
+	/**  0 for the issue that holds the run, 1 for its steps. */
+	depth: number,
 };
 
 export type ProcessDetail_Deserialize = {
@@ -2386,6 +3630,8 @@ export type ProgressOverview_Deserialize = {
 	outside: ProgressSeries,
 	causes: StuckCause_Deserialize[],
 	causes_total: number,
+	/**  The longest overdue first. */
+	due: DueItem[],
 	/**  Items currently `in_progress` or `hooked` across the project (open plans, groups, outside). */
 	active_items: ActiveItem_Deserialize[],
 	/**
@@ -2408,6 +3654,8 @@ export type ProgressOverview = {
 	outside: ProgressSeries,
 	causes: StuckCause[],
 	causes_total: number,
+	/**  The longest overdue first. */
+	due: DueItem[],
 	/**  Items currently `in_progress` or `hooked` across the project (open plans, groups, outside). */
 	active_items: ActiveItem[],
 	/**
@@ -2483,6 +3731,11 @@ export type ProjectBackendStatus_Deserialize = {
 	write_transport: Transport,
 	live_update_mode: LiveUpdateMode,
 	journal_enabled: boolean,
+	/**
+	 *  Joined with `bd connect` to a server that Beads reads for us. It has no live updates,
+	 *  no history of an issue and only some of the checks.
+	 */
+	shared_server: boolean,
 	historical_coverage: string,
 	reason?: string | null,
 };
@@ -2493,6 +3746,11 @@ export type ProjectBackendStatus = {
 	write_transport: Transport,
 	live_update_mode: LiveUpdateMode,
 	journal_enabled: boolean,
+	/**
+	 *  Joined with `bd connect` to a server that Beads reads for us. It has no live updates,
+	 *  no history of an issue and only some of the checks.
+	 */
+	shared_server: boolean,
 	historical_coverage: string,
 	reason: string | null,
 };
@@ -2596,6 +3854,17 @@ export type PutOffItem = {
 	is_question: boolean,
 };
 
+/**
+ *  `{issue}` stands for the ID, `{count}` for the number of issues, `{other}` for the value
+ *  of the parameter with that name.
+ */
+export type Question = {
+	one: string,
+	many: string,
+	/**  The button that starts it. */
+	confirm: string,
+};
+
 export type QuietItem = {
 	id: string,
 	title: string,
@@ -2620,6 +3889,18 @@ export type ReadyIssue = {
 	unblocked_by: string[],
 	/**  Blocked issues that are waiting for this one. */
 	unblocks: string[],
+};
+
+export type RenamedIssue_Deserialize = {
+	title_before: string,
+	spec_id_before: string,
+	after: IssueMark_Deserialize,
+};
+
+export type RenamedIssue = {
+	title_before: string,
+	spec_id_before: string,
+	after: IssueMark,
 };
 
 export type Replies = {
@@ -2743,6 +4024,43 @@ export type RigRow = {
 	also_in: string[],
 };
 
+/**  How much stands between the click and the effect. */
+export type Risk = 
+/**  Changes nothing. */
+"reads" | 
+/**  Can be undone. Runs at once, unless there is no undo here; then it asks. */
+"reversible" | 
+/**  Changes much, sends data away, costs money or stops something. Always asks. */
+"consequences" | 
+/**  Destroys something for good. Always asks and says what is lost. */
+"destroys";
+
+export type RunKind = "service" | "agent" | "order" | "all_agents" | "runtime" | "provider" | "mcp_server" | "hook" | "command" | "check";
+
+export type RunLook_Deserialize = {
+	run: RunRow_Deserialize,
+	steps: RunStep_Deserialize[],
+};
+
+export type RunLook = {
+	run: RunRow,
+	steps: RunStep[],
+};
+
+export type RunMoment = 
+/**  Some seconds after the pack was added to a running city, and at every start of the city. */
+"at_once" | 
+/**  An agent that the city keeps running. It uses the AI account. */
+"always_on" | 
+/**  When its order is due. */
+"schedule" | 
+/**  Again and again while the city runs. */
+"repeatedly" | 
+/**  When an agent starts or ends, or by the coding tool while it works. */
+"with_agent" | 
+/**  Only when a person or an agent asks for it. */
+"on_request";
+
 export type RunRow_Deserialize = {
 	bead: BeadLink_Deserialize,
 	formula?: string | null,
@@ -2761,6 +4079,20 @@ export type RunRow = {
 	started_at: string | null,
 	updated_at: string | null,
 	error: string | null,
+};
+
+export type RunStep_Deserialize = {
+	bead: BeadLink_Deserialize,
+	/**  `pending`, `active`, `completed`, `failed`, `canceled` or `skipped`. */
+	status: string,
+	assignee?: string | null,
+};
+
+export type RunStep = {
+	bead: BeadLink,
+	/**  `pending`, `active`, `completed`, `failed`, `canceled` or `skipped`. */
+	status: string,
+	assignee: string | null,
 };
 
 /**  What happened to an edit, with the file as it is now. */
@@ -2785,6 +4117,13 @@ export type SearchResult = {
 	score: number,
 };
 
+/**  The page of the menu an action is on, in the order of the menu. */
+export type Section = "change" | 
+/**  Links to other issues, on a page of its own. */
+"connect" | 
+/**  Last, below a line. */
+"remove";
+
 /**  Where an answer came from and how complete it is. */
 export type SectionInfo = {
 	city_name: string,
@@ -2804,6 +4143,8 @@ export type SeenIssue_Deserialize = {
 	status: string,
 	priority: number,
 	assignee?: string | null,
+	/**  For an edit: what was in the field. */
+	value?: string | null,
 	/**  What else the choice was based on, if anything. */
 	shown?: Shown_Deserialize | null,
 };
@@ -2814,8 +4155,30 @@ export type SeenIssue = {
 	status: string,
 	priority: number,
 	assignee: string | null,
+	/**  For an edit: what was in the field. */
+	value: string | null,
 	/**  What else the choice was based on, if anything. */
 	shown: Shown | null,
+};
+
+export type SendOutcome = 
+/**  gc took it. An agent starts on it later. */
+"sent" | 
+/**  The issue has changed since the preview, and nothing was sent. */
+"left_out" | "refused" | 
+/**  No answer came back, so it may have arrived. */
+"unsure";
+
+export type SendResult_Deserialize = {
+	outcome: SendOutcome,
+	reason?: LeftOutReason | null,
+	message?: string | null,
+};
+
+export type SendResult = {
+	outcome: SendOutcome,
+	reason: LeftOutReason | null,
+	message: string | null,
 };
 
 export type SessionAnswer = 
@@ -2823,6 +4186,38 @@ export type SessionAnswer =
 "sent" | 
 /**  The question is gone, or another one took its place. Nothing was sent. */
 "not_waiting";
+
+/**  A session as it is right now. Reading it does not disturb the agent. */
+export type SessionLook_Deserialize = {
+	session: SessionRow_Deserialize,
+	model?: string | null,
+	effort?: string | null,
+	permission_mode?: string | null,
+	/**  `None` when gc cannot tell. */
+	is_busy?: boolean | null,
+	/**  The last lines of its terminal, while it runs. */
+	screen?: string | null,
+	turns: SessionTurn_Deserialize[],
+	/**  There are earlier turns that are not included. */
+	truncated: boolean,
+	problems: string[],
+};
+
+/**  A session as it is right now. Reading it does not disturb the agent. */
+export type SessionLook = {
+	session: SessionRow,
+	model: string | null,
+	effort: string | null,
+	permission_mode: string | null,
+	/**  `None` when gc cannot tell. */
+	is_busy: boolean | null,
+	/**  The last lines of its terminal, while it runs. */
+	screen: string | null,
+	turns: SessionTurn[],
+	/**  There are earlier turns that are not included. */
+	truncated: boolean,
+	problems: string[],
+};
 
 export type SessionQuestion_Deserialize = {
 	request_id: string,
@@ -2898,6 +4293,22 @@ export type SessionSnapshot = {
 	metadata: string | null,
 };
 
+/**  One entry of the conversation between an agent and whoever writes to it. */
+export type SessionTurn_Deserialize = {
+	/**  `user` is everything that was sent to the agent, also by Gas City itself. */
+	role: string,
+	text: string,
+	at?: string | null,
+};
+
+/**  One entry of the conversation between an agent and whoever writes to it. */
+export type SessionTurn = {
+	/**  `user` is everything that was sent to the agent, also by Gas City itself. */
+	role: string,
+	text: string,
+	at: string | null,
+};
+
 export type SharedItem_Deserialize = {
 	pieces: number[],
 	state: ItemState,
@@ -2943,6 +4354,77 @@ export type SimilarIssue = {
 	id: string,
 	title: string,
 	status: string,
+};
+
+/**  What happened between the last visit and now. Counts the same items as the Progress view. */
+export type SinceVisit = {
+	/**  When the user was last here, in milliseconds. */
+	since_ms: number | null,
+	finished: VisitGroup,
+	started: VisitGroup,
+	added: VisitGroup,
+};
+
+export type SlackChat_Deserialize = {
+	state: ChatState,
+	pack?: ChatPack_Deserialize | null,
+	values: SlackValues_Deserialize,
+	/**  Receives messages from channels that have no agent of their own. */
+	default_agent?: string | null,
+	connected: boolean,
+	problem?: ChatProblem | null,
+	/**  The part of the log line that names the cause. */
+	detail?: string | null,
+	last_message?: ChatMessage_Deserialize | null,
+	channels: ChatChannel[],
+};
+
+export type SlackChat = {
+	state: ChatState,
+	pack: ChatPack | null,
+	values: SlackValues,
+	/**  Receives messages from channels that have no agent of their own. */
+	default_agent: string | null,
+	connected: boolean,
+	problem: ChatProblem | null,
+	/**  The part of the log line that names the cause. */
+	detail: string | null,
+	last_message: ChatMessage | null,
+	channels: ChatChannel[],
+};
+
+/**  What is stored for Slack, without the values that are secret. */
+export type SlackValues_Deserialize = {
+	/**  The file on the computer of the city. */
+	file: string,
+	bot_token: boolean,
+	app_token: boolean,
+	workspace?: string | null,
+	/**
+	 *  The city that uses Slack on this computer, when it is another one. A computer has one file
+	 *  and one background service, so it can connect one city.
+	 */
+	other_city?: string | null,
+	/**  The background service of Gas City has the same values. */
+	applied: boolean,
+	private: boolean,
+};
+
+/**  What is stored for Slack, without the values that are secret. */
+export type SlackValues = {
+	/**  The file on the computer of the city. */
+	file: string,
+	bot_token: boolean,
+	app_token: boolean,
+	workspace: string | null,
+	/**
+	 *  The city that uses Slack on this computer, when it is another one. A computer has one file
+	 *  and one background service, so it can connect one city.
+	 */
+	other_city: string | null,
+	/**  The background service of Gas City has the same values. */
+	applied: boolean,
+	private: boolean,
 };
 
 /**  What happened between two of the boundaries that the frontend sent. */
@@ -3006,6 +4488,22 @@ export type SpecReview = {
 	/**  Accepted requirements by key. */
 	accepted: { [key in string]: Acceptance },
 	comments: ReviewComment[],
+};
+
+export type StartedFormula_Deserialize = {
+	/**  The issue that holds the run. */
+	id: string,
+	issues: number,
+	/**  Why the new issues have no labels of the workspace. */
+	label_problem?: string | null,
+};
+
+export type StartedFormula = {
+	/**  The issue that holds the run. */
+	id: string,
+	issues: number,
+	/**  Why the new issues have no labels of the workspace. */
+	label_problem: string | null,
 };
 
 export type StateCounts = {
@@ -3195,9 +4693,20 @@ export type TaskDetail_Deserialize = {
 	task_type: string,
 	assignee?: string | null,
 	description?: string | null,
+	design?: string | null,
+	acceptance_criteria?: string | null,
+	notes?: string | null,
+	due_at?: string | null,
+	defer_until?: string | null,
+	estimated_minutes?: number | null,
+	/**  Where the work is tracked elsewhere, such as `gh-9` or a web address. */
+	external_ref?: string | null,
+	parent?: string | null,
 	labels: string[],
 	dependencies: string[],
 	dependents: string[],
+	/**  The same neighbours with the kind of each link. */
+	links: TaskLink[],
 	created_at: string,
 	updated_at: string,
 };
@@ -3210,9 +4719,20 @@ export type TaskDetail = {
 	task_type: string,
 	assignee: string | null,
 	description: string | null,
+	design: string | null,
+	acceptance_criteria: string | null,
+	notes: string | null,
+	due_at: string | null,
+	defer_until: string | null,
+	estimated_minutes: number | null,
+	/**  Where the work is tracked elsewhere, such as `gh-9` or a web address. */
+	external_ref: string | null,
+	parent: string | null,
 	labels: string[],
 	dependencies: string[],
 	dependents: string[],
+	/**  The same neighbours with the kind of each link. */
+	links: TaskLink[],
 	created_at: string,
 	updated_at: string,
 };
@@ -3296,6 +4816,13 @@ export type Task_Deserialize = {
 	worker_provenance?: WorkerProvenance | null,
 	/**  True for records Beads and Gas City keep for themselves, not work items. */
 	is_system: boolean,
+	/**
+	 *  The workflow run this issue belongs to, as the id of the issue the run started with.
+	 *  That issue belongs to its own run. Needs the other issues, so it is only known in lists.
+	 */
+	run_id?: string | null,
+	/**  When it has to be done. See `issue_fields::due_end_ms` for a day without a time. */
+	due_at?: string | null,
 	created_at: string,
 	updated_at: string,
 };
@@ -3311,6 +4838,13 @@ export type Task = {
 	worker_provenance: WorkerProvenance | null,
 	/**  True for records Beads and Gas City keep for themselves, not work items. */
 	is_system: boolean,
+	/**
+	 *  The workflow run this issue belongs to, as the id of the issue the run started with.
+	 *  That issue belongs to its own run. Needs the other issues, so it is only known in lists.
+	 */
+	run_id: string | null,
+	/**  When it has to be done. See `issue_fields::due_end_ms` for a day without a time. */
+	due_at: string | null,
 	created_at: string,
 	updated_at: string,
 };
@@ -3327,6 +4861,8 @@ export type TasksResponse = {
 	revision: number,
 };
 
+export type Tool = "beads";
+
 export type ToolActionKind = "install" | "update" | "uninstall" | 
 /**  Install the version that was there before the last update. */
 "restore";
@@ -3341,7 +4877,7 @@ export type ToolActionPlan_Deserialize = {
 	method: InstallMethod,
 	method_label: string,
 	command_preview: string,
-	/**  An official command that BeadSpec does not run, for a terminal. */
+	/**  An official command that BeadSpec+ does not run, for a terminal. */
 	manual_command?: string | null,
 	notes: string[],
 };
@@ -3352,7 +4888,7 @@ export type ToolActionPlan = {
 	method: InstallMethod,
 	method_label: string,
 	command_preview: string,
-	/**  An official command that BeadSpec does not run, for a terminal. */
+	/**  An official command that BeadSpec+ does not run, for a terminal. */
 	manual_command: string | null,
 	notes: string[],
 };
@@ -3386,7 +4922,7 @@ export type ToolActionResult = {
 };
 
 export type ToolGroup = 
-/**  The tools that BeadSpec shows the data of. */
+/**  The tools that BeadSpec+ shows the data of. */
 "core" | 
 /**  Programs that these tools or single views use. */
 "helper" | "agent" | "agent_environment";
@@ -3419,7 +4955,7 @@ export type ToolStatus_Deserialize = {
 	running?: boolean | null,
 	/**  What to say before an update. */
 	update_warnings: UpdateWarning[],
-	/**  The version before the last update that BeadSpec made. */
+	/**  The version before the last update that BeadSpec+ made. */
 	previous_version?: string | null,
 	plans: ToolActionPlans_Deserialize,
 };
@@ -3448,7 +4984,7 @@ export type ToolStatus = {
 	running: boolean | null,
 	/**  What to say before an update. */
 	update_warnings: UpdateWarning[],
-	/**  The version before the last update that BeadSpec made. */
+	/**  The version before the last update that BeadSpec+ made. */
 	previous_version: string | null,
 	plans: ToolActionPlans,
 };
@@ -3629,6 +5165,14 @@ export type TrackerReading = {
 
 export type Transport = "http" | "cli";
 
+/**  An entry as it is listed. */
+export type UndoInfo = {
+	id: string,
+	title: string,
+	/**  Milliseconds since 1970. */
+	made_at: number | null,
+};
+
 export type UndoOutcome_Deserialize = { kind: "undone"; now: IssueState_Deserialize } | 
 /**  The issue is not as the change left it. Nothing was written. */
 { kind: "changed_since"; now?: IssueState_Deserialize | null } | { kind: "failed"; error: string };
@@ -3636,6 +5180,64 @@ export type UndoOutcome_Deserialize = { kind: "undone"; now: IssueState_Deserial
 export type UndoOutcome = { kind: "undone"; now: IssueState } | 
 /**  The issue is not as the change left it. Nothing was written. */
 { kind: "changed_since"; now: IssueState | null } | { kind: "failed"; error: string };
+
+export type Undo_Deserialize = 
+/**
+ *  The issues that it can change are saved first and put back.
+ *  `except` is what does not come back, if anything.
+ */
+{ kind: "rows"; except?: string | null };
+
+export type Undo = 
+/**
+ *  The issues that it can change are saved first and put back.
+ *  `except` is what does not come back, if anything.
+ */
+{ kind: "rows"; except: string | null };
+
+/**  What is new about an issue. */
+export type UnseenIssue_Deserialize = {
+	id: string,
+	/**  The user has never looked at it. Then nothing else is set. */
+	is_new: boolean,
+	/**  The status it had before, if that changed. */
+	status_before?: string | null,
+	text: boolean,
+	comments: number,
+};
+
+/**  What is new about an issue. */
+export type UnseenIssue = {
+	id: string,
+	/**  The user has never looked at it. Then nothing else is set. */
+	is_new: boolean,
+	/**  The status it had before, if that changed. */
+	status_before: string | null,
+	text: boolean,
+	comments: number,
+};
+
+export type UnseenIssues_Deserialize = {
+	issues: UnseenIssue_Deserialize[],
+	/**  `None` during the first visit. */
+	visit?: SinceVisit | null,
+};
+
+export type UnseenIssues = {
+	issues: UnseenIssue[],
+	/**  `None` during the first visit. */
+	visit: SinceVisit | null,
+};
+
+/**  What is new about a plan. */
+export type UnseenPlan = {
+	slug: string,
+	is_new: boolean,
+	closed: boolean,
+	text: boolean,
+	/**  More tasks are ticked. Zero for a plan whose tasks are issues, which have marks of their own. */
+	tasks_done: number,
+};
 
 export type UpdateWarning = {
 	kind: UpdateWarningKind,
@@ -3647,7 +5249,7 @@ export type UpdateWarningKind =
 "running" | 
 /**  The first number of the version changes. */
 "major" | 
-/**  BeadSpec was not tested with the new version. */
+/**  BeadSpec+ was not tested with the new version. */
 "untested";
 
 export type UsageWindow = {
@@ -3725,6 +5327,11 @@ export type ValidationResult = {
 	errors: string[],
 };
 
+export type VisitGroup = {
+	total: number,
+	items: ItemRef[],
+};
+
 export type WaitingItem_Deserialize = {
 	id: string,
 	title: string,
@@ -3743,6 +5350,12 @@ export type WaitingItem = {
 	waits_for_total: number,
 	/**  The issue behind it all that a person has to act on, if there is one. */
 	needs_you: string | null,
+};
+
+/**  A text for project managers and one for developers. */
+export type Wording = {
+	manager: string,
+	developer: string,
 };
 
 export type WorkCounts = {
@@ -3818,6 +5431,14 @@ export type WorkspaceContext = {
 	label_worktree: string,
 	label_repo: string,
 };
+
+export type WriteOutcome = 
+/**  gc took it. Whether the agent read it shows only in the conversation. */
+"sent" | 
+/**  The agent waits for an answer to a question first. Nothing was sent. */
+"has_question" | 
+/**  The conversation has ended. Nothing was sent. */
+"closed";
 
 /**  What bd or the Beads server answered to a write command. */
 export type WriteResult = {
