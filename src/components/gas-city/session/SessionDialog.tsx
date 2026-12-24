@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { SessionLook, SessionRow, SessionTurn } from '../../../bindings'
 import { useSetAppState } from '../../../contexts/HashStateContext'
@@ -26,6 +26,7 @@ import { Pill } from '../shared/StatePill'
 import { useCityStream } from '../useCityStream'
 import { GAS_CITY_KEY } from '../useGasCity'
 import { outcomeText, sessionState, settingsText, speaker, writeHint } from './sessionText'
+import { Helpers, useHelpers } from './Helpers'
 import { SessionTerminal } from './SessionTerminal'
 import { useStickToEnd } from './useStickToEnd'
 
@@ -39,9 +40,11 @@ export function SessionDialog({ opened, onClose }: { opened: SessionRow; onClose
   const place = useCityPlace()
   const client = useQueryClient()
   const [isStartingOver, setStartingOver] = useState(false)
-  const { data: look, error, refetch, dataUpdatedAt } = useQuery({
-    queryKey: [GAS_CITY_KEY, 'session', city.path, opened.id],
-    queryFn: () => unwrap(commands.lookAtSession(city.path, opened.id)),
+  const [pages, setPages] = useState(1)
+  const helpers = useHelpers(opened.id)
+  const { data: look, error, refetch, dataUpdatedAt, isPlaceholderData } = useQuery({
+    queryKey: [GAS_CITY_KEY, 'session', city.path, opened.id, pages],
+    queryFn: () => unwrap(commands.lookAtSession(city.path, opened.id, pages)),
     refetchInterval: query => query.state.data?.session.live === false ? ASLEEP_POLL_MS : LIVE_POLL_MS,
     placeholderData: keepPreviousData, staleTime: 0, retry: false,
   })
@@ -71,7 +74,7 @@ export function SessionDialog({ opened, onClose }: { opened: SessionRow; onClose
               {live && <span className="text-xs text-(--color-fg-muted)">Live updates</span>}
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <ActionMenu label="More for this session" actions={sessionActions(city.path, session)}>
+              <ActionMenu label="More for this session" actions={sessionActions(city.path, session, look?.is_busy === true)}>
                 {session.state !== 'closed' && <MenuItem icon="History" onSelect={() => setStartingOver(true)}>Start over…</MenuItem>}
               </ActionMenu>
               <Button size="sm" onClick={onClose}>Close</Button>
@@ -86,7 +89,7 @@ export function SessionDialog({ opened, onClose }: { opened: SessionRow; onClose
             : <div role="status" aria-label="Reading the session" className="flex-1 space-y-3 p-5"><Skeleton className="h-16 w-full" /><Skeleton className="h-24 w-full" /></div>
           : (
             <>
-              <Look look={look} name={nameOf(session)} updatedAt={dataUpdatedAt} />
+              <Look look={look} name={nameOf(session)} updatedAt={dataUpdatedAt} helpers={helpers} isReadingOlder={isPlaceholderData} onOlder={() => setPages(pages + 1)} />
               {(error || look.problems.length > 0) && (
                 <p role="alert" className="shrink-0 break-words border-t border-(--color-border) px-5 py-2 text-xs text-(--color-danger-fg)">
                   {error ? `Not up to date: ${errorMessage(error)}` : look.problems.join(' ')}
@@ -108,19 +111,27 @@ export function SessionDialog({ opened, onClose }: { opened: SessionRow; onClose
   )
 }
 
-function Look({ look, name, updatedAt }: { look: SessionLook; name: string; updatedAt: number }) {
+interface LookProps { look: SessionLook; name: string; updatedAt: number; helpers: readonly string[]; isReadingOlder: boolean; onOlder: () => void }
+
+function Look({ look, name, updatedAt, helpers, isReadingOlder, onOlder }: LookProps) {
   return (
-    <Tabs.Root defaultValue="conversation" className="flex min-h-0 flex-1 flex-col">
+    <Tabs.Root defaultValue="conversation" className="@container flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center px-5">
         <Tabs.List aria-label="Session" className="border-b-0">
           <Tabs.Trigger value="conversation">Conversation</Tabs.Trigger>
           <Tabs.Trigger value="screen">Terminal</Tabs.Trigger>
+          {helpers.length > 0 && <Tabs.Trigger value="helpers">Helpers ({helpers.length})</Tabs.Trigger>}
         </Tabs.List>
-        <span className="ml-auto text-xs tabular-nums text-(--color-fg-muted)">{new Date(updatedAt).toLocaleTimeString()}</span>
+        <span className={cn('ml-auto text-xs tabular-nums text-(--color-fg-muted)', helpers.length > 0 && 'hidden @md:inline')}>{new Date(updatedAt).toLocaleTimeString()}</span>
       </div>
       <Tabs.Content value="conversation" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
-        <Turns turns={look.turns} truncated={look.truncated} name={name} />
+        <Turns turns={look.turns} name={name} older={look.truncated ? <Button size="sm" loading={isReadingOlder} onClick={onOlder}>Show older messages</Button> : null} />
       </Tabs.Content>
+      {helpers.length > 0 && (
+        <Tabs.Content value="helpers" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
+          <Helpers session={look.session.id} helpers={helpers}>{(turns, helper) => <Turns key={helper} turns={turns} name={helper} />}</Helpers>
+        </Tabs.Content>
+      )}
       <Tabs.Content value="screen" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
         {look.screen ? <Screen text={look.screen} /> : <Nothing icon="Moon">Nothing to see. The terminal of this agent is closed while it sleeps.</Nothing>}
         <div className="shrink-0 px-5 py-3">
@@ -140,10 +151,10 @@ function Screen({ text }: { text: string }) {
   )
 }
 
-function Turns({ turns, truncated, name }: { turns: SessionTurn[]; truncated: boolean; name: string }) {
+function Turns({ turns, older, name }: { turns: SessionTurn[]; older?: ReactNode; name: string }) {
   const last = turns[turns.length - 1]
   const end = useStickToEnd<HTMLDivElement>(`${turns.length} ${last?.text.length}`)
-  if (turns.length === 0) return <Nothing icon="MessageSquare">Nothing was said in this conversation yet.</Nothing>
+  if (turns.length === 0) return older ? <div className="p-5">{older}</div> : <Nothing icon="MessageSquare">Nothing was said in this conversation yet.</Nothing>
   // gc gives turns no ID, and several can have the same time.
   const seen = new Map<string, number>()
   const keyOf = ({ at, role }: SessionTurn) => {
@@ -155,7 +166,7 @@ function Turns({ turns, truncated, name }: { turns: SessionTurn[]; truncated: bo
     // Scrolling needs the focus.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     <div {...end} tabIndex={0} role="log" aria-label="Conversation" className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-sm -outline-offset-2">
-      {truncated && <p className="text-xs text-(--color-fg-muted)">Only the newest part is shown.</p>}
+      {older}
       {turns.map(turn => <Turn key={keyOf(turn)} turn={turn} name={name} />)}
     </div>
   )

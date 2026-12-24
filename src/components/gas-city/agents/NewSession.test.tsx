@@ -45,7 +45,7 @@ describe('starting a session', () => {
     expect(calls('start_city_session')).toEqual([{
       cityPath: CITY, session: { source: 'provider', name: 'claude', alias: '', title: 'Login page', message: '', options: { permission_mode: 'unrestricted' } },
     }])
-    expect(calls('look_at_session')[0]).toEqual({ cityPath: CITY, sessionId: session.id })
+    expect(calls('look_at_session')[0]).toEqual({ cityPath: CITY, sessionId: session.id, pages: 1 })
   })
 
   it('keeps what was entered when gc refuses it', async () => {

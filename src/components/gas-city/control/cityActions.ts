@@ -56,7 +56,7 @@ export function agentAction(city: string, { name, pool, state, provider }: Pick<
 const costs = (provider: string | null) => `This uses your ${provider ? `${provider} account` : 'accounts'} and can cost money.`
 
 /** What can be done with a session in its present state. */
-export function sessionActions(city: string, session: Pick<SessionRow, 'id' | 'title' | 'state' | 'live' | 'provider'>): CityAction[] {
+export function sessionActions(city: string, session: Pick<SessionRow, 'id' | 'title' | 'state' | 'live' | 'provider'>, isBusy = false): CityAction[] {
   const { id, state, live, provider } = session
   const name = nameOf(session)
   if (state === 'closed') return []
@@ -66,6 +66,7 @@ export function sessionActions(city: string, session: Pick<SessionRow, 'id' | 't
     question: { title: `Wake ${name}?`, text: `The agent starts again. It continues its conversation if its provider supports that. ${costs(provider)}`, button: 'Wake' },
   }
   const whileLive: CityAction[] = [
+    ...(isBusy ? [{ label: 'Stop what it does now', icon: 'CirclePause', change: { kind: 'stop_turn', id }, done: `${name} stopped and waits for a message.`, command: null } satisfies CityAction] : []),
     {
       label: 'Put to sleep', icon: 'Moon', change: { kind: 'sleep_session', id }, done: `${name} sleeps. Its conversation is kept.`,
       command: command('suspend'), undo: { change: { kind: 'wake_session', id }, done: `${name} is waking up.` },

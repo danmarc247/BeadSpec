@@ -431,6 +431,8 @@ pub struct CityMail {
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct CityEventRow {
     pub key: String,
+    /// Set where events of several cities are read together.
+    pub city: Option<String>,
     pub at: Option<String>,
     pub kind: String,
     pub actor: Option<String>,
@@ -678,7 +680,7 @@ pub struct SessionLook {
     /// The last lines of its terminal, while it runs.
     pub screen: Option<String>,
     pub turns: Vec<SessionTurn>,
-    /// There are earlier turns that are not included.
+    /// There are earlier turns. More pages show them.
     pub truncated: bool,
     pub problems: Vec<String>,
 }
@@ -712,6 +714,10 @@ pub enum CityChange {
     /// Ends the process. Gas City starts it again, with the same conversation if its
     /// provider can continue one.
     RestartSession {
+        id: String,
+    },
+    /// Ends what the agent does now. The session stays open and waits for a message.
+    StopTurn {
         id: String,
     },
     /// Ends the conversation. It cannot be opened again.
@@ -828,9 +834,7 @@ pub struct CityWaits {
 #[serde(rename_all = "snake_case")]
 pub enum CityReport {
     Health,
-    Harnesses,
     Readiness,
-    Providers,
     Services,
     Maintenance,
     History,
@@ -850,14 +854,14 @@ pub enum CityOperation {
     Maintain,
     RestartService,
     RepairMonitor,
-    CreateAgent,
     DeriveProvider,
     RenameProvider,
     RemoveProvider,
     ChangeProvider,
     DeleteAgent,
-    AddRig,
     ChangeBranch,
+    ChangePrefix,
+    MoveRig,
     RemoveRig,
     ArchiveMail,
     DeleteMail,
@@ -936,4 +940,77 @@ pub struct CityReportData {
     pub info: SectionInfo,
     pub rows: Vec<CityReportRow>,
     pub truncated: bool,
+}
+
+/// An empty provider or prompt leaves the choice to the city.
+#[derive(Debug, Clone, Deserialize, Type)]
+pub struct NewAgent {
+    pub name: String,
+    pub provider: String,
+    /// The instructions. gc fills in fields such as `{{ .AgentName }}`.
+    pub prompt: String,
+    pub paused: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ReminderState {
+    Waiting,
+    Sending,
+    /// gc gave up. It keeps these for an hour.
+    Failed,
+}
+
+/// A message that gc delivers when the session can read it. gc calls it a nudge.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct CityReminder {
+    pub id: String,
+    pub state: ReminderState,
+    /// The name of an agent or session.
+    pub agent: String,
+    pub session_id: Option<String>,
+    pub text: String,
+    pub created_at: Option<String>,
+    pub deliver_after: Option<String>,
+    pub expires_at: Option<String>,
+    pub attempts: u32,
+    pub problem: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct CityReminders {
+    pub reminders: Vec<CityReminder>,
+    pub truncated: bool,
+}
+
+/// A project that Gas City copies from a git address into the folder of the city.
+#[derive(Debug, Clone, Deserialize, Type)]
+pub struct RigClone {
+    pub name: String,
+    pub address: String,
+    pub prefix: String,
+    pub branch: String,
+}
+
+/// What gc can say about the account of a provider.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ProviderState {
+    Ready,
+    NeedsSignIn,
+    NotInstalled,
+    /// Its own settings contradict each other or cannot be read.
+    BadSettings,
+    /// The check itself failed, so nothing is known.
+    Unknown,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct ProviderCheck {
+    pub name: String,
+    pub display_name: String,
+    pub state: ProviderState,
+    pub detail: Option<String>,
+    /// The provider's own command to sign in. It asks in a terminal.
+    pub sign_in: Option<String>,
 }

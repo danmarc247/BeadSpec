@@ -2,13 +2,14 @@
 use super::api::ApiError;
 use super::model::*;
 use super::needs_you::check;
-use super::read::{list, text, time};
+use super::read::{flag, list, text, time};
 use super::{CityState, GasCity};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
-/// The newest turns of a conversation. Older ones are in the terminal.
+/// The turns of a conversation that one page adds. The newest ones come first.
 const MAX_TURNS: usize = 60;
+const MAX_PAGES: u32 = 20;
 const MAX_TURN: usize = 20_000;
 const MAX_SCREEN_LINES: usize = 200;
 
@@ -47,9 +48,9 @@ fn shortened(mut text: String) -> String {
     text
 }
 
-fn turns(transcript: &Value) -> (Vec<SessionTurn>, bool) {
+fn turns(transcript: &Value, limit: usize) -> (Vec<SessionTurn>, bool) {
     let all = list(transcript, "turns");
-    let first = all.len().saturating_sub(MAX_TURNS);
+    let first = all.len().saturating_sub(limit);
     let turns = all[first..]
         .iter()
         .filter_map(|turn| {
@@ -61,7 +62,24 @@ fn turns(transcript: &Value) -> (Vec<SessionTurn>, bool) {
             })
         })
         .collect();
-    (turns, first > 0)
+    let pages = transcript.get("pagination").unwrap_or(&Value::Null);
+    (turns, first > 0 || flag(pages, "has_older_messages"))
+}
+
+/// The text of a message as the coding agent stored it, without the tools it used.
+fn provider_message(row: &Value) -> Value {
+    let message = row.get("message").unwrap_or(&Value::Null);
+    let content = message.get("content").unwrap_or(&Value::Null);
+    let said = match content {
+        Value::String(text) => text.clone(),
+        _ => list(message, "content")
+            .iter()
+            .filter(|part| text(part, "type").as_deref() == Some("text"))
+            .filter_map(|part| text(part, "text"))
+            .collect::<Vec<_>>()
+            .join("\n\n"),
+    };
+    json!({ "role": message.get("role"), "text": said, "timestamp": row.get("timestamp") })
 }
 
 fn screen(session: &Value) -> Option<String> {
@@ -89,15 +107,19 @@ impl GasCity {
         &self,
         city_path: &str,
         session_id: &str,
+        pages: u32,
     ) -> Result<SessionLook, String> {
         check(session_id)?;
+        let pages = pages.clamp(1, MAX_PAGES);
+        let parts = pages.to_string();
         let city = self.open(city_path).await?;
         let (api, name) = city.writable()?;
         let path = ["session", session_id, "transcript"];
+        let conversation = [("format", "conversation"), ("tail", parts.as_str())];
         let (session, transcript, pending) = tokio::join!(
             api.city(name, &path[..2], &[("peek", "true")]),
             // Counted in parts between two summaries of the conversation, not in turns.
-            api.city(name, &path, &[("format", "conversation"), ("tail", "1")]),
+            api.city(name, &path, &conversation),
             api.city(name, &["pending"], &[]),
         );
         let session = session?;
@@ -119,7 +141,7 @@ impl GasCity {
             .pop()
             .ok_or("The answer of Gas City has no session")?;
         let options = session.get("options").unwrap_or(&Value::Null);
-        let (turns, truncated) = turns(&transcript);
+        let (turns, truncated) = turns(&transcript, MAX_TURNS * pages as usize);
         Ok(SessionLook {
             model: text(&session, "model"),
             effort: text(options, "effort"),
@@ -127,10 +149,48 @@ impl GasCity {
             is_busy: text(&session, "activity").map(|activity| activity != "idle"),
             screen: screen(&session),
             turns,
-            truncated,
+            // The last page cannot lead to an older one.
+            truncated: truncated && pages < MAX_PAGES,
             session: row,
             problems,
         })
+    }
+
+    /// The helpers that the agent of a session has started itself. Only some coding agents keep
+    /// a record of them.
+    pub async fn session_helpers(
+        &self,
+        city_path: &str,
+        session_id: &str,
+    ) -> Result<Vec<String>, String> {
+        check(session_id)?;
+        let city = self.open(city_path).await?;
+        let (api, name) = city.writable()?;
+        let answer = api
+            .city(name, &["session", session_id, "agents"], &[])
+            .await?;
+        let helpers = list(&answer, "agents").iter();
+        Ok(helpers
+            .filter_map(|helper| text(helper, "agent_id"))
+            .collect())
+    }
+
+    /// What such a helper was told and what it answered.
+    pub async fn session_helper(
+        &self,
+        city_path: &str,
+        session_id: &str,
+        helper: &str,
+    ) -> Result<Vec<SessionTurn>, String> {
+        check(session_id)?;
+        check(helper)?;
+        let city = self.open(city_path).await?;
+        let (api, name) = city.writable()?;
+        let path = ["session", session_id, "agents", helper];
+        let answer = api.city(name, &path, &[]).await?;
+        let messages = list(&answer, "messages").iter();
+        let said: Vec<_> = messages.map(provider_message).collect();
+        Ok(turns(&json!({ "turns": said }), MAX_TURNS * MAX_PAGES as usize).0)
     }
 
     pub async fn change_city(&self, city_path: &str, change: &CityChange) -> Result<(), String> {
@@ -152,6 +212,7 @@ impl GasCity {
             CityChange::SleepSession { id } => vec!["session", id, "suspend"],
             CityChange::WakeSession { id } => vec!["session", id, "wake"],
             CityChange::RestartSession { id } => vec!["session", id, "kill"],
+            CityChange::StopTurn { id } => vec!["session", id, "stop"],
             CityChange::CloseSession { id } => vec!["session", id, "close"],
             CityChange::EnableOrder { name } => vec!["order", name, "enable"],
             CityChange::DisableOrder { name } => vec!["order", name, "disable"],
@@ -279,11 +340,18 @@ mod tests {
         let all: Vec<_> = (0..MAX_TURNS + 5)
             .map(|n| json!({"role": "user", "text": format!("t{n}")}))
             .collect();
-        let (kept, truncated) = turns(&json!({ "turns": all }));
+        let (kept, truncated) = turns(&json!({ "turns": all }), MAX_TURNS);
         assert!(truncated);
         assert_eq!((kept.len(), kept[0].text.as_str()), (MAX_TURNS, "t5"));
+        assert_eq!(
+            turns(&json!({ "turns": all }), 2 * MAX_TURNS).0.len(),
+            all.len()
+        );
+        // gc leaves out what was said before the last summary.
+        let page = json!({"turns": [], "pagination": {"has_older_messages": true}});
+        assert!(turns(&page, MAX_TURNS).1);
         // Nothing but control characters is no message.
-        assert_eq!(turns(&json!({"turns": [{"text": "\u{15}"}]})).0, []);
+        assert_eq!(turns(&json!({"turns": [{"text": "\u{15}"}]}), 9).0, []);
     }
 
     #[test]

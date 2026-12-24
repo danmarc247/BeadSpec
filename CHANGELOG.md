@@ -27,6 +27,9 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Send to Gas City:** hands an OpenSpec change or selected issues to an agent of a city. The issues, the agent's settings and the commands are shown first, then the progress
 - **Gas City sessions:** what an agent says and shows in its terminal, with a field to write to it
 - **Start a session** in Gas City from an agent or a provider, with a title, a first message, the model and the permission mode. A session can start over with an empty conversation, and its terminal opens in your terminal program
+- **Gas City providers:** see which coding tools are signed in, open their sign-in, and choose the model, effort and permission mode for new sessions
+- **Gas City agents and rigs:** create an agent with instructions, paused if you like, read its finished instructions, and see the reminders that wait for it. Add a project from a folder or a git address, and change its prefix, folder and database later
+- **More in Gas City sessions, mail and activity:** older messages, the helpers of an agent, a stop button, archiving several messages at once, and the events of all cities on this computer
 - **Control a city:** start, stop and pause a city, pause rigs and agents, put sessions to sleep or end them, and answer and write mail. What cannot be undone asks first
 - **Gas City orders and workflow runs:** a timetable of the next 24 hours, run an order now, turn it on or off, and the steps of a run with a way to cancel it
 - **Gas City work:** formulas can be created, checked, previewed, started and deleted, convoys can be created with a target branch and a merge method, orders take arguments, waits can be ended, and ended loops can be retried. Runs show their tokens and cost when Gas City reports them

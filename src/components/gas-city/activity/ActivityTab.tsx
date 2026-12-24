@@ -4,6 +4,9 @@ import { cn } from '../../../lib/cn'
 import { formatAbsolute } from '../../../lib/format/date'
 import { Card } from '../../ui/Card'
 import { Icon } from '../../ui/Icon'
+import { CommandAction } from '../../cli/CommandAction'
+import { useCityControls } from '../control/controls'
+import { useCityPlace } from '../shared/cityContext'
 import { BeadButton } from '../shared/BeadButton'
 import { CitySection } from '../shared/CitySection'
 import { matches } from '../shared/matches'
@@ -16,7 +19,10 @@ import { eventIcon, eventText } from './eventText'
 export function ActivityTab() {
   const [routine, setRoutine] = useState(false)
   const [search, setSearch] = useState('')
-  const query = useActivity(routine)
+  const [allCities, setAllCities] = useState(false)
+  const { canChange } = useCityControls()
+  const place = useCityPlace()
+  const query = useActivity(routine, allCities && canChange)
   const live = useCityStream(null, query.data?.info.state === 'running', query.refetch)
   return (
     <CitySection query={query} what="activity">
@@ -27,18 +33,33 @@ export function ActivityTab() {
               <input type="checkbox" checked={routine} onChange={event => setRoutine(event.target.checked)} className="h-4 w-4 accent-(--color-accent)" />
               Show housekeeping{!routine && data.hidden > 0 && ` (${data.hidden} hidden)`}
             </label>
+            {canChange && (
+              <label className="flex items-center gap-2 text-sm text-(--color-fg-muted)">
+                <input type="checkbox" checked={allCities} onChange={event => setAllCities(event.target.checked)} className="h-4 w-4 accent-(--color-accent)" />
+                Show all cities on this computer
+              </label>
+            )}
             {live && <span className="text-xs text-(--color-fg-muted)">Live updates</span>}
             <SearchField label="Search activity" value={search} onChange={setSearch} />
           </div>
-          <Timeline data={data} search={search} />
+          <Timeline data={data} search={search} showCity={allCities} />
+          {canChange && (
+            <CommandAction
+              program="gc" command="events rotate" place={place}
+              intro={<p>Gas City moves the events of this city into a compressed archive in its folder and starts an empty list. Do this when the log has become large. The archived events are no longer shown here.</p>}
+              onDone={() => void query.refetch()}
+            >
+              Archive the events…
+            </CommandAction>
+          )}
         </>
       )}
     </CitySection>
   )
 }
 
-function Timeline({ data, search }: { data: CityActivity; search: string }) {
-  const found = data.events.filter(event => matches(search, eventText(event), event.kind, event.detail, event.actor, event.bead?.id, event.bead?.title))
+function Timeline({ data, search, showCity }: { data: CityActivity; search: string; showCity: boolean }) {
+  const found = data.events.filter(event => matches(search, eventText(event), event.kind, event.detail, event.actor, showCity ? event.city : null, event.bead?.id, event.bead?.title))
   const days = new Map<string, CityEventRow[]>()
   for (const event of found) {
     const day = event.at ? formatAbsolute(event.at) : 'No date'
@@ -53,7 +74,7 @@ function Timeline({ data, search }: { data: CityActivity; search: string }) {
         <section key={day} aria-label={day}>
           <h3 className="mb-2 text-xs font-medium text-(--color-fg-muted)">{day}</h3>
           <Card>
-            <ol className="divide-y divide-(--color-border)">{events.map(event => <Event key={event.key} event={event} />)}</ol>
+            <ol className="divide-y divide-(--color-border)">{events.map(event => <Event key={event.key} event={event} showCity={showCity} />)}</ol>
           </Card>
         </section>
       ))}
@@ -66,12 +87,12 @@ function Timeline({ data, search }: { data: CityActivity; search: string }) {
 
 const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
-function Event({ event }: { event: CityEventRow }) {
+function Event({ event, showCity }: { event: CityEventRow; showCity: boolean }) {
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 px-4 py-2.5 text-sm">
       <Icon name={eventIcon(event)} size="sm" className={cn('mt-0.5', event.failure ? 'text-(--color-danger)' : 'text-(--color-fg-subtle)')} />
       <div className="min-w-0">
-        <p className="break-words" title={event.kind}>{eventText(event)}</p>
+        <p className="break-words" title={event.kind}>{showCity && event.city && <span className="font-medium">{event.city}: </span>}{eventText(event)}</p>
         {event.detail && event.detail !== event.bead?.title && <p className="mt-0.5 break-words text-xs text-(--color-fg-muted)">{event.detail}</p>}
         {event.bead && <BeadButton bead={event.bead} className="mt-0.5" />}
       </div>

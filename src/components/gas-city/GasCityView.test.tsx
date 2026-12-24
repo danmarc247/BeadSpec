@@ -461,11 +461,11 @@ it('does not request new reports or start processes for an offline city', async 
 
 it('reviews custom provider commands and environment before saving', async () => {
   const calls = await show({
-    ...running, configure_city_provider: null,
+    ...running, configure_city_provider: null, check_city_providers: [], list_city_providers: { info: running.list_city_mail.info, providers: [] },
     read_city_report: { info: running.list_city_mail.info, truncated: false, rows: [] },
   })
   await openTab('Health')
-  await click(button('Provider settings'))
+  await click(button('Providers'))
   await click(button('New custom provider…'))
   const field = (label: string) => [...document.querySelectorAll('label')].find(el => el.textContent?.startsWith(label))!.control as HTMLInputElement
   await typeText(field('Provider name'), 'reviewer')

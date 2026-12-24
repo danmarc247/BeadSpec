@@ -2,6 +2,7 @@ import type { SessionTurn } from '../bindings'
 import { hoursAgo } from './data'
 
 type Line = [minutes: number, role: 'user' | 'assistant', text: string]
+const turn = ([minutes, role, text]: Line): SessionTurn => ({ role, text, at: hoursAgo(minutes / 60) })
 
 const START = `You are a coder in the city port-city. Take one bead at a time with \`gc hook\`, work on it in your own worktree, and close it when the tests pass.
 
@@ -55,6 +56,14 @@ const SCREENS: Record<string, string> = {
   bypass permissions on · harbor-t1a`,
 }
 
+/** What was said before the newest page. */
+const EARLIER: Record<string, Line[]> = {
+  mayor: [
+    [2_880, 'user', 'Which project should the city start with?'],
+    [2_878, 'assistant', 'The harbor. Its reservations block two other projects.'],
+  ],
+}
+
 /** The conversations of the invented agents. They answer a message on the second look after it. */
 export function createSessions() {
   const talks = new Map<string, SessionTurn[]>()
@@ -63,20 +72,22 @@ export function createSessions() {
     const known = talks.get(agent)
     if (known) return known
     const turns = (TALKS[agent] ?? [[60, 'user', START], [59, 'assistant', 'No work is waiting for me. I stop here.']] satisfies Line[])
-      .map(([minutes, role, text]): SessionTurn => ({ role, text, at: hoursAgo(minutes / 60) }))
+      .map(turn)
     talks.set(agent, turns)
     return turns
   }
   const say = (agent: string, role: SessionTurn['role'], text: string) => { of(agent).push({ role, text, at: new Date().toISOString() }) }
   return {
     screen: (agent: string) => SCREENS[agent] ?? '● No work is waiting for me. I stop here.\n\n❯',
-    look: (agent: string) => {
+    look: (agent: string, pages: number) => {
       const looks = pending.get(agent)
       if (looks === 0) {
         pending.delete(agent)
         say(agent, 'assistant', 'Understood. I take this into account.')
       } else if (looks !== undefined) pending.set(agent, looks - 1)
-      return [...of(agent)]
+      const earlier = (EARLIER[agent] ?? []).map(turn)
+      const isAll = pages > 1 || earlier.length === 0
+      return { turns: [...isAll ? earlier : [], ...of(agent)], truncated: !isAll }
     },
     write: (agent: string, text: string) => {
       say(agent, 'user', text)

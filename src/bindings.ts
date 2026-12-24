@@ -189,8 +189,11 @@ export const commands = {
 	listCityOrders: (cityPath: string, results: boolean, options?: InvokeOptions) => typedError<CityOrders, string>(__TAURI_INVOKE("list_city_orders", { cityPath, results }, options)),
 	/** See `get_city_overview` for `load_details`. */
 	listCityMail: (cityPath: string, loadDetails: boolean, options?: InvokeOptions) => typedError<CityMail, string>(__TAURI_INVOKE("list_city_mail", { cityPath, loadDetails }, options)),
-	/** `routine` also returns housekeeping events, which make up most of the log. */
-	listCityActivity: (cityPath: string, routine: boolean, options?: InvokeOptions) => typedError<CityActivity, string>(__TAURI_INVOKE("list_city_activity", { cityPath, routine }, options)),
+	/**
+	 * `routine` also returns housekeeping events, which make up most of the log. `all_cities` adds
+	 * the events of the other cities on this computer.
+	 */
+	listCityActivity: (cityPath: string, routine: boolean, allCities: boolean, options?: InvokeOptions) => typedError<CityActivity, string>(__TAURI_INVOKE("list_city_activity", { cityPath, routine, allCities }, options)),
 	getCityUsage: (cityPath: string, options?: InvokeOptions) => typedError<CityUsage, string>(__TAURI_INVOKE("get_city_usage", { cityPath }, options)),
 	listCityRuns: (cityPath: string, options?: InvokeOptions) => typedError<CityRuns, string>(__TAURI_INVOKE("list_city_runs", { cityPath }, options)),
 	/**
@@ -234,6 +237,27 @@ export const commands = {
 	startCitySession: (cityPath: string, session: NewSession, options?: InvokeOptions) => typedError<SessionRow | null, string>(__TAURI_INVOKE("start_city_session", { cityPath, session }, options)),
 	/** The coding agents that a running city can start, and what they start with. */
 	listCityProviders: (cityPath: string, options?: InvokeOptions) => typedError<CityProviders, string>(__TAURI_INVOKE("list_city_providers", { cityPath }, options)),
+	/**
+	 * Whether the providers are installed and signed in. `fresh` looks again instead of using the
+	 * last answer.
+	 */
+	checkCityProviders: (cityPath: string, fresh: boolean, options?: InvokeOptions) => typedError<ProviderCheck[], string>(__TAURI_INVOKE("check_city_providers", { cityPath, fresh }, options)),
+	/** Opens the sign-in of a provider in the user's terminal. */
+	openProviderSignIn: (cityPath: string, provider: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("open_provider_sign_in", { cityPath, provider }, options)),
+	/** Saves what the sessions of a provider start with. */
+	setProviderDefaults: (cityPath: string, provider: string, values: { [key in string]: string }, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("set_provider_defaults", { cityPath, provider, values }, options)),
+	/** Adds an agent to the city. Unless it starts paused, it takes waiting work at once. */
+	createCityAgent: (cityPath: string, agent: NewAgent, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("create_city_agent", { cityPath, agent }, options)),
+	/** The messages that wait for sessions of the city, and those that never arrived. */
+	listCityReminders: (cityPath: string, options?: InvokeOptions) => typedError<CityReminders, string>(__TAURI_INVOKE("list_city_reminders", { cityPath }, options)),
+	/** The helpers that the agent of a session has started itself. */
+	listSessionHelpers: (cityPath: string, sessionId: string, options?: InvokeOptions) => typedError<string[], string>(__TAURI_INVOKE("list_session_helpers", { cityPath, sessionId }, options)),
+	readSessionHelper: (cityPath: string, sessionId: string, helper: string, options?: InvokeOptions) => typedError<SessionTurn[], string>(__TAURI_INVOKE("read_session_helper", { cityPath, sessionId, helper }, options)),
+	/**
+	 * Copies a project from its git address into the folder of the city and adds it as a rig.
+	 * Returns false when Gas City still works on it.
+	 */
+	cloneCityRig: (cityPath: string, rig: RigClone, options?: InvokeOptions) => typedError<boolean, string>(__TAURI_INVOKE("clone_city_rig", { cityPath, rig }, options)),
 	/** The packs a city uses and what is wrong with them. Starts nothing. */
 	listCityPacks: (cityPath: string, options?: InvokeOptions) => typedError<CityPacks, string>(__TAURI_INVOKE("list_city_packs", { cityPath }, options)),
 	/** The public registry of packs. It is asked at most once an hour, or now with `refresh`. */
@@ -262,8 +286,11 @@ export const commands = {
 	createCityConvoy: (projectPath: string, cityPath: string, title: string, issues: string[], options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("create_city_convoy", { projectPath, cityPath, title, issues }, options)),
 	/** Hands one issue to an agent, which works on the account of the user and can cost money. */
 	sendIssueToCity: (projectPath: string, cityPath: string, target: string, issueId: string, options?: InvokeOptions) => typedError<SendResult, string>(__TAURI_INVOKE("send_issue_to_city", { projectPath, cityPath, target, issueId }, options)),
-	/** The screen and the conversation of one session. Reading does not disturb the agent. */
-	lookAtSession: (cityPath: string, sessionId: string, options?: InvokeOptions) => typedError<SessionLook, string>(__TAURI_INVOKE("look_at_session", { cityPath, sessionId }, options)),
+	/**
+	 * The screen and the conversation of one session. Reading does not disturb the agent.
+	 * Each page adds older messages.
+	 */
+	lookAtSession: (cityPath: string, sessionId: string, pages: number, options?: InvokeOptions) => typedError<SessionLook, string>(__TAURI_INVOKE("look_at_session", { cityPath, sessionId, pages }, options)),
 	/** Pauses, resumes, wakes or ends a part of a running city. */
 	changeCity: (cityPath: string, change: CityChange, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_city", { cityPath, change }, options)),
 	/** Wakes a session that sleeps. The agent answers on the account of the user. */
@@ -1391,6 +1418,8 @@ export type CityChange =
  *  provider can continue one.
  */
 { kind: "restart_session"; id: string } | 
+/**  Ends what the agent does now. The session stays open and waits for a message. */
+{ kind: "stop_turn"; id: string } | 
 /**  Ends the conversation. It cannot be opened again. */
 { kind: "close_session"; id: string } | 
 /**  It can run at once, when it missed a time of its schedule. */
@@ -1442,6 +1471,8 @@ export type CityConvoys = {
 
 export type CityEventRow_Deserialize = {
 	key: string,
+	/**  Set where events of several cities are read together. */
+	city?: string | null,
 	at?: string | null,
 	kind: string,
 	actor?: string | null,
@@ -1453,6 +1484,8 @@ export type CityEventRow_Deserialize = {
 
 export type CityEventRow = {
 	key: string,
+	/**  Set where events of several cities are read together. */
+	city: string | null,
 	at: string | null,
 	kind: string,
 	actor: string | null,
@@ -1629,7 +1662,7 @@ export type CityNeeds = {
 	truncated: boolean,
 };
 
-export type CityOperation = "maintain" | "restart_service" | "repair_monitor" | "create_agent" | "derive_provider" | "rename_provider" | "remove_provider" | "change_provider" | "delete_agent" | "add_rig" | "change_branch" | "remove_rig" | "archive_mail" | "delete_mail" | "close_convoy" | "add_item" | "remove_item" | "rename_session" | "permission_mode" | "pin" | "unpin";
+export type CityOperation = "maintain" | "restart_service" | "repair_monitor" | "derive_provider" | "rename_provider" | "remove_provider" | "change_provider" | "delete_agent" | "change_branch" | "change_prefix" | "move_rig" | "remove_rig" | "archive_mail" | "delete_mail" | "close_convoy" | "add_item" | "remove_item" | "rename_session" | "permission_mode" | "pin" | "unpin";
 
 export type CityOrders_Deserialize = {
 	info: SectionInfo,
@@ -1748,7 +1781,47 @@ export type CityProviders = {
 	providers: CityProvider[],
 };
 
-export type CityReport = "health" | "harnesses" | "readiness" | "providers" | "services" | "maintenance" | "history" | "thread" | "skills" | "mcp" | "trace" | "reliability" | "doctor" | "github" | "metrics";
+/**  A message that gc delivers when the session can read it. gc calls it a nudge. */
+export type CityReminder_Deserialize = {
+	id: string,
+	state: ReminderState,
+	/**  The name of an agent or session. */
+	agent: string,
+	session_id?: string | null,
+	text: string,
+	created_at?: string | null,
+	deliver_after?: string | null,
+	expires_at?: string | null,
+	attempts: number,
+	problem?: string | null,
+};
+
+/**  A message that gc delivers when the session can read it. gc calls it a nudge. */
+export type CityReminder = {
+	id: string,
+	state: ReminderState,
+	/**  The name of an agent or session. */
+	agent: string,
+	session_id: string | null,
+	text: string,
+	created_at: string | null,
+	deliver_after: string | null,
+	expires_at: string | null,
+	attempts: number,
+	problem: string | null,
+};
+
+export type CityReminders_Deserialize = {
+	reminders: CityReminder_Deserialize[],
+	truncated: boolean,
+};
+
+export type CityReminders = {
+	reminders: CityReminder[],
+	truncated: boolean,
+};
+
+export type CityReport = "health" | "readiness" | "services" | "maintenance" | "history" | "thread" | "skills" | "mcp" | "trace" | "reliability" | "doctor" | "github" | "metrics";
 
 export type CityReportData = {
 	info: SectionInfo,
@@ -3985,6 +4058,15 @@ export type NeedsYou = {
 	revision: number,
 };
 
+/**  An empty provider or prompt leaves the choice to the city. */
+export type NewAgent = {
+	name: string,
+	provider: string,
+	/**  The instructions. gc fills in fields such as `{{ .AgentName }}`. */
+	prompt: string,
+	paused: boolean,
+};
+
 export type NewIssue_Deserialize = {
 	title: string,
 	description?: string | null,
@@ -4846,6 +4928,24 @@ export type ProjectRole = "city" |
 /**  A folder inside a city that is not one of its rigs. */
 "inside_city" | "rig" | "none";
 
+export type ProviderCheck_Deserialize = {
+	name: string,
+	display_name: string,
+	state: ProviderState,
+	detail?: string | null,
+	/**  The provider's own command to sign in. It asks in a terminal. */
+	sign_in?: string | null,
+};
+
+export type ProviderCheck = {
+	name: string,
+	display_name: string,
+	state: ProviderState,
+	detail: string | null,
+	/**  The provider's own command to sign in. It asks in a terminal. */
+	sign_in: string | null,
+};
+
 /**  One value of a start setting. */
 export type ProviderChoice = {
 	value: string,
@@ -4876,6 +4976,13 @@ export type ProviderSettings = {
 	acp_command: string,
 	acp_args: string[] | null,
 };
+
+/**  What gc can say about the account of a provider. */
+export type ProviderState = "ready" | "needs_sign_in" | "not_installed" | 
+/**  Its own settings contradict each other or cannot be read. */
+"bad_settings" | 
+/**  The check itself failed, so nothing is known. */
+"unknown";
 
 export type PullRequestDiff_Deserialize = {
 	files: ChangedFile_Deserialize[],
@@ -4983,6 +5090,10 @@ export type RegisteredStore = {
 	/**  As its own computer names it. */
 	folder: string,
 };
+
+export type ReminderState = "waiting" | "sending" | 
+/**  gc gave up. It keeps these for an hour. */
+"failed";
 
 export type RemoteCityContext_Deserialize = {
 	key: string,
@@ -5134,6 +5245,14 @@ export type ReviewUpdate =
 { action: "set_acceptance"; requirement: string; acceptance: Acceptance | null } | { action: "add_comment"; requirement: string; scenario: string | null; body: string } | { action: "edit_comment"; id: string; body: string } | { action: "resolve_comment"; id: string; resolved: boolean } | { action: "delete_comment"; id: string } | 
 /**  A requirement got a new name in the app. Its review moves along. */
 { action: "rename_requirement"; from: string; to: string };
+
+/**  A project that Gas City copies from a git address into the folder of the city. */
+export type RigClone = {
+	name: string,
+	address: string,
+	prefix: string,
+	branch: string,
+};
 
 export type RigRow_Deserialize = {
 	name: string,
@@ -5345,7 +5464,7 @@ export type SessionLook_Deserialize = {
 	/**  The last lines of its terminal, while it runs. */
 	screen?: string | null,
 	turns: SessionTurn_Deserialize[],
-	/**  There are earlier turns that are not included. */
+	/**  There are earlier turns. More pages show them. */
 	truncated: boolean,
 	problems: string[],
 };
@@ -5361,7 +5480,7 @@ export type SessionLook = {
 	/**  The last lines of its terminal, while it runs. */
 	screen: string | null,
 	turns: SessionTurn[],
-	/**  There are earlier turns that are not included. */
+	/**  There are earlier turns. More pages show them. */
 	truncated: boolean,
 	problems: string[],
 };

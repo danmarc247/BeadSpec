@@ -4,6 +4,7 @@ import { emit, listen } from '@tauri-apps/api/event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GasCityList } from '../../../bindings'
 import { cleanupApps, mockCommands, renderApp, settle } from '../../../test/renderApp'
+import { ControlsContext } from '../control/controls'
 import running from '../fixtures/running.json'
 import { CityContext } from '../shared/cityContext'
 import { useCityStream } from '../useCityStream'
@@ -11,6 +12,8 @@ import { ActivityTab } from './ActivityTab'
 
 const { cities: [city], gc } = running.list_gas_cities as GasCityList
 const context = { city, gc, dashboardUrl: null, project: null, consent: 'none' as const, allow: vi.fn(), openTab: vi.fn() }
+const controls = { canChange: false, act: vi.fn(), openSession: vi.fn() }
+const ACTIVITY = <CityContext.Provider value={context}><ControlsContext.Provider value={controls}><ActivityTab /></ControlsContext.Provider></CityContext.Provider>
 
 afterEach(async () => {
   await cleanupApps()
@@ -25,7 +28,7 @@ describe('Gas City streams', () => {
       list_city_activity: read,
       watch_city_stream: () => new Promise(resolve => { finish = () => resolve(null) }),
     })
-    const app = await renderApp(<CityContext.Provider value={context}><ActivityTab /></CityContext.Provider>)
+    const app = await renderApp(ACTIVITY)
     await settle()
     const subscription = calls.find(call => call.command === 'watch_city_stream')?.args
     expect(subscription).toMatchObject({ cityPath: city.path, sessionId: null })
@@ -48,7 +51,7 @@ describe('Gas City streams', () => {
     const read = vi.fn(() => running.list_city_activity)
     const watch = vi.fn(() => { throw 'unsupported' })
     mockCommands({ list_city_activity: read, watch_city_stream: watch })
-    const app = await renderApp(<CityContext.Provider value={context}><ActivityTab /></CityContext.Provider>)
+    const app = await renderApp(ACTIVITY)
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
     expect(watch).toHaveBeenCalledTimes(1)
     expect(app.host.textContent).not.toContain('Live updates')

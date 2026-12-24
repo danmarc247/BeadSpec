@@ -1,5 +1,5 @@
 import type {
-  AgentRow, AgentState, AttentionItem, BeadLink, CityChange, CityEventRow, CityState, CitySummary, ConvoyRow, DispatchIssue, DispatchTarget,
+  AgentRow, AgentState, AttentionItem, BeadLink, CityChange, CityEventRow, CityReminder, CityState, CitySummary, ConvoyRow, DispatchIssue, DispatchTarget,
   GasCityList, LeftOutReason, MailRow,
   OrderRow, RigRow, RunRow, SectionInfo, SessionRow, WorkingItem,
 } from '../bindings'
@@ -11,7 +11,7 @@ import { createExternalChatHandlers } from './externalChat'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { createPackHandlers } from './packs'
-import { PROVIDERS } from './cityProviders'
+import { CHECKS, PROVIDERS } from './cityProviders'
 import type { DemoProject, DemoTask } from './project'
 
 // An invented city, "port-city", that works on the demo projects.
@@ -71,12 +71,24 @@ const EVENTS: Array<Pick<CityEventRow, 'kind' | 'actor' | 'subject' | 'detail'> 
   { minutes: 372, kind: 'controller.started', actor: 'gc', subject: null, detail: null },
 ]
 
+const OTHER_CITY: CityEventRow = {
+  key: 'lighthouse 12', city: 'lighthouse', at: minutesAgo(1), kind: 'session.woke', actor: 'gc', subject: 'lamp/keeper', detail: null, failure: false, bead: null,
+}
+
+const reminder = (id: string, agent: string, text: string, minutes: number): CityReminder => ({
+  id, agent, text, state: 'waiting', session_id: null, created_at: minutesAgo(minutes), deliver_after: null, expires_at: null, attempts: 0, problem: null,
+})
+const REMINDERS: CityReminder[] = [
+  { ...reminder('nudge-1', 'mayor', 'The harbor master answered. Read the mail before you plan on.', 50), state: 'failed', attempts: 3, problem: 'The session did not accept input' },
+  reminder('nudge-2', 'harbor/coder-1', 'Leave the layout of the email as it is.', 4),
+]
+
 type GasCityHandlers = Pick<CommandHandlers,
   | 'getGasCityContext' | 'listGasCities' | 'getCityOverview' | 'listCityAgents' | 'listCityRigs' | 'listCityConvoys'
   | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'
   | 'startCityLoop' | 'submitPackPublish' | 'accessRemoteCity' | 'configureCityProvider' | 'sendCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listPackRegistries' | 'changePackRegistry' | 'previewPackPublish' | 'listExternalChat' | 'readExternalMessages' | 'changeCityBinding' | 'changeExternalGroup' | 'readCityReport' | 'runCityOperation'
   | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'
-  | 'startCitySession' | 'listCityProviders' | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'
+  | 'startCitySession' | 'listCityProviders' | 'checkCityProviders' | 'openProviderSignIn' | 'setProviderDefaults' | 'createCityAgent' | 'listCityReminders' | 'listSessionHelpers' | 'readSessionHelper' | 'cloneCityRig' | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'
   | 'runCityOrder' | 'lookAtRun'>
   & ReturnType<typeof createPackHandlers> & ReturnType<typeof createCityWork>
 
@@ -152,6 +164,10 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
   const poolOf = (name: string) => /-\d$/.test(name) ? name.replace(/-\d$/, '') : null
   /** Sessions that were started by hand. */
   const started: Agent[] = []
+  const created: Agent[] = []
+  const clones: string[] = []
+  const stopped = new Set<string>()
+  let providers = PROVIDERS
   const agentOf = (id: string) => [...AGENTS, ...started].find(([name]) => sessionId(name) === id) ?? fail(`session not found: "${id}"`)
   const stateOf = ([name, , agentState]: Agent): AgentState => {
     if (paused.agents.has(name)) return 'suspended'
@@ -168,7 +184,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     }
   }
   const agents = (): AgentRow[] => [
-    ...AGENTS.map((agent): AgentRow => {
+    ...[...AGENTS, ...created].map((agent): AgentRow => {
       const [name, rig, , provider, description, size] = agent
       return {
         name, rig, provider, description, housekeeping: false, session: session(agent),
@@ -211,7 +227,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       case 'pause_rig': paused.rigs.add(change.name); break
       case 'resume_rig': paused.rigs.delete(change.name); break
       case 'pause_agent': case 'resume_agent':
-        for (const [name] of AGENTS) {
+        for (const [name] of [...AGENTS, ...created]) {
           if (name !== change.name && poolOf(name) !== change.name) continue
           if (change.kind === 'pause_agent') paused.agents.add(name)
           else paused.agents.delete(name)
@@ -221,6 +237,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       case 'wake_session': asleep.delete(agentOf(change.id)[0]); break
       case 'close_session': ended.add(agentOf(change.id)[0]); break
       case 'restart_session': break
+      case 'stop_turn': stopped.add(agentOf(change.id)[0]); break
       case 'enable_order': ordersOn.add(change.name); break
       case 'disable_order': ordersOn.delete(change.name); break
       case 'cancel_run': runStatus = 'canceled'; break
@@ -306,7 +323,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       const section = info(path, loadDetails)
       const rigs: RigRow[] = [
         { name: CITY_NAME, path: CITY_PATH, prefix: 'pc', default_branch: null, hq: true, suspended: null, exists: true, has_beads: true, agents_running: null, agents_total: null, also_in: [] },
-        ...PROJECTS.map(({ name, project_path, prefix }): RigRow => {
+        ...[...PROJECTS, ...clones.map(name => ({ name, project_path: `${CITY_PATH}/rigs/${name}`, prefix: name.slice(0, 2) }))].map(({ name, project_path, prefix }): RigRow => {
           const own = agents().filter(agent => agent.rig === name)
           return {
             name, path: project_path, prefix, default_branch: 'main', hq: false, suspended: section.needs_details ? null : paused.rigs.has(name), exists: true, has_beads: true,
@@ -337,14 +354,14 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       const messages = section.needs_details ? [] : mail.filter(message => live || message.for_you).map(message => ({ ...message }))
       return { info: section, messages, only_yours: !live && !section.needs_details, ...all(messages) }
     },
-    listCityActivity: (path, routine) => {
+    listCityActivity: (path, routine, allCities) => {
       const shown = EVENTS.filter(event => routine || !event.routine)
       return {
         info: info(path, 'files'), hidden: EVENTS.length - shown.length, truncated: false,
-        events: shown.map(({ minutes, bead: id, failure = false, kind, actor, subject, detail }, i): CityEventRow => ({
-          key: String(900 - i), at: minutesAgo(minutes), kind, actor, subject, failure, bead: id ? bead(id) : null,
+        events: [...allCities ? [OTHER_CITY] : [], ...shown.map(({ minutes, bead: id, failure = false, kind, actor, subject, detail }, i): CityEventRow => ({
+          key: String(900 - i), city: allCities ? CITY_NAME : null, at: minutesAgo(minutes), kind, actor, subject, failure, bead: id ? bead(id) : null,
           detail: detail ?? (id ? bead(id).title : null),
-        })),
+        }))],
       }
     },
     getCityUsage: path => ({ info: info(path, 'files'), available: live, today: live ? spent(0.6) : null, last_24h: live ? spent(1) : null }),
@@ -363,9 +380,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       const sample = {
         github: { title: 'Update berth availability', monitor: 'harbor', number: '42', state: 'open', actionable: 'Yes', failure_kind: 'failed checks' },
         metrics: { state: 'disabled', reason: 'Sample project' },
-        harnesses: { name: 'claude', builtin: 'Yes' },
         health: { city: 'port-city', status: 'ok' },
-        providers: { name: 'claude', display_name: 'Claude Code', status: 'configured' },
         readiness: { name: 'claude', display_name: 'Claude Code', status: 'configured' },
         services: { service_name: 'dashboard', state: 'running' },
         maintenance: { enabled: 'Yes', in_flight: 'No' },
@@ -430,7 +445,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       sentTo.set(id, target)
       return { outcome: 'sent', reason: null, message: null }
     },
-    lookAtSession: (_city, id) => {
+    lookAtSession: (_city, id, pages) => {
       const agent = agentOf(id)
       const [name, , agentState, provider] = agent
       const row = session(agent)
@@ -439,13 +454,33 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       return {
         session: row ?? { ...session([name, agent[1], 'idle', provider, null, null, 0])!, state: 'closed', live: false },
         model: provider === 'Codex' ? 'gpt-5.5' : 'opus', effort: settings.effort, permission_mode: settings.permission_mode,
-        is_busy: isLive ? agentState === 'working' && name !== 'harbor/coder-2' : null,
-        screen: isLive ? sessions.screen(name) : null, turns: sessions.look(name), truncated: false, problems: [],
+        is_busy: isLive ? agentState === 'working' && name !== 'harbor/coder-2' && !stopped.has(name) : null,
+        screen: isLive ? sessions.screen(name) : null, ...sessions.look(name, pages), problems: [],
       }
     },
-    listCityProviders: path => ({ info: info(path, 'files'), providers: PROVIDERS }),
+    listCityProviders: path => ({ info: info(path, 'files'), providers }),
+    checkCityProviders: () => CHECKS,
+    openProviderSignIn: () => null,
+    setProviderDefaults: (_city, name, values) => {
+      providers = providers.map(provider => provider.name !== name ? provider
+        : { ...provider, in_city: true, options: provider.options.map(option => ({ ...option, value: values[option.key] ?? option.value })) })
+      return null
+    },
+    createCityAgent: (_city, { name, provider, paused: isPaused }) => {
+      if (agents().some(agent => agent.name === name)) fail(`agent "${name}" already exists`)
+      created.push([name, null, 'stopped', providers.find(other => other.name === (provider || 'claude'))!.display_name, null, null, 0])
+      if (isPaused) paused.agents.add(name)
+      return null
+    },
+    listCityReminders: () => ({ reminders: exists ? REMINDERS : [], truncated: false }),
+    listSessionHelpers: (_city, id) => agentOf(id)[0] === 'harbor/coder-1' ? ['agent-berth-search'] : [],
+    readSessionHelper: () => [
+      { role: 'user', text: 'Find every place that builds the subject line of an email.', at: minutesAgo(39) },
+      { role: 'assistant', text: 'There are two: src/mail/reservation.ts and src/mail/reminder.ts. Only the first one is about reservations.', at: minutesAgo(38) },
+    ],
+    cloneCityRig: (_city, { name }) => { clones.push(name); return true },
     startCitySession: (_city, { source, name, alias, title, message }) => {
-      const provider = source === 'provider' ? PROVIDERS.find(other => other.name === name)?.display_name : AGENTS.find(([agent]) => agent === name || poolOf(agent) === name)?.[3]
+      const provider = source === 'provider' ? providers.find(other => other.name === name)?.display_name : AGENTS.find(([agent]) => agent === name || poolOf(agent) === name)?.[3]
       const agent: Agent = [title || alias || `${name} (${started.length + 1})`, null, 'idle', provider ?? fail(`Unknown ${source}: ${name}`), null, null, 0]
       started.push(agent)
       if (message) sessions.write(agent[0], message)

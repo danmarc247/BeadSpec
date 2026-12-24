@@ -16,14 +16,18 @@ import { gcCommand } from '../shared/commands'
 import { matches } from '../shared/matches'
 import { Fold, Nothing, Panel } from '../shared/Panel'
 import { SearchField } from '../shared/SearchField'
+import { CommandAction } from '../../cli/CommandAction'
 import { SessionTerminal } from '../session/SessionTerminal'
 import { AgentStatePill, Pill } from '../shared/StatePill'
 import { Term } from '../shared/Term'
-import { useCity } from '../shared/cityContext'
+import { useCity, useCityPlace } from '../shared/cityContext'
 import { shownState, stuckBeads } from '../shared/tone'
-import { useAgents, useOverview } from '../useGasCity'
+import { useAgents, useOverview, useReminders } from '../useGasCity'
 import { setUpAs, sizeText } from './agentText'
+import { NewAgent } from './NewAgent'
 import { NewSession } from './NewSession'
+import { Reminders } from './Reminders'
+import { remindersByAgent } from './reminderText'
 
 export function AgentsTab() {
   const [search, setSearch] = useState('')
@@ -50,6 +54,7 @@ function AgentList({ data, search, stuck, onSearch }: AgentListProps) {
   const helpers = found.filter(agent => agent.housekeeping)
   const places = [...new Set(own.map(agent => agent.rig))].sort((a, b) => (a ?? '').localeCompare(b ?? ''))
   const known = !data.info.needs_details
+  const reminders = remindersByAgent(useReminders().data?.reminders ?? [], data.agents)
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -60,7 +65,7 @@ function AgentList({ data, search, stuck, onSearch }: AgentListProps) {
       </div>
       <div className="flex flex-wrap items-start gap-2">
         <NewSession />
-        <Operations options={['create_agent']} />
+        <NewAgent />
       </div>
       <Truncated shown={data.agents.length} total={data.total} what="agents" />
       {own.length === 0 && (
@@ -70,7 +75,7 @@ function AgentList({ data, search, stuck, onSearch }: AgentListProps) {
       )}
       {places.map(rig => (
         <Panel key={rig ?? ''} icon={rig ? 'Building' : 'Landmark'} title={rig ? <>Rig {rig}</> : <><Term id="hq">HQ</Term>, for the whole city</>}>
-          <AgentRows agents={own.filter(agent => agent.rig === rig)} stuck={stuck} known={known} />
+          <AgentRows agents={own.filter(agent => agent.rig === rig)} stuck={stuck} known={known} reminders={reminders} />
         </Panel>
       ))}
       {data.other_sessions.length > 0 && (
@@ -85,16 +90,22 @@ function AgentList({ data, search, stuck, onSearch }: AgentListProps) {
           </ul>
         </Panel>
       )}
+      {reminders.has(null) && (
+        <Panel title="Other reminders" icon="Bell">
+          <div className="px-4 pb-3 text-sm"><Reminders reminders={reminders.get(null)!} /></div>
+        </Panel>
+      )}
       {helpers.length > 0 && (
         <Fold open={search !== ''} summary={`${helpers.length} built-in helpers that keep the city healthy`}>
-          <AgentRows agents={helpers} stuck={stuck} known={known} />
+          <AgentRows agents={helpers} stuck={stuck} known={known} reminders={reminders} />
         </Fold>
       )}
     </>
   )
 }
 
-function AgentRows({ agents, stuck, known }: { agents: AgentRow[]; stuck: ReadonlySet<string>; known: boolean }) {
+function AgentRows({ agents, stuck, known, reminders }: { agents: AgentRow[]; stuck: ReadonlySet<string>; known: boolean; reminders: ReturnType<typeof remindersByAgent> }) {
+  const place = useCityPlace()
   const { city } = useCity()
   const { canChange } = useCityControls()
   return (
@@ -116,13 +127,22 @@ function AgentRows({ agents, stuck, known }: { agents: AgentRow[]; stuck: Readon
           {canChange && !agent.housekeeping && <details className="mt-2">
             <summary className="cursor-pointer text-xs text-(--color-fg-muted)">Session and tools</summary>
             <div className="mt-2 space-y-2">
-              <NewSession of={agent} />
+              <div className="flex flex-wrap gap-2">
+                <NewSession of={agent} />
+                <CommandAction
+                  program="gc" command="prime" place={place} preset={{ args: { 'agent-name': agent.pool ?? agent.name }, flags: { strict: 'true' } }}
+                  intro={<p>These are the finished instructions that the agent gets when it starts.</p>}
+                >
+                  Show its instructions
+                </CommandAction>
+              </div>
               <Operations id={agent.name} options={['change_provider', 'delete_agent']} />
               <StartLoop key={JSON.stringify([city.path, agent.name, agent.rig])} path={city.path} agent={agent.name} rig={agent.rig} />
               <Inspect report="skills" subject={agent.name} />
               <Inspect report="mcp" subject={agent.name} />
             </div>
           </details>}
+          <Reminders reminders={reminders.get(agent.name) ?? []} />
           {agent.session && <SessionFacts session={agent.session} />}
         </li>
       ))}

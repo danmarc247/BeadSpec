@@ -1,5 +1,6 @@
 import { Inspect, Operations } from '../operations/Operations'
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { CityMail, MailRow } from '../../../bindings'
 import { cn } from '../../../lib/cn'
 import { formatAbsolute, formatRelative } from '../../../lib/format/date'
@@ -14,8 +15,10 @@ import { matches } from '../shared/matches'
 import { Nothing } from '../shared/Panel'
 import { SearchField } from '../shared/SearchField'
 import { Term } from '../shared/Term'
-import { useMail } from '../useGasCity'
+import { GAS_CITY_KEY, useMail } from '../useGasCity'
 import { PlainButton } from '../shared/PlainButton'
+import { CommandAction } from '../../cli/CommandAction'
+import { useCityPlace } from '../shared/cityContext'
 import { AnswerMail } from './AnswerMail'
 import { WriteMail } from './WriteMail'
 
@@ -32,14 +35,25 @@ const person = (name: string) => name === 'human' ? 'you' : name
 
 function Mailbox({ data }: { data: CityMail }) {
   const { canChange } = useCityControls()
+  const place = useCityPlace()
+  const client = useQueryClient()
   const [isWriting, setWriting] = useState(false)
   const [box, setBox] = useState<'yours' | 'agents'>('yours')
   const [search, setSearch] = useState('')
   const [selectedKey, select] = useState<string | null>(null)
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null)
   const inBox = data.messages.filter(message => message.for_you === (box === 'yours'))
   const found = inBox.filter(message => matches(search, message.subject, message.body, message.from, message.to))
   const groups = groupRepeated(found, ({ from, to, subject, created_at, bead }) => ({ between: [from, to], subject, at: created_at, id: bead.id }))
   const selected: Repeated<MailRow> | undefined = groups.find(group => group.key === selectedKey) ?? groups[0]
+  const canArchive = canChange && box === 'yours'
+  const ids = picked ? groups.filter(group => picked.has(group.key)).flatMap(({ newest, earlier }) => [newest, ...earlier].map(({ bead }) => bead.id)) : []
+  const unreadIds = data.messages.filter(message => !message.read && ids.includes(message.bead.id))
+  const toggle = (key: string) => {
+    const next = new Set(picked)
+    if (!next.delete(key)) next.add(key)
+    setPicked(next)
+  }
   const unread = data.messages.filter(message => message.for_you && !message.read).length
   const boxes = [
     { id: 'yours', label: unread > 0 ? `For you (${unread} unread)` : 'For you' },
@@ -50,14 +64,28 @@ function Mailbox({ data }: { data: CityMail }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="Mailbox" className="flex flex-wrap gap-1">
           {(data.only_yours ? boxes.slice(0, 1) : boxes).map(({ id, label }) => (
-            <Button key={id} size="sm" variant={box === id ? 'secondary' : 'ghost'} aria-pressed={box === id} onClick={() => { setBox(id); select(null) }}>{label}</Button>
+            <Button key={id} size="sm" variant={box === id ? 'secondary' : 'ghost'} aria-pressed={box === id} onClick={() => { setBox(id); select(null); setPicked(null) }}>{label}</Button>
           ))}
         </div>
         <div className="flex min-w-0 flex-1 basis-80 items-center justify-end gap-2">
           <SearchField label="Search mail" value={search} onChange={setSearch} />
+          {canArchive && groups.length > 0 && <Button size="sm" className="shrink-0" aria-pressed={picked !== null} onClick={() => setPicked(picked ? null : new Set())}>Select</Button>}
           {canChange && <Button size="sm" className="shrink-0" leadingIcon={<Icon name="Pencil" size="sm" />} onClick={() => setWriting(true)}>Write a message</Button>}
         </div>
       </div>
+      {picked && canArchive && (
+        <div role="group" aria-label="Selected messages" className="flex flex-wrap items-center gap-2 text-sm">
+          <span role="status">{ids.length === 1 ? '1 message selected' : `${ids.length} messages selected`}</span>
+          <Button size="sm" onClick={() => setPicked(new Set(groups.map(({ key }) => key)))}>Select all</Button>
+          <CommandAction
+            program="gc" command="mail archive" place={place} preset={{ args: { id: ids.join('\n') } }} disabled={ids.length === 0}
+            intro={<p>{ids.length === 1 ? 'The message leaves' : `${ids.length} messages leave`} the mailbox and cannot be brought back here. Archived mail is kept as closed beads. {unreadIds.length > 0 && `${unreadIds.length} of them ${unreadIds.length === 1 ? 'is' : 'are'} unread.`}</p>}
+            onDone={() => { void client.invalidateQueries({ queryKey: [GAS_CITY_KEY] }) }}
+          >
+            Archive selected…
+          </CommandAction>
+        </div>
+      )}
       {isWriting && <WriteMail onClose={() => setWriting(false)} />}
       {data.only_yours && <p className="text-xs text-(--color-fg-muted)">While the city is off, only unread mail for you can be read.</p>}
       <Truncated shown={data.messages.length} total={data.total} what="messages" />
@@ -71,8 +99,9 @@ function Mailbox({ data }: { data: CityMail }) {
           <Card className="grid min-h-64 overflow-hidden @md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <ul aria-label="Messages" className="max-h-[60vh] divide-y divide-(--color-border) overflow-y-auto border-(--color-border) @max-md:border-b @md:border-r">
               {groups.map(group => (
-                <li key={group.key}>
-                  <MessageRow group={group} selected={group === selected} onSelect={() => select(group.key)} />
+                <li key={group.key} className={cn(picked && 'flex items-start')}>
+                  {picked && canArchive && <input type="checkbox" aria-label={`Select ${group.newest.subject}`} checked={picked.has(group.key)} onChange={() => toggle(group.key)} className="ml-3 mr-1 mt-3.5 h-4 w-4 shrink-0 accent-(--color-accent)" />}
+                  <div className="min-w-0 flex-1"><MessageRow group={group} selected={group === selected} onSelect={() => select(group.key)} /></div>
                 </li>
               ))}
             </ul>

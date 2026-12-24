@@ -41,7 +41,7 @@ In Agents, you can start a session yourself. It uses your account at the model p
 
 If a session dies, its issue stays open and another session can take it.
 
-Start a session in Agents, from an agent or from a provider alone. In a session, Open its terminal attaches your terminal, and Start over in the menu gives it an empty conversation.`,
+Start a session in Agents, from an agent or from a provider alone. In a session, Open its terminal attaches your terminal, and Start over in the menu gives it an empty conversation. An agent that you create paused takes no work until you resume it, so you can read its finished instructions first.`,
       },
       keywords: ['worker', 'idle', 'pool', 'terminal', 'tmux', 'provider', 'claude', 'codex'],
       related: ['gas-city.sling', 'gas-city.cost', 'gas-city.mail'],
@@ -59,7 +59,9 @@ Start a session in Agents, from an agent or from a provider alone. In a session,
         manager: 'A rig is a project that the crew works on. One city can look after several. Every rig keeps its own work list, so you can open it in BeadSpec+ like any other project.',
         developer: `A rig is a project folder that was added to a city. It keeps its own Beads database.
 
-Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\` and may make a commit. Removing the rig leaves those files.`,
+Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\` and may make a commit. Removing the rig leaves those files.
+
+Change this rig sets another main branch, prefix, folder or database, and can restart all its agents.`,
       },
       keywords: ['project', 'repository', 'hq'],
       related: ['gas-city.what', 'beadspec.projects'],
@@ -103,7 +105,7 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       id: 'gas-city.health',
       kind: 'task',
       title: 'Check the city and its services',
-      text: 'Start with City health, then check Readiness for individual problems. Provider readiness shows which coding tools can start. Services shows background processes and lets you restart one. Doctor checks can take a little longer.',
+      text: 'Start with City health, then check Readiness for individual problems. Providers shows which coding tools are installed and signed in. Sign in opens the sign-in of a tool in your terminal, and Change defaults sets the model and the permission mode for new sessions. Services shows background processes and lets you restart one. Doctor checks can take a little longer.',
       related: ['gas-city.agents', 'gas-city.sandbox'],
     },
     {

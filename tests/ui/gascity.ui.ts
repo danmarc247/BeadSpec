@@ -142,7 +142,7 @@ test('reviews provider changes and monitor repairs on a phone without applying t
   await openTab(page, 'Health')
   const panel = page.getByRole('tabpanel')
   const press = (name: string) => panel.getByRole('button', { name, exact: true }).click()
-  await press('Provider settings')
+  await press('Providers')
   await press('New custom provider…')
   await panel.getByLabel('Provider name').fill('local')
   await panel.getByLabel('Executable', { exact: true }).fill('/opt/reviewer')

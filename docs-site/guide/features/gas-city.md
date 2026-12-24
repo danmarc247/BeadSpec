@@ -28,7 +28,9 @@ model = "a-model-of-your-account"
 
 Open **Health** in a running local city. Start with **Readiness** if an agent will not start, or **Services** if a background process stops answering. A service can be restarted individually. **Database maintenance** shows the last run and asks before starting garbage collection. **Doctor checks** runs a diagnostic without requesting repairs. The reliability report groups session outcomes, and the trace shows records from the last hour if tracing was enabled.
 
-Under **Agents**, expand **Session and tools** to see a worker’s skills and MCP servers or change its provider. **Start a session** starts an agent or a provider, with an optional title, first message, short name, model and permission mode. Session details let you rename a session, keep it awake or change its permission mode. Check the provider’s permission settings before granting more access. In **Rigs**, you can register the open project, change the default branch and remove a rig from the city.
+Under **Agents**, expand **Session and tools** to see a worker’s skills and MCP servers or change its provider. **Start a session** starts an agent or a provider, with an optional title, first message, short name, model and permission mode. Session details let you rename a session, keep it awake or change its permission mode. Check the provider’s permission settings before granting more access. **Create an agent** asks for a name, a provider and instructions. Tick **Start paused** to read the finished instructions with **Show its instructions** before the agent takes work. A reminder that waits for an agent, or could not be delivered, is listed below the agent.
+
+In **Rigs**, **Add a project** takes a folder on this computer or an `https` git address. The name, the start of the issue IDs, the main branch and the packs can be chosen first, and a folder can be added as a paused rig. **Change this rig** has the settings for later: main branch, prefix, folder, database and removal. It can also restart all agents of the rig, which stops their sessions.
 
 **Waits & loops** lists what each session waits for and when a reminder expires. **Continue now** ends a wait early, and **Cancel wait** removes it, so that the session is no longer woken by it. Ended loops stay in the list with the reason. **Retry** starts such a loop again with the same formula and check. To start a new loop, open **Agents → Session and tools → Start a loop**, choose a formula and supply any required inputs. Inputs appear on the local command line, so keep secrets out of them. The default is manual review with up to five iterations. Open **Gate, iteration limit and triggers** to set a different limit, choose a condition or hybrid gate, specify the timeout and its action, or wait for an event. Review any scripts before allowing automatic execution. For a loop waiting on a manual decision, approve the result, ask for another iteration or stop the loop. Each operation names the target and needs confirmation.
 
@@ -42,13 +44,15 @@ In WSL, open a project in the target distribution to discover its cities and rig
 
 ### Provider settings and extensions
 
-In **Health → Provider settings**, create a provider based on an existing one. You can rename the display label or remove a custom provider. Choose **New custom provider** or **Edit launch settings** to set the executable, ACP executable, arguments and environment. Enter one argument per line. Blank fields leave settings alone. Environment entries merge by name. Keep secrets out of these fields.
+**Health → Providers** shows which coding tools are installed and signed in. **Sign in** opens the sign-in of Claude Code, Codex, Gemini and others in your terminal. **Check again** asks them anew. **Change defaults** sets the model, the effort and the permission mode that new sessions start with, and warns about modes that run commands without asking. Keys for a provider belong in the file `secrets.env` of the Gas City folder, not in `city.toml`. The page shows how to create it.
+
+You can create a provider based on an existing one, rename its label or remove a custom provider. Choose **New custom provider** or **Edit launch settings** to set the executable, ACP executable, arguments and environment. Enter one argument per line. Blank fields leave settings alone. Environment entries merge by name. Keep secrets out of these fields.
 
 Under **Packs → Local registries and publishing**, adding or removing a registry changes settings across this computer. Adding an address saves it without fetching the catalogue. The pack browser still shows the public catalogue. Previewing a publish request runs a dry run. Choose **Submit request** and confirm to send the request using local credentials. A fresh preview must match before submission. Avoid changing the checkout while submitting.
 
 **Health → GitHub PR monitors** queries all configured pull request monitors. Review failures before creating repair beads. Confirmation applies to the whole selected monitor, including results hidden by search. **Usage metrics** shows the local reporting status.
 
-Use the Gas City CLI for account login and extension-specific setup beyond the [chat controls](./gas-city-chat.md).
+Use the Gas City CLI for extension-specific setup beyond the [chat controls](./gas-city-chat.md).
 
 ## Send work to a city
 
@@ -83,8 +87,9 @@ An issue that was sent cannot be called back from BeadSpec+.
 
 Click the name of an agent on the map in **Overview**, or **Look at the session** in **Agents**. Activity and sessions listen for live updates. Periodic snapshots keep the terminal current and cover interruptions to the stream. The session window shows the following details.
 
-- **Conversation:** what was said, by you, by Gas City and by the agent. Long texts are folded.
+- **Conversation:** what was said, by you, by Gas City and by the agent. Long texts are folded. **Show older messages** adds earlier parts.
 - **Terminal:** the last lines of its terminal, and **Open its terminal**, which opens it in your terminal program.
+- **Helpers:** what the agent’s own helpers were told and answered, if its coding tool records them.
 - The model, the effort and the permission mode of this session, as far as Gas City reports them.
 
 Looking does not disturb the agent. A message in the field below does reach it: the agent reads it when it is ready, or at once if you tick **Interrupt what it does now**. A message to a sleeping agent wakes it. **The agent answers with your account at the model provider, which can cost money.** An agent that asks for permission gets its answer in **Needs you**.
@@ -95,6 +100,7 @@ The menu with three dots has the rest:
 
 | Entry | What happens |
 |---|---|
+| **Stop what it does now** | The agent ends the step it is in and waits for a message. The session stays open. |
 | **Put to sleep** | The agent stops. The conversation is kept, and the agent can be woken. |
 | **Wake** | The agent starts again. It continues its conversation if its provider supports that. |
 | **Restart** | The agent stops at once. Gas City starts it again within a minute. It continues the conversation if its provider supports that, and otherwise begins a new one. |
@@ -113,7 +119,7 @@ The menu with three dots has the rest:
 
 Pausing happens at once and can be undone. Everything that lets agents work again, or that stops them in the middle of something, asks first and shows the `gc` command.
 
-In **Mail** you can answer a message, mark it as read and write to an agent that has a session. Open the thread to see related messages. You can archive or permanently delete a message addressed to you. A sent message cannot be taken back.
+In **Mail** you can answer a message, mark it as read and write to an agent that has a session. Open the thread to see related messages. You can archive or permanently delete a message addressed to you. **Select** archives several at once. A sent message cannot be taken back.
 
 These buttons need a city that runs on this computer. For a city over SSH, BeadSpec+ shows the commands instead.
 

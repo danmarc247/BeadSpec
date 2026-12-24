@@ -457,7 +457,7 @@ async fn an_unreadable_event_log_reports_a_problem_instead_of_looking_empty() {
     fs::create_dir(&log).unwrap();
     let activity = machine
         .gas_city()
-        .activity(&machine.city(), false)
+        .activity(&machine.city(), false, false)
         .await
         .unwrap();
     assert!(activity.info.partial, "{:?}", activity.info);
@@ -547,7 +547,7 @@ async fn a_stopped_city_starts_nothing_until_details_are_requested() {
         1
     );
     assert!(!orders.info.needs_details);
-    let activity = gas.activity(&city, false).await.unwrap();
+    let activity = gas.activity(&city, false, false).await.unwrap();
     assert!(!activity.events.is_empty() && activity.info.source == CitySource::Files);
     gas.usage(&city).await.unwrap();
     gas.runs(&city).await.unwrap();
@@ -692,7 +692,7 @@ async fn ui_fixtures_are_what_the_service_returns() {
         "get_city_convoy": json!(gas.convoy(&city, "al-adz", false)),
         "list_city_orders": json!(gas.orders(&city, true)),
         "list_city_mail": json!(gas.mail(&city, false)),
-        "list_city_activity": json!(gas.activity(&city, false)),
+        "list_city_activity": json!(gas.activity(&city, false, false)),
         "get_city_usage": json!(gas.usage(&city)),
         "list_city_runs": json!(gas.runs(&city)),
         "get_city_needs": json!(gas.needs_you(&city)),
@@ -710,7 +710,7 @@ async fn ui_fixtures_are_what_the_service_returns() {
         "list_city_convoys": json!(gas.convoys(&city, false)),
         "list_city_orders": json!(gas.orders(&city, true)),
         "list_city_mail": json!(gas.mail(&city, false)),
-        "list_city_activity": json!(gas.activity(&city, false)),
+        "list_city_activity": json!(gas.activity(&city, false, false)),
         "get_city_usage": json!(gas.usage(&city)),
         "list_city_runs": json!(gas.runs(&city)),
         "get_city_needs": json!(gas.needs_you(&city)),
@@ -1547,7 +1547,10 @@ fn session_city() -> Routes {
 async fn a_session_can_be_read_without_touching_it() {
     let (machine, server) = live_machine(session_city()).await;
     let gas = machine.gas_city();
-    let look = gas.look_at_session(&machine.city(), "s-1").await.unwrap();
+    let look = gas
+        .look_at_session(&machine.city(), "s-1", 1)
+        .await
+        .unwrap();
     assert_eq!(look.screen.as_deref(), Some("done\n>"));
     assert_eq!(look.turns[0].text, "List the bugs");
     assert_eq!(look.turns[1].role, "assistant");
@@ -1558,9 +1561,12 @@ async fn a_session_can_be_read_without_touching_it() {
     );
     assert!(look.problems.is_empty());
     // A conversation that cannot be read does not hide the screen.
-    let partial = gas.look_at_session(&machine.city(), "s-2").await.unwrap();
+    let partial = gas
+        .look_at_session(&machine.city(), "s-2", 1)
+        .await
+        .unwrap();
     assert_eq!((partial.turns.len(), partial.problems.len()), (0, 1));
-    assert!(gas.look_at_session(&machine.city(), "..").await.is_err());
+    assert!(gas.look_at_session(&machine.city(), "..", 1).await.is_err());
     assert!(server.changes.lock().unwrap().is_empty());
 }
 
@@ -1868,7 +1874,7 @@ async fn city_reports_are_scoped_and_changes_are_not_retried() {
     let report = gas.report(&path, CityReport::Services, "").await.unwrap();
     assert!(report.info.partial);
     assert_eq!(report.rows.len(), 1);
-    assert!(gas.report(&path, CityReport::Providers, "").await.is_err());
+    assert!(gas.report(&path, CityReport::Readiness, "").await.is_err());
     assert!(gas
         .operate(&path, CityOperation::CloseConvoy, "..", "")
         .await
@@ -1968,4 +1974,269 @@ async fn providers_come_with_their_start_settings() {
     );
     assert_eq!(options[1].value, "", "the city has chosen the empty value");
     assert_eq!(found.providers[1].display_name, "own");
+}
+
+/// Puts the answers of one test before the recorded city, which has the same paths.
+fn city_with(own: Routes) -> Routes {
+    own.into_iter().chain(running_city()).collect()
+}
+
+#[tokio::test]
+async fn providers_say_whether_they_can_start_and_keep_checked_defaults() {
+    let providers = r#"{"items":[{"name":"claude","display_name":"Claude Code","builtin":true,"city_level":false,
+        "options_schema":[{"key":"effort","label":"Effort","default":"max","choices":[{"value":"low","label":"Low"},{"value":"max","label":"Max"}]}]}]}"#;
+    let (machine, server) = live_machine(city_with(vec![
+        (
+            "/v0/city/demo-city/provider-readiness",
+            200,
+            r#"{"providers":{
+            "zcode":{"display_name":"ZCode","status":"not_installed"},
+            "codex":{"display_name":"Codex","status":"needs_auth"},
+            "claude":{"display_name":"Claude Code","status":"configured"},
+            "pi":{"display_name":"Pi","status":"probe_error","detail":"timed out"}}}"#
+                .into(),
+        ),
+        ("/v0/city/demo-city/providers/public", 200, providers.into()),
+        // What gc 1.5.3 answers for a provider that is not in city.toml.
+        (
+            "/v0/city/demo-city/provider/claude",
+            409,
+            r#"{"status":409,"detail":"provider claude is builtin"}"#.into(),
+        ),
+        ("/v0/city/demo-city/providers", 201, "{}".into()),
+    ]))
+    .await;
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let checks = gas.check_providers(&city, true).await.unwrap();
+    let states: Vec<_> = checks
+        .iter()
+        .map(|check| (check.name.as_str(), check.state))
+        .collect();
+    assert_eq!(
+        states,
+        [
+            ("claude", ProviderState::Ready),
+            ("codex", ProviderState::NeedsSignIn),
+            ("pi", ProviderState::Unknown),
+            ("zcode", ProviderState::NotInstalled),
+        ]
+    );
+    assert_eq!(checks[1].sign_in.as_deref(), Some("codex login"));
+    let asked = server.requests.lock().unwrap().join("\n");
+    assert!(asked.contains("fresh=true"), "{asked}");
+
+    let values = |value: &str| [("effort".to_owned(), value.to_owned())].into();
+    let wrong = gas
+        .set_provider_defaults(&city, "claude", &values("huge"))
+        .await
+        .unwrap_err();
+    assert!(wrong.contains("no choice"), "{wrong}");
+    gas.set_provider_defaults(&city, "claude", &values("low"))
+        .await
+        .unwrap();
+    let changes = server.changes.lock().unwrap();
+    assert_eq!(
+        changes[0].1,
+        serde_json::json!({"option_defaults":{"effort":"low"}})
+    );
+    assert_eq!(
+        changes[1].1,
+        serde_json::json!({"name":"claude","base":"builtin:claude","option_defaults":{"effort":"low"}})
+    );
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_new_agent_stays_paused_until_its_settings_are_saved() {
+    let (machine, server) = live_machine(city_with(vec![(
+        "/v0/city/demo-city/agent/tester",
+        200,
+        "{}".into(),
+    )]))
+    .await;
+    write_program(
+        &machine.root.join("gc"),
+        format!(
+            r#"#!/bin/sh
+echo "$*" >> '{log}'
+[ "$1" = version ] && exec cat '{version}'
+while [ $# -gt 0 ]; do
+  [ "$1" = --prompt-template ] && cat "$2" >> '{prompt}'
+  shift
+done
+echo '{{"ok":true}}'
+"#,
+            version = concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/gascity/cli/version.json"
+            ),
+            log = machine.path("gc.log"),
+            prompt = machine.path("prompt"),
+        ),
+    );
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let mut agent = NewAgent {
+        name: "tester".into(),
+        provider: "codex".into(),
+        prompt: "Test every change.".into(),
+        paused: false,
+    };
+    gas.create_agent(&city, &agent).await.unwrap();
+    let calls = machine.gc_calls();
+    let call = calls
+        .iter()
+        .find(|call| call.contains("agent add"))
+        .unwrap();
+    assert!(call.contains("--name tester --suspended"), "{call}");
+    assert_eq!(
+        fs::read_to_string(machine.path("prompt")).unwrap(),
+        "Test every change.\n"
+    );
+    assert_eq!(
+        server.changes.lock().unwrap()[0].1,
+        serde_json::json!({"suspended":false,"provider":"codex"})
+    );
+    agent.name = "alpha/tester".into();
+    assert!(gas.create_agent(&city, &agent).await.is_err());
+    agent.name = "--help".into();
+    assert!(gas.create_agent(&city, &agent).await.is_err());
+}
+
+#[tokio::test]
+async fn reminders_are_read_from_the_folder_of_a_city_that_is_off() {
+    let machine = Machine::new(1, true);
+    let (gas, city) = (machine.gas_city(), machine.city());
+    assert!(gas.reminders(&city).await.unwrap().reminders.is_empty());
+    fs::create_dir_all(machine.path("town/.gc/nudges")).unwrap();
+    // The form that gc 1.5.3 writes.
+    machine.write(
+        "town/.gc/nudges/state.json",
+        r#"{"pending":[{"id":"n1","agent":"mayor","session_id":"s-1","source":"session","message":"Read the mail","created_at":"2026-01-02T03:04:05Z","deliver_after":"2026-01-02T03:04:05Z","expires_at":"2026-01-03T03:04:05Z"}],
+            "dead":[{"id":"n0","agent":"alpha/worker","message":"Stop","attempts":3,"last_error":"session not found"}]}"#,
+    );
+    let found = gas.reminders(&city).await.unwrap().reminders;
+    assert_eq!(found[0].state, ReminderState::Failed);
+    assert_eq!(found[0].problem.as_deref(), Some("session not found"));
+    assert_eq!(
+        (found[1].agent.as_str(), found[1].text.as_str()),
+        ("mayor", "Read the mail")
+    );
+    machine.write("town/.gc/nudges/state.json", "{");
+    assert!(gas.reminders(&city).await.is_err());
+}
+
+#[tokio::test]
+async fn a_rig_is_copied_from_an_address_without_secrets() {
+    let (machine, server) = live_machine(city_with(vec![
+        ("/v0/city/demo-city/rigs", 202, r#"{"status":"accepted","request_id":"req-1"}"#.into()),
+        (
+            "/v0/city/demo-city/events?type=request.failed&since=5m&limit=50",
+            200,
+            r#"{"items":[{"seq":1,"type":"request.failed","payload":{"request_id":"req-1","error_message":"clone failed: repository not found"}}]}"#.into(),
+        ),
+    ])).await;
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let mut rig = RigClone {
+        name: "web".into(),
+        address: "https://me:secret@example.org/web.git".into(),
+        prefix: "w".into(),
+        branch: String::new(),
+    };
+    for address in [
+        "https://me:secret@example.org/web.git",
+        "http://example.org/web.git",
+        "file:///srv/web",
+        "git@example.org:web.git",
+    ] {
+        rig.address = address.into();
+        assert!(gas.clone_rig(&city, &rig).await.is_err(), "{address}");
+    }
+    assert!(server.changes.lock().unwrap().is_empty());
+    rig.address = "https://example.org/web.git".into();
+    let refused = gas.clone_rig(&city, &rig).await.unwrap_err();
+    assert!(refused.contains("repository not found"), "{refused}");
+    assert_eq!(
+        server.changes.lock().unwrap()[0].1,
+        serde_json::json!({"name":"web","git_url":"https://example.org/web.git","prefix":"w"})
+    );
+}
+
+#[tokio::test]
+async fn a_rig_can_change_its_prefix_and_its_folder() {
+    let (machine, server) = live_machine(city_with(vec![(
+        "/v0/city/demo-city/rig/alpha",
+        200,
+        "{}".into(),
+    )]))
+    .await;
+    let (gas, city) = (machine.gas_city(), machine.city());
+    for (action, value) in [
+        (CityOperation::ChangePrefix, "a b"),
+        (CityOperation::ChangePrefix, "-a"),
+        (CityOperation::MoveRig, "alpha"),
+        (CityOperation::MoveRig, "/no/such/folder"),
+    ] {
+        assert!(gas.operate(&city, action, "alpha", value).await.is_err());
+    }
+    assert!(server.changes.lock().unwrap().is_empty());
+    let folder = machine.path("alpha");
+    gas.operate(&city, CityOperation::ChangePrefix, "alpha", "web")
+        .await
+        .unwrap();
+    gas.operate(&city, CityOperation::MoveRig, "alpha", &folder)
+        .await
+        .unwrap();
+    let changes = server.changes.lock().unwrap();
+    assert_eq!(changes[0].1, serde_json::json!({"prefix":"web"}));
+    assert_eq!(changes[1].1, serde_json::json!({"path":folder}));
+}
+
+#[tokio::test]
+async fn the_helpers_of_a_session_can_be_read() {
+    let (machine, _server) = live_machine(city_with(vec![
+        ("/v0/city/demo-city/session/s-1/agents", 200, r#"{"agents":[{"agent_id":"agent-a1"}]}"#.into()),
+        ("/v0/city/demo-city/session/s-1/agents/agent-a1", 200, r#"{"messages":[
+            {"type":"user","timestamp":"2026-01-02T03:04:05Z","message":{"role":"user","content":"Find the template"}},
+            {"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Found it"},{"type":"tool_use","name":"Bash"}]}},
+            {"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"Bash"}]}}]}"#.into()),
+    ])).await;
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let helpers = gas.session_helpers(&city, "s-1").await.unwrap();
+    assert_eq!(helpers, ["agent-a1"]);
+    let said = gas.session_helper(&city, "s-1", &helpers[0]).await.unwrap();
+    let texts: Vec<_> = said.iter().map(|turn| turn.text.as_str()).collect();
+    assert_eq!(texts, ["Find the template", "Found it"]);
+    assert!(gas.session_helper(&city, "s-1", "..").await.is_err());
+}
+
+#[tokio::test]
+async fn the_events_of_all_cities_name_their_city() {
+    let (machine, _server) = live_machine(city_with(vec![(
+        "/v0/events",
+        200,
+        r#"{"items":[
+            {"seq":7,"type":"session.woke","ts":"2026-01-02T03:04:05Z","actor":"gc","subject":"a","city":"demo-city"},
+            {"seq":7,"type":"session.woke","ts":"2026-01-02T05:04:05+01:00","actor":"gc","subject":"b","city":"other"},
+            {"seq":1,"type":"supervisor.started","ts":"2026-01-01T03:04:05Z","actor":"gc","city":"__supervisor__"}]}"#.into(),
+    )]))
+    .await;
+    let events = machine
+        .gas_city()
+        .activity(&machine.city(), true, true)
+        .await
+        .unwrap()
+        .events;
+    let shown: Vec<_> = events
+        .iter()
+        .map(|event| (event.city.as_deref().unwrap(), event.key.as_str()))
+        .collect();
+    // 05:04 in the second zone is later than 03:04 in UTC.
+    assert_eq!(
+        shown,
+        [
+            ("other", "other 7"),
+            ("demo-city", "demo-city 7"),
+            ("Gas City", "Gas City 1")
+        ]
+    );
 }

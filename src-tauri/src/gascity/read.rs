@@ -420,6 +420,7 @@ impl Reader<'_> {
             .or_else(|| text(payload, "reason"))
             .or_else(|| bead.as_ref()?.title.clone());
         Some(CityEventRow {
+            city: text(event, "city"),
             key: number(event, "seq").map_or_else(|| format!("row-{index}"), |seq| seq.to_string()),
             at: time(event, "ts"),
             actor: text(event, "actor"),

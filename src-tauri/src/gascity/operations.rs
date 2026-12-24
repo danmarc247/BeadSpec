@@ -18,6 +18,26 @@ pub(super) fn target(value: &str) -> Result<&str, String> {
     Ok(value)
 }
 
+/// The part of an issue ID before the dash.
+pub(super) fn prefix(value: &str) -> Result<&str, String> {
+    let value = value.trim();
+    let is_word = value
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if value.is_empty() || value.len() > 32 || !is_word || value.starts_with('-') {
+        return Err("Use up to 32 letters, digits, - and _ for the prefix.".into());
+    }
+    Ok(value)
+}
+
+fn folder(value: &str) -> Result<&str, String> {
+    let value = value.trim();
+    if !Path::new(value).is_absolute() || !Path::new(value).is_dir() {
+        return Err("Choose an existing folder on this computer.".into());
+    }
+    Ok(value)
+}
+
 fn field(row: &Value, key: &str) -> Option<String> {
     match row.get(key)? {
         Value::String(_) => text(row, key),
@@ -39,10 +59,8 @@ fn field(row: &Value, key: &str) -> Option<String> {
 fn project(report: CityReport, value: &Value) -> Result<(Vec<CityReportRow>, bool), String> {
     use CityReport::*;
     let (key, fields): (&str, &[&str]) = match report {
-        Harnesses => ("items", &["name", "display_name", "builtin", "city_level"]),
         Health => ("", &["city", "status", "version", "uptime_sec"]),
         Readiness => ("items", &["display_name", "status", "detail"]),
-        Providers => ("providers", &["display_name", "status", "detail"]),
         Services => (
             "items",
             &[
@@ -228,10 +246,8 @@ impl GasCity {
         city.writable()?;
         let mut gather = Gather::new(&city);
         let answer = match report {
-            Harnesses => city.api(&["providers", "public"], &[]).await,
             Health => city.api(&["health"], &[]).await,
             Readiness => city.api(&["readiness"], &[]).await,
-            Providers => city.api(&["provider-readiness"], &[]).await,
             Services => city.api(&["services"], &[]).await,
             Maintenance => city.api(&["maintenance", "status"], &[]).await,
             History => {
@@ -378,8 +394,6 @@ impl GasCity {
         let (api, name) = city.writable()?;
         let id = match action {
             Maintain => "",
-            AddRig if Path::new(id).is_absolute() && Path::new(id).is_dir() => id,
-            AddRig => return Err("Choose an existing local project folder.".into()),
             _ => target(id)?,
         };
         let mut method = Method::POST;
@@ -429,10 +443,6 @@ impl GasCity {
                 method = Method::DELETE;
                 (vec!["provider", id], None)
             }
-            CreateAgent => (
-                vec!["agents"],
-                Some(json!({"name":id,"provider":target(value)?})),
-            ),
             DeleteAgent | ChangeProvider => {
                 let mut route = vec!["agent"];
                 route.extend(id.split('/'));
@@ -447,13 +457,14 @@ impl GasCity {
                     (route, Some(json!({"provider":target(value)?})))
                 }
             }
-            AddRig => (vec!["rigs"], Some(json!({"name":target(value)?,"path":id}))),
-            ChangeBranch => {
+            ChangeBranch | ChangePrefix | MoveRig => {
                 method = Method::PATCH;
-                (
-                    vec!["rig", id],
-                    Some(json!({"default_branch":target(value)?})),
-                )
+                let change = match action {
+                    ChangeBranch => json!({"default_branch":target(value)?}),
+                    ChangePrefix => json!({"prefix":prefix(value)?}),
+                    _ => json!({"path":folder(value)?}),
+                };
+                (vec!["rig", id], Some(change))
             }
             RemoveRig => {
                 method = Method::DELETE;

@@ -1,4 +1,4 @@
-import type { CityProvider, ProviderOption } from '../bindings'
+import type { CityProvider, ProviderCheck, ProviderOption } from '../bindings'
 
 const option = (key: string, label: string, value: string, choices: Record<string, string>): ProviderOption =>
   ({ key, label, value, choices: Object.entries(choices).map(([choice, text]) => ({ value: choice, label: text })) })
@@ -22,4 +22,9 @@ export const PROVIDERS: CityProvider[] = [
       option('model', 'Model', '', { '': 'Default', 'gpt-5.5': 'GPT-5.5' }),
     ],
   },
+]
+
+export const CHECKS: ProviderCheck[] = [
+  { name: 'claude', display_name: 'Claude Code', state: 'ready', detail: null, sign_in: 'claude auth login' },
+  { name: 'codex', display_name: 'Codex', state: 'needs_sign_in', detail: null, sign_in: 'codex login' },
 ]

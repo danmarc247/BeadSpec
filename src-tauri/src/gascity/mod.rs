@@ -7,6 +7,7 @@
 //! - `gc --city` is only used with folders that contain `city.toml`. gc accepts
 //!   a rig there too, then writes into it or reports no sessions.
 //! - Values that could not be read are `None`, never zero.
+mod agents;
 mod api;
 pub mod chat;
 pub mod contexts;
@@ -21,7 +22,7 @@ pub mod model;
 mod needs_you;
 pub mod operations;
 pub mod packs;
-mod providers;
+pub(crate) mod providers;
 mod read;
 pub mod registry;
 mod schedule;
@@ -1000,12 +1001,25 @@ impl GasCity {
         })
     }
 
-    pub async fn activity(&self, city_path: &str, routine: bool) -> Result<CityActivity, String> {
+    pub async fn activity(
+        &self,
+        city_path: &str,
+        routine: bool,
+        all_cities: bool,
+    ) -> Result<CityActivity, String> {
         let city = self.open(city_path).await?;
         let mut gather = Gather::new(&city);
         let mut events = None;
-        if city.api.is_some() {
-            let answer = city.api(&["events"], &[("limit", "1000")]).await;
+        if let Some((api, _)) = &city.api {
+            let limit = [("limit", "1000")];
+            let answer = if all_cities {
+                match api.get(&["v0", "events"], &limit).await {
+                    Ok(value) => Answer::Api(value),
+                    Err(problem) => Answer::Failed(problem),
+                }
+            } else {
+                city.api(&["events"], &limit).await
+            };
             events = gather
                 .take(answer)
                 .map(|value| list(&value, "items").to_vec());
@@ -1020,7 +1034,25 @@ impl GasCity {
                 }
             },
         };
-        let (rows, hidden) = city.reader().events(&events, routine);
+        let (mut rows, hidden) = city.reader().events(&events, routine);
+        if all_cities {
+            for row in &mut rows {
+                let of = row.city.get_or_insert_with(|| city.files.name.clone());
+                if of == "__supervisor__" {
+                    *of = "Gas City".into();
+                }
+                // Each city counts its events by itself, and only this one knows its issues.
+                row.key = format!("{of} {}", row.key);
+                if *of != city.files.name {
+                    row.bead = None;
+                }
+            }
+            let at = |row: &CityEventRow| {
+                let at = chrono::DateTime::parse_from_rfc3339(row.at.as_deref()?);
+                at.ok().map(|at| at.timestamp_millis())
+            };
+            rows.sort_by_key(|row| std::cmp::Reverse(at(row)));
+        }
         let (events, _, truncated) = bounded(rows, None, MAX_EVENTS);
         Ok(CityActivity {
             events,

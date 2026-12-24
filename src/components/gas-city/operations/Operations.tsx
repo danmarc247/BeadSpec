@@ -1,4 +1,4 @@
-import { ProviderEditor } from './ProviderEditor'
+import { Providers } from '../providers/Providers'
 import { useId, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CityOperation, CityReport, CityReportRow } from '../../../bindings'
@@ -16,8 +16,7 @@ import { GAS_CITY_KEY } from '../useGasCity'
 
 const reports = {
   github: 'GitHub PR monitors', metrics: 'Usage metrics',
-  harnesses: 'Provider settings',
-  health: 'City health', readiness: 'Readiness', providers: 'Provider readiness', services: 'Services',
+  health: 'City health', readiness: 'Readiness', services: 'Services',
   maintenance: 'Database maintenance',
   history: 'Order history', thread: 'Mail thread', skills: 'Skills', mcp: 'MCP servers',
   trace: 'Trace · last hour', reliability: 'Session reliability', doctor: 'Doctor checks',
@@ -27,8 +26,8 @@ const actions = {
   repair_monitor: 'Create repair beads for monitor',
   restart_service: 'Restart service', maintain: 'Run Dolt garbage collection', archive_mail: 'Archive message',
   derive_provider: 'Create provider based on this one', rename_provider: 'Edit display name', remove_provider: 'Remove provider',
-  create_agent: 'Create agent', change_provider: 'Change provider', delete_agent: 'Delete agent',
-  add_rig: 'Register open project', remove_rig: 'Remove rig', change_branch: 'Change default branch',
+  change_provider: 'Change provider', delete_agent: 'Delete agent',
+  remove_rig: 'Remove rig', change_branch: 'Change main branch', change_prefix: 'Change prefix', move_rig: 'Change folder',
   delete_mail: 'Delete message permanently',
   add_item: 'Add issue', remove_item: 'Remove issue', close_convoy: 'Close convoy',
   rename_session: 'Rename session', permission_mode: 'Change permission mode',
@@ -36,7 +35,7 @@ const actions = {
 } satisfies Record<CityOperation, string>
 const fields: Partial<Record<CityOperation, string>> = {
   derive_provider: 'New provider name', rename_provider: 'New display name',
-  add_rig: 'Rig name', change_branch: 'Branch name', create_agent: 'Provider name', change_provider: 'Provider name',
+  change_branch: 'Branch name', change_prefix: 'New start of the issue IDs', move_rig: 'New folder', change_provider: 'Provider name',
   add_item: 'Issue ID', remove_item: 'Issue ID', rename_session: 'New title', permission_mode: 'Provider permission mode',
 }
 
@@ -48,14 +47,12 @@ export function Operations({ id = '', options }: { id?: string; options: CityOpe
 
 function ConfirmOperation({ path, name, id, options }: { path: string; name: string; id: string; options: CityOperation[] }) {
   const [action, choose] = useState<CityOperation | null>(null)
-  const agentId = useId()
   const fieldId = useId()
-  const [agent, setAgent] = useState('')
   const [value, setValue] = useState('')
   const client = useQueryClient()
   const operation = useMutation({
     networkMode: 'always',
-    mutationFn: (selected: CityOperation) => unwrap(commands.runCityOperation(path, selected, selected === 'create_agent' ? agent.trim() : id, value.trim())),
+    mutationFn: (selected: CityOperation) => unwrap(commands.runCityOperation(path, selected, id, value.trim())),
     retry: false,
     onSuccess: () => {
       choose(null)
@@ -63,16 +60,16 @@ function ConfirmOperation({ path, name, id, options }: { path: string; name: str
     },
   })
   if (!action) return <div className="flex flex-wrap items-center gap-2">
-    {options.map(option => <Button key={option} size="sm" onClick={() => { operation.reset(); setAgent(''); setValue(''); choose(option) }}>{actions[option]}…</Button>)}
+    {options.map(option => <Button key={option} size="sm" onClick={() => { operation.reset(); setValue(''); choose(option) }}>{actions[option]}…</Button>)}
     {operation.isSuccess && <span role="status" className="text-xs">Request accepted.</span>}
   </div>
   const field = fields[action]
   return (
     <div className="space-y-2 rounded-md border border-(--color-border) p-3 text-sm">
       <p className="break-words font-medium">{actions[action]}{id && <> · {id}</>} in {name}?</p>
-      {action === 'create_agent' && <Field id={agentId} label="Agent name"><TextInput id={agentId} value={agent} disabled={operation.isPending} onChange={event => setAgent(event.target.value)} /></Field>}
       {action === 'repair_monitor' && <p>Gas City will query this monitor again and create deduplicated repair beads for all actionable pull requests, including those outside the current search.</p>}
-      {action === 'add_rig' && <p>This registers the folder with the city. Its agents can work on the project.</p>}
+      {action === 'change_prefix' && <p>Gas City uses the prefix to find the project of an issue. Change it only after the prefix of the project itself has changed, for example with bd rename-prefix. Otherwise agents no longer find its issues.</p>}
+      {action === 'move_rig' && <p>Use this after you have moved the project. Nothing is copied or moved here.</p>}
       {action === 'delete_agent' && <p>This removes the agent configuration from the city.</p>}
       {action === 'remove_rig' && <p>This removes the project from the city and changes routing for its agents.</p>}
       {action === 'pin' && <p>Gas City no longer puts this session to sleep when it has nothing to do. It keeps its place among the running sessions until you remove the pin.</p>}
@@ -81,11 +78,11 @@ function ConfirmOperation({ path, name, id, options }: { path: string; name: str
       {action === 'permission_mode' && <p>This changes what the agent can do without asking you.</p>}
       {field && <Field id={fieldId} label={field}>
         <TextInput id={fieldId} value={value}
-          onChange={event => setValue(event.target.value)} disabled={operation.isPending} maxLength={256} />
+          onChange={event => setValue(event.target.value)} disabled={operation.isPending} maxLength={action === 'move_rig' ? undefined : 256} />
       </Field>}
       {operation.isError && <p role="alert">{String(operation.error)}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="primary" loading={operation.isPending} disabled={(!!field && !value.trim()) || (action === 'create_agent' && !agent.trim())} onClick={() => operation.mutate(action)}>Confirm {actions[action].toLowerCase()}</Button>
+        <Button size="sm" variant="primary" loading={operation.isPending} disabled={!!field && !value.trim()} onClick={() => operation.mutate(action)}>Confirm {actions[action].toLowerCase()}</Button>
         <Button size="sm" disabled={operation.isPending} onClick={() => choose(null)}>Cancel</Button>
       </div>
     </div>
@@ -107,9 +104,6 @@ function Row({ row, report }: { row: CityReportRow; report: CityReport }) {
           <dd className="whitespace-pre-wrap break-words">{value}</dd></div>
       ))}
     </dl>
-    {report === 'harnesses' && label === 'name' && !facts.some(([k, v]) => k === 'builtin' && v === 'Yes') && <ProviderEditor key={first} provider={first} />}
-    {report === 'harnesses' && label === 'name' && <Operations id={first} options={facts.some(([k, v]) => k === 'builtin' && v === 'Yes')
-      ? ['derive_provider'] : ['derive_provider', 'rename_provider', 'remove_provider']} />}
     {report === 'services' && row.cells[0][0] === 'service_name' && <Operations id={title} options={['restart_service']} />}
   </li>
 }
@@ -164,19 +158,21 @@ export function Inspect({ report, subject = '' }: { report: CityReport; subject?
   </div>
 }
 
-function ReportPicker({ choices }: { choices: CityReport[] }) {
+/** Not a report: it has buttons of its own. */
+const TITLES = { ...reports, providers: 'Providers' }
+
+function ReportPicker({ choices }: { choices: (keyof typeof TITLES)[] }) {
   const { city } = useCity()
   const [selected, select] = useState(choices[0])
-  if (city.state !== 'running') return <Nothing icon="CircleHelp">Connect to a running local city to inspect {reports[selected].toLowerCase()}.</Nothing>
+  if (city.state !== 'running') return <Nothing icon="CircleHelp">Connect to a running local city to inspect {TITLES[selected].toLowerCase()}.</Nothing>
   return <>
     <div className="flex flex-wrap gap-1">
-      {choices.map(report => <Button size="sm" key={report} aria-pressed={selected === report} variant={selected === report ? 'secondary' : 'ghost'} onClick={() => select(report)}>{reports[report]}</Button>)}
+      {choices.map(report => <Button size="sm" key={report} aria-pressed={selected === report} variant={selected === report ? 'secondary' : 'ghost'} onClick={() => select(report)}>{TITLES[report]}</Button>)}
     </div>
-    {selected === 'harnesses' && <ProviderEditor key={city.path} />}
-    <Report key={selected} report={selected} subject="" />
+    {selected === 'providers' ? <Providers /> : <Report key={selected} report={selected} subject="" />}
   </>
 }
 
 export function HealthTab() {
-  return <ReportPicker choices={['health', 'readiness', 'providers', 'harnesses', 'services', 'maintenance', 'skills', 'reliability', 'trace', 'doctor', 'github', 'metrics']} />
+  return <ReportPicker choices={['health', 'readiness', 'providers', 'services', 'maintenance', 'skills', 'reliability', 'trace', 'doctor', 'github', 'metrics']} />
 }

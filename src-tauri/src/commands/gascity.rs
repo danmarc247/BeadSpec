@@ -101,14 +101,16 @@ pub async fn list_city_mail(
     gas.mail(&city_path, load_details).await
 }
 
-/// `routine` also returns housekeeping events, which make up most of the log.
+/// `routine` also returns housekeeping events, which make up most of the log. `all_cities` adds
+/// the events of the other cities on this computer.
 #[tauri::command]
 pub async fn list_city_activity(
     city_path: String,
     routine: bool,
+    all_cities: bool,
     gas: Gas<'_>,
 ) -> Result<CityActivity, String> {
-    gas.activity(&city_path, routine).await
+    gas.activity(&city_path, routine, all_cities).await
 }
 
 #[tauri::command]
@@ -309,13 +311,15 @@ pub async fn send_issue_to_city(
 }
 
 /// The screen and the conversation of one session. Reading does not disturb the agent.
+/// Each page adds older messages.
 #[tauri::command]
 pub async fn look_at_session(
     city_path: String,
     session_id: String,
+    pages: u32,
     gas: Gas<'_>,
 ) -> Result<SessionLook, String> {
-    gas.look_at_session(&city_path, &session_id).await
+    gas.look_at_session(&city_path, &session_id, pages).await
 }
 
 /// Pauses, resumes, wakes or ends a part of a running city.
@@ -427,11 +431,7 @@ pub async fn run_city_operation(
     action: CityOperation,
     id: String,
     value: String,
-    registry: State<'_, Arc<ProjectRegistry>>,
     gas: Gas<'_>,
 ) -> Result<(), String> {
-    if action == CityOperation::AddRig {
-        registry.get(&id).await?;
-    }
     gas.operate(&city_path, action, &id, &value).await
 }

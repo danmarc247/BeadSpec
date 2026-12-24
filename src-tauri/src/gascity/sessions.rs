@@ -1,5 +1,5 @@
-//! New sessions.
-use super::operations::target;
+//! New sessions, and rigs that are copied from git: gc accepts both first and ends them later.
+use super::operations::{prefix, target};
 use super::*;
 use serde_json::json;
 
@@ -7,8 +7,9 @@ use serde_json::json;
 /// a refused name less than one.
 const RESULT_LIMIT: Duration = Duration::from_secs(20);
 const RESULT_POLL: Duration = Duration::from_millis(700);
-const RESULT_EVENT: &str = "request.result.session.create";
-const FAILED_EVENT: &str = "request.failed";
+const SESSION_STARTED: &str = "request.result.session.create";
+const RIG_CREATED: &str = "request.result.rig.create";
+const REQUEST_FAILED: &str = "request.failed";
 /// More than any provider takes as the first message on its command line.
 const MAX_MESSAGE: usize = 64 * 1024;
 
@@ -63,37 +64,75 @@ impl GasCity {
             .post(name, &["sessions"], &[], Some(&body))
             .await
             .map_err(|error| error.message)?;
-        let Some(request) = text(&accepted, "request_id") else {
+        let done = city.follow(&accepted, SESSION_STARTED).await?;
+        let session = done.and_then(|payload| payload.get("session").cloned());
+        Ok(session.and_then(|session| {
+            city.reader()
+                .sessions(&[session], &[], &HashMap::new())
+                .pop()
+        }))
+    }
+
+    /// Copies a project from its git address and adds it as a rig. Returns false when gc still
+    /// works on it.
+    pub async fn clone_rig(&self, city_path: &str, new: &RigClone) -> Result<bool, String> {
+        let address = new.address.trim();
+        // A password in the address would end up in arguments and logs.
+        let is_plain = reqwest::Url::parse(address).is_ok_and(|url| {
+            url.scheme() == "https" && url.username().is_empty() && url.password().is_none()
+        });
+        if !is_plain {
+            return Err("Enter an https address without a user name or password.".into());
+        }
+        let mut body = json!({ "name": target(&new.name)?, "git_url": address });
+        if !new.prefix.trim().is_empty() {
+            body["prefix"] = json!(prefix(&new.prefix)?);
+        }
+        if !new.branch.trim().is_empty() {
+            body["default_branch"] = json!(target(&new.branch)?);
+        }
+        let city = self.open(city_path).await?;
+        let (api, name) = city.writable()?;
+        let accepted = api
+            .post(name, &["rigs"], &[], Some(&body))
+            .await
+            .map_err(|error| error.message)?;
+        Ok(city.follow(&accepted, RIG_CREATED).await?.is_some())
+    }
+}
+
+impl City {
+    /// Waits for the event that ends an accepted request. `None` when it has not come yet.
+    async fn follow(&self, accepted: &Value, done: &str) -> Result<Option<Value>, String> {
+        let (api, name) = self.writable()?;
+        let Some(request) = text(accepted, "request_id") else {
             return Ok(None);
         };
         let until = Instant::now() + RESULT_LIMIT;
         while Instant::now() < until {
             tokio::time::sleep(RESULT_POLL).await;
-            let ask = |kind| {
-                let query = [("type", kind), ("since", "5m"), ("limit", "50")];
-                async move { api.city(name, &["events"], &query).await }
+            let read = |kind: &str| {
+                let kind = kind.to_owned();
+                async move {
+                    let query = [("type", kind.as_str()), ("since", "5m"), ("limit", "50")];
+                    api.city(name, &["events"], &query).await
+                }
             };
-            // The session exists or not, whether or not this read works.
-            let (done, failed) = tokio::join!(ask(RESULT_EVENT), ask(FAILED_EVENT));
-            let find = |answer: &Result<Value, String>| {
-                let events = answer
-                    .as_ref()
-                    .map_or(&[][..], |value| list(value, "items"));
-                events
+            // The request goes on, whether or not this read works.
+            let (finished, failed) = tokio::join!(read(done), read(REQUEST_FAILED));
+            let find = |answer: Result<Value, String>| {
+                list(&answer.unwrap_or_default(), "items")
                     .iter()
                     .filter_map(|event| event.get("payload"))
                     .find(|payload| text(payload, "request_id").as_deref() == Some(&request))
                     .cloned()
             };
-            if let Some(payload) = find(&failed) {
+            if let Some(payload) = find(failed) {
                 return Err(text(&payload, "error_message")
-                    .unwrap_or_else(|| "Gas City could not start the session.".into()));
+                    .unwrap_or_else(|| "Gas City could not finish this.".into()));
             }
-            if let Some(session) = find(&done).and_then(|payload| payload.get("session").cloned()) {
-                return Ok(city
-                    .reader()
-                    .sessions(&[session], &[], &HashMap::new())
-                    .pop());
+            if let Some(payload) = find(finished) {
+                return Ok(Some(payload));
             }
         }
         Ok(None)

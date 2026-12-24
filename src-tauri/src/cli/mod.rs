@@ -269,6 +269,32 @@ fn environment(request: &CliRequest) -> Vec<(&'static str, &'static str)> {
     env
 }
 
+/// Opens the program of a provider in the terminal of the user, where it asks for the account.
+/// Only commands of `gascity::providers::sign_in` can be opened this way.
+pub async fn open_sign_in(address: &str, folder: &str, provider: &str) -> Result<(), String> {
+    let command = crate::gascity::providers::sign_in(provider)
+        .ok_or("BeadSpec+ does not know how this provider signs in.")?;
+    let target = TargetEnvironment::resolve(Some(address))?;
+    let args: Vec<String> = command[1..].iter().map(|arg| (*arg).to_owned()).collect();
+    let wanted = terminal::Wanted {
+        target: &target,
+        folder,
+        line: &command.join(" "),
+        program: command[0],
+        args: &args,
+    };
+    open_window(&wanted).await
+}
+
+async fn open_window(wanted: &terminal::Wanted<'_>) -> Result<(), String> {
+    let opening = terminal::opening(local_os(), wanted, &find_program)?;
+    let folder = match wanted.target {
+        TargetEnvironment::Local => PathBuf::from(wanted.folder),
+        _ => std::env::temp_dir(),
+    };
+    terminal::open(opening, &folder).await
+}
+
 impl Cli {
     pub async fn preview(
         &self,
@@ -364,12 +390,7 @@ impl Cli {
             program: &prepared.program,
             args: &prepared.checked.args,
         };
-        let opening = terminal::opening(local_os(), &wanted, &find_program)?;
-        let folder = match prepared.target {
-            TargetEnvironment::Local => PathBuf::from(&prepared.folder),
-            _ => std::env::temp_dir(),
-        };
-        terminal::open(opening, &folder).await
+        open_window(&wanted).await
     }
 
     /// Asks a running command to stop. Returns false when it has already ended.

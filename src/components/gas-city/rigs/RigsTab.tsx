@@ -1,6 +1,4 @@
-import { Operations } from '../operations/Operations'
 import type { CityRigs, RigRow } from '../../../bindings'
-import { useActiveProject } from '../../../hooks/useProject'
 import { cn } from '../../../lib/cn'
 import { useGitViews } from '../../../stores/moduleSettings'
 import { Button } from '../../ui/Button'
@@ -9,14 +7,13 @@ import { ActionButton } from '../control/ActionButtons'
 import { rigAction } from '../control/cityActions'
 import { useCityControls } from '../control/controls'
 import { CitySection, Truncated } from '../shared/CitySection'
-import { CopyCommand } from '../shared/CopyCommand'
-import { folderOf, gcCommand, hostOf } from '../shared/commands'
-import { Panel } from '../shared/Panel'
 import { Pill } from '../shared/StatePill'
 import { Term } from '../shared/Term'
 import { useCity } from '../shared/cityContext'
 import { useCityNavigation } from '../shared/useCityNavigation'
 import { useRigs } from '../useGasCity'
+import { AddRig } from './AddRig'
+import { RigSettings } from './RigSettings'
 
 export function RigsTab() {
   const query = useRigs()
@@ -75,7 +72,7 @@ function RigCard({ rig }: { rig: RigRow }) {
       {canChange && !rig.hq && rig.suspended !== null && (
         <div className="mt-auto"><ActionButton action={rigAction(city.path, rig)} about={rig.name} size="sm" /></div>
       )}
-      {!rig.hq && <Operations id={rig.name} options={['change_branch', 'remove_rig']} />}
+      {!rig.hq && <RigSettings rig={rig} />}
       {rig.also_in.length > 0 && <Warning icon="Copy">Also a rig of {rig.also_in.join(', ')}. Agents of both cities may work on the same beads.</Warning>}
     </li>
   )
@@ -103,24 +100,5 @@ function Warning({ icon, children }: { icon: 'FolderX' | 'CircleHelp' | 'Copy'; 
       <Icon name={icon} size="sm" className="mt-0.5 shrink-0 text-(--color-warning)" />
       <span>{children}</span>
     </p>
-  )
-}
-
-function AddRig({ rigs }: { rigs: RigRow[] }) {
-  const gitViews = useGitViews()
-  const { city } = useCity()
-  const { isOpen } = useCityNavigation()
-  const project = useActiveProject()
-  const outside = project !== null && hostOf(project) === hostOf(city.path)
-    && !rigs.some(rig => rig.path !== null && isOpen(rig.path, rig.hq ? null : rig.name))
-  const folder = outside ? folderOf(project) : '~/path/to/project'
-  return (
-    <Panel title={outside ? 'Add the open project to this city' : 'Add another project'} icon="Plus">
-      <div className="space-y-2 p-4">
-        {outside && <Operations id={project} options={['add_rig']} />}
-        <CopyCommand command={gcCommand(city.path, 'rig', 'add', folder)} />
-        <p className="text-xs text-(--color-fg-muted)">This changes the project: it sets up Beads there{gitViews ? ', edits .gitignore and may make a commit' : ' and may change other project files'}.</p>
-      </div>
-    </Panel>
   )
 }

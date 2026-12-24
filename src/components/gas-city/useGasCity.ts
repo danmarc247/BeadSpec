@@ -78,7 +78,8 @@ export const useRigs = () => useCityQuery('rigs', 'city', (path, load) => unwrap
 export const useConvoys = () => useCityQuery('convoys', 'all', (path, load) => unwrap(commands.listCityConvoys(path, load)))
 export const useConvoy = (id: string) => useCityQuery('convoy', 'all', (path, load) => unwrap(commands.getCityConvoy(path, id, load)), id)
 export const useMail = () => useCityQuery('mail', 'city', (path, load) => unwrap(commands.listCityMail(path, load)))
-export const useActivity = (routine: boolean) => useCityQuery('activity', 'none', path => unwrap(commands.listCityActivity(path, routine)), String(routine))
+export const useActivity = (routine: boolean, allCities: boolean) =>
+  useCityQuery('activity', 'none', path => unwrap(commands.listCityActivity(path, routine, allCities)), `${routine} ${allCities}`)
 export const useUsage = () => useCityQuery('usage', 'none', path => unwrap(commands.getCityUsage(path)))
 export const useRuns = () => useCityQuery('runs', 'none', path => unwrap(commands.listCityRuns(path)))
 /** Only a running city counts. The numbers come from its log of model calls. */
@@ -98,6 +99,16 @@ export function useOrders(): { query: UseQueryResult<CityOrders>; loadingResults
   const results = useOrderResults()
   const list = useOrderQuery(false, !results.data)
   return { query: results.data ? results : list, loadingResults: results.isLoading }
+}
+
+/** Messages that wait for a session. Read from a file, so it works while the city is off. */
+export function useReminders() {
+  const { city } = useCity()
+  return useQuery({
+    queryKey: [GAS_CITY_KEY, 'reminders', city.path],
+    queryFn: () => unwrap(commands.listCityReminders(city.path)),
+    refetchInterval: city.state === 'running' ? POLL_MS : false, retry: false,
+  })
 }
 
 /** The coding agents that a running city can start. They change only when its settings do. */

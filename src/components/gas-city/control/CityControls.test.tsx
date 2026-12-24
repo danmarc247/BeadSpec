@@ -118,7 +118,7 @@ describe('the session of an agent', () => {
 
   it('shows what was said as plain text, and with which settings', async () => {
     const calls = await open({ look_at_session: look() })
-    expect(calls('look_at_session')[0]).toEqual({ cityPath: CITY, sessionId: row.id })
+    expect(calls('look_at_session')[0]).toEqual({ cityPath: CITY, sessionId: row.id, pages: 1 })
     expect(text()).toContain('permission mode bypass')
     expect(text()).toContain('Ready for a message')
     expect(text()).toContain('<b>Done</b>')
@@ -172,13 +172,9 @@ describe('the session of an agent', () => {
 describe('the commands of a session', () => {
   const row = running.list_city_agents.agents.find(agent => agent.session)!.session!
   const looks = { session: row, model: null, effort: null, permission_mode: null, is_busy: false, screen: '>', turns: [], truncated: false, problems: [] }
-  const preview = (args: Record<string, unknown>) => {
-    const { command, args: values } = args.request as { command: string[]; args: string[][] }
-    return { command: ['gc', ...command, ...values.flat()].join(' '), folder: CITY, host: null, risk: 'destructive', mode: command[1] === 'attach' ? 'terminal' : 'run', asks: true, notes: [], token: '1' }
-  }
 
   it('starts a conversation over only after a question that says what is forgotten', async () => {
-    const calls = await showCity('agents', { look_at_session: looks, preview_cli_command: preview, run_cli_command: { end: 'finished', exit_code: 0, stdout: '', stderr: '', truncated: false } })
+    const calls = await showCity('agents', { look_at_session: looks, run_cli_command: { end: 'finished', exit_code: 0, stdout: '', stderr: '', truncated: false } })
     await click(button(`Look at the session of ${row.title}`))
     await chooseFrom('More for this session', 'Start over…')
     expect(text()).toContain('no longer knows what was said before')
@@ -187,7 +183,7 @@ describe('the commands of a session', () => {
   })
 
   it('opens the terminal of the agent', async () => {
-    const calls = await showCity('agents', { preview_cli_command: preview, open_cli_in_terminal: null })
+    const calls = await showCity('agents', { open_cli_in_terminal: null })
     await click(button(`Open the terminal of ${row.title}`))
     expect(text()).toContain(`gc session attach ${row.id}`)
     await click(button('Open terminal'))
