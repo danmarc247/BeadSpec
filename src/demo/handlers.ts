@@ -378,6 +378,12 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     // Desktop integration
     getShortcutStatus: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: options.shortcut === 'free' }),
     registerQuickCaptureShortcut: () => null,
-    validateBinaryPath: () => null,
+    // Knows the usual places only, such as /usr/local/bin/bd.
+    validateBinaryPath: (tool, path) => {
+      const entered = path.trim()
+      if (entered === '' || /^\/(usr\/local|opt\/homebrew|home\/dev\/\.local)\/bin\/[\w-]+$/.test(entered) && entered.endsWith(`/${tool}`)) return null
+      if (!entered.startsWith('/')) return fail('Enter the full path of the program.')
+      return fail(entered.endsWith('/') ? 'This is a folder. Enter the path of the program in it.' : 'There is no file at this path.')
+    },
   }
 }

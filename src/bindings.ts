@@ -255,14 +255,8 @@ export const commands = {
 	 *  Returns `Err` if it is invalid or taken by another program. The old one then still works.
 	 */
 	registerQuickCaptureShortcut: (shortcut: string) => typedError<null, string>(__TAURI_INVOKE("register_quick_capture_shortcut", { shortcut })),
-	/**
-	 *  Tauri command: validate a custom binary path before the frontend persists it.
-	 * 
-	 *  Checks that the path exists and has the executable bit set (Unix).  The
-	 *  frontend should call this whenever the user changes any binary path in
-	 *  Settings and display the returned error string if `Err` is returned.
-	 */
-	validateBinaryPath: (path: string) => typedError<null, string>(__TAURI_INVOKE("validate_binary_path", { path })),
+	/**  Check the path that the settings name for `tool`, one of the fields of `BinaryPaths`. */
+	validateBinaryPath: (tool: string, path: string) => typedError<null, string>(__TAURI_INVOKE("validate_binary_path", { tool, path })),
 	/**  Which coding agents there are where the project lives, and what they have from BeadSpec. */
 	inspectCodingAgents: (targetPath: string | null) => typedError<CodingAgentsReport, string>(__TAURI_INVOKE("inspect_coding_agents", { targetPath })),
 	/**  The exact change an action would make. Changes nothing. */

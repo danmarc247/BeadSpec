@@ -28,7 +28,7 @@ The switches are in **Settings → Your view** and take effect at once:
 
 ## Binary paths
 
-If a program is not on your `PATH`, enter its full path in **Settings → Binary Paths**. An empty field means that the program is looked up on the `PATH`. The paths apply to this computer only: inside WSL and on an SSH host, the program has to be on the `PATH` there. The field `dolt` has no effect at present.
+If a program is not on your `PATH`, enter its full path in **Settings → Binary Paths**. An empty field means that the program is looked up on the `PATH`. The paths apply to this computer only: inside WSL and on an SSH host, the program has to be on the `PATH` there. One exception: for a project inside WSL, a Linux path to GitNexus is used there.
 
 ## OpenSpec
 

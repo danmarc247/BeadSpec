@@ -165,6 +165,18 @@ describe('writes', () => {
   })
 })
 
+// These rules mirror check_program_path() in src-tauri/src/commands/app.rs.
+describe('validateBinaryPath', () => {
+  it.each([
+    ['/usr/local/bin/bd', null], ['', null], ['bd', 'Enter the full path of the program.'],
+    ['/usr/local/bin/', 'This is a folder. Enter the path of the program in it.'], ['/usr/local/bin/bb', 'There is no file at this path.'],
+  ])('checks "%s"', async (path, problem) => {
+    const { handlers } = setup()
+    const check = async () => handlers.validateBinaryPath('bd', path)
+    expect(await check().catch(String)).toBe(problem)
+  })
+})
+
 // These rules mirror plan_sync() in src-tauri/src/openspec_tasks.rs.
 describe('listPlanDifferences', () => {
   it('has one ticked task with an open issue, until the issue is closed', async () => {

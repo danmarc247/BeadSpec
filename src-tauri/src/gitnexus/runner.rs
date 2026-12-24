@@ -25,7 +25,7 @@ pub(super) struct Output {
 /// Locate `gitnexus`: the path from Settings first, then PATH. There is no
 /// `npx` fallback, because that would download about 1.9 GB unasked.
 pub(super) fn find_binary(settings_path: &str, path: Option<&OsStr>) -> Option<PathBuf> {
-    let configured = Path::new(settings_path);
+    let configured = Path::new(settings_path.trim());
     if configured.is_file() {
         return Some(configured.to_path_buf());
     }
@@ -44,6 +44,7 @@ pub(super) async fn find_binary_in_wsl(
     wsl: &crate::wsl::WslWorkspace,
     settings_path: &str,
 ) -> Option<PathBuf> {
+    let settings_path = settings_path.trim();
     if settings_path.starts_with('/') && !settings_path.chars().any(char::is_control) {
         if let Ok(out) = wsl
             .run_with_options(
@@ -301,6 +302,10 @@ mod tests {
         std::fs::write(&configured, "").unwrap();
         assert_eq!(
             find_binary(configured.to_str().unwrap(), path),
+            Some(configured.clone())
+        );
+        assert_eq!(
+            find_binary(&format!(" {} ", configured.display()), path),
             Some(configured)
         );
         assert_eq!(find_binary("/missing/gitnexus", path), Some(found));

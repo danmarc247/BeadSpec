@@ -62,6 +62,7 @@ pub struct DoltRevision {
 
 /// Locate `ruflo` — check settings override first, then nvm dirs, then PATH.
 pub(crate) fn find_ruflo_with_override(settings_path: &str) -> Option<std::path::PathBuf> {
+    let settings_path = settings_path.trim();
     // Section 5.2: settings override takes priority
     if !settings_path.is_empty() {
         let p = std::path::PathBuf::from(settings_path);

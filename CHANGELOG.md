@@ -7,6 +7,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ## [0.4.0] - 2026-12-24
 ### Fixed
 - **Quick Capture shortcut:** the old shortcut keeps working when the new one is invalid or used by another program
+- **Binary Paths** in Settings shows a message when a path does not lead to a program. Spaces around a path are ignored
 
 ## [0.4.0] - 2026-12-23
 

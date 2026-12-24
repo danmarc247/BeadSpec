@@ -11,6 +11,7 @@ pub(crate) fn apply_no_window(command: &mut Command) {
 /// Locate `bd` — check settings override first, then PATH, then common install locations.
 /// Pass an empty string for `settings_path` to skip the override check.
 pub fn find_bd(settings_path: &str) -> Option<PathBuf> {
+    let settings_path = settings_path.trim();
     if !settings_path.is_empty() {
         let p = PathBuf::from(settings_path);
         if p.is_file() {
@@ -254,6 +255,17 @@ pub(crate) async fn spawn_managed_full(
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    #[test]
+    fn programs_are_found_with_spaces_around_the_path_in_the_settings() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = dir.path().join("my-program");
+        std::fs::write(&program, "").unwrap();
+        let entered = format!(" {} ", program.display());
+        assert_eq!(find_bd(&entered).as_ref(), Some(&program));
+        let ruflo = crate::commands::external::find_ruflo_with_override(&entered);
+        assert_eq!(ruflo, Some(program));
+    }
 
     #[cfg(unix)]
     #[tokio::test]

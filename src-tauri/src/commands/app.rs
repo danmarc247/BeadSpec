@@ -1,41 +1,46 @@
+use std::io::ErrorKind;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-// ── Binary path validation ────────────────────────────────────────────────────
-
-/// Validate that a custom binary path exists and is executable.
-///
-/// Called by the settings UI before persisting a new path so that the user
-/// gets immediate feedback if the path is wrong or not executable.  Returns
-/// `Ok(())` on success and a user-readable `Err` string otherwise.
-pub fn validate_binary_path_impl(path: &str) -> Result<(), String> {
+/// Check a path from Settings > Binary Paths. An empty one is fine: the program is then looked
+/// up. The error is shown to the user.
+fn check_program_path(path: &str) -> Result<(), String> {
+    let path = path.trim();
     if path.is_empty() {
-        return Err("Path must not be empty".to_string());
+        return Ok(());
     }
-    let p = std::path::Path::new(path);
-    if !p.exists() {
-        return Err(format!("Binary not found: {}", path));
+    if !Path::new(path).is_absolute() {
+        return Err("Enter the full path of the program.".into());
     }
-    // Check executable bit on Unix systems
+    let meta = std::fs::metadata(path).map_err(|error| match error.kind() {
+        ErrorKind::NotFound | ErrorKind::NotADirectory => "There is no file at this path.".into(),
+        _ => format!("This path could not be checked: {error}"),
+    })?;
+    if meta.is_dir() {
+        return Err("This is a folder. Enter the path of the program in it.".into());
+    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let meta = std::fs::metadata(p).map_err(|e| e.to_string())?;
         if meta.permissions().mode() & 0o111 == 0 {
-            return Err(format!("File is not executable: {}", path));
+            return Err("This file is not a program: it has no permission to run.".into());
         }
     }
     Ok(())
 }
 
-/// Tauri command: validate a custom binary path before the frontend persists it.
-///
-/// Checks that the path exists and has the executable bit set (Unix).  The
-/// frontend should call this whenever the user changes any binary path in
-/// Settings and display the returned error string if `Err` is returned.
+/// Check the path that the settings name for `tool`, one of the fields of `BinaryPaths`.
 #[tauri::command]
 #[specta::specta]
-pub async fn validate_binary_path(path: String) -> Result<(), String> {
-    validate_binary_path_impl(&path)
+pub async fn validate_binary_path(tool: String, path: String) -> Result<(), String> {
+    // GitNexus also runs inside WSL, with the same setting. Windows cannot see such a path.
+    if cfg!(windows) && tool == "gitnexus" && path.trim().starts_with('/') {
+        return Ok(());
+    }
+    // A path in the network can take a while.
+    tauri::async_runtime::spawn_blocking(move || check_program_path(&path))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 fn shortcut_status(state: &Mutex<crate::AppState>) -> crate::ShortcutStatus {
@@ -81,65 +86,51 @@ mod tests {
     use super::*;
 
     #[test]
-    fn validate_binary_path_rejects_empty_string() {
-        let result = validate_binary_path_impl("");
-        assert!(result.is_err(), "empty path should be rejected");
-        assert!(
-            result.unwrap_err().contains("must not be empty"),
-            "error message should mention empty"
-        );
-    }
-
-    #[test]
-    fn validate_binary_path_rejects_nonexistent_file() {
-        let result = validate_binary_path_impl("/nonexistent/path/to/binary");
-        assert!(result.is_err(), "nonexistent path should be rejected");
-        let err = result.unwrap_err();
-        assert!(
-            err.contains("Binary not found"),
-            "error should mention Binary not found, got: {err}"
-        );
-    }
-
-    #[test]
-    #[cfg(unix)]
-    fn validate_binary_path_accepts_executable() {
-        // /bin/sh is guaranteed to exist and be executable on all Unix platforms
-        let result = validate_binary_path_impl("/bin/sh");
-        assert!(
-            result.is_ok(),
-            "existing executable should be accepted, got: {:?}",
-            result
-        );
-    }
-
-    #[test]
-    #[cfg(unix)]
-    fn validate_binary_path_rejects_non_executable_file() {
-        use std::io::Write;
-        // Create a temp file with no execute bit
-        let dir = std::env::temp_dir();
-        let file_path = dir.join("test_non_executable_beads");
-        {
-            let mut f = std::fs::File::create(&file_path).expect("create temp file");
-            f.write_all(b"not a real binary").expect("write");
+    fn a_path_is_optional_but_has_to_be_a_full_one() {
+        assert_eq!(check_program_path(""), Ok(()));
+        assert_eq!(check_program_path("  "), Ok(()));
+        for path in ["bd", "bin/bd", "~/bin/bd"] {
+            let error = check_program_path(path).unwrap_err();
+            assert_eq!(error, "Enter the full path of the program.", "{path}");
         }
-        // Ensure no execute bit
+    }
+
+    #[test]
+    fn a_missing_file_and_a_folder_are_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("bd");
+        assert_eq!(
+            check_program_path(missing.to_str().unwrap()).unwrap_err(),
+            "There is no file at this path."
+        );
+        assert_eq!(
+            check_program_path(dir.path().to_str().unwrap()).unwrap_err(),
+            "This is a folder. Enter the path of the program in it."
+        );
+    }
+
+    #[test]
+    fn a_program_is_accepted_also_with_spaces_around_its_path() {
+        let program = std::env::current_exe().unwrap();
+        let program = program.to_str().unwrap();
+        assert_eq!(check_program_path(program), Ok(()));
+        assert_eq!(check_program_path(&format!(" {program} ")), Ok(()));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_file_that_cannot_run_is_refused() {
         use std::os::unix::fs::PermissionsExt;
-        let mut perms = std::fs::metadata(&file_path)
-            .expect("metadata")
-            .permissions();
-        perms.set_mode(0o644);
-        std::fs::set_permissions(&file_path, perms).expect("set permissions");
-
-        let result = validate_binary_path_impl(file_path.to_str().unwrap());
-        std::fs::remove_file(&file_path).ok();
-
-        assert!(result.is_err(), "non-executable file should be rejected");
-        let err = result.unwrap_err();
-        assert!(
-            err.contains("not executable"),
-            "error should mention not executable, got: {err}"
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::set_permissions(file.path(), std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(
+            check_program_path(file.path().to_str().unwrap()).unwrap_err(),
+            "This file is not a program: it has no permission to run."
+        );
+        let below_a_file = file.path().join("bd");
+        assert_eq!(
+            check_program_path(below_a_file.to_str().unwrap()).unwrap_err(),
+            "There is no file at this path."
         );
     }
 }
