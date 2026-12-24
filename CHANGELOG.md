@@ -4,16 +4,20 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-12-24
-### Fixed
-- **Quick Capture shortcut:** the old shortcut keeps working when the new one is invalid or used by another program
-- **Binary Paths** in Settings shows a message when a path does not lead to a program. Spaces around a path are ignored
 ### Added
 - **Tools & Updates** also covers Dolt, Ruflo, GitHub CLI, the coding agents and the agent environments, including Orca. Several tools can be updated one after another, with a warning if a tool is running, a main version changes or the version of Beads was not tested. Copies from npm, Bun, pnpm and Yarn can be set back to the previous version. New versions can be checked once a day; this is off at first
 - New versions of BeadSpec are shown with their changes and a link to the download page
 
 ### Changed
 - The setup page of a missing tool uses the same install commands as Tools & Updates. Ruflo can be installed from it
+
+### Fixed
+- **Quick Capture shortcut:** the old shortcut keeps working when the new one is invalid or used by another program
+- **Binary Paths** in Settings shows a message when a path does not lead to a program. Spaces around a path are ignored
+- New and changed plans keep appearing after a switch between Git branches that replaces the folder of the plans at once
+
+### Security
+- The last two Rust libraries with a known vulnerability are removed, together with code that nothing used any more
 
 ## [0.4.0] - 2026-12-24
 

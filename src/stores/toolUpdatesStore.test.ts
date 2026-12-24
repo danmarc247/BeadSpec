@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildDemoAppRelease, buildDemoToolsReport } from '../demo/tools'
-import type { StorageLike } from './liveModeStore'
+import type { StorageLike } from '../lib/storage'
 import { DAY_MS, TOOL_UPDATES_STORAGE_KEY, createToolUpdatesStore } from './toolUpdatesStore'
 
 const memory = (initial?: string): StorageLike => {

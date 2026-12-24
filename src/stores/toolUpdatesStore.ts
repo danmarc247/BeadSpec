@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import type { AppRelease, ToolsEnvironmentReport } from '../bindings'
 import { updatesOf, type ToolUpdate } from '../lib/toolUpdates'
-import type { StorageLike } from './liveModeStore'
+import { isRecord } from '../lib/isRecord'
+import { browserStorage, type StorageLike } from '../lib/storage'
 
 export const TOOL_UPDATES_STORAGE_KEY = 'beadspec:tool-updates'
 export const DAY_MS = 24 * 60 * 60_000
@@ -29,7 +30,6 @@ interface ToolUpdatesState extends Saved {
 const EMPTY: Saved = { places: {}, checkedAt: {}, app: null, announced: [] }
 const placeOf = (targetPath: string | null) => targetPath ?? 'local'
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isUpdate = (value: unknown): value is ToolUpdate => isRecord(value) && [value.id, value.name, value.version].every(text => typeof text === 'string')
 
 function read(storage: StorageLike | null): Saved {
@@ -45,14 +45,6 @@ function read(storage: StorageLike | null): Saved {
     }
   } catch {
     return EMPTY
-  }
-}
-
-function browserStorage(): StorageLike | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage ?? null
-  } catch {
-    return null
   }
 }
 
