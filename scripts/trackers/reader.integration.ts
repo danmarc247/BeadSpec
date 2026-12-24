@@ -1,4 +1,4 @@
-// Runs src-tauri/tests/trackers.rs, BeadSpec's own reader, against the mock servers.
+// Runs src-tauri/tests/trackers.rs, BeadSpec+'s own reader, against the mock servers.
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'

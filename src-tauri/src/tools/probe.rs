@@ -37,7 +37,7 @@ const QUIET: [(&str, &str); 7] = [
 ];
 
 /// Search path for looking at tools and for changing them, so that both see the
-/// same programs. `$base` keeps the path that BeadSpec's other commands get.
+/// same programs. `$base` keeps the path that BeadSpec+'s other commands get.
 ///
 /// WSL adds the Windows folders to `PATH`. A Windows `npm` or `bd` found there
 /// would act on Windows while the wizard says WSL, so those folders are left out.
@@ -476,14 +476,14 @@ pub(crate) fn is_program(path: &Path) -> bool {
 /// Where to look on this computer. Tests point it at a temporary folder.
 pub struct ThisComputer {
     os: TargetOs,
-    /// The folders of `PATH` and of Homebrew. BeadSpec itself uses only programs in these.
+    /// The folders of `PATH` and of Homebrew. BeadSpec+ itself uses only programs in these.
     dirs: Vec<PathBuf>,
     /// Folders of installers that are often missing from the `PATH` of an app.
     more_dirs: Vec<PathBuf>,
     binary_paths: BinaryPaths,
     /// Orca's command inside its app. It is not needed on `PATH`.
     orca_dirs: Vec<PathBuf>,
-    /// Beads and OpenSpec are looked for exactly as when BeadSpec uses them.
+    /// Beads and OpenSpec are looked for exactly as when BeadSpec+ uses them.
     same_as_app: bool,
 }
 
@@ -927,10 +927,10 @@ pub fn parse_remote_probe_output(
             };
             let mut probe = ToolProbeResult::read(id, path, tool_value("REAL"), &answer);
             probe.owner = tool_value("OWNER");
-            // BeadSpec itself runs only these.
+            // BeadSpec+ itself runs only these.
             if id.tool().group == ToolGroup::Core && !answer.failed {
                 probe.note = tool_value("HIDDEN").map(|folder| {
-                    format!("BeadSpec cannot use this copy yet: commands it sends to this computer do not look in {folder}. Add that folder to PATH for non-interactive shells there.")
+                    format!("BeadSpec+ cannot use this copy yet: commands it sends to this computer do not look in {folder}. Add that folder to PATH for non-interactive shells there.")
                 });
             }
             (id, probe)
@@ -1229,7 +1229,7 @@ OTHER_gc=/usr/bin/gc
         })
     }
 
-    /// Every tool that BeadSpec knows, here and at the other end of a connection.
+    /// Every tool that BeadSpec+ knows, here and at the other end of a connection.
     #[cfg(unix)]
     #[tokio::test]
     async fn every_tool_is_found_missing_too_old_and_broken_in_the_same_way_everywhere() {

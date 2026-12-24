@@ -159,7 +159,7 @@ function AddProject() {
       </div>
 
       <div className="@container flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pt-1 pb-5">
-        <p className="text-sm text-(--color-fg-muted)">A project is the folder that holds your work list or plans. BeadSpec looks into it first and changes nothing.</p>
+        <p className="text-sm text-(--color-fg-muted)">A project is the folder that holds your work list or plans. BeadSpec+ looks into it first and changes nothing.</p>
 
         <div role="radiogroup" aria-label="Where is it?" className="grid grid-cols-2 gap-2 @compact:flex @compact:*:flex-auto">
           {sources.map(option => (
@@ -258,7 +258,7 @@ function AddProject() {
               </div>
               {!found.capabilities.has_beads && (
                 <p className="text-sm text-(--color-fg-muted)">
-                  It has no Beads work list, so BeadSpec shows only the parts that are there.{' '}
+                  It has no Beads work list, so BeadSpec+ shows only the parts that are there.{' '}
                   <Button variant="link" className="h-auto border-0 p-0 font-normal" onClick={() => setSettingUp(true)}>Set up Beads here</Button>
                 </p>
               )}
@@ -268,7 +268,7 @@ function AddProject() {
             <section aria-label="Nothing found yet" className="flex flex-col items-start gap-3 rounded-lg bg-(--color-surface) p-4 ring-1 ring-(--color-border) ring-inset">
               <div>
                 <h3 role="status" className="text-sm font-medium text-(--color-fg)">This folder has no work in it yet</h3>
-                <p className="mt-1 text-sm text-(--color-fg-muted)">BeadSpec looked in {found.name} for a work list from Beads and plans from OpenSpec. You can start a work list here, or choose another folder.</p>
+                <p className="mt-1 text-sm text-(--color-fg-muted)">BeadSpec+ looked in {found.name} for a work list from Beads and plans from OpenSpec. You can start a work list here, or choose another folder.</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button variant="primary" onClick={() => setSettingUp(true)}>Set up Beads here</Button>
@@ -314,7 +314,7 @@ interface HostFieldProps { id: string; value: string; error?: string; onChange: 
 function HostField({ id, value, error, onChange, onEnter, action }: HostFieldProps) {
   const hosts = useQuery({ queryKey: ['ssh-hosts'], queryFn: () => commands.listSshHosts(), staleTime: 60_000, retry: false }).data ?? []
   return (
-    <Field id={id} label="Host" helper="A name from your SSH settings, or user@host. BeadSpec signs in with your own keys and never asks for a password." error={error}>
+    <Field id={id} label="Host" helper="A name from your SSH settings, or user@host. BeadSpec+ signs in with your own keys and never asks for a password." error={error}>
       <div className="flex gap-2">
         <TextInput
           id={id}
@@ -340,7 +340,7 @@ function LocalRigs({ name, chosen, onChoose }: { name: string; chosen: string | 
   const { data, isPending, error, refetch } = useCityList(null)
   if (isPending) return <p role="status" className="text-sm text-(--color-fg-muted)">Looking for cities on this computer…</p>
   if (error) {
-    return <Notice title="BeadSpec could not look for cities" details={errorMessage(error)} actions={<Button size="sm" onClick={() => void refetch()}>Try again</Button>}>You can still add the folder of a project under “This computer”.</Notice>
+    return <Notice title="BeadSpec+ could not look for cities" details={errorMessage(error)} actions={<Button size="sm" onClick={() => void refetch()}>Try again</Button>}>You can still add the folder of a project under “This computer”.</Notice>
   }
   const projects = cityProjects(data.cities)
   return projects.length > 0

@@ -10,17 +10,17 @@ const together = (audience: HelpAudience) => [
 
 export const BEADSPEC_HELP = {
   id: 'beadspec',
-  name: 'BeadSpec',
+  name: 'BeadSpec+',
   summary: toolFacts('beadspec').summary,
   module: null,
   checked: { version: null, date: '2026-12-23' },
   licence: 'MIT or Apache-2.0',
-  source: { label: 'BeadSpec guide', url: guideLink('quick-start') },
+  source: { label: 'BeadSpec+ guide', url: guideLink('quick-start') },
   topics: [
     {
       id: 'beadspec.what',
       kind: 'explain',
-      title: 'What does BeadSpec do?',
+      title: 'What does BeadSpec+ do?',
       text: aboutTool('beadspec'),
       keywords: ['start', 'overview', 'introduction', 'about'],
       related: ['beads.what', 'openspec.what', 'gas-city.what', 'gitnexus.what', 'beadspec.modules'],
@@ -55,12 +55,12 @@ At first the list shows the statuses open and in progress. If an issue seems to 
       kind: 'explain',
       title: 'The dots: what changed since you last looked',
       text: {
-        manager: `A dot at an item or a plan means that others changed it since you last opened it. The words next to the dot say what: the status it had, new comments, or changed text. Your own changes in BeadSpec have no dot.
+        manager: `A dot at an item or a plan means that others changed it since you last opened it. The words next to the dot say what: the status it had, new comments, or changed text. Your own changes in BeadSpec+ have no dot.
 
 Open the item, and the dot goes away. **Mark all as seen** removes all dots, and can be undone. **Progress** has a line with everything that was finished, started and added since your last visit.`,
         developer: `A dot at an issue or a change means that its status, its comments or its text changed since you last opened it. Priority, labels and assignee are not marked. Changes made in this app are not marked, those by \`bd\` and by agents are.
 
-Worktrees of a repository share the marks. They are kept in the data folder of BeadSpec and not in the project. **Mark all as seen** removes all of them, and can be undone.`,
+Worktrees of a repository share the marks. They are kept in the data folder of BeadSpec+ and not in the project. **Mark all as seen** removes all of them, and can be undone.`,
       },
       keywords: ['dot', 'new', 'unread', 'unseen', 'changed', 'mark all as seen', 'last visit', 'away'],
       related: ['beadspec.progress', 'beadspec.needs-you'],
@@ -80,7 +80,7 @@ Worktrees of a repository share the marks. They are kept in the data folder of B
 Items that block the most other work come first. **Put off until** hides an issue for everybody until a time or day you choose. After that, work on it can go on, and it is listed here again.`,
         developer: `**Needs you** collects questions (label \`human\`), replies to your comments, stuck and finished issues, finished plans, and what waits in Gas City. Only the modules that are switched on are asked.
 
-It is sorted by what to do, then by how many issues wait for it. **Put off until** defers an issue with \`bd\`, so it is not listed as ready work before that time. After it, \`bd\` opens the issue again. BeadSpec keeps the time on this computer and lists the issue here until you decide about it, or until it is started, blocked or closed.
+It is sorted by what to do, then by how many issues wait for it. **Put off until** defers an issue with \`bd\`, so it is not listed as ready work before that time. After it, \`bd\` opens the issue again. BeadSpec+ keeps the time on this computer and lists the issue here until you decide about it, or until it is started, blocked or closed.
 
 Closing, reopening and putting off can be undone like every other change. A sent answer, comment or permission cannot be taken back.`,
       },
@@ -141,8 +141,8 @@ By plan, a move replaces the label \`openspec:…\` of the issue.`,
       kind: 'explain',
       title: 'Health: checks and connection',
       text: {
-        manager: 'Health runs checks on the work list and shows how BeadSpec is connected to it. You need this page only when something looks wrong. A failed check is a hint for a developer.',
-        developer: `Health runs the checks of \`bd\` on the project and shows how BeadSpec reads and writes. The checks run when you open the page. None of them repairs anything automatically.
+        manager: 'Health runs checks on the work list and shows how BeadSpec+ is connected to it. You need this page only when something looks wrong. A failed check is a hint for a developer.',
+        developer: `Health runs the checks of \`bd\` on the project and shows how BeadSpec+ reads and writes. The checks run when you open the page. None of them repairs anything automatically.
 
 Doctor needs a project that uses a Dolt server. For a project with an embedded database Beads does not offer it.`,
       },
@@ -170,7 +170,7 @@ Doctor needs a project that uses a Dolt server. For a project with an embedded d
       title: 'Issues in Linear, Jira, GitHub or GitLab',
       text: `Shows which bead belongs to which issue in the tracker of your team, what is missing on either side, and what differs. It is optional: switch on **Issue tracker** in Settings > Task source. Projects without a tracker lose nothing.
 
-BeadSpec only reads. It contacts the tracker when you select **Read**, and changes neither beads nor issues. Copying issues is done with \`bd\` in a terminal.
+BeadSpec+ only reads. It contacts the tracker when you select **Read**, and changes neither beads nor issues. Copying issues is done with \`bd\` in a terminal.
 
 These can be connected:
 - Linear
@@ -189,7 +189,7 @@ The guide has the steps for each: creating the token, the address to enter, keep
       title: 'Memory: notes that agents keep',
       text: {
         manager: 'Memory shows notes that coding agents saved for this project with a tool called Ruflo. It appears only when that tool is installed. It is mostly useful for developers.',
-        developer: 'Memory shows what agents saved with Ruflo in the open project, under the title of the issue or plan. The key of a note is in its details. Without Ruflo, the view shows how to install it. You can switch it off in Settings > Your view. A project inside WSL needs Ruflo inside WSL. SSH projects are not supported.\n\n**Home folder** shows notes that BeadSpec 0.3 and older kept there.',
+        developer: 'Memory shows what agents saved with Ruflo in the open project, under the title of the issue or plan. The key of a note is in its details. Without Ruflo, the view shows how to install it. You can switch it off in Settings > Your view. A project inside WSL needs Ruflo inside WSL. SSH projects are not supported.\n\n**Home folder** shows notes that BeadSpec+ 0.3 and older kept there.',
       },
       keywords: ['ruflo', 'agentdb', 'notes', 'namespace'],
       related: ['beadspec.modules'],
@@ -198,7 +198,7 @@ The guide has the steps for each: creating the token, the address to enter, keep
       id: 'beadspec.live',
       kind: 'explain',
       title: 'Live mode',
-      text: 'With Live mode on, BeadSpec looks for changes automatically, so you do not have to press Refresh. You choose how often in the small menu next to the switch. It pauses while the window is hidden and catches up when you come back.',
+      text: 'With Live mode on, BeadSpec+ looks for changes automatically, so you do not have to press Refresh. You choose how often in the small menu next to the switch. It pauses while the window is hidden and catches up when you come back.',
       keywords: ['refresh', 'auto', 'automatic', 'update', 'sync', 'interval'],
       related: ['beadspec.not-updating', 'beadspec.notifications'],
       shortcuts: ['refresh'],
@@ -211,7 +211,7 @@ The guide has the steps for each: creating the token, the address to enter, keep
 
 The bell at the top keeps the list. Its number counts new messages, and closing the list marks them as read. If the bell is crossed out, Live mode or the messages are switched off. Open it to see which.
 
-Choose in Settings > Notifications whether you hear about issues, plans or nothing. Messages appear only inside BeadSpec. The list also names new versions of tools, if the automatic check in Settings > Tools & Updates is on.`,
+Choose in Settings > Notifications whether you hear about issues, plans or nothing. Messages appear only inside BeadSpec+. The list also names new versions of tools, if the automatic check in Settings > Tools & Updates is on.`,
       keywords: ['notification', 'bell', 'toast', 'alert', 'finished', 'closed', 'done', 'mute', 'silent', 'crossed out', 'unread'],
       related: ['beadspec.live', 'beadspec.activity', 'beadspec.answer-decision'],
       shortcuts: ['settings'],
@@ -220,7 +220,7 @@ Choose in Settings > Notifications whether you hear about issues, plans or nothi
     {
       id: 'beadspec.coding-agents',
       kind: 'task',
-      title: 'Let a coding agent use BeadSpec',
+      title: 'Let a coding agent use BeadSpec+',
       text: {
         manager: `Your team's coding agents can read the issues and plans you see here, and update them.
 
@@ -231,7 +231,7 @@ Choose in Settings > Notifications whether you hear about issues, plans or nothi
 Agents are told to leave your decisions to you.`,
         developer: `Settings > Coding agents sets up Claude Code, Codex, OpenCode, Antigravity and Pi. Each gets a skill and the MCP server \`beadspec-mcp\`, for your whole user account.
 
-You see the exact change first. What you wrote or edited yourself stays, unless you choose to replace it. **Remove** takes out only what BeadSpec wrote.
+You see the exact change first. What you wrote or edited yourself stays, unless you choose to replace it. **Remove** takes out only what BeadSpec+ wrote.
 
 An agent that you start with another settings folder needs a setup of its own.`,
       },
@@ -245,20 +245,20 @@ An agent that you start with another settings folder needs a setup of its own.`,
       kind: 'explain',
       title: 'Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca',
       text: {
-        manager: `These programs run coding agents, often several at once. You don't need any of them to use BeadSpec.
+        manager: `These programs run coding agents, often several at once. You don't need any of them to use BeadSpec+.
 
-If your team uses one, open Settings > Agent environments. Its page lists what works together with BeadSpec, and what does not.
+If your team uses one, open Settings > Agent environments. Its page lists what works together with BeadSpec+, and what does not.
 
-Switch on **I use this**, and an issue gets a button **Open in**. It opens that program. Paradev cannot be opened from BeadSpec, so you copy the text for the agent instead. BeadSpec does not start an agent for you.
+Switch on **I use this**, and an issue gets a button **Open in**. It opens that program. Paradev cannot be opened from BeadSpec+, so you copy the text for the agent instead. BeadSpec+ does not start an agent for you.
 
 These programs often say “idle” for an agent. It means that the agent is waiting. Its work may not be finished.`,
-        developer: `Settings > Agent environments has a page for each: how it works with BeadSpec, the setup steps, and a table for Beads, OpenSpec, GitNexus, Gas City and BeadSpec's MCP server. The statements come from docs and source code, not from live tests.
+        developer: `Settings > Agent environments has a page for each: how it works with BeadSpec+, the setup steps, and a table for Beads, OpenSpec, GitNexus, Gas City and BeadSpec+'s MCP server. The statements come from docs and source code, not from live tests.
 
 MCP servers and skills belong to the coding agent inside the program. For most, one setup under Coding agents is enough. OpenChamber is different: set up OpenCode there.
 
-For an issue, Orca creates a worktree without an agent. Paradev cannot be opened from BeadSpec, so copy the prompt. The other programs open a draft, the project folder or a session.
+For an issue, Orca creates a worktree without an agent. Paradev cannot be opened from BeadSpec+, so copy the prompt. The other programs open a draft, the project folder or a session.
 
-**I use this** is off at first. It lets BeadSpec look for the program, without starting it, and adds **Open in** to issues. You see the text before it leaves BeadSpec, and the description is never part of it.`,
+**I use this** is off at first. It lets BeadSpec+ look for the program, without starting it, and adds **Open in** to issues. You see the text before it leaves BeadSpec+, and the description is never part of it.`,
       },
       keywords: ['t3 code', 'paseo', 'herdr', 'rex', 'paradev', 'superset', 'openchamber', 'orca', 'open in', 'environment', 'idle', 'worktree app'],
       related: ['beadspec.coding-agents'],
@@ -316,7 +316,7 @@ If the list is empty, everything is taken or blocked. Then **Progress** shows wh
       id: 'beadspec.capture',
       kind: 'task',
       title: 'Write down an issue quickly',
-      text: 'While BeadSpec runs, Quick Capture opens a small window from any program. Type a title and press Enter. The issue goes to the project that is open in BeadSpec. You can change the key combination in Settings > Quick Capture, for example when another program uses it.',
+      text: 'While BeadSpec+ runs, Quick Capture opens a small window from any program. Type a title and press Enter. The issue goes to the project that is open in BeadSpec+. You can change the key combination in Settings > Quick Capture, for example when another program uses it.',
       keywords: ['new issue', 'create', 'quick capture', 'add', 'global shortcut'],
       related: ['beadspec.issues', 'beads.what'],
       source: { label: 'Quick Capture', url: guideLink('features/quick-capture') },
@@ -337,10 +337,10 @@ If the list is empty, everything is taken or blocked. Then **Progress** shows wh
       text: {
         manager: `The setup asks a few things, one page each: how you work, how the work moves, which project you follow, whether anything is missing, and what you want to see.
 
-You can skip it at any time. It continues where you stopped. You can also open it in Settings > Your view, and in the command palette as **Set up BeadSpec**.`,
+You can skip it at any time. It continues where you stopped. You can also open it in Settings > Your view, and in the command palette as **Set up BeadSpec+**.`,
         developer: `The setup goes through your view, how the tools fit together, project, tools and optional parts, one page each. Nothing is installed or changed before you have seen the command.
 
-You can skip it at any time. It continues where you stopped. You can also open it in Settings > Your view, and in the command palette as **Set up BeadSpec**.`,
+You can skip it at any time. It continues where you stopped. You can also open it in Settings > Your view, and in the command palette as **Set up BeadSpec+**.`,
       },
       keywords: ['onboarding', 'first start', 'wizard', 'welcome', 'role', 'begin'],
       related: ['beadspec.projects', 'beadspec.modules', 'beadspec.tools'],
@@ -357,7 +357,7 @@ You can skip it at any time. It continues where you stopped. You can also open i
 - **This computer**: choose its folder.
 - **SSH**: a developer gives you the host and the folder.
 
-BeadSpec looks into the folder first and tells you what it found. If there is a problem, it says what to do next.`,
+BeadSpec+ looks into the folder first and tells you what it found. If there is a problem, it says what to do next.`,
         developer: `Choose the project button at the top left, then **Add project**.
 
 - **This computer**: choose a folder, or paste any address, such as \`ssh://host/srv/project\`.
@@ -365,7 +365,7 @@ BeadSpec looks into the folder first and tells you what it found. If there is a 
 - **SSH**: a name from your SSH settings or \`user@host\`, then the folder. **Test connection** lists the projects there.
 - **Gas City**: a city of this computer, or one of its rigs.
 
-BeadSpec checks the folder before it opens it, and offers to set up Beads in an empty one. The tools run where the project is.`,
+BeadSpec+ checks the folder before it opens it, and offers to set up Beads in an empty one. The tools run where the project is.`,
       },
       keywords: ['switch project', 'open project', 'folder', 'windows', 'linux', 'wsl', 'ssh', 'remote', 'path', 'rig', 'environment'],
       related: ['beadspec.ssh', 'beadspec.tools', 'beadspec.setup'],
@@ -377,7 +377,7 @@ BeadSpec checks the folder before it opens it, and offers to set up Beads in an 
       kind: 'task',
       title: 'Install or update a tool',
       text: `1. Open Settings > Tools & Updates. It lists the tools and whether they are installed where the project is.
-2. Choose **Install** or **Update**. BeadSpec shows the exact command first.
+2. Choose **Install** or **Update**. BeadSpec+ shows the exact command first.
 3. Choose **Run this command**. Nothing happens before that.
 
 A tab whose tool is missing has the same button, together with what the tool is for, all the steps and what it changes. Choose **Look again** there after a step in a terminal.
@@ -396,9 +396,9 @@ If there is no button, the reason is shown, with the official command if there i
       text: `1. Open Settings > Tools & Updates.
 2. Turn on **Check for new versions automatically**. It is off at first.
 
-The newest versions are then requested at most once a day, for the tools that are installed where the open project is, and for BeadSpec. Nothing is installed. New versions are counted next to Tools & Updates and listed once under the bell.
+The newest versions are then requested at most once a day, for the tools that are installed where the open project is, and for BeadSpec+. Nothing is installed. New versions are counted next to Tools & Updates and listed once under the bell.
 
-BeadSpec does not install its own updates. The page shows what is new and opens the download page.`,
+BeadSpec+ does not install its own updates. The page shows what is new and opens the download page.`,
       keywords: ['automatic', 'daily', 'check', 'new version', 'release', 'update beadspec', 'download', 'changelog'],
       related: ['beadspec.tools', 'beadspec.notifications'],
       source: { label: 'Tools & Updates', url: guideLink('features/tools-and-updates') },
@@ -408,10 +408,10 @@ BeadSpec does not install its own updates. The page shows what is new and opens 
       kind: 'error',
       title: '“bd CLI not found”',
       text: {
-        manager: 'BeadSpec cannot find Beads, the tool behind the work list. Open Settings > Tools & Updates: it shows whether Beads is installed and offers to install it.',
-        developer: `BeadSpec cannot find \`bd\`, or it is older than 1.3.
+        manager: 'BeadSpec+ cannot find Beads, the tool behind the work list. Open Settings > Tools & Updates: it shows whether Beads is installed and offers to install it.',
+        developer: `BeadSpec+ cannot find \`bd\`, or it is older than 1.3.
 
-1. Settings > Tools & Updates shows what BeadSpec found, and can install it.
+1. Settings > Tools & Updates shows what BeadSpec+ found, and can install it.
 2. If \`bd\` works in a terminal but not here, enter its full path in Settings > Binary Paths.
 3. For a WSL project, install it inside WSL. A copy in Windows is not used.`,
       },
@@ -443,16 +443,16 @@ Choose the project again when it is fixed.`,
       kind: 'error',
       title: 'The SSH connection does not work',
       text: {
-        manager: `BeadSpec uses the SSH access that is set up on your computer. The message under **Test connection** describes the problem.
+        manager: `BeadSpec+ uses the SSH access that is set up on your computer. The message under **Test connection** describes the problem.
 
 If it says that the SSH key of the computer is not confirmed yet, or that it has changed, show the message to the person who is responsible for that computer. Do not confirm anything that you cannot check.`,
-        developer: `BeadSpec runs your own \`ssh\` with your keys and settings. It never asks for a password and never accepts a host key.
+        developer: `BeadSpec+ runs your own \`ssh\` with your keys and settings. It never asks for a password and never accepts a host key.
 
 - **Key not confirmed yet**: run the command shown, compare the fingerprint, answer yes only if it is right, then test again.
 - **Key has changed**: ask who runs the host before you remove the old key.
 - **Sign-in refused**: load your key into the SSH agent, or name it in your SSH settings.
 
-In Windows, BeadSpec uses the OpenSSH of Windows, not the one inside WSL.`,
+In Windows, BeadSpec+ uses the OpenSSH of Windows, not the one inside WSL.`,
       },
       keywords: ['host key', 'known_hosts', 'verification failed', 'permission denied', 'publickey', 'password', 'fingerprint', 'connection refused', 'timed out'],
       related: ['beadspec.projects', 'beadspec.connection'],
@@ -484,7 +484,7 @@ In Windows, BeadSpec uses the OpenSSH of Windows, not the one inside WSL.`,
 - a Node.js that is installed for your user, for example with a version manager
 - a global folder of your own for npm, with its \`bin\` folder on your PATH
 
-Then try again. Afterwards BeadSpec looks again whether the tool is there.`,
+Then try again. Afterwards BeadSpec+ looks again whether the tool is there.`,
       },
       keywords: ['eacces', 'permission denied', 'npm error', 'exit code 243', 'sudo', 'operation was rejected'],
       related: ['beadspec.tools'],
@@ -492,8 +492,8 @@ Then try again. Afterwards BeadSpec looks again whether the tool is there.`,
     },
   ],
   terms: [
-    { id: 'module', term: 'Module', also: ['switch', 'preset'], meaning: 'A part of BeadSpec that you can hide, such as OpenSpec or Gas City.' },
+    { id: 'module', term: 'Module', also: ['switch', 'preset'], meaning: 'A part of BeadSpec+ that you can hide, such as OpenSpec or Gas City.' },
     { id: 'view', term: 'View', also: ['page', 'tab'], meaning: 'One of the pages in the bar at the top, such as Ready or Progress.' },
-    { id: 'live-mode', term: 'Live mode', also: ['auto refresh'], meaning: 'BeadSpec looks for changes automatically while the window is visible.' },
+    { id: 'live-mode', term: 'Live mode', also: ['auto refresh'], meaning: 'BeadSpec+ looks for changes automatically while the window is visible.' },
   ],
 } as const satisfies ProductHelp

@@ -51,7 +51,7 @@ struct Saved {
     at: String,
     change: PackChange,
     before: Texts,
-    /// `None` while the change runs. It stays that way only when BeadSpec was ended then.
+    /// `None` while the change runs. It stays that way only when BeadSpec+ was ended then.
     after: Option<Texts>,
 }
 
@@ -66,7 +66,7 @@ impl PackChanges {
 
     fn file(&self, city: &str) -> Result<PathBuf, String> {
         let folder = self.folder.as_ref();
-        let folder = folder.ok_or("BeadSpec has no folder to save the files in")?;
+        let folder = folder.ok_or("BeadSpec+ has no folder to save the files in")?;
         let name = super::inventory::hex(city.as_bytes());
         Ok(folder.join(format!("{name}.json")))
     }
@@ -270,7 +270,7 @@ impl GasCity {
 
     async fn open_local(&self, city_path: &str) -> Result<City, String> {
         if Host::resolve(city_path, &self.tools)?.0.is_remote() {
-            return Err("BeadSpec changes packs only in cities on this computer".into());
+            return Err("BeadSpec+ changes packs only in cities on this computer".into());
         }
         let city = self.open(city_path).await?;
         if !city.files.exists {

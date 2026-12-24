@@ -5,7 +5,7 @@ import { auditRegionContrast } from './contrast'
 import { expect, openView, test } from './demo'
 
 const learn = (page: Page) => page.getByRole('dialog', { name: 'Learn' })
-const sample = (page: Page) => page.frameLocator('iframe[title="BeadSpec with the sample project Harbor"]')
+const sample = (page: Page) => page.frameLocator('iframe[title="BeadSpec+ with the sample project Harbor"]')
 const READERS: Record<HelpAudience, string> = { manager: 'Project manager', developer: 'Developer' }
 
 /** The sample starts a second app, which takes longer on a busy machine. */

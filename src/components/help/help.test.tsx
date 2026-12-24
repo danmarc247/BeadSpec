@@ -102,7 +102,7 @@ describe('reading', () => {
     await renderApp()
     await press(F1)
     await click(find('button', 'All topics', sheet()!))
-    for (const name of ['BeadSpec', 'Beads', 'OpenSpec', 'Gas City', 'GitNexus']) {
+    for (const name of ['BeadSpec+', 'Beads', 'OpenSpec', 'Gas City', 'GitNexus']) {
       expect(find('summary', new RegExp(`^${name}`), sheet()!)).toBeTruthy()
     }
   })

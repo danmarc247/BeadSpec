@@ -20,7 +20,7 @@ static READS: Semaphore = Semaphore::const_new(4);
 pub struct Gitnexus {
     binary: PathBuf,
     pub(super) repo: Repo,
-    /// Identifies the index build, so a rebuild outside BeadSpec is noticed.
+    /// Identifies the index build, so a rebuild outside BeadSpec+ is noticed.
     build: String,
 }
 
@@ -89,7 +89,7 @@ async fn read_json(binary: &Path, repo: &Repo, args: &[&str]) -> Result<Value, G
     let _slot = READS
         .acquire()
         .await
-        .map_err(|_| GitnexusError::other("BeadSpec is closing."))?;
+        .map_err(|_| GitnexusError::other("BeadSpec+ is closing."))?;
     let output = runner::run_for_repo(binary, args, repo, READ_TIMEOUT).await?;
     parse_output(&output)
 }
@@ -106,7 +106,7 @@ fn parse_output(output: &runner::Output) -> Result<Value, GitnexusError> {
             None => Err(GitnexusError::from_cli(&output.stderr)),
         },
         Err(_) if output.success => Err(GitnexusError::other(
-            "GitNexus returned output BeadSpec cannot read.",
+            "GitNexus returned output BeadSpec+ cannot read.",
         )),
         Err(_) => Err(GitnexusError::from_cli(&output.stderr)),
     }
@@ -118,7 +118,7 @@ fn parse_rows<T: DeserializeOwned>(value: &Value) -> Result<Vec<T>, GitnexusErro
     if value.as_array().is_some_and(Vec::is_empty) {
         return Ok(Vec::new());
     }
-    let unexpected = || GitnexusError::other("GitNexus returned rows BeadSpec cannot read.");
+    let unexpected = || GitnexusError::other("GitNexus returned rows BeadSpec+ cannot read.");
     let markdown = value["markdown"].as_str().ok_or_else(unexpected)?;
     let rows = markdown
         .lines()

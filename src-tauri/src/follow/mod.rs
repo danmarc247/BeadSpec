@@ -93,7 +93,7 @@ pub struct Listener {
 }
 
 impl Listener {
-    /// Fails if another BeadSpec of this user already listens.
+    /// Fails if another BeadSpec+ of this user already listens.
     pub async fn start<F, A>(data_dir: &Path, answer: F) -> io::Result<Self>
     where
         F: Fn(FocusRequest) -> A + Send + Sync + 'static,

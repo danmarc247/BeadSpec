@@ -34,7 +34,7 @@ const words = (value: unknown) => typeof value === 'string' && value.trim() ? va
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 const reading = (state: CheckState, text: string, findings: Finding[] = []): Reading => ({ state, text, findings })
-const UNCLEAR = reading('unknown', 'BeadSpec cannot interpret this answer. It is shown below.')
+const UNCLEAR = reading('unknown', 'BeadSpec+ cannot interpret this answer. It is shown below.')
 
 /** Without the keys that have no value. */
 function finding({ title, issue, detail, fix }: { [Key in keyof Finding]?: string }): Finding {
@@ -95,7 +95,7 @@ function preflight(text: string): Reading {
   const items = [...text.matchAll(/^\s*\[[ x]\]\s*([^:\n]+)(?::\s*(.+))?$/gm)].map(([, title, detail]) => finding({ title: title.trim(), detail: words(detail) }))
   return items.length === 0
     ? UNCLEAR
-    : reading('info', `${count(items.length, 'thing', 'things')} to check yourself. BeadSpec did not check ${items.length === 1 ? 'it' : 'them'}.`, items)
+    : reading('info', `${count(items.length, 'thing', 'things')} to check yourself. BeadSpec+ did not check ${items.length === 1 ? 'it' : 'them'}.`, items)
 }
 
 const UNAVAILABLE = reading('unavailable', 'Not available for this kind of database. So nothing was checked here.')

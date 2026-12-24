@@ -115,7 +115,7 @@ function NoRegistry({ reason, busy, onRetry }: { reason: string; busy: boolean; 
           <p className="text-sm text-(--color-fg-muted)">{reason}</p>
         </div>
       </div>
-      <p className="max-w-2xl text-sm text-(--color-fg-muted)">BeadSpec reads the list from registry.gascity.com and keeps a copy, so after the first time it is also shown without a connection. The packs that a city already has continue to work.</p>
+      <p className="max-w-2xl text-sm text-(--color-fg-muted)">BeadSpec+ reads the list from registry.gascity.com and keeps a copy, so after the first time it is also shown without a connection. The packs that a city already has continue to work.</p>
       <Button size="sm" loading={busy} onClick={onRetry}>Try again</Button>
     </section>
   )

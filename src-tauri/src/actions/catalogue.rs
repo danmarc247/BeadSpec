@@ -1,4 +1,4 @@
-//! What BeadSpec can do with the tools, as data.
+//! What BeadSpec+ can do with the tools, as data.
 //!
 //! The backend builds every command from this list and from checked values. The window gets
 //! the same list through `src/bindings.ts` and makes its menus, forms and search from it.

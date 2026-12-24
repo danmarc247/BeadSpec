@@ -36,7 +36,7 @@ export const gitnexus: Introduction = {
     {
       id: 'impact',
       title: 'What a change may affect',
-      text: 'The tab **Impact** of an issue shows what depends on a function, directly or through others. BeadSpec offers the functions that the commits of this issue changed.',
+      text: 'The tab **Impact** of an issue shows what depends on a function, directly or through others. BeadSpec+ offers the functions that the commits of this issue changed.',
       task: 'Select **mapConstraintError**.',
       done: '**Used by** starts with the direct callers. Below it are those that reach it through other functions. The risk level comes from counting them. It helps you decide how much to test. It does not say whether your change is right.',
       place: { state: { view: 'all' }, issue: { id: ISSUE, tab: 'impact' }, mark: { tour: 'gitnexus-impact-names' } },
@@ -57,7 +57,7 @@ export const gitnexus: Introduction = {
     {
       id: 'commit',
       title: 'The impact of a commit',
-      text: 'The tab **Code changes** lists the commits that name this issue. For each commit, BeadSpec looks up which functions it changed.',
+      text: 'The tab **Code changes** lists the commits that name this issue. For each commit, BeadSpec+ looks up which functions it changed.',
       task: 'Open the commit **Reject overlapping reservations**, then select **Impact of createReservation**.',
       done: 'This leads from an issue to its commit, and from there to the code that the change may affect. It helps when you review the work of other people or of agents.',
       place: { state: { view: 'all' }, issue: { id: ISSUE, tab: 'code' }, mark: { tour: 'code-changes' } },
@@ -69,7 +69,7 @@ export const gitnexus: Introduction = {
       title: 'The index can be out of date',
       text: 'The index describes the code at one commit. After new commits it is out of date until it is updated. This button shows how far behind it is.',
       task: 'Select the button **GitNexus** at the top.',
-      done: '**Update index** reads the code again, on your computer. BeadSpec uses `--index-only` for this. Without that option, `gitnexus analyze` also writes to `AGENTS.md` and `CLAUDE.md`. The licence allows noncommercial use only.',
+      done: '**Update index** reads the code again, on your computer. BeadSpec+ uses `--index-only` for this. Without that option, `gitnexus analyze` also writes to `AGENTS.md` and `CLAUDE.md`. The licence allows noncommercial use only.',
       place: { state: { view: 'processes' }, mark: { tour: 'gitnexus-status' } },
       goal: { type: 'visible', mark: { tour: 'gitnexus-status-details' } },
       commands: [

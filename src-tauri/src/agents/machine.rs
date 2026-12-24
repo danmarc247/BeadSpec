@@ -1,7 +1,7 @@
 //! The computer an agent runs on: this one, a WSL distribution or an SSH host.
 //!
 //! Files are read and replaced on that computer. A file is replaced only when it still is
-//! what BeadSpec read, a copy is kept next to BeadSpec's own data there, and links are
+//! what BeadSpec+ read, a copy is kept next to BeadSpec+'s own data there, and links are
 //! followed, so that a linked configuration stays a link.
 use std::collections::HashMap;
 use std::io::{ErrorKind, Write as _};
@@ -104,7 +104,7 @@ pub struct Local {
     pub home: PathBuf,
     pub vars: HashMap<String, String>,
     pub dirs: Vec<PathBuf>,
-    /// BeadSpec's own server program, if it has a place that lasts.
+    /// BeadSpec+'s own server program, if it has a place that lasts.
     pub server: Option<PathBuf>,
     pub copies: PathBuf,
     /// Lets a test change a file at the worst moment.
@@ -243,7 +243,7 @@ impl Local {
         }
     }
 
-    /// Checks that a file is what BeadSpec read, and keeps a copy of it.
+    /// Checks that a file is what BeadSpec+ read, and keeps a copy of it.
     fn prepare(&self, path: &Path, expected: Option<&str>, copy: &str) -> Result<(), WriteError> {
         let now = Self::read(path);
         if let Content::Problem(problem) = &now.content {
@@ -276,7 +276,7 @@ impl Local {
         Ok(())
     }
 
-    /// Whether the file still is what BeadSpec read. Asked again right before a change,
+    /// Whether the file still is what BeadSpec+ read. Asked again right before a change,
     /// because keeping a copy and writing the new file take time.
     fn is_still(path: &Path, expected: Option<&str>) -> bool {
         let now = Self::read(path);

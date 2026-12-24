@@ -32,11 +32,11 @@ function startApp({ project, env }: TestData): Promise<number> {
   const { app } = JSON.parse(readFileSync(join(ROOT, 'src-tauri', 'tauri.conf.json'), 'utf8'))
   const [main, ...others] = app.windows
   // Merging replaces lists as a whole, so this one needs every window.
-  const config = { identifier: IDENTIFIER, app: { windows: [{ ...main, title: 'BeadSpec (test data)' }, ...others] } }
+  const config = { identifier: IDENTIFIER, app: { windows: [{ ...main, title: 'BeadSpec+ (test data)' }, ...others] } }
 
   const home = homedir()
   const xauthority = join(home, '.Xauthority')
-  console.log(`\nStarting BeadSpec with the test project ${project}\n`)
+  console.log(`\nStarting BeadSpec+ with the test project ${project}\n`)
   return runManagedChild(
     process.execPath,
     [join(ROOT, 'node_modules', '@tauri-apps', 'cli', 'tauri.js'), 'dev', '--config', JSON.stringify(config)],

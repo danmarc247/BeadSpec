@@ -70,7 +70,7 @@ fn problem(error: GitnexusError) -> Problem {
         GitnexusErrorKind::NotInstalled => ("tool_missing", "Ask the person to install GitNexus."),
         GitnexusErrorKind::NotIndexed | GitnexusErrorKind::Unreadable => (
             "no_index",
-            "Ask the person to index the project in BeadSpec.",
+            "Ask the person to index the project in BeadSpec+.",
         ),
         GitnexusErrorKind::Busy | GitnexusErrorKind::Timeout => ("busy", "Try again later."),
         _ => ("failed", "Work without this information."),

@@ -18,7 +18,7 @@ const keyOf = ({ kind, address, project, account }: TrackerConnection) => JSON.s
 const asTrackerError = (error: unknown): TrackerError =>
   typeof error === 'object' && error !== null && 'kind' in error && 'message' in error
     ? error as TrackerError
-    : { kind: 'unexpected', message: 'BeadSpec could not read the issues.', detail: String(error), retry_after_seconds: null }
+    : { kind: 'unexpected', message: 'BeadSpec+ could not read the issues.', detail: String(error), retry_after_seconds: null }
 
 /**
  * Not a query of the cache: queries are repeated by themselves, for example by Live Mode,

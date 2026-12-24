@@ -31,7 +31,7 @@ const TOOLS: { name: string; does: string; text: string }[] = [
   { name: 'OpenSpec', does: 'says what to build', text: 'Specs and planned changes, as text files in your project.' },
   { name: 'Beads', does: 'keeps track of the work', text: 'Every task, its state and what blocks it.' },
   { name: 'Gas City', does: 'gets the work done', text: 'Agents take tasks from Beads and work on them.' },
-  { name: 'BeadSpec', does: 'shows you all three', text: 'This app. It turns changes into beads, and shows who works on them.' },
+  { name: 'BeadSpec+', does: 'shows you all three', text: 'This app. It turns changes into beads, and shows who works on them.' },
 ]
 
 export function AboutTab() {
@@ -41,7 +41,7 @@ export function AboutTab() {
         <div className="max-w-xl">
           <h2 className="text-xl font-semibold text-balance">Gas City runs a team of coding agents on your projects</h2>
           <p className="mt-2 text-sm leading-6 text-(--color-fg-muted)">
-            It is a free, separate program called <code className="font-mono text-(--color-fg)">gc</code>. It starts the agents, hands out the work and restarts agents that fail. BeadSpec shows what the agents are doing.
+            It is a free, separate program called <code className="font-mono text-(--color-fg)">gc</code>. It starts the agents, hands out the work and restarts agents that fail. BeadSpec+ shows what the agents are doing.
           </p>
         </div>
         <figure>
@@ -85,7 +85,7 @@ function ChatHint() {
   return (
     <section>
       <h3 className="mb-2 text-sm font-semibold">Messages from Slack and Discord</h3>
-      <p className="max-w-xl text-sm leading-6 text-(--color-fg-muted)">Agents can answer questions in a chat, so that people can ask and decide without BeadSpec. This is optional and off at first.</p>
+      <p className="max-w-xl text-sm leading-6 text-(--color-fg-muted)">Agents can answer questions in a chat, so that people can ask and decide without BeadSpec+. This is optional and off at first.</p>
       <Button size="sm" className="mt-3" onClick={() => openSettingsPage('view', 'Chat from Slack and Discord')}>Open the setting</Button>
     </section>
   )

@@ -10,7 +10,7 @@ export const TOPICS = [
   { id: 'gitnexus', label: 'GitNexus' },
   { id: 'gascity_runs', label: 'Gas City runs its agents in this tool' },
   { id: 'gascity_shown', label: 'This tool shows and controls Gas City' },
-  { id: 'mcp', label: 'BeadSpec’s MCP server' },
+  { id: 'mcp', label: 'BeadSpec+’s MCP server' },
   { id: 'wsl', label: 'Projects inside WSL' },
 ] as const
 export type TopicId = (typeof TOPICS)[number]['id']
@@ -45,7 +45,7 @@ export interface SetupStep {
   commands?: readonly { where: string; text: string }[]
 }
 
-/** Work that people other than the makers of the tool or BeadSpec did. */
+/** Work that people other than the makers of the tool or BeadSpec+ did. */
 export interface AddOn {
   name: string
   author: string
@@ -78,7 +78,7 @@ export interface Environment {
   closedSource?: true
   license: string
   platforms: string
-  /** How the connection to BeadSpec works. */
+  /** How the connection to BeadSpec+ works. */
   connection: string
   /** When setting up an agent once is enough. */
   agentSetup: string

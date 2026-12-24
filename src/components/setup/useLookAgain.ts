@@ -13,7 +13,7 @@ async function readProjectAgain(project: string) {
   else store.setCapabilities(found)
 }
 
-/** For a tool that was installed or set up outside BeadSpec. It contacts no other computer than the project's. */
+/** For a tool that was installed or set up outside BeadSpec+. It contacts no other computer than the project's. */
 export function useLookAgain(project: string | null) {
   const client = useQueryClient()
   const [state, setState] = useState<'idle' | 'looking' | 'done' | 'failed'>('idle')

@@ -131,7 +131,7 @@ describe('Memory', () => {
     expect(find('[role=alert]', /database is locked/)).toBeTruthy()
   })
 
-  it('shows and deletes notes that BeadSpec used to keep in the home folder', async () => {
+  it('shows and deletes notes that BeadSpec+ used to keep in the home folder', async () => {
     const old = note('branch:main|type:validate-history|ts:1')
     const app = await open(ruflo({ home: [old] }, { ruflo_memory_delete: () => new Promise(() => {}) }))
     expect(text()).toContain('No notes in this project')

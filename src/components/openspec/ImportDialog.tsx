@@ -442,7 +442,7 @@ function Result({ run: { result, entry }, onClose }: { run: ImportRun; onClose: 
           {created.length + renamed.length === 0 && <p>Nothing was created or changed.</p>}
         </div>
         {problems.map(problem => <Notice key={problem} tone="warning" role="alert">{problem}</Notice>)}
-        {entry && <p className="text-xs">You can undo this until you close BeadSpec, as long as these issues are not changed.</p>}
+        {entry && <p className="text-xs">You can undo this until you close BeadSpec+, as long as these issues are not changed.</p>}
       </div>
       <Dialog.Footer>
         {entry && <Button size="sm" variant="ghost" className="mr-auto" onClick={() => { onClose(); void undo(entry) }}>Undo the import</Button>}

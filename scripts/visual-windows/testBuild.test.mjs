@@ -8,7 +8,7 @@ const app = JSON.parse(read('src-tauri/tauri.conf.json'))
 const test = JSON.parse(read('src-tauri/tauri.visual-test.conf.json'))
 
 describe('the Windows test build', () => {
-  it('shares no data with an installed BeadSpec', () => {
+  it('shares no data with an installed BeadSpec+', () => {
     expect(test.identifier).toBe('com.beadsspec.visualtest')
     expect(test.identifier).not.toBe(app.identifier)
   })

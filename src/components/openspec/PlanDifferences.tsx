@@ -19,7 +19,7 @@ const EXPLANATIONS: Record<DifferenceKind, string | null> = {
   ticked_but_open: null,
   text_changed: 'The numbers match, but the texts differ. One of the two was probably rewritten.',
   not_in_tasks: 'This task was removed or renumbered. The issue is still there.',
-  unclear: 'BeadSpec cannot tell from these issues whether the task is done.',
+  unclear: 'BeadSpec+ cannot tell from these issues whether the task is done.',
 }
 
 interface PlanDifferencesProps {
@@ -67,7 +67,7 @@ export function PlanDifferences({ project, change, issueId }: PlanDifferencesPro
         )}
         {differences.some(({ kind }) => kind === 'ticked_but_open') && (
           <p className="mt-2 text-xs leading-5 text-(--color-fg-muted)">
-            If the work is done, close the issue. If it is not, remove the tick in {TASKS_FILE}. BeadSpec never does that automatically.
+            If the work is done, close the issue. If it is not, remove the tick in {TASKS_FILE}. BeadSpec+ never does that automatically.
           </p>
         )}
       </Section>

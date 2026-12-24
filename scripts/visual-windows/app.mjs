@@ -197,7 +197,7 @@ export async function photographApp({ exe, out, root, scales, project, home, too
   for (const folder of [profiles, ...dataFolders]) removeFolder(folder)
 
   writeFileSync(join(out, 'index.md'), renderIndex({
-    title: 'BeadSpec on Windows',
+    title: 'BeadSpec+ on Windows',
     facts: {
       App: `${basename(exe)}, SHA-256 ${createHash('sha256').update(readFileSync(exe)).digest('hex')}`,
       WebView2: browserVersion,

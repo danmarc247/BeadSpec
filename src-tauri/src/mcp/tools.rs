@@ -61,7 +61,7 @@ const OPENSPEC: Need = Need::One(Module::OpenSpec);
 #[rustfmt::skip]
 static TOOLS: &[Spec] = tools! {
     "project_list" Need::Nothing, Read, projects::ListArgs,
-        "List the projects BeadSpec knows, with the modules of each.";
+        "List the projects BeadSpec+ knows, with the modules of each.";
     "project_current" Need::Nothing, Read, NoArgs,
         "Show the project that calls without `project` use, and its modules.";
     "project_select" Need::Nothing, Session, projects::SelectArgs,
@@ -101,11 +101,11 @@ static TOOLS: &[Spec] = tools! {
     "code_impact" Need::One(Module::Code), Read, insight::ImpactArgs,
         "Show what a change to a function, class or other symbol can affect, from the GitNexus index.";
     "focus_issue" BEADS, Session, focus::IssueArgs,
-        "Show an issue in the BeadSpec window, if the person lets it follow you.";
+        "Show an issue in the BeadSpec+ window, if the person lets it follow you.";
     "focus_change" OPENSPEC, Session, focus::ChangeArgs,
-        "Show an OpenSpec change in the BeadSpec window, if the person lets it follow you.";
+        "Show an OpenSpec change in the BeadSpec+ window, if the person lets it follow you.";
     "focus_view" Need::AnyProject, Session, focus::ViewArgs,
-        "Show a view of the project in the BeadSpec window, if the person lets it follow you.";
+        "Show a view of the project in the BeadSpec+ window, if the person lets it follow you.";
 };
 
 /// Tools about the issues of a change need both modules.

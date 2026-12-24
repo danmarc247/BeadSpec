@@ -37,7 +37,7 @@ function Count({ icon, children }: { icon: IconName; children: string }) {
 
 /** Why the contents of a pack are not known. */
 export const PROBLEM_TEXT: Record<PackProblem, { title: string; text: string }> = {
-  no_git: { title: 'BeadSpec needs git to look into packs', text: 'Install git on this computer, then read the list again. Without it, only the entry in the registry is known.' },
+  no_git: { title: 'BeadSpec+ needs git to look into packs', text: 'Install git on this computer, then read the list again. Without it, only the entry in the registry is known.' },
   unreachable: { title: 'The files of this pack could not be downloaded', text: 'There may be no connection. What the pack adds and runs is therefore unknown.' },
   gone: { title: 'This pack cannot be added right now', text: 'The registry lists it, but its files are no longer in the repository.' },
   unreadable: { title: 'The files of this pack could not be read', text: 'What it adds and runs is unknown. Look at its source before you add it.' },

@@ -106,7 +106,7 @@ function OpenDispatchDialog({ request }: { request: DispatchRequest }) {
                     <Fold summary="Commands">
                       <div className="space-y-2 p-4">
                         <p className="text-xs text-(--color-fg-muted)">
-                          BeadSpec sends these requests to the Gas City service on this computer. In a terminal they are:
+                          BeadSpec+ sends these requests to the Gas City service on this computer. In a terminal they are:
                         </p>
                         <CopyCommand command={dispatchCommands(found.info.city_path, target.name, title, sending.map(issue => issue.id)).join('\n')} />
                       </div>
@@ -183,7 +183,7 @@ function Place({ project, context, remote, cities, city, onCity, targets, childr
     )
   }
   if (remote) {
-    return <Message tone="info">This project is on another computer. BeadSpec can show its city, but not send work to it. Run <code className="font-mono text-xs">gc sling</code> on that computer.</Message>
+    return <Message tone="info">This project is on another computer. BeadSpec+ can show its city, but not send work to it. Run <code className="font-mono text-xs">gc sling</code> on that computer.</Message>
   }
   const found = targets.data
   return (

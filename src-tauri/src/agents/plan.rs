@@ -1,4 +1,4 @@
-//! Compares what is there with what BeadSpec would write, and plans the change.
+//! Compares what is there with what BeadSpec+ would write, and plans the change.
 use std::collections::{BTreeSet, HashMap};
 
 use serde_json::Value;
@@ -52,11 +52,11 @@ pub enum Step {
     },
 }
 
-/// What to write into BeadSpec's own list afterwards.
+/// What to write into BeadSpec+'s own list afterwards.
 pub enum Note {
     Nothing,
     Server(ServerRecord),
-    /// BeadSpec's entry in this file is gone.
+    /// BeadSpec+'s entry in this file is gone.
     ServerGone(String),
     /// The file now has this content and is used by this agent.
     SkillFor(String, String),
@@ -73,7 +73,7 @@ pub struct Planned {
     /// Stands for the present content, also for what is not shown, so that nothing else is
     /// replaced than what was there when the person agreed.
     pub basis: Option<String>,
-    /// BeadSpec wrote this and cannot remove it now.
+    /// BeadSpec+ wrote this and cannot remove it now.
     pub stuck: bool,
 }
 
@@ -167,7 +167,7 @@ impl Step {
                         Err(failed("Your earlier entry is back."))
                     }
                     Some(_) => Err(failed(
-                        "The earlier entry is gone. A copy of the file is in BeadSpec's folder agent-backups.",
+                        "The earlier entry is gone. A copy of the file is in BeadSpec+'s folder agent-backups.",
                     )),
                 }
             }
@@ -186,13 +186,13 @@ struct ServerView<'a> {
     entry: Option<Entry>,
     state: AgentPartState,
     problem: Option<String>,
-    /// BeadSpec's own note, if it is about this file.
+    /// BeadSpec+'s own note, if it is about this file.
     record: Option<&'a ServerRecord>,
 }
 
 struct SkillView<'a> {
     path: String,
-    /// The name of the file in BeadSpec's notes.
+    /// The name of the file in BeadSpec+'s notes.
     key: &'a str,
     snapshot: &'a Snapshot,
     state: AgentPartState,
@@ -423,10 +423,10 @@ impl Look<'_> {
             let path = self.short(path);
             match problem {
                 Some(problem) => Some(format!(
-                    "{path} {problem}. BeadSpec does not change the file until that is repaired."
+                    "{path} {problem}. BeadSpec+ does not change the file until that is repaired."
                 )),
                 None if !writable && state != Current => Some(format!(
-                    "{path} is read-only, so BeadSpec does not change it."
+                    "{path} is read-only, so BeadSpec+ does not change it."
                 )),
                 None => None,
             }
@@ -454,7 +454,7 @@ impl Look<'_> {
                 })
                 .or_else(|| {
                     let missing = self.server.problem.is_some();
-                    missing.then(|| "BeadSpec's MCP server is missing here. See above.".to_owned())
+                    missing.then(|| "BeadSpec+'s MCP server is missing here. See above.".to_owned())
                 })
         };
         let mut actions = Vec::new();
@@ -474,7 +474,8 @@ impl Look<'_> {
             server_notes.push(format!("You switched it off in {}.", about.name));
         }
         if server.state == Current && server.record.is_none() {
-            server_notes.push("You added this entry yourself. BeadSpec will not remove it.".into());
+            server_notes
+                .push("You added this entry yourself. BeadSpec+ will not remove it.".into());
         }
         let mut skill_notes = Vec::new();
         if let Some(record) = skill.record.filter(|_| skill.state != Missing) {
@@ -585,7 +586,7 @@ impl Look<'_> {
         }
     }
 
-    /// Leaves something of BeadSpec's where it is, because it cannot be removed.
+    /// Leaves something of BeadSpec+'s where it is, because it cannot be removed.
     fn stuck(&self, part: AgentPartKind, path: &str, note: String) -> Planned {
         Planned {
             stuck: true,
@@ -603,9 +604,9 @@ impl Look<'_> {
         }
         if own && !replace {
             let note = if view.state == Edited {
-                "You changed this entry. BeadSpec leaves it as it is."
+                "You changed this entry. BeadSpec+ leaves it as it is."
             } else {
-                "There is an entry with this name that BeadSpec did not write. BeadSpec leaves it as it is."
+                "There is an entry with this name that BeadSpec+ did not write. BeadSpec+ leaves it as it is."
             };
             return Ok(self.keep(part, &view.path, Some(note.into()), true));
         }
@@ -741,7 +742,7 @@ impl Look<'_> {
         let keep = |note: String| self.keep(part, &view.path, Some(note), false);
         let Some(entry) = &view.entry else {
             if let Some(problem) = &view.problem {
-                let note = "BeadSpec does not change the file until that is repaired.";
+                let note = "BeadSpec+ does not change the file until that is repaired.";
                 let note = format!("The file {problem}. {note}");
                 return Ok(match view.record {
                     Some(_) => self.stuck(part, &view.path, note),
@@ -755,12 +756,12 @@ impl Look<'_> {
             return Ok(kept);
         };
         let Some(record) = view.record else {
-            let note = "BeadSpec did not write this entry, so it stays.";
+            let note = "BeadSpec+ did not write this entry, so it stays.";
             return Ok(keep(note.into()));
         };
         let own = view.state == Edited;
         if own && !replace {
-            let note = "You changed this entry. BeadSpec leaves it as it is.".to_owned();
+            let note = "You changed this entry. BeadSpec+ leaves it as it is.".to_owned();
             return Ok(self.keep(part, &view.path, Some(note), true));
         }
         if !view.snapshot.writable {
@@ -814,7 +815,7 @@ impl Look<'_> {
             match expected {
                 Some(expected) if record.new_file && matches!(new.trim(), "" | "{}") => {
                     let note =
-                        "BeadSpec made this file and nothing else is in it, so it is deleted.";
+                        "BeadSpec+ made this file and nothing else is in it, so it is deleted.";
                     change.notes = vec![note.into()];
                     Step::Delete {
                         path: view.path.clone(),
@@ -866,17 +867,17 @@ impl Look<'_> {
         let own = matches!(view.state, Edited | Foreign);
         if own && !replace {
             let note = if view.state == Edited {
-                "You changed this file. BeadSpec leaves it as it is."
+                "You changed this file. BeadSpec+ leaves it as it is."
             } else {
-                "There is a file with this name that BeadSpec did not write. BeadSpec leaves it as it is."
+                "There is a file with this name that BeadSpec+ did not write. BeadSpec+ leaves it as it is."
             };
             let mut kept = self.keep(part, &view.path, Some(note.into()), true);
-            // The skill is BeadSpec's own text, so the difference can be shown.
+            // The skill is BeadSpec+'s own text, so the difference can be shown.
             if let (Edited, Content::Text(old)) = (view.state, &view.snapshot.content) {
                 kept.change.lines = difference(&lines_of(&new), &lines_of(old));
                 kept.change
                     .notes
-                    .push("Below is what you changed, compared to BeadSpec's version.".into());
+                    .push("Below is what you changed, compared to BeadSpec+'s version.".into());
             }
             return kept;
         }
@@ -937,7 +938,7 @@ impl Look<'_> {
                     let others = names(record.agents.iter().copied());
                     format!("It was installed for {others} and stays.")
                 }
-                _ => "BeadSpec did not write this file, so it stays.".to_owned(),
+                _ => "BeadSpec+ did not write this file, so it stays.".to_owned(),
             };
             return keep(note, false);
         };
@@ -964,7 +965,7 @@ impl Look<'_> {
         };
         let own = view.state == Edited;
         if own && !replace {
-            let note = "You changed this file. BeadSpec leaves it as it is.";
+            let note = "You changed this file. BeadSpec+ leaves it as it is.";
             return keep(note.into(), true);
         }
         let mut change = self.change(part, AgentChangeKind::Delete, &view.path);

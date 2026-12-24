@@ -215,7 +215,7 @@ async fn a_pack_is_tried_in_a_copy_then_added_then_undone() {
     let again = gas.apply_pack_change(&city, &preview.id, &changes).await;
     assert!(again.unwrap_err().contains("no longer current"));
 
-    // Also after a restart of BeadSpec.
+    // Also after a restart of BeadSpec+.
     let changes = town.changes();
     let undo = gas
         .packs_and_undo(&city, &changes)
@@ -446,7 +446,7 @@ async fn a_broken_city_can_be_repaired_and_can_lose_a_pack() {
 #[tokio::test]
 async fn a_change_that_was_cut_off_can_be_taken_back() {
     let town = Town::new("without-tide");
-    // BeadSpec ends while gc writes.
+    // BeadSpec+ ends while gc writes.
     let rules = r#"  "import add "*) use with-tide; [ $real = 0 ] || sleep 30;;"#;
     let (gas, city) = (town.gas_city(rules), town.address());
     let before = town.texts();

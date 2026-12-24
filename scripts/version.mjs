@@ -46,7 +46,7 @@ export function findProblems(versions, changelog) {
 
 export function assertNextVersion(current, next) {
   if (!new RegExp(`^${SEMVER}$`).test(next ?? '')) throw new Error('Give a version such as 0.3.0')
-  if (!next.startsWith('0.')) throw new Error('BeadSpec stays below 1.0')
+  if (!next.startsWith('0.')) throw new Error('BeadSpec+ stays below 1.0')
   if (compareVersions(next, current) <= 0) throw new Error(`${next} is not newer than ${current}`)
 }
 

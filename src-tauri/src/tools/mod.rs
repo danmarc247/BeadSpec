@@ -1,4 +1,4 @@
-//! Finds, installs, updates and removes the command-line tools BeadSpec works with,
+//! Finds, installs, updates and removes the command-line tools BeadSpec+ works with,
 //! on the computer where the open project lives: this one, WSL or an SSH host.
 //!
 //! The tools, and what is known about each, are in `catalog.rs`.
@@ -25,7 +25,7 @@ use self::probe::{
 };
 use self::version::{classify_status, parse_version};
 
-/// The tools that BeadSpec can find and change. No other name is accepted.
+/// The tools that BeadSpec+ can find and change. No other name is accepted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum ToolId {
@@ -106,7 +106,7 @@ pub struct ToolActionPlan {
     pub method: InstallMethod,
     pub method_label: String,
     pub command_preview: String,
-    /// An official command that BeadSpec does not run, for a terminal.
+    /// An official command that BeadSpec+ does not run, for a terminal.
     pub manual_command: Option<String>,
     pub notes: Vec<String>,
 }
@@ -127,7 +127,7 @@ pub enum UpdateWarningKind {
     Running,
     /// The first number of the version changes.
     Major,
-    /// BeadSpec was not tested with the new version.
+    /// BeadSpec+ was not tested with the new version.
     Untested,
 }
 
@@ -162,7 +162,7 @@ pub struct ToolStatus {
     pub running: Option<bool>,
     /// What to say before an update.
     pub update_warnings: Vec<UpdateWarning>,
-    /// The version before the last update that BeadSpec made.
+    /// The version before the last update that BeadSpec+ made.
     pub previous_version: Option<String>,
     pub plans: ToolActionPlans,
 }
@@ -233,7 +233,7 @@ fn update_warnings(
             warn(
                 UpdateWarningKind::Untested,
                 format!(
-                    "BeadSpec was tested with {} {TESTED_BEADS}, not with {new}.",
+                    "BeadSpec+ was tested with {} {TESTED_BEADS}, not with {new}.",
                     tool.name
                 ),
             );
@@ -548,7 +548,7 @@ fn verify(
             format!("{name} is no longer installed."),
         ),
         _ if !after.installed => failed(format!(
-            "The command finished, but BeadSpec cannot find {name}. The output below may say where it was put."
+            "The command finished, but BeadSpec+ cannot find {name}. The output below may say where it was put."
         )),
         ToolActionKind::Install => done("installed"),
         ToolActionKind::Restore if version != previous => failed(format!(

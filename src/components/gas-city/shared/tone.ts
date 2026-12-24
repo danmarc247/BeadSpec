@@ -53,5 +53,5 @@ export const AGENT_STATE: Record<ShownAgentState, { label: string; tone: Tone; i
   stopped: { label: 'Not running', tone: 'neutral', icon: 'CircleDashed', help: 'Gas City starts it when there is work, or it is off' },
   suspended: { label: 'Paused', tone: 'neutral', icon: 'CirclePause', help: 'This agent was suspended' },
   quarantined: { label: 'Failing', tone: 'danger', icon: 'CircleX', help: 'It kept failing, so Gas City stopped restarting it' },
-  unknown: { label: 'Unknown', tone: 'neutral', icon: 'CircleHelp', help: 'BeadSpec could not read its state' },
+  unknown: { label: 'Unknown', tone: 'neutral', icon: 'CircleHelp', help: 'BeadSpec+ could not read its state' },
 }

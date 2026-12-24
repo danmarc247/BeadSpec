@@ -17,7 +17,7 @@ const STATE: Record<AgentPartState, { variant: BadgeVariant; label: string }> = 
   current: { variant: 'success', label: 'Ready' },
   outdated: { variant: 'info', label: 'Update available' },
   edited: { variant: 'default', label: 'Edited by you' },
-  foreign: { variant: 'default', label: 'Not from BeadSpec' },
+  foreign: { variant: 'default', label: 'Not from BeadSpec+' },
   program_missing: { variant: 'danger', label: 'Program is missing' },
   unreadable: { variant: 'danger', label: 'File cannot be used' },
 }
@@ -65,14 +65,14 @@ function AgentList({ targetPath }: { targetPath: string | null }) {
     <div data-tour="coding-agents" className="@container flex flex-col gap-4">
       <p className="text-sm text-(--color-fg-muted)">
         Let your coding agents work with your issues and plans. Each agent gets a skill, which
-        explains how to use BeadSpec, and BeadSpec’s tools, through its MCP server. You see every
+        explains how to use BeadSpec+, and BeadSpec+’s tools, through its MCP server. You see every
         change before it is made.
       </p>
 
       {error ? (
         <ErrorState
           title="Could not look for coding agents"
-          description="BeadSpec could not find out what is installed where this project lives."
+          description="BeadSpec+ could not find out what is installed where this project lives."
           details={String(error)}
           retry={() => void refetch()}
         />
@@ -103,7 +103,7 @@ function AgentList({ targetPath }: { targetPath: string | null }) {
           {report.server.problem && (
             <div data-testid="agents-server-problem" className="flex items-start gap-2 rounded-md border border-(--color-border) bg-(--color-warning-subtle) px-3 py-2 text-xs text-(--color-warning-fg)">
               <Icon name="TriangleAlert" size="sm" className="mt-0.5 shrink-0" />
-              <span><strong className="font-medium">BeadSpec’s MCP server is missing here.</strong> {report.server.problem}</span>
+              <span><strong className="font-medium">BeadSpec+’s MCP server is missing here.</strong> {report.server.problem}</span>
             </div>
           )}
 
@@ -178,7 +178,7 @@ function AgentRow({ agent, busy, onAction }: {
               variant={action === 'remove' ? 'ghost' : 'primary'}
               size="sm"
               disabled={busy}
-              aria-label={action === 'remove' ? `Remove BeadSpec from ${agent.name}` : `${ACTION[action]} for ${agent.name}`}
+              aria-label={action === 'remove' ? `Remove BeadSpec+ from ${agent.name}` : `${ACTION[action]} for ${agent.name}`}
               onClick={() => onAction(action)}
             >
               {ACTION[action]}

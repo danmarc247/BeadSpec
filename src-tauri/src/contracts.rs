@@ -1,4 +1,4 @@
-//! What is tested of every product outside BeadSpec that it talks to or looks for.
+//! What is tested of every product outside BeadSpec+ that it talks to or looks for.
 //!
 //! `contracts` lists the products and names the tests. The checks below fail when a product has
 //! no entry, when a question about it has neither a test nor a reason, when a named test is
@@ -44,7 +44,7 @@ enum Product {
     Agent(&'static str),
     Environment(&'static str),
     Tracker(&'static str),
-    /// Programs and connections that BeadSpec does not install.
+    /// Programs and connections that BeadSpec+ does not install.
     Other(&'static str),
 }
 use Product::{Agent, Environment, Other, Tool, Tracker};
@@ -170,7 +170,7 @@ fn contracts() -> Vec<Contract> {
                 ),
                 (
                     &[Off],
-                    Proof::None("Beads is what BeadSpec is made for, so it has no switch. A project without it is asked for no issues."),
+                    Proof::None("Beads is what BeadSpec+ is made for, so it has no switch. A project without it is asked for no issues."),
                 ),
                 (
                     &[Failure],
@@ -257,7 +257,7 @@ fn contracts() -> Vec<Contract> {
                     &[Missing],
                     Proof::Tests(&[EVERY_TOOL, "src/components/gas-city/GasCityView.test.tsx::explains Gas City and how to install it when gc is missing"]),
                 ),
-                (&[TooOld], Proof::None("BeadSpec asks for no oldest version. What an old gc leaves out is shown as not known.")),
+                (&[TooOld], Proof::None("BeadSpec+ asks for no oldest version. What an old gc leaves out is shown as not known.")),
                 (
                     &[Broken],
                     Proof::Tests(&[
@@ -381,7 +381,7 @@ fn contracts() -> Vec<Contract> {
             vec![Tool("gh")],
             vec![
                 (&[Missing], Proof::Tests(&[EVERY_TOOL, "src/traceability/tests.rs::every_failure_has_its_own_message"])),
-                (&[TooOld], Proof::None("BeadSpec asks for no oldest version. A missing option is reported like any other failure.")),
+                (&[TooOld], Proof::None("BeadSpec+ asks for no oldest version. A missing option is reported like any other failure.")),
                 (&[Broken, Failure], Proof::Tests(&[EVERY_TOOL, "src/traceability/tests.rs::every_failure_has_its_own_message"])),
                 (
                     &[Works],
@@ -414,7 +414,7 @@ fn contracts() -> Vec<Contract> {
             vec![
                 (&[Missing, Broken, Works], Proof::Tests(&[EVERY_TOOL])),
                 (&[TooOld], Proof::None("Only Beads and Gas City start Dolt, and they check its version.")),
-                (&[Off], Proof::None("BeadSpec shows only its version. Beads decides whether it is used.")),
+                (&[Off], Proof::None("BeadSpec+ shows only its version. Beads decides whether it is used.")),
                 (
                     &[Failure],
                     Proof::Tests(&[
@@ -462,7 +462,7 @@ fn contracts() -> Vec<Contract> {
                     Proof::Tests(&[PARTS_OFF, "tests/ui/modular.ui.ts::manager mode shows no Git details in any view and never asks Git or GitNexus"]),
                 ),
                 (&[Timeout], Proof::Tests(&TIMEOUT)),
-                (&[Install, Update, Remove], Proof::None("Every developer computer has git, so BeadSpec does not manage it.")),
+                (&[Install, Update, Remove], Proof::None("Every developer computer has git, so BeadSpec+ does not manage it.")),
                 (
                     &[Interface],
                     Proof::Tests(&[
@@ -529,7 +529,7 @@ fn contracts() -> Vec<Contract> {
             ],
             vec![
                 (&[Missing], Proof::Tests(&[EVERY_TOOL, "src/agent_env/find.rs::finds_nothing_on_an_empty_computer"])),
-                (&[TooOld], Proof::None("BeadSpec only opens them, through links and commands that every documented version has.")),
+                (&[TooOld], Proof::None("BeadSpec+ only opens them, through links and commands that every documented version has.")),
                 (
                     &[Broken],
                     Proof::Tests(&[
@@ -573,7 +573,7 @@ fn contracts() -> Vec<Contract> {
             ],
         ),
         contract(
-            vec![Other("BeadSpec MCP server")],
+            vec![Other("BeadSpec+ MCP server")],
             vec![
                 (&[Missing], Proof::Tests(&["src/agents/tests.rs::without_a_server_program_nothing_is_installed_but_all_can_be_removed"])),
                 (&[TooOld], Proof::Tests(&["src/agents/tests.rs::an_older_setup_is_updated"])),
@@ -614,7 +614,7 @@ fn contracts() -> Vec<Contract> {
                 (&[Broken, Works], Proof::Tests(&["src/tools/latest.rs::each_list_is_read_in_its_own_form"])),
                 (&[Off], Proof::Tests(&["src/tools/release.rs::github_is_asked_once_a_day_and_never_without_a_reason", "tests/ui/tools.ui.ts::the automatic check is off at first, then counts and lists new versions without a pop-up"])),
                 (&[Install, Update, Remove], Proof::None("Nothing of them is installed.")),
-                (&[Interface], Proof::Tests(&["tests/ui/tools.ui.ts::a new version of BeadSpec shows its changes and the file for this computer"])),
+                (&[Interface], Proof::Tests(&["tests/ui/tools.ui.ts::a new version of BeadSpec+ shows its changes and the file for this computer"])),
                 (&[Windows, Wsl], Proof::Tests(&["src/tools/release.rs::each_system_gets_its_own_file_and_only_a_newer_version_is_an_update"])),
             ],
         ),
@@ -714,7 +714,7 @@ fn every_product_that_the_code_knows_has_a_contract() {
         .difference(&known)
         .filter(|product| !matches!(product, Other(_)))
         .collect();
-    assert!(gone.is_empty(), "BeadSpec does not know these: {gone:?}");
+    assert!(gone.is_empty(), "BeadSpec+ does not know these: {gone:?}");
 }
 
 /// The code of the app without its tests.

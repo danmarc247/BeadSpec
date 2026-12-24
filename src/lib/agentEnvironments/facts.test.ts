@@ -5,7 +5,7 @@ import { ENVIRONMENT_IDS, TOPICS } from './types'
 const products = ENVIRONMENTS.flatMap(environment =>
   environment.products.map(product => [product.name, product] as const))
 
-describe('what BeadSpec says about agent environments', () => {
+describe('what BeadSpec+ says about agent environments', () => {
   it('covers all of them, with both programs that are called Herdr', () => {
     expect(ENVIRONMENTS.map(environment => environment.id)).toEqual([...ENVIRONMENT_IDS])
     expect(products.map(([, product]) => product.app)).toEqual([

@@ -197,7 +197,7 @@ pub async fn validate(
         .await
         .map_err(|error| {
             Problem::new("failed", "OpenSpec could not check the change.")
-                .hint("The person may have to install OpenSpec or set its path in BeadSpec.")
+                .hint("The person may have to install OpenSpec or set its path in BeadSpec+.")
                 .detail(error)
         })?;
     let errors: Vec<String> = result

@@ -20,7 +20,7 @@ const STORED: { name: string; text: ReactNode }[] = [
   { name: 'In your home folder', text: <>A list of the projects you have indexed, also in a folder <Path>.gitnexus</Path>.</> },
   {
     name: 'On the internet',
-    text: 'BeadSpec uploads nothing, and the commands it uses work on files on your computer. On its first run GitNexus may try to download an add-on for its own text search. BeadSpec does not need that add-on.',
+    text: 'BeadSpec+ uploads nothing, and the commands it uses work on files on your computer. On its first run GitNexus may try to download an add-on for its own text search. BeadSpec+ does not need that add-on.',
   },
 ]
 
@@ -34,7 +34,7 @@ const LIMITS: { name: string; text: ReactNode }[] = [
   { name: 'Large files are left out', text: 'GitNexus skips files over 512 KB.' },
 ]
 
-/** "What is GitNexus?" Every text is our own; its licence does not allow copying it into BeadSpec. */
+/** "What is GitNexus?" Every text is our own; its licence does not allow copying it into BeadSpec+. */
 export function GitnexusAbout() {
   const { toast } = useToast()
   const open = (url: string) => { openUrl(url).catch(error => toast(`Could not open the link: ${String(error)}`)) }
@@ -43,7 +43,7 @@ export function GitnexusAbout() {
       <section className="max-w-2xl">
         <h2 className="text-xl font-semibold text-balance">GitNexus draws a map of your code</h2>
         <p className="mt-2 text-sm leading-6 text-(--color-fg-muted)">
-          It is a separate, optional program. It reads your source code and records which function calls which. BeadSpec uses that map to show how code runs and what a change can break. All other parts of BeadSpec work without it.
+          It is a separate, optional program. It reads your source code and records which function calls which. BeadSpec+ uses that map to show how code runs and what a change can break. All other parts of BeadSpec+ work without it.
         </p>
       </section>
 
@@ -70,7 +70,7 @@ export function GitnexusAbout() {
       <section className="max-w-2xl text-sm">
         <h3 className="mb-2 font-semibold">Free for noncommercial use only</h3>
         <p className="leading-6 text-(--color-fg-muted)">
-          GitNexus is under the {GITNEXUS_LICENCE.name} licence. For commercial work you need a separate licence from its authors. BeadSpec has its own licence, does not contain GitNexus, and installs it only when you ask for it.
+          GitNexus is under the {GITNEXUS_LICENCE.name} licence. For commercial work you need a separate licence from its authors. BeadSpec+ has its own licence, does not contain GitNexus, and installs it only when you ask for it.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" leadingIcon={<Icon name="Scale" size="sm" />} onClick={() => open(GITNEXUS_LICENCE.url)}>Read the licence</Button>

@@ -8,7 +8,7 @@ fn data_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     app.path().app_data_dir().map_err(|error| error.to_string())
 }
 
-/// Which coding agents there are where the project lives, and what they have from BeadSpec.
+/// Which coding agents there are where the project lives, and what they have from BeadSpec+.
 #[tauri::command]
 pub async fn inspect_coding_agents(
     app: tauri::AppHandle,

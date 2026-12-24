@@ -3,7 +3,7 @@ import type { LocationProblem, LocationProblemKind } from '../../bindings'
 /** What stands in the way, and what to do next. The original message is shown under "Technical details". */
 export const PROBLEMS: Record<LocationProblemKind, { title: string; text: string }> = {
   address: {
-    title: 'BeadSpec cannot use this address',
+    title: 'BeadSpec+ cannot use this address',
     text: 'Enter the whole path of a folder, such as /home/me/project or C:\\Users\\me\\project. For a folder on another computer, choose SSH above.',
   },
   folder_missing: {
@@ -20,11 +20,11 @@ export const PROBLEMS: Record<LocationProblemKind, { title: string; text: string
   },
   ssh_missing: {
     title: 'SSH is not installed on this computer',
-    text: 'BeadSpec uses the SSH program of your system. Windows has it under Optional features as “OpenSSH Client”. Add it, then test again.',
+    text: 'BeadSpec+ uses the SSH program of your system. Windows has it under Optional features as “OpenSSH Client”. Add it, then test again.',
   },
   host_key_unknown: {
     title: 'The SSH key of this computer is not confirmed yet',
-    text: 'BeadSpec never accepts a new computer for you. Run this command in a terminal and compare the fingerprint it shows with the one from the person who runs the computer. Answer yes only if both are the same. Then test again here.',
+    text: 'BeadSpec+ never accepts a new computer for you. Run this command in a terminal and compare the fingerprint it shows with the one from the person who runs the computer. Answer yes only if both are the same. Then test again here.',
   },
   host_key_changed: {
     title: 'The SSH key of this computer has changed',
@@ -32,7 +32,7 @@ export const PROBLEMS: Record<LocationProblemKind, { title: string; text: string
   },
   not_signed_in: {
     title: 'The computer refused the sign-in',
-    text: 'BeadSpec signs in with your own SSH keys and never asks for a password. If your key has a passphrase, add it to your SSH agent first. This command shows in a terminal whether signing in works.',
+    text: 'BeadSpec+ signs in with your own SSH keys and never asks for a password. If your key has a passphrase, add it to your SSH agent first. This command shows in a terminal whether signing in works.',
   },
   host_not_found: {
     title: 'No computer with this name was found',
@@ -44,14 +44,14 @@ export const PROBLEMS: Record<LocationProblemKind, { title: string; text: string
   },
   wsl_missing: {
     title: 'WSL is not available on this computer',
-    text: 'WSL runs Linux inside Windows. Install it from the Microsoft Store, restart BeadSpec, and look here again.',
+    text: 'WSL runs Linux inside Windows. Install it from the Microsoft Store, restart BeadSpec+, and look here again.',
   },
   distribution_missing: {
     title: 'This Linux distribution is not installed',
     text: 'It may have been removed or renamed. Choose one from the list, or install it again and come back.',
   },
   other: {
-    title: 'BeadSpec could not look into this folder',
+    title: 'BeadSpec+ could not look into this folder',
     text: 'An unexpected error occurred. The technical details are below. Nothing was changed.',
   },
 }

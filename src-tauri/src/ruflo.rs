@@ -29,7 +29,7 @@ const NOT_FOR_SSH: &str = "Ruflo notes are not available for SSH projects.";
 #[serde(rename_all = "snake_case")]
 pub enum NotesPlace {
     Project,
-    /// Where BeadSpec 0.3 and older kept all notes.
+    /// Where BeadSpec+ 0.3 and older kept all notes.
     Home,
 }
 

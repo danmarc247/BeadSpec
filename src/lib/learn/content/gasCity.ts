@@ -90,8 +90,8 @@ export const gasCity: Introduction = {
       },
       task: 'Select **Commands** at the top, and look for the one that stops the city.',
       done: {
-        manager: 'Stopping ends all agents of this city. The issues stay in Beads. BeadSpec shows the command, but does not run it. Find out who in your team can do that.',
-        developer: '`gc stop` ends the agents and takes the city off the list, until `gc start` brings it back. `gc suspend` only pauses it. The issues stay in Beads. BeadSpec shows these commands, but does not run them.',
+        manager: 'Stopping ends all agents of this city. The issues stay in Beads. BeadSpec+ shows the command, but does not run it. Find out who in your team can do that.',
+        developer: '`gc stop` ends the agents and takes the city off the list, until `gc start` brings it back. `gc suspend` only pauses it. The issues stay in Beads. BeadSpec+ shows these commands, but does not run them.',
       },
       place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-commands' } },
       goal: { type: 'visible', mark: { tour: 'gas-city-command-list' } },
@@ -111,8 +111,8 @@ export const gasCity: Introduction = {
       },
       task: 'Open the line **Session** of coder-1.',
       done: {
-        manager: 'With these commands a developer sees what the agent is doing. That is needed once after the start, because an agent may be waiting for an answer there. If its issue makes no progress, BeadSpec shows it in **Needs you**.',
-        developer: 'Check this terminal once after the start. In our run with Codex 0.180 on Linux, the agent asked “Hooks need review” there and waited. If an issue makes no progress, BeadSpec lists it in **Needs you** with the likely causes.',
+        manager: 'With these commands a developer sees what the agent is doing. That is needed once after the start, because an agent may be waiting for an answer there. If its issue makes no progress, BeadSpec+ shows it in **Needs you**.',
+        developer: 'Check this terminal once after the start. In our run with Codex 0.180 on Linux, the agent asked “Hooks need review” there and waited. If an issue makes no progress, BeadSpec+ lists it in **Needs you** with the likely causes.',
       },
       place: { state: { view: 'gascity', gasCityTab: 'agents' }, mark: { tour: 'gas-city-agent', item: 'harbor/coder-1' } },
       goal: { type: 'visible', mark: { tour: 'gas-city-session', item: 'pc-harbor-coder-1' } },

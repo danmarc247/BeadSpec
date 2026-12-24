@@ -28,7 +28,7 @@ describe('AgentsPage', () => {
     expect(row('codex').textContent).toContain('0.179.0')
     expect(row('codex').textContent).toContain('~/.codex')
     expect(row('opencode').textContent).toContain('Update available')
-    expect(row('pi').textContent).toContain('Not from BeadSpec')
+    expect(row('pi').textContent).toContain('Not from BeadSpec+')
     expect(row('antigravity').textContent).toContain('Not found')
     expect(row('antigravity').querySelector('button')).toBeNull()
     expect(host.textContent).toContain('T3 Code and Paseo')
@@ -78,7 +78,7 @@ describe('AgentsPage', () => {
       apply_coding_agent_change: () => done,
     })
     await click(button('Install for Pi'))
-    expect(row('pi').textContent).toContain('BeadSpec leaves it as it is')
+    expect(row('pi').textContent).toContain('BeadSpec+ leaves it as it is')
     const tick = row('pi').querySelector<HTMLInputElement>('input[type=checkbox]')!
     expect(tick.checked).toBe(false)
     await click(tick)
@@ -93,7 +93,7 @@ describe('AgentsPage', () => {
       preview_coding_agent_change: plan,
       apply_coding_agent_change: () => { throw 'Something changed in the meantime. Nothing was written.' },
     })
-    await click(button('Remove BeadSpec from Codex'))
+    await click(button('Remove BeadSpec+ from Codex'))
     await click(button('Remove'))
     expect(row('codex').querySelector('[role=alert]')?.textContent).toContain('Nothing was written')
     expect(document.querySelector('[data-testid="agent-plan-codex"]')).not.toBeNull()
@@ -105,7 +105,7 @@ describe('AgentsPage', () => {
       inspect_coding_agents: () => local(),
       preview_coding_agent_change: () => { throw '~/.codex/config.toml is read-only.' },
     })
-    await click(button('Remove BeadSpec from Codex'))
+    await click(button('Remove BeadSpec+ from Codex'))
     expect(row('codex').textContent).toContain('is read-only')
     expect(queryButton('Remove')).toBeUndefined()
   })
@@ -114,7 +114,7 @@ describe('AgentsPage', () => {
     const { host } = await renderApp(<AgentsPage />, { inspect_coding_agents: () => buildDemoAgentsReport('no-server') })
     expect(host.querySelector('[data-testid="agents-server-problem"]')).not.toBeNull()
     expect(queryButton('Install for Claude Code')).toBeUndefined()
-    expect(button('Remove BeadSpec from Codex')).toBeDefined()
+    expect(button('Remove BeadSpec+ from Codex')).toBeDefined()
   })
 
   it('offers another try when the computer cannot be reached', async () => {

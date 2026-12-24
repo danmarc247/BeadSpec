@@ -62,7 +62,7 @@ fn stamp(file: &Path) -> Option<(SystemTime, u64)> {
     Some((metadata.modified().ok()?, metadata.len()))
 }
 
-/// The value in the file, or the known one while the file is unchanged. Another BeadSpec can
+/// The value in the file, or the known one while the file is unchanged. Another BeadSpec+ can
 /// have written to it.
 fn current<T: Default + Clone + serde::de::DeserializeOwned>(
     file: Option<&Path>,

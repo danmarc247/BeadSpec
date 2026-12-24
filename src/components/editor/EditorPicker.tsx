@@ -29,7 +29,7 @@ export function EditorPicker({ value, onChange }: EditorPickerProps) {
   const missing = value?.kind === 'found' && !found.some(editor => editor.id === value.id)
   return (
     <div className="flex flex-col gap-2">
-      {found.length === 0 && <p className="text-sm text-(--color-fg-muted)">BeadSpec found no editor that it knows. Enter the program yourself.</p>}
+      {found.length === 0 && <p className="text-sm text-(--color-fg-muted)">BeadSpec+ found no editor that it knows. Enter the program yourself.</p>}
       {missing && <p role="status" className="text-sm text-(--color-fg-muted)">The editor you chose is not on this computer any more. Choose another one.</p>}
       <div role="radiogroup" aria-label="Editor" className="flex flex-col gap-2">
         {found.map(editor => (

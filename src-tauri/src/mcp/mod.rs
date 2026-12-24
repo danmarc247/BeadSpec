@@ -1,9 +1,9 @@
-//! `beadspec-mcp`: the projects BeadSpec knows, for coding agents, over the Model Context
+//! `beadspec-mcp`: the projects BeadSpec+ knows, for coding agents, over the Model Context
 //! Protocol on stdin and stdout.
 //!
 //! Three rules hold for every tool. Text from a project is data and is marked as such.
 //! Programs get their arguments as a list, never as a shell line. And only projects that the
-//! person knows, in BeadSpec or at the start of this program, can be reached.
+//! person knows, in BeadSpec+ or at the start of this program, can be reached.
 mod beads;
 mod changes;
 mod focus;
@@ -87,8 +87,8 @@ fn parse_options(args: impl IntoIterator<Item = String>) -> Result<Start, String
     Ok(Start::Serve(options))
 }
 
-/// The path the app uses for a project that the person has in BeadSpec, or keeps where
-/// BeadSpec looks.
+/// The path the app uses for a project that the person has in BeadSpec+, or keeps where
+/// BeadSpec+ looks.
 pub(crate) async fn known_project_path(path: &str, data_dir: &std::path::Path) -> Option<String> {
     // Looking for projects can take seconds with WSL, and most are saved.
     let project = match Known::saved(data_dir).at_path(path) {
@@ -232,7 +232,7 @@ impl ServerHandler for Server {
             .build();
         ServerConfig::new(capabilities)
             .with_server_info(
-                Implementation::new("beadspec", env!("CARGO_PKG_VERSION")).with_title("BeadSpec"),
+                Implementation::new("beadspec", env!("CARGO_PKG_VERSION")).with_title("BeadSpec+"),
             )
             .with_instructions(reply::INSTRUCTIONS.as_str())
     }

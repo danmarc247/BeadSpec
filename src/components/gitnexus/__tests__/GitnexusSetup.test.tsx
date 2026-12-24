@@ -63,7 +63,7 @@ describe('GitnexusGate', () => {
 
   it('asks for an update when GitNexus is too old', async () => {
     const { host } = await renderGate({ state: 'not_indexed' }, 'outdated')
-    expect(host.textContent).toContain('BeadSpec needs GitNexus 1.6.5 or newer')
+    expect(host.textContent).toContain('BeadSpec+ needs GitNexus 1.6.5 or newer')
     expect(button('Update GitNexus').disabled).toBe(false)
     expect(button('Index this project').disabled).toBe(true)
   })

@@ -26,7 +26,7 @@ export function SetUpBeads({ address, onDone, onCancel }: Props) {
   if (plan.error) {
     return (
       <Notice title="Beads cannot be set up here now" details={errorMessage(plan.error)} actions={<Button size="sm" onClick={() => void plan.refetch()}>Try again</Button>}>
-        BeadSpec could not prepare the command. Nothing was changed.
+        BeadSpec+ could not prepare the command. Nothing was changed.
       </Notice>
     )
   }
@@ -44,7 +44,7 @@ function MissingBeads({ address, onInstalled }: { address: string; onInstalled: 
   return (
     <section aria-label="Add Beads" className="flex flex-col gap-3">
       <p className="text-sm text-(--color-fg-muted)">
-        Beads is not installed there yet. BeadSpec uses it to read and save issues. It is free and runs only on that computer.
+        Beads is not installed there yet. BeadSpec+ uses it to read and save issues. It is free and runs only on that computer.
       </p>
       <ToolManager targetPath={address} only="bd" start="install" />
     </section>

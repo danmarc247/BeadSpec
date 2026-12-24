@@ -8,7 +8,7 @@ use super::*;
 use crate::test_programs::write_program;
 
 const SECRET: &str = "s3cret-token";
-/// The agents whose files BeadSpec writes itself.
+/// The agents whose files BeadSpec+ writes itself.
 const FILE_AGENTS: [AgentId; 4] = [
     AgentId::Codex,
     AgentId::Opencode,
@@ -83,7 +83,7 @@ impl Trial {
         std::fs::read_to_string(self.home(path)).unwrap()
     }
 
-    /// As an older BeadSpec in another place would have left it.
+    /// As an older BeadSpec+ in another place would have left it.
     fn make_older(&self, id: AgentId) {
         let mut records = self.place.store.load().unwrap();
         let file = settings_file(id);
@@ -230,7 +230,7 @@ async fn what_the_person_added_themselves_is_never_removed() {
         let id = AgentId::Pi;
         trial.succeeds(id, Install, false).await;
         std::fs::remove_file(trial.root.path().join("data/agent-setup.json")).unwrap();
-        // Without BeadSpec's note the same setup is the person's.
+        // Without BeadSpec+'s note the same setup is the person's.
         let agent = trial.agent(id).await;
         assert_eq!([agent.parts[0].state, agent.parts[1].state], [Current; 2]);
         assert!(agent.actions.is_empty());
@@ -536,7 +536,7 @@ async fn a_moved_settings_folder_is_followed_and_shown() {
     assert!(!trial.home(".codex").exists());
 }
 
-/// BeadSpec started from a terminal can see another settings folder than from the desktop.
+/// BeadSpec+ started from a terminal can see another settings folder than from the desktop.
 #[tokio::test]
 async fn setups_in_two_settings_folders_are_kept_apart() {
     let mut trial = trials().remove(0);
@@ -838,7 +838,7 @@ mv "$file.new" "$file"
         }
     }
 
-    /// Without the note, BeadSpec would take its own entry for the person's.
+    /// Without the note, BeadSpec+ would take its own entry for the person's.
     #[tokio::test]
     async fn nothing_is_written_that_cannot_be_noted() {
         for trial in trials() {

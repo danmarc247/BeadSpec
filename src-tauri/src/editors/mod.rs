@@ -5,7 +5,7 @@ pub mod open;
 
 pub(crate) use catalog::{Editor, Family, EDITORS};
 
-/// The editors that BeadSpec looks for, and how each takes a file and a line.
+/// The editors that BeadSpec+ looks for, and how each takes a file and a line.
 mod catalog {
     /// How an editor is told which file to open. From the documentation of each editor.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]

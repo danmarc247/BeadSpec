@@ -75,7 +75,7 @@ const ROLE_TITLES = { manager: /I plan and follow progress/, developer: /I write
 /** Goes through the first setup, up to the page with this heading. `visit` runs on every page on the way. */
 export async function walkSetup(page: Page, role: SetupRole, until: string | RegExp, project = true, visit?: (title: string) => Promise<void>) {
   const heading = setup(page).getByRole('heading', { level: 1 })
-  await expect(heading).toHaveText('How will you use BeadSpec?')
+  await expect(heading).toHaveText('How will you use BeadSpec+?')
   await setup(page).getByRole('radio', { name: ROLE_TITLES[role] }).check({ force: true })
   for (let pages = 0; pages < 7; pages++) {
     // The title of the tools page depends on what was found.

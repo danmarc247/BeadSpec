@@ -130,7 +130,7 @@ describe('the mapping', () => {
   })
 
   it.each([
-    ['no_token', 'BeadSpec needs a Linear token', true],
+    ['no_token', 'BeadSpec+ needs a Linear token', true],
     ['wrong_token', 'Linear does not accept the token.', true],
     ['offline', 'api.linear.app cannot be reached.', false],
   ] as const)('explains the problem %s and keeps the links', async (kind, message, isSetup) => {

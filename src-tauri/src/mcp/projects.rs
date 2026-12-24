@@ -138,8 +138,8 @@ impl Known {
             )
             .hint("Use the id from project_list.")),
             _ => Err(
-                Problem::new("unknown_project", "BeadSpec does not know this project.").hint(
-                    "Use an id from project_list. The person can add a project in BeadSpec, or start this server with --project.",
+                Problem::new("unknown_project", "BeadSpec+ does not know this project.").hint(
+                    "Use an id from project_list. The person can add a project in BeadSpec+, or start this server with --project.",
                 ),
             ),
         }
@@ -234,7 +234,7 @@ impl Modules {
             Presence::On => Ok(()),
             Presence::Off => Err(Problem::new(
                 "module_off",
-                format!("The person switched {name} off in BeadSpec."),
+                format!("The person switched {name} off in BeadSpec+."),
             )
             .hint("Work without it, or ask the person to switch it on in the settings.")),
             Presence::Absent => Err(Problem::new(

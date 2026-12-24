@@ -224,7 +224,7 @@ impl TrackerConnection {
             }
             TrackerKind::Jira if host == "api.atlassian.com" => {
                 return Err(TrackerError::invalid(
-                    "Enter the address of your Jira in the browser, such as https://example.atlassian.net. API tokens with scopes, which need another address, do not work in BeadSpec.",
+                    "Enter the address of your Jira in the browser, such as https://example.atlassian.net. API tokens with scopes, which need another address, do not work in BeadSpec+.",
                 ));
             }
             _ => {}

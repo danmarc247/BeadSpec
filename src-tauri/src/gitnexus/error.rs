@@ -15,7 +15,7 @@ pub enum GitnexusErrorKind {
     /// This project is already being indexed.
     Busy,
     Timeout,
-    /// This GitNexus lacks a command or option BeadSpec uses.
+    /// This GitNexus lacks a command or option BeadSpec+ uses.
     Unsupported,
     /// Indexing needed more memory than there is.
     OutOfMemory,
@@ -109,7 +109,7 @@ impl GitnexusError {
             return Self::new(
                 GitnexusErrorKind::Unsupported,
                 format!(
-                    "This GitNexus version does not accept a command BeadSpec uses ({}). BeadSpec needs GitNexus {MIN_VERSION} or newer.",
+                    "This GitNexus version does not accept a command BeadSpec+ uses ({}). BeadSpec+ needs GitNexus {MIN_VERSION} or newer.",
                     readable_message(text)
                 ),
             );

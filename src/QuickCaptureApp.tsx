@@ -184,7 +184,7 @@ export default function QuickCaptureApp() {
       ) : !projectPath ? (
         <div className="flex flex-col flex-1 items-center justify-center gap-1.5 px-5 py-4 text-center">
           <span className="text-(--color-fg-muted) text-sm font-medium">No active project</span>
-          <span className="text-(--color-fg-subtle) text-xs">Open a project in BeadSpec to use Quick Capture.</span>
+          <span className="text-(--color-fg-subtle) text-xs">Open a project in BeadSpec+ to use Quick Capture.</span>
         </div>
       ) : !hasBeads ? (
         <div className="flex flex-col flex-1 items-center justify-center gap-1.5 px-5 py-4 text-center">

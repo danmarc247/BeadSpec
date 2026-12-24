@@ -3,7 +3,7 @@ import { cn } from '../../../lib/cn'
 import { Icon } from '../../ui/Icon'
 import { PlainButton } from './PlainButton'
 
-/** A command to run in a terminal. BeadSpec only copies it. */
+/** A command to run in a terminal. BeadSpec+ only copies it. */
 export function CopyCommand({ command, label, className }: { command: string; label?: string; className?: string }) {
   const [result, setResult] = useState<'copied' | 'failed' | null>(null)
 

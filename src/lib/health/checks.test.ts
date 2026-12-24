@@ -96,7 +96,7 @@ describe('readCheck', () => {
   it('shows the preflight as the checklist that it is', () => {
     const text = 'PR Readiness Checklist:\n\n[ ] Tests pass: run your project\'s test suite\n[ ] No beads pollution: check the diff\n\nRun \'bd preflight --check\' to validate automatically.'
     expect(readCheck('preflight', { ok: true, text })).toEqual({
-      state: 'info', text: '2 things to check yourself. BeadSpec did not check them.',
+      state: 'info', text: '2 things to check yourself. BeadSpec+ did not check them.',
       findings: [{ title: 'Tests pass', detail: 'run your project\'s test suite' }, { title: 'No beads pollution', detail: 'check the diff' }],
     })
   })

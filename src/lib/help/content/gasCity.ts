@@ -52,7 +52,7 @@ If a session dies, its issue stays open and another session can take it.`,
       kind: 'explain',
       title: 'What is a rig?',
       text: {
-        manager: 'A rig is a project that the crew works on. One city can look after several. Every rig keeps its own work list, so you can open it in BeadSpec like any other project.',
+        manager: 'A rig is a project that the crew works on. One city can look after several. Every rig keeps its own work list, so you can open it in BeadSpec+ like any other project.',
         developer: `A rig is a project folder that was added to a city. It keeps its own Beads database.
 
 Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\` and may make a commit. Removing the rig leaves those files.`,
@@ -119,7 +119,7 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       title: 'Mail from agents',
       text: {
         manager: 'Agents and people write to each other inside Gas City. This is separate from email. Mail to “human” is for you. An agent that asked you something usually cannot go on until you answer, so check the mail when no work is being finished.',
-        developer: 'Mail is a message inside Gas City. Your address is `human`. An agent that waits for an answer makes no progress, so check for unread mail. BeadSpec shows mail; to send some, use the command.',
+        developer: 'Mail is a message inside Gas City. Your address is `human`. An agent that waits for an answer makes no progress, so check for unread mail. BeadSpec+ shows mail; to send some, use the command.',
       },
       keywords: ['message', 'inbox', 'human', 'question', 'waiting', 'quiet'],
       related: ['beads.decision', 'gas-city.agents'],
@@ -134,12 +134,12 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       kind: 'task',
       title: 'Chat with agents in Slack or Discord',
       text: {
-        manager: `People can write to the agents of a city from Slack or Discord, and agents can answer there. This helps when others need answers and do not use BeadSpec. If you work alone at this computer, you do not need it.
+        manager: `People can write to the agents of a city from Slack or Discord, and agents can answer there. This helps when others need answers and do not use BeadSpec+. If you work alone at this computer, you do not need it.
 
 Switch it on in Settings > Your view, under Gas City. The city then has a tab Chat with a setup in steps. A developer should do the part with the tokens.
 
 Everyone in a connected channel can give work to its agent. Start with a private channel.`,
-        developer: `Switch it on in Settings > Your view, under Gas City. The tab Chat then sets up the pack Slack Channel. It uses Socket Mode, so the computer needs no public address. For Discord, BeadSpec shows the commands and does not run them, because the pack has no licence.
+        developer: `Switch it on in Settings > Your view, under Gas City. The tab Chat then sets up the pack Slack Channel. It uses Socket Mode, so the computer needs no public address. For Discord, BeadSpec+ shows the commands and does not run them, because the pack has no licence.
 
 The tokens are in \`~/.gc/secrets.env\`. The background service of Gas City gets them, too. Agents run as the same user and can read both.
 
@@ -156,7 +156,7 @@ If the city is started from a terminal, the service can lose the tokens. The tab
       kind: 'explain',
       title: 'What agents cost, and what they may do',
       text: {
-        manager: `Your own accounts with the AI companies pay for the agents. The amount that BeadSpec shows is an estimate, not a bill: calls without a known price are left out.
+        manager: `Your own accounts with the AI companies pay for the agents. The amount that BeadSpec+ shows is an estimate, not a bill: calls without a known price are left out.
 
 Ask the person who set up the city for two things: a spending limit with the AI company, and a decision on what agents may do. Without that decision they run commands on that computer without asking.`,
         developer: `Your own model accounts pay. The figure in Gas City is an estimate from list prices and leaves out calls without a known price. Set a limit with your model provider before the first run. \`max_active_sessions\` limits sessions, not money.
@@ -226,7 +226,7 @@ Seen with Codex 0.180 on Linux.`,
       kind: 'task',
       title: 'Hand an issue to an agent',
       text: {
-        manager: 'Gas City calls this “sling”. BeadSpec shows the result, but the hand-over itself is a command that a developer runs. Choose issues that are ready and clearly described: an agent does what the text says.',
+        manager: 'Gas City calls this “sling”. BeadSpec+ shows the result, but the hand-over itself is a command that a developer runs. Choose issues that are ready and clearly described: an agent does what the text says.',
         developer: 'Look at the dry run first. Then run the same command without `--dry-run`. The agent gets the issue, and a convoy appears that follows it. Write down what “done” means in the issue: the agent has only that text.',
       },
       keywords: ['assign', 'dispatch', 'delegate', 'give work'],

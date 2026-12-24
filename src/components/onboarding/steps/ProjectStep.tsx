@@ -71,14 +71,14 @@ export function ProjectStep() {
       title={role === 'manager' ? 'Which project do you want to follow?' : 'Open a project'}
       lead={role === 'manager'
         ? 'A project is the folder in which your team keeps its work list and plans. If yours is not here, ask a developer for its address.'
-        : 'These folders already use Beads or OpenSpec. A folder without them works too: BeadSpec shows you how to add Beads.'}
+        : 'These folders already use Beads or OpenSpec. A folder without them works too: BeadSpec+ shows you how to add Beads.'}
       primary={choice && choice.address !== active
         ? { label: `Open ${choice.name}`, onClick: () => void open(choice), loading: opening }
         : { label: active ? 'Continue' : 'Continue without a project', onClick: next }}
     >
       <div className="flex flex-col gap-4">
         {failure && <Notice title={`Could not open ${failure.name}`} details={failure.details}>The project is there, but its work list did not answer. Try again, choose another one, or continue without a project.</Notice>}
-        {error && <Notice title="BeadSpec could not look for projects" details={toProblem(error).detail} actions={<Button size="sm" onClick={lookAgain}>Try again</Button>}>You can still add a project yourself.</Notice>}
+        {error && <Notice title="BeadSpec+ could not look for projects" details={toProblem(error).detail} actions={<Button size="sm" onClick={lookAgain}>Try again</Button>}>You can still add a project yourself.</Notice>}
         {looking && projects.length === 0 && <p role="status" className="flex items-center gap-2 text-sm text-(--color-fg-muted)"><Icon name="LoaderCircle" className="animate-spin motion-reduce:animate-none" />Looking for projects on this computer…</p>}
         {projects.length > 0 && (
           <div className="flex flex-col items-start gap-2">
@@ -91,7 +91,7 @@ export function ProjectStep() {
         {!looking && !error && projects.length === 0 && (
           <div className="rounded-lg bg-(--color-surface) p-5">
             <h2 className="text-sm font-medium">No project found yet</h2>
-            <p className="mt-1 text-sm text-(--color-fg-muted)">BeadSpec looked in your home folder and the usual project folders in it. Your project may be somewhere else, or on another computer.</p>
+            <p className="mt-1 text-sm text-(--color-fg-muted)">BeadSpec+ looked in your home folder and the usual project folders in it. Your project may be somewhere else, or on another computer.</p>
           </div>
         )}
         <div className="flex flex-wrap gap-2">

@@ -242,7 +242,7 @@ The script refuses to overwrite or delete any folder that it did not create or t
 `bun run dev:test-data [folder] [options]` creates a test project (accepting the same options as `bun run test-data`) and launches the desktop app in development mode against it.
 
 - Uses a separate app identifier (`com.beadsspec.app.testdata`) and isolated home directory so your own settings, window state, and project list stay untouched.
-- Shows a **Test data** badge in the window and sets the title to `BeadSpec (test data)`.
+- Shows a **Test data** badge in the window and sets the title to `BeadSpec+ (test data)`.
 - Stops the dev server, desktop app, and any spawned Dolt/proxy processes cleanly when the window closes or on Ctrl+C / `SIGTERM`. When no folder is given, the temporary test project is deleted on exit.
 
 ### Backend integration tests

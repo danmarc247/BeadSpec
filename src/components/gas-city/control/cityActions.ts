@@ -132,7 +132,7 @@ export function runQuestion({ name, formula }: Order): Question {
     title: `Run ${name} now?`, button: 'Run now',
     text: formula
       ? `This starts the formula ${formula} and gives the work to an agent. ${costs(null)}`
-      : 'This runs its script on this computer with your rights. BeadSpec shows what it writes. That can take up to five minutes.',
+      : 'This runs its script on this computer with your rights. BeadSpec+ shows what it writes. That can take up to five minutes.',
   }
 }
 

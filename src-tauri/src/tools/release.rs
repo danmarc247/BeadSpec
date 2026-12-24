@@ -1,4 +1,4 @@
-//! Looks for a newer version of BeadSpec itself. It never installs one: that needs signed
+//! Looks for a newer version of BeadSpec+ itself. It never installs one: that needs signed
 //! releases. The user gets the changes, the name of the right file and the download page.
 
 use serde::{Deserialize, Serialize};
@@ -37,7 +37,7 @@ pub struct AppRelease {
     pub error: Option<String>,
 }
 
-/// How this copy of BeadSpec was packed.
+/// How this copy of BeadSpec+ was packed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Package {
     WindowsSetup,

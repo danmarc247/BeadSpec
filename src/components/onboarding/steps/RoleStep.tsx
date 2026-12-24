@@ -34,14 +34,14 @@ export function RoleStep() {
 
   return (
     <StepPage
-      title="How will you use BeadSpec?"
+      title="How will you use BeadSpec+?"
       lead="This sets your first page and the wording of the app. You can change it in Settings at any time."
       note={missing
         ? <span role="alert" className="text-sm text-(--color-fg)">Choose one to go on. You can change it later.</span>
         : 'No account needed. Your projects stay where they are.'}
       primary={{ label: 'Continue', onClick: () => { if (role) next(); else setMissing(true) } }}
     >
-      <div role="radiogroup" aria-label="How will you use BeadSpec?" className="@container">
+      <div role="radiogroup" aria-label="How will you use BeadSpec+?" className="@container">
         <div className="grid gap-3 @compact:grid-cols-2">
           {ROLES.map(option => (
             <Choice

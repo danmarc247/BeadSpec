@@ -235,7 +235,7 @@ describe('ToolManager', () => {
     expect(argsOf('run_tool_action')).toEqual([])
   })
 
-  it('has no button but the reason and the official command where BeadSpec cannot update', async () => {
+  it('has no button but the reason and the official command where BeadSpec+ cannot update', async () => {
     const { host } = await renderApp(<ToolManager />, { inspect_tools: () => localReport() })
     const row = host.querySelector('[data-testid="tool-row-t3code"]')!
     expect(row.textContent).toContain('asks before it restarts')

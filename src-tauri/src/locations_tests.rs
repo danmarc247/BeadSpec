@@ -43,7 +43,7 @@ fn each_recorded_ssh_message_has_its_own_problem() {
     }
 }
 
-/// The user checks the fingerprint in a terminal. BeadSpec never accepts a key, and gives no
+/// The user checks the fingerprint in a terminal. BeadSpec+ never accepts a key, and gives no
 /// command that would remove a changed one.
 #[test]
 fn an_unknown_key_leads_to_the_terminal_and_a_changed_one_does_not() {

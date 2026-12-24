@@ -6,7 +6,7 @@ const UPDATES: Record<ProjectBackendStatus['live_update_mode'], string> = {
   streaming: 'Changes that others make show up at once.',
   polling: 'Changes that others make show up within a few seconds.',
   disabled: 'Changes that others make show up within about 30 seconds.',
-  reconnecting: 'BeadSpec is connecting to the live updates of this project. Until then, changes can take a little longer.',
+  reconnecting: 'BeadSpec+ is connecting to the live updates of this project. Until then, changes can take a little longer.',
 }
 
 export function ProjectBackendStatusView({ backend, enabling, onEnable }: { backend: ProjectBackendStatus; enabling: boolean; onEnable: () => void }) {

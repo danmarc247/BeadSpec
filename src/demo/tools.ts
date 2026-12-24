@@ -35,7 +35,7 @@ interface DemoTool {
   minimum?: string
   method: InstallMethod
   label: string
-  /** Texts of the commands; without one, BeadSpec has none. */
+  /** Texts of the commands; without one, BeadSpec+ has none. */
   commands?: Partial<Record<ToolActionKind, string>>
   /** Why there is no update command, and the official one. */
   byHand?: [reason: string, command: string]
@@ -48,8 +48,8 @@ interface DemoTool {
 
 const KEPT = 'This removes only the program. Your projects, issues, plans and settings stay.'
 const BREW_KEPT = 'Homebrew also removes programs that it installed only for this one, which can include Beads (bd) and Dolt.'
-const CAN_GO_BACK = 'BeadSpec can install the old version again afterwards.'
-const CANNOT_GO_BACK = 'BeadSpec cannot go back to the old version of this copy.'
+const CAN_GO_BACK = 'BeadSpec+ can install the old version again afterwards.'
+const CANNOT_GO_BACK = 'BeadSpec+ cannot go back to the old version of this copy.'
 
 const brew = (name: string) => ({
   method: 'homebrew' as const, label: 'Homebrew',
@@ -63,7 +63,7 @@ const npm = (name: string, previous?: string) => ({
 const TOOLS: readonly DemoTool[] = [
   {
     id: 'bd', name: 'Beads', binary: 'bd', group: 'core', home: 'gastownhall/beads', ...brew('beads'),
-    description: 'Stores your issues and their history. BeadSpec needs it to show them.',
+    description: 'Stores your issues and their history. BeadSpec+ needs it to show them.',
     path: '/opt/homebrew/bin/bd', version: '1.4.2', latest: '1.4.2', minimum: '1.3.0',
     notes: { update: ['Back up important projects first: a new version can change how issues are stored. Reopen your project afterwards.'] },
   },
@@ -104,7 +104,7 @@ const TOOLS: readonly DemoTool[] = [
   },
   {
     id: 'ruflo', name: 'Ruflo', binary: 'ruflo', group: 'helper', home: 'ruvnet/ruflo', ...npm('ruflo', '3.87.0'),
-    description: 'Keeps notes of coding agents. BeadSpec shows them in Memory.',
+    description: 'Keeps notes of coding agents. BeadSpec+ shows them in Memory.',
     path: '/opt/homebrew/bin/ruflo', version: '3.88.1', latest: '3.88.1',
   },
   {
@@ -128,7 +128,7 @@ const TOOLS: readonly DemoTool[] = [
     id: 't3code', name: 'T3 Code', binary: 't3', group: 'agent_environment', home: 'pingdotgg/t3code', method: 'unknown', label: 'By hand',
     description: 'Window for coding agents. This is its command, t3.',
     path: '/Users/maya/.local/bin/t3', version: '0.1.17', latest: '0.1.18',
-    byHand: ['T3 Code asks before it restarts its background service, and that question cannot be answered in BeadSpec.', 't3 update'],
+    byHand: ['T3 Code asks before it restarts its background service, and that question cannot be answered in BeadSpec+.', 't3 update'],
     selfUpdate: 'The desktop app installs its own updates.',
   },
   {

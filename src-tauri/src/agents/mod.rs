@@ -1,9 +1,9 @@
-//! Sets up coding agents to work with BeadSpec: installs BeadSpec's skill and registers its
+//! Sets up coding agents to work with BeadSpec+: installs BeadSpec+'s skill and registers its
 //! MCP server, in the settings of the person's user account.
 //!
 //! Three rules. Nothing is changed before the person saw the change and agreed to exactly
 //! that. What the person wrote or edited stays, unless they choose otherwise, and then a copy
-//! is kept. And settings that are not BeadSpec's are never shown or logged.
+//! is kept. And settings that are not BeadSpec+'s are never shown or logged.
 //!
 //! An agent has a list of parts. Another kind of program can have a page of its own later by
 //! filling the same report with other parts.
@@ -57,9 +57,9 @@ pub enum AgentPartState {
     Missing,
     Current,
     Outdated,
-    /// BeadSpec wrote it, and the person changed it.
+    /// BeadSpec+ wrote it, and the person changed it.
     Edited,
-    /// It has our name, but BeadSpec did not write it.
+    /// It has our name, but BeadSpec+ did not write it.
     Foreign,
     /// It starts a program that is not there any more.
     ProgramMissing,
@@ -105,7 +105,7 @@ pub struct CodingAgent {
     pub checked_with: String,
 }
 
-/// BeadSpec's MCP server program where the agents run.
+/// BeadSpec+'s MCP server program where the agents run.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct AgentServerProgram {
     pub path: Option<String>,
@@ -137,7 +137,7 @@ pub enum AgentLineKind {
     Same,
     Added,
     Removed,
-    /// Stands for content that BeadSpec does not show.
+    /// Stands for content that BeadSpec+ does not show.
     Hidden,
 }
 
@@ -153,7 +153,7 @@ pub struct AgentChange {
     pub kind: AgentChangeKind,
     pub title: String,
     pub path: String,
-    /// The agent's own command that makes the change, where BeadSpec does not write the file.
+    /// The agent's own command that makes the change, where BeadSpec+ does not write the file.
     pub commands: Vec<String>,
     pub lines: Vec<AgentChangeLine>,
     pub notes: Vec<String>,
@@ -191,7 +191,7 @@ pub struct AgentActionResult {
     pub message: String,
 }
 
-/// Where to look, and where BeadSpec keeps its own notes about it.
+/// Where to look, and where BeadSpec+ keeps its own notes about it.
 struct Place {
     kind: EnvironmentKind,
     label: String,
@@ -245,9 +245,9 @@ impl Place {
                 program.path
             )),
             (None, _) => Some(match self.kind {
-                EnvironmentKind::Wsl => format!("There is no Linux build of {SERVER} in this WSL distribution, and the Windows one does not work there. Install BeadSpec's Linux package in it, or build the program and put it into ~/.local/bin."),
-                EnvironmentKind::Ssh => format!("There is no {SERVER} on this host. Install BeadSpec there, or build the program for it and put it into ~/.local/bin."),
-                _ => format!("The program {SERVER} was not found next to BeadSpec, or BeadSpec runs from a place that changes with every start, as an AppImage does. Install BeadSpec with a package, or build the program and put it into ~/.local/bin."),
+                EnvironmentKind::Wsl => format!("There is no Linux build of {SERVER} in this WSL distribution, and the Windows one does not work there. Install BeadSpec+'s Linux package in it, or build the program and put it into ~/.local/bin."),
+                EnvironmentKind::Ssh => format!("There is no {SERVER} on this host. Install BeadSpec+ there, or build the program for it and put it into ~/.local/bin."),
+                _ => format!("The program {SERVER} was not found next to BeadSpec+, or BeadSpec+ runs from a place that changes with every start, as an AppImage does. Install BeadSpec+ with a package, or build the program and put it into ~/.local/bin."),
             }),
         };
         AgentServerProgram {
@@ -352,7 +352,7 @@ impl Place {
         let kept = agreed.iter().any(|part| part.own_version && !replace_own);
         let message = match (action, kept) {
             (AgentActionKind::Remove, false) => {
-                format!("BeadSpec is removed from {}.", agent.name)
+                format!("BeadSpec+ is removed from {}.", agent.name)
             }
             (AgentActionKind::Remove, true) => {
                 format!("Removed from {}, except for what you changed.", agent.name)
@@ -389,7 +389,7 @@ impl Place {
             let before = self.store.load()?;
             let mut after = before.clone();
             planned.note.write(id, &mut after);
-            // Noted first when something is added, and last when it goes. If BeadSpec stops in
+            // Noted first when something is added, and last when it goes. If BeadSpec+ stops in
             // between, it never takes its own entry for the person's.
             let adds = action != AgentActionKind::Remove && after != before;
             if adds {

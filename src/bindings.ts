@@ -300,7 +300,7 @@ export const commands = {
 	registerQuickCaptureShortcut: (shortcut: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("register_quick_capture_shortcut", { shortcut }, options)),
 	/** Check the path that the settings name for `tool`, one of the fields of `BinaryPaths`. */
 	validateBinaryPath: (tool: string, path: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("validate_binary_path", { tool, path }, options)),
-	/** Which coding agents there are where the project lives, and what they have from BeadSpec. */
+	/** Which coding agents there are where the project lives, and what they have from BeadSpec+. */
 	inspectCodingAgents: (targetPath: string | null, options?: InvokeOptions) => typedError<CodingAgentsReport, string>(__TAURI_INVOKE("inspect_coding_agents", { targetPath }, options)),
 	/** The exact change an action would make. Changes nothing. */
 	previewCodingAgentChange: (targetPath: string | null, agentId: AgentId, action: AgentActionKind, replaceOwn: boolean, options?: InvokeOptions) => typedError<AgentPlan, string>(__TAURI_INVOKE("preview_coding_agent_change", { targetPath, agentId, action, replaceOwn }, options)),
@@ -314,7 +314,7 @@ export const commands = {
 	 * Contacts the internet only for the newest versions, and with `Known` not at all.
 	 */
 	inspectTools: (targetPath: string | null, check: LatestCheck, options?: InvokeOptions) => typedError<ToolsEnvironmentReport, string>(__TAURI_INVOKE("inspect_tools", { targetPath, check }, options)),
-	/** Whether there is a newer version of BeadSpec, and what it changes. */
+	/** Whether there is a newer version of BeadSpec+, and what it changes. */
 	checkAppRelease: (check: LatestCheck, options?: InvokeOptions) => typedError<AppRelease, string>(__TAURI_INVOKE("check_app_release", { check }, options)),
 	/**
 	 * Install, update, restore or remove one tool. Only the command that the user
@@ -619,14 +619,14 @@ export type AgentAppsPlace = {
 export type AgentAppsReport_Deserialize = {
 	/**  This computer, and the WSL distribution or SSH host of the open project. */
 	places: AgentAppsPlace_Deserialize[],
-	/**  BeadSpec's MCP server, if it is installed next to the app. */
+	/**  BeadSpec+'s MCP server, if it is installed next to the app. */
 	mcp_program?: string | null,
 };
 
 export type AgentAppsReport = {
 	/**  This computer, and the WSL distribution or SSH host of the open project. */
 	places: AgentAppsPlace[],
-	/**  BeadSpec's MCP server, if it is installed next to the app. */
+	/**  BeadSpec+'s MCP server, if it is installed next to the app. */
 	mcp_program: string | null,
 };
 
@@ -635,7 +635,7 @@ export type AgentChange = {
 	kind: AgentChangeKind,
 	title: string,
 	path: string,
-	/**  The agent's own command that makes the change, where BeadSpec does not write the file. */
+	/**  The agent's own command that makes the change, where BeadSpec+ does not write the file. */
 	commands: string[],
 	lines: AgentChangeLine[],
 	notes: string[],
@@ -667,7 +667,7 @@ export type AgentCounts = {
 export type AgentId = "claude_code" | "codex" | "opencode" | "antigravity" | "pi";
 
 export type AgentLineKind = "same" | "added" | "removed" | 
-/**  Stands for content that BeadSpec does not show. */
+/**  Stands for content that BeadSpec+ does not show. */
 "hidden";
 
 export type AgentPart = {
@@ -682,9 +682,9 @@ export type AgentPart = {
 export type AgentPartKind = "skill" | "server";
 
 export type AgentPartState = "missing" | "current" | "outdated" | 
-/**  BeadSpec wrote it, and the person changed it. */
+/**  BeadSpec+ wrote it, and the person changed it. */
 "edited" | 
-/**  It has our name, but BeadSpec did not write it. */
+/**  It has our name, but BeadSpec+ did not write it. */
 "foreign" | 
 /**  It starts a program that is not there any more. */
 "program_missing" | 
@@ -731,14 +731,14 @@ export type AgentRow = {
 	session: SessionRow | null,
 };
 
-/**  BeadSpec's MCP server program where the agents run. */
+/**  BeadSpec+'s MCP server program where the agents run. */
 export type AgentServerProgram_Deserialize = {
 	path?: string | null,
 	version?: string | null,
 	problem?: string | null,
 };
 
-/**  BeadSpec's MCP server program where the agents run. */
+/**  BeadSpec+'s MCP server program where the agents run. */
 export type AgentServerProgram = {
 	path: string | null,
 	version: string | null,
@@ -2084,7 +2084,7 @@ export type FindingState =
 "found" | 
 /**  Only a folder with its settings is there. */
 "used_before" | 
-/**  Another program has this name, or a version that BeadSpec cannot recognise. */
+/**  Another program has this name, or a version that BeadSpec+ cannot recognise. */
 "not_recognised";
 
 /**  What the window should show. Also the payload of [`FOCUS_EVENT`]. */
@@ -2264,7 +2264,7 @@ export type GitnexusErrorKind = "not_installed" | "not_a_repository" | "not_inde
 "not_found" | 
 /**  This project is already being indexed. */
 "busy" | "timeout" | 
-/**  This GitNexus lacks a command or option BeadSpec uses. */
+/**  This GitNexus lacks a command or option BeadSpec+ uses. */
 "unsupported" | 
 /**  Indexing needed more memory than there is. */
 "out_of_memory" | "other";
@@ -2756,7 +2756,7 @@ export type LiveUpdateMode = "streaming" | "polling" | "disabled" | "reconnectin
 
 /**  What stands in the way. The interface has the words and the next step for each one. */
 export type LocationProblemKind = 
-/**  The text is no path or address that BeadSpec can use. */
+/**  The text is no path or address that BeadSpec+ can use. */
 "address" | "folder_missing" | "not_a_folder" | "no_permission" | "ssh_missing" | "host_key_unknown" | "host_key_changed" | 
 /**  The host answered, but no key of the user was accepted. */
 "not_signed_in" | "host_not_found" | "host_unreachable" | "wsl_missing" | "distribution_missing" | "other";
@@ -2952,7 +2952,7 @@ export type NextItem = {
 
 /**  Whose notes to use. */
 export type NotesPlace = "project" | 
-/**  Where BeadSpec 0.3 and older kept all notes. */
+/**  Where BeadSpec+ 0.3 and older kept all notes. */
 "home";
 
 export type OrderRow_Deserialize = {
@@ -3395,7 +3395,7 @@ export type PackScope = { kind: "city" } |
 export type PackUndo_Deserialize = {
 	change: PackChange_Deserialize,
 	at: string,
-	/**  BeadSpec was ended during the change. */
+	/**  BeadSpec+ was ended during the change. */
 	interrupted: boolean,
 };
 
@@ -3403,7 +3403,7 @@ export type PackUndo_Deserialize = {
 export type PackUndo = {
 	change: PackChange,
 	at: string,
-	/**  BeadSpec was ended during the change. */
+	/**  BeadSpec+ was ended during the change. */
 	interrupted: boolean,
 };
 
@@ -4768,7 +4768,7 @@ export type ToolActionPlan_Deserialize = {
 	method: InstallMethod,
 	method_label: string,
 	command_preview: string,
-	/**  An official command that BeadSpec does not run, for a terminal. */
+	/**  An official command that BeadSpec+ does not run, for a terminal. */
 	manual_command?: string | null,
 	notes: string[],
 };
@@ -4779,7 +4779,7 @@ export type ToolActionPlan = {
 	method: InstallMethod,
 	method_label: string,
 	command_preview: string,
-	/**  An official command that BeadSpec does not run, for a terminal. */
+	/**  An official command that BeadSpec+ does not run, for a terminal. */
 	manual_command: string | null,
 	notes: string[],
 };
@@ -4813,7 +4813,7 @@ export type ToolActionResult = {
 };
 
 export type ToolGroup = 
-/**  The tools that BeadSpec shows the data of. */
+/**  The tools that BeadSpec+ shows the data of. */
 "core" | 
 /**  Programs that these tools or single views use. */
 "helper" | "agent" | "agent_environment";
@@ -4846,7 +4846,7 @@ export type ToolStatus_Deserialize = {
 	running?: boolean | null,
 	/**  What to say before an update. */
 	update_warnings: UpdateWarning[],
-	/**  The version before the last update that BeadSpec made. */
+	/**  The version before the last update that BeadSpec+ made. */
 	previous_version?: string | null,
 	plans: ToolActionPlans_Deserialize,
 };
@@ -4875,7 +4875,7 @@ export type ToolStatus = {
 	running: boolean | null,
 	/**  What to say before an update. */
 	update_warnings: UpdateWarning[],
-	/**  The version before the last update that BeadSpec made. */
+	/**  The version before the last update that BeadSpec+ made. */
 	previous_version: string | null,
 	plans: ToolActionPlans,
 };
@@ -5140,7 +5140,7 @@ export type UpdateWarningKind =
 "running" | 
 /**  The first number of the version changes. */
 "major" | 
-/**  BeadSpec was not tested with the new version. */
+/**  BeadSpec+ was not tested with the new version. */
 "untested";
 
 export type UsageWindow = {

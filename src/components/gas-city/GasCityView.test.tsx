@@ -282,7 +282,7 @@ describe('other situations', () => {
   it.each([['supervisor_off', CITY], ['remote', 'ssh://dev@host/srv/city']] as const)('offers no gc action when gc is missing and the city is %s', async (state, path) => {
     const tools = createToolsHandlers(parseOptions(new URLSearchParams({ gascity: 'not-installed' }))).inspectTools(path, 'known')
     const calls = await show({ ...stopped, inspect_tools: tools, list_gas_cities: { ...withState(state, path), gc: noGc }, get_city_overview: { ...stopped.get_city_overview, info: info(state) } })
-    expect(text()).toContain('BeadSpec cannot find gc')
+    expect(text()).toContain('BeadSpec+ cannot find gc')
     expect(text()).toContain('brew install gascity')
     expect(calls.find(call => call.command === 'inspect_tools')?.args).toEqual({ targetPath: path, check: 'known' })
     expect(text()).toContain('gc: command not found')
@@ -319,7 +319,7 @@ describe('other situations', () => {
   it('does not look for a city inside WSL and call it missing', async () => {
     useProjectStore.setState({ activeProject: '\\\\wsl.localhost\\Ubuntu\\home\\dev\\shop' })
     await show({ ...running, list_gas_cities: { ...none, gc: noGc } })
-    expect(text()).toContain('BeadSpec cannot show this city yet')
+    expect(text()).toContain('BeadSpec+ cannot show this city yet')
     expect(text()).not.toContain('Gas City is not installed')
   })
 

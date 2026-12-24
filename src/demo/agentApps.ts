@@ -39,7 +39,7 @@ export function createAgentAppHandlers({ editor }: Pick<DemoOptions, 'editor'>) 
     openInAgentApp: () => fail('This is the demo. Nothing is opened.'),
     findEditors: () => editor === 'none' ? [] : EDITORS,
     openInEditor: (_editor: EditorChoice, file: EditorFile_Deserialize) => fail(editor === 'remote'
-      ? { message: 'The file is on build, and BeadSpec knows no way to open it there with Zed.', path: `/srv/harbor/${file.path}` }
+      ? { message: 'The file is on build, and BeadSpec+ knows no way to open it there with Zed.', path: `/srv/harbor/${file.path}` }
       : { message: 'This is the demo. Nothing is opened.', path: null }),
   }
 }

@@ -31,7 +31,7 @@ pub struct ViewArgs {
 
 fn off() -> Problem {
     Problem::new("follow_off", "The window does not follow you.")
-        .hint("The person can switch on \"Follow MCP context\" in the settings of BeadSpec. Go on without it.")
+        .hint("The person can switch on \"Follow MCP context\" in the settings of BeadSpec+. Go on without it.")
 }
 
 fn check_on(server: &Server) -> Result<(), Problem> {
@@ -45,7 +45,7 @@ async fn show(server: &Server, project: &Project, target: FocusTarget) -> Result
     let not_running = || {
         Problem::new(
             "app_not_running",
-            "BeadSpec is not running. Nothing was shown.",
+            "BeadSpec+ is not running. Nothing was shown.",
         )
         .hint("Go on without it.")
     };
@@ -55,18 +55,18 @@ async fn show(server: &Server, project: &Project, target: FocusTarget) -> Result
         target,
     };
     let outcome = follow::send(data_dir, &request).await.map_err(|error| {
-        Problem::new("failed", "BeadSpec did not answer.").detail(error.to_string())
+        Problem::new("failed", "BeadSpec+ did not answer.").detail(error.to_string())
     })?;
     match outcome {
         None => Err(not_running()),
         Some(Outcome::Sent) => Ok(Reply::default().fact("sent", true)),
         Some(Outcome::Off) => Err(off()),
-        Some(Outcome::NoWindow) => Err(Problem::new("no_window", "BeadSpec has no open window.")),
+        Some(Outcome::NoWindow) => Err(Problem::new("no_window", "BeadSpec+ has no open window.")),
         Some(Outcome::UnknownProject) => Err(Problem::new(
             "unknown_project",
-            "The BeadSpec app does not know this project.",
+            "The BeadSpec+ app does not know this project.",
         )
-        .hint("The person can open it in BeadSpec once.")),
+        .hint("The person can open it in BeadSpec+ once.")),
     }
 }
 

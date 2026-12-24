@@ -18,7 +18,7 @@ export function TaskSourcePage() {
     )
   }
   return (
-    <SettingsGroup note="BeadSpec reads the tracker and never changes it.">
+    <SettingsGroup note="BeadSpec+ reads the tracker and never changes it.">
       <SwitchRow
         label="Issue tracker"
         description="For this project only: show the Linear, Jira, GitHub or GitLab issues that belong to your beads"

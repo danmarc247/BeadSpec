@@ -26,7 +26,7 @@ test('is only for people who are new', async ({ page, openDemo }) => {
   await expect(page.getByText('No project is open')).toBeVisible()
   await expect(setup(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'Open the setup' }).click()
-  await expect(heading(page)).toHaveText('How will you use BeadSpec?')
+  await expect(heading(page)).toHaveText('How will you use BeadSpec+?')
   await page.keyboard.press('Escape')
   await expect(setup(page)).toHaveCount(0)
 })
@@ -148,8 +148,8 @@ for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
   test(`every page has readable text and fits 720 pixels (${theme})`, async ({ page, openDemo }) => {
     await page.setViewportSize({ width: 720, height: 600 })
     const pages = {
-      manager: ['How will you use BeadSpec?', 'How the work moves', 'Which project do you want to follow?', 'Beads is not installed', 'What do you want to see?', 'Setup finished'],
-      developer: ['How will you use BeadSpec?', 'How the tools fit together', 'Open a project', 'Tools on this computer', 'What do you want to use?', 'Setup finished'],
+      manager: ['How will you use BeadSpec+?', 'How the work moves', 'Which project do you want to follow?', 'Beads is not installed', 'What do you want to see?', 'Setup finished'],
+      developer: ['How will you use BeadSpec+?', 'How the tools fit together', 'Open a project', 'Tools on this computer', 'What do you want to use?', 'Setup finished'],
     } as const
     for (const role of ['manager', 'developer'] as const) {
       await page.context().clearCookies()
@@ -192,7 +192,7 @@ for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
 test('the pictures of the roles hold their content in a low window', async ({ page, openDemo }) => {
   await page.setViewportSize({ width: 800, height: 600 })
   await openDemo(FIRST)
-  const roles = page.getByRole('radiogroup', { name: 'How will you use BeadSpec?' })
+  const roles = page.getByRole('radiogroup', { name: 'How will you use BeadSpec+?' })
   await expect(roles).toBeVisible()
   expect(await roles.locator('[aria-hidden]:has(> span)').evaluateAll(pictures => pictures.filter(picture => picture.scrollHeight > picture.clientHeight).length)).toBe(0)
 })

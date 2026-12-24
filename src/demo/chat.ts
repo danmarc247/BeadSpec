@@ -81,7 +81,7 @@ function planOf(action: ChatAction, chat: CityChat): ChatPlan & { done: string }
       done: 'The channel is no longer connected. The bot still answers when it is mentioned there.',
     }
     case 'send_test': return {
-      command: gc('slack', 'publish-to-channel', '--channel', action.channel, '--body', '"Test message from BeadSpec."'),
+      command: gc('slack', 'publish-to-channel', '--channel', action.channel, '--body', '"Test message from BeadSpec+."'),
       changes: ['The message is visible to everyone in the channel.'], done: 'Slack accepted the message.',
     }
     case 'remove': return {

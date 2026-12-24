@@ -1,4 +1,4 @@
-//! Reads and changes the one entry BeadSpec has in a configuration file of a coding agent.
+//! Reads and changes the one entry BeadSpec+ has in a configuration file of a coding agent.
 //!
 //! These files belong to the person and can hold secrets. So nothing here returns text of
 //! other entries, errors name only a line, and everything outside our entry must be the same
@@ -17,7 +17,7 @@ pub enum Format {
     Toml,
 }
 
-/// The settings that say how to start the server. BeadSpec owns these. Everything else in
+/// The settings that say how to start the server. BeadSpec+ owns these. Everything else in
 /// the entry, such as time limits and permissions, stays with the person.
 const OUR_KEYS: [&str; 6] = ["type", "command", "args", "url", "serverUrl", "httpUrl"];
 const URL_KEYS: [&str; 3] = ["url", "serverUrl", "httpUrl"];
@@ -56,7 +56,7 @@ pub fn comparable_fields(fields: &Fields) -> Value {
 }
 
 fn unusual(what: &str) -> String {
-    format!("{what} has a form that BeadSpec does not support")
+    format!("{what} has a form that BeadSpec+ does not support")
 }
 
 fn bad_line(line: usize) -> String {

@@ -65,7 +65,7 @@ export function DeliveryView({ delivery }: { delivery: Delivery }) {
           )
         })}
       </ul>
-      {followed.error && <p className="text-xs text-(--color-fg-muted)">The progress could not be read. BeadSpec tries again.</p>}
+      {followed.error && <p className="text-xs text-(--color-fg-muted)">The progress could not be read. BeadSpec+ tries again.</p>}
     </div>
   )
 }

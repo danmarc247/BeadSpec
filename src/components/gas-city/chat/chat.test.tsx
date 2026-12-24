@@ -259,7 +259,7 @@ describe('the setup', () => {
 
   it('names the Discord pack, its missing licence and its command, and runs nothing', async () => {
     const calls = await show('new', {}, 'app')
-    await click(radio('BeadSpec explains it.'))
+    await click(radio('BeadSpec+ explains it.'))
     await click(button('Continue'))
     await click(checkbox())
     await click(button('Continue'))

@@ -97,7 +97,7 @@ impl Host {
         !matches!(self, Self::Local(_))
     }
 
-    /// The address BeadSpec uses to open a folder on this host as a project.
+    /// The address BeadSpec+ uses to open a folder on this host as a project.
     pub(crate) fn address(&self, path: &str) -> String {
         match self {
             Self::Ssh(remote) => remote

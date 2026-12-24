@@ -5,7 +5,7 @@ import { diffSequence } from '../../../lib/openspec/diff'
 import { hostOf } from '../shared/commands'
 import { isAutomatic, scopeText, type PackRow } from './packModel'
 
-/** BeadSpec runs `gc` for a change only on this computer. Elsewhere it shows the command. */
+/** BeadSpec+ runs `gc` for a change only on this computer. Elsewhere it shows the command. */
 export const canChange = (city: CitySummary | null, gc: GcInstall): boolean =>
   city !== null && gc.found && city.state !== 'missing' && hostOf(city.path) === null
 
@@ -38,7 +38,7 @@ export const updateChange = (used: CityPack, pack: CataloguePack): PackChange =>
 
 export const removeChange = ({ name, scope }: CityPack): PackChange => ({ kind: 'remove', name, scope })
 
-/** For a city that BeadSpec does not change: the command to copy. */
+/** For a city that BeadSpec+ does not change: the command to copy. */
 export function commandArgs(change: Extract<PackChange, { kind: 'add' }>): string[] {
   return ['import', 'add', change.source, '--name', change.name, ...(change.version ? ['--version', change.version] : [])]
 }
@@ -64,7 +64,7 @@ export const REFUSALS: Record<PackRefusalReason, { title: string; text: string }
     title: 'Gas City would take another version',
     text: 'Its own list of versions does not match the one shown here. Without a connection, or some minutes after a new release, it can be older. Try again later.',
   },
-  not_tried: { title: 'This change cannot be tried', text: 'The settings of this city read files outside its folder, so they do not work in a copy. BeadSpec makes no change that it could not try. Use the command in a terminal.' },
+  not_tried: { title: 'This change cannot be tried', text: 'The settings of this city read files outside its folder, so they do not work in a copy. BeadSpec+ makes no change that it could not try. Use the command in a terminal.' },
 }
 
 // ── What it starts ────────────────────────────────────────────────────────────

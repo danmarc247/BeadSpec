@@ -1,4 +1,4 @@
-/** Prompts about one change, for any coding agent. BeadSpec starts no agent: the user pastes the text. */
+/** Prompts about one change, for any coding agent. BeadSpec+ starts no agent: the user pastes the text. */
 import type { ChangePlan, Task } from '../../bindings'
 import { visibleLine } from '../agentEnvironments/open'
 import { changeStages, type ChangePosition } from './stages'

@@ -54,9 +54,9 @@ function Steps({ close }: { close: () => void }) {
         <p className="text-xs">Step {number} of {STEPS.length}</p>
         {step === 'tracker' && (
           <>
-            <p>Where does your team keep its issues? BeadSpec shows them next to your beads. It only reads and never changes them.</p>
+            <p>Where does your team keep its issues? BeadSpec+ shows them next to your beads. It only reads and never changes them.</p>
             <TrackerPicker value={choice} onChange={setChoice} />
-            {choice === 'none' && <p>With None, this project tracks its work in Beads alone. Everything in BeadSpec works that way.</p>}
+            {choice === 'none' && <p>With None, this project tracks its work in Beads alone. Everything in BeadSpec+ works that way.</p>}
           </>
         )}
         {step === 'place' && facts && (
@@ -65,7 +65,7 @@ function Steps({ close }: { close: () => void }) {
         {step === 'read' && facts && connection && (
           <>
             <p>
-              BeadSpec asks {facts.name} for the titles, states, priorities, labels and assignees of {connection.project}.
+              BeadSpec+ asks {facts.name} for the titles, states, priorities, labels and assignees of {connection.project}.
               It sends nothing about your beads. It asks only when you press this button, never by itself.
               {host && ` The token is sent only to ${host}.`}
             </p>

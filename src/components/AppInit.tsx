@@ -18,7 +18,7 @@ export function AppInit() {
     void restoreLastProject().then(path => path ? openLastProject(path) : undefined)
   }, [])
 
-  // The first setup, for who has not used BeadSpec before.
+  // The first setup, for who has not used BeadSpec+ before.
   useEffect(() => { void offerSetup() }, [])
 
   // Views and dialogs that the first load leaves out.

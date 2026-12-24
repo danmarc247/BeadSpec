@@ -29,10 +29,10 @@ public static class AppWindow {
     EnumWindows((window, data) => {
       uint process; GetWindowThreadProcessId(window, out process);
       var title = new StringBuilder(64); GetWindowText(window, title, 64);
-      if (process != wanted || title.ToString() != "BeadSpec") return true;
+      if (process != wanted || title.ToString() != "BeadSpec+") return true;
       found = window; return false;
     }, IntPtr.Zero);
-    if (found == IntPtr.Zero) throw new Exception("The app has no window called BeadSpec");
+    if (found == IntPtr.Zero) throw new Exception("The app has no window called BeadSpec+");
     // The size of the app's first start, 800x600 plus the frame, in the pixels of this monitor.
     Rect outer, client;
     GetWindowRect(found, out outer);

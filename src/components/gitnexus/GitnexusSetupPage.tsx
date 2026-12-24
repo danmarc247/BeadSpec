@@ -26,7 +26,7 @@ export function GitnexusSetupPage({ project, state, tab }: { project: string; st
     return (
       <SetupPage
         {...page} title="GitNexus needs a git repository"
-        notice={<SetupNotice title="This project folder is not inside one">BeadSpec offers GitNexus only for projects with Git. After <code className="font-mono text-xs">git init</code> and a first commit, open the project again.</SetupNotice>}
+        notice={<SetupNotice title="This project folder is not inside one">BeadSpec+ offers GitNexus only for projects with Git. After <code className="font-mono text-xs">git init</code> and a first commit, open the project again.</SetupNotice>}
       />
     )
   }
@@ -48,7 +48,7 @@ export function GitnexusSetupPage({ project, state, tab }: { project: string; st
         ? <SetupStep number={1} done title={`GitNexus is installed${tool?.installed_version ? `, version ${tool.installed_version}` : ''}`} />
         : (
           <InstallStep number={1} id="gitnexus" name="GitNexus" project={project} tooOld={tooOld}>
-            {tooOld && <p>BeadSpec needs GitNexus {tool?.min_supported_version} or newer. Older versions lack the option that leaves your own files unchanged.</p>}
+            {tooOld && <p>BeadSpec+ needs GitNexus {tool?.min_supported_version} or newer. Older versions lack the option that leaves your own files unchanged.</p>}
           </InstallStep>
         )}
       <SetupStep number={2} title="Index this project">

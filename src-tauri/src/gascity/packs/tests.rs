@@ -504,7 +504,7 @@ fn the_check_of_gas_city_names_the_pack_and_the_reason() {
     assert_eq!(issues[0].code, "missing-lockfile");
 }
 
-/// Compares the hash of BeadSpec with the one of the registry for every public pack.
+/// Compares the hash of BeadSpec+ with the one of the registry for every public pack.
 #[tokio::test]
 #[ignore = "reads the public registry and public repositories"]
 async fn public_packs_can_be_read() {

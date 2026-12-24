@@ -341,7 +341,7 @@ impl Actions {
         if memento.largest_size() > store.entry_limit() {
             has_undo = false;
             details.push(format!(
-                "You cannot undo this: the issues are larger than the {} MB that BeadSpec keeps for one undo.",
+                "You cannot undo this: the issues are larger than the {} MB that BeadSpec+ keeps for one undo.",
                 store.entry_limit() / (1024 * 1024)
             ));
         } else if let Err(error) = store.save(&entry) {
@@ -353,7 +353,7 @@ impl Actions {
         } else if let Some(reason) = untested(source) {
             must_ask = true;
             details.push(format!(
-                "BeadSpec saves the issues first, but {reason}. It may not work."
+                "BeadSpec+ saves the issues first, but {reason}. It may not work."
             ));
         } else {
             details.push("You can undo this until one of these issues changes again.".into());
@@ -434,7 +434,7 @@ impl Actions {
                 token: questions.ask(about),
                 title: "Restore these issues?".into(),
                 details: vec![
-                    "BeadSpec stopped before this action or its undo was finished, so it cannot tell whether the issues changed later.".into(),
+                    "BeadSpec+ stopped before this action or its undo was finished, so it cannot tell whether the issues changed later.".into(),
                     "Changes that were made after the action are lost.".into(),
                 ],
                 issues: entry.memento.before.keys().map(|id| title_of(&entry.memento.before, id)).collect(),

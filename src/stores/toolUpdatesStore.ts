@@ -78,7 +78,7 @@ export function createToolUpdatesStore(storage: StorageLike | null) {
         })
       },
       recordRelease: release => save({
-        app: release.update_available && release.latest_version ? { id: 'beadspec', name: 'BeadSpec', version: release.latest_version } : null,
+        app: release.update_available && release.latest_version ? { id: 'beadspec', name: 'BeadSpec+', version: release.latest_version } : null,
       }),
       isDue: (targetPath, now = Date.now()) => {
         const last = get().checkedAt[placeOf(targetPath)]
@@ -98,6 +98,6 @@ export function createToolUpdatesStore(storage: StorageLike | null) {
 
 export const useToolUpdatesStore = createToolUpdatesStore(browserStorage())
 
-/** Shown at Tools & Updates: BeadSpec itself and the tools where the open project lives. */
+/** Shown at Tools & Updates: BeadSpec+ itself and the tools where the open project lives. */
 export const useUpdateCount = (targetPath: string | null) =>
   useToolUpdatesStore(state => (state.places[placeOf(targetPath)]?.length ?? 0) + (state.app ? 1 : 0))

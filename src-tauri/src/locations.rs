@@ -19,7 +19,7 @@ use crate::wsl::decode_wsl_output;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum LocationProblemKind {
-    /// The text is no path or address that BeadSpec can use.
+    /// The text is no path or address that BeadSpec+ can use.
     Address,
     FolderMissing,
     NotAFolder,
@@ -378,7 +378,7 @@ async fn look_here() -> EnvironmentLook {
     }
 }
 
-/// Host names from an OpenSSH configuration that BeadSpec could connect to. Patterns are
+/// Host names from an OpenSSH configuration that BeadSpec+ could connect to. Patterns are
 /// left out, and so is every name that is no plain host name.
 pub(crate) fn parse_ssh_hosts(config: &str) -> Vec<String> {
     let mut hosts: Vec<String> = Vec::new();

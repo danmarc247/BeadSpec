@@ -13,5 +13,5 @@ ${OPTIONS_HELP}`)
   }
   const { folder, project } = createTestData(options)
   stopServer(folder)
-  console.log(`Created a test project:\n\n  ${project}\n\nOpen this folder in BeadSpec. To remove everything, delete ${folder}`)
+  console.log(`Created a test project:\n\n  ${project}\n\nOpen this folder in BeadSpec+. To remove everything, delete ${folder}`)
 })

@@ -173,7 +173,7 @@ export function CityProblemDetail({ item, actions }: DetailProps<NeedItem & { ki
       )}
       {item.kind === 'stuck' && item.attention.bead?.title && <p><span className="font-mono text-xs">{item.attention.bead.id}</span> {item.attention.bead.title}</p>}
       {item.kind === 'stuck' && item.attention.worker && <WorkerCauses worker={item.attention.worker} cityPath={item.city.path} session={item.attention.target} />}
-      <p className="text-(--color-fg-muted)">BeadSpec cannot repair this itself. {isManager ? 'Ask a developer to look at it. The Gas City view shows the agents.' : 'The Gas City view shows the agents and the commands that help.'}</p>
+      <p className="text-(--color-fg-muted)">BeadSpec+ cannot repair this itself. {isManager ? 'Ask a developer to look at it. The Gas City view shows the agents.' : 'The Gas City view shows the agents and the commands that help.'}</p>
     </DetailLayout>
   )
 }

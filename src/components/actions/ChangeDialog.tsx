@@ -168,7 +168,7 @@ function Review({ issues, affected, change, refusals, noUndo, children }: Review
       )}
       {refusals && <p className="mt-3">Closing anyway ignores all of this. Work that waits for {affected.length === 1 ? 'this issue' : 'these issues'} can start at once.</p>}
       {children}
-      {affected.length > 0 && <p className="mt-3 text-xs">{noUndo ?? 'You can undo this until you close BeadSpec, as long as the issues are not changed again.'}</p>}
+      {affected.length > 0 && <p className="mt-3 text-xs">{noUndo ?? 'You can undo this until you close BeadSpec+, as long as the issues are not changed again.'}</p>}
     </>
   )
 }

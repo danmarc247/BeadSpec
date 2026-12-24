@@ -94,7 +94,7 @@ export function ChecksTab({ project }: { project: string }) {
         {stopped === 'bd-missing' ? (
           <ErrorState
             title="The program bd is missing"
-            description="BeadSpec needs it to check this project. Install Beads, or set the path of bd in Settings."
+            description="BeadSpec+ needs it to check this project. Install Beads, or set the path of bd in Settings."
             retry={again}
             action={<Button variant="ghost" size="sm" onClick={() => openSettingsPage('tools')}>Open tools</Button>}
           />

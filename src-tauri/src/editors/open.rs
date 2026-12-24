@@ -118,11 +118,11 @@ async fn open_place(
             let editor = EDITORS
                 .iter()
                 .find(|editor| editor.id == id)
-                .ok_or("BeadSpec does not know this editor. Choose one in Settings.")?;
+                .ok_or("BeadSpec+ does not know this editor. Choose one in Settings.")?;
             let args = editor_args(editor, place, line)?;
             let program = find::program_of(editor, places).ok_or_else(|| {
                 format!(
-                    "BeadSpec cannot find {} on this computer. Choose another editor in Settings.",
+                    "BeadSpec+ cannot find {} on this computer. Choose another editor in Settings.",
                     editor.name
                 )
             })?;
@@ -230,7 +230,7 @@ fn local_form(place: &Place, name: &str) -> Result<String, String> {
         }
         Place::Wsl(wsl) => Ok(wsl.to_unc_path()),
         Place::Ssh { destination, .. } => Err(format!(
-            "The file is on {destination}, and BeadSpec knows no way to open it there with {name}."
+            "The file is on {destination}, and BeadSpec+ knows no way to open it there with {name}."
         )),
     }
 }
@@ -299,7 +299,7 @@ fn split_words(text: &str) -> Result<Vec<String>, String> {
     Ok(words)
 }
 
-const OUTSIDE: &str = "This file is outside the project, so BeadSpec does not open it.";
+const OUTSIDE: &str = "This file is outside the project, so BeadSpec+ does not open it.";
 const MISSING: &str = "This file is not there. It may have been moved or deleted.";
 
 /// Finds the file and checks that it belongs to the project.
@@ -366,7 +366,7 @@ fn locate_here(project: &Path, root: FileRoot, path: &str) -> Result<String, Str
     }
     file.into_os_string()
         .into_string()
-        .map_err(|_| "BeadSpec cannot read the name of this file.".into())
+        .map_err(|_| "BeadSpec+ cannot read the name of this file.".into())
 }
 
 /// The same as `locate_here`, for a Linux computer. Runs in the folder of the project.

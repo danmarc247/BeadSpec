@@ -1,7 +1,7 @@
 //! GitNexus code index, read through the `gitnexus` CLI the user installed.
 //!
 //! Shapes and quirks were recorded from version 1.6.12; the fixtures are in
-//! `tests/fixtures/gitnexus`. BeadSpec never downloads GitNexus itself.
+//! `tests/fixtures/gitnexus`. BeadSpec+ never downloads GitNexus itself.
 pub mod analyze;
 pub mod error;
 pub mod flows;

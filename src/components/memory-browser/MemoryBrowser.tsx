@@ -121,7 +121,7 @@ function Notes({ project }: { project: string }) {
           <EmptyState
             icon={<Icon name="Database" size="lg" />}
             title="Not available for SSH projects"
-            description="Ruflo keeps notes in the project folder, and BeadSpec cannot run Ruflo on another computer."
+            description="Ruflo keeps notes in the project folder, and BeadSpec+ cannot run Ruflo on another computer."
           />
         ) : query.error ? (
           <ErrorState
@@ -141,7 +141,7 @@ function Notes({ project }: { project: string }) {
             title={place === 'project' ? 'No notes in this project' : 'No notes in your home folder'}
             description={place === 'project'
               ? 'Notes appear here when an agent saves them with Ruflo, or when you store one.'
-              : 'BeadSpec 0.3 and older kept notes there.'}
+              : 'BeadSpec+ 0.3 and older kept notes there.'}
           />
         ) : linked.length === 0 ? (
           <EmptyState
@@ -168,7 +168,7 @@ function linkText(namespace: string, issueTitles: ReadonlyMap<string, string>): 
   return openspec ?? (rest.session ? `the session ${rest.session}` : namespace)
 }
 
-/** Older versions of BeadSpec kept every note in the home folder. */
+/** Older versions of BeadSpec+ kept every note in the home folder. */
 function PlaceChoice({ place, onChange }: { place: NotesPlace; onChange: (place: NotesPlace) => void }) {
   return (
     <div role="group" aria-label="Notes from" className="flex gap-1.5">
@@ -177,7 +177,7 @@ function PlaceChoice({ place, onChange }: { place: NotesPlace; onChange: (place:
           key={value}
           size="xs"
           aria-pressed={place === value}
-          title={value === 'home' ? 'Notes that BeadSpec 0.3 and older kept' : undefined}
+          title={value === 'home' ? 'Notes that BeadSpec+ 0.3 and older kept' : undefined}
           onClick={() => { if (place !== value) onChange(value) }}
           className={place === value ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text) hover:bg-(--color-accent-subtle)' : undefined}
         >

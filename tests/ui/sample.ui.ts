@@ -3,7 +3,7 @@ import { auditRegionContrast } from './contrast'
 import { expect, issueRow, setup, test, walkSetup } from './demo'
 
 const sample = (page: Page) => page.getByRole('dialog', { name: 'Sample project' })
-const app = (page: Page) => page.frameLocator('iframe[title="BeadSpec with the sample project Harbor"]')
+const app = (page: Page) => page.frameLocator('iframe[title="BeadSpec+ with the sample project Harbor"]')
 
 /** The sample starts a second app, which takes longer on a busy machine. */
 const STARTED = { timeout: 45_000 }
@@ -34,12 +34,12 @@ const ENTRIES: { from: string; query: Record<string, string>; open: (page: Page)
     returned: page => expect(setup(page).getByRole('heading', { level: 1 })).toHaveText('Open a project'),
   },
   {
-    from: 'the page without a project', query: { scenario: 'no-project' }, back: 'Back to BeadSpec',
+    from: 'the page without a project', query: { scenario: 'no-project' }, back: 'Back to BeadSpec+',
     open: page => page.getByRole('button', { name: 'Try the sample project' }).click(),
     returned: page => expect(page.getByRole('heading', { name: 'No project is open' })).toBeVisible(),
   },
   {
-    from: 'a failed connection', query: { scenario: 'connect-error' }, back: 'Back to BeadSpec',
+    from: 'a failed connection', query: { scenario: 'connect-error' }, back: 'Back to BeadSpec+',
     open: page => page.getByRole('button', { name: 'Open sample' }).click(),
     returned: page => expect(page.getByRole('heading', { name: 'Could not open harbor' })).toBeVisible(),
   },

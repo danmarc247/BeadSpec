@@ -11,14 +11,14 @@ export function visibleLine(text: string): string {
   return characters.length > TITLE_LIMIT ? `${characters.slice(0, TITLE_LIMIT).join('')}…` : line
 }
 
-/** Only the ID and the title leave BeadSpec, never the description. */
+/** Only the ID and the title leave BeadSpec+, never the description. */
 export function issuePrompt({ id, title }: { id: string; title: string }): string {
   const issue = visibleLine(id)
-  return `Please look at Beads issue ${issue}. Its title is: "${visibleLine(title)}"\n\nRead the issue first, with BeadSpec’s tools or with: bd show ${issue}`
+  return `Please look at Beads issue ${issue}. Its title is: "${visibleLine(title)}"\n\nRead the issue first, with BeadSpec+’s tools or with: bd show ${issue}`
 }
 
 export function projectPrompt(): string {
-  return 'Which BeadSpec project is this, and which issues are ready to start?\n\nUse BeadSpec’s tools, or: bd ready'
+  return 'Which BeadSpec+ project is this, and which issues are ready to start?\n\nUse BeadSpec+’s tools, or: bd ready'
 }
 
 export interface OpenAction {

@@ -12,7 +12,7 @@ describe('connectionProblem', () => {
     ['Invalid project path: No such file or directory (os error 2)', /folder.*was not found/, {}],
     ['Project path is not a directory: /srv/harbor', /folder.*was not found/, {}],
     ['bd CLI not found — install Beads 1.3 or newer', /bd.*is missing/, { tools: true }],
-    ['BeadSpec requires Beads 1.3 or newer; found bd version 1.1.0', /too old/, { tools: true }],
+    ['BeadSpec+ requires Beads 1.3 or newer; found bd version 1.1.0', /too old/, { tools: true }],
     ['No supported workspace found in this folder (expected .beads/, openspec/).', /nothing in this folder/, {}],
     ['SSH to build-box failed: timed out', /other computer/, {}],
     ["WSL distribution 'Ubuntu' was not found", /WSL/, {}],
@@ -46,6 +46,6 @@ describe('connectionProblem', () => {
   })
 
   it('makes no guess about a message it does not know', () => {
-    expect(connectionProblem('surprise').reason).toBe('BeadSpec could not connect to this project.')
+    expect(connectionProblem('surprise').reason).toBe('BeadSpec+ could not connect to this project.')
   })
 })

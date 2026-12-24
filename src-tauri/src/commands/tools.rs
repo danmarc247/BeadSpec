@@ -26,7 +26,7 @@ pub async fn inspect_tools(
     crate::tools::inspect(target_path, check, &here, &book).await
 }
 
-/// Whether there is a newer version of BeadSpec, and what it changes.
+/// Whether there is a newer version of BeadSpec+, and what it changes.
 #[tauri::command]
 pub async fn check_app_release(
     check: LatestCheck,

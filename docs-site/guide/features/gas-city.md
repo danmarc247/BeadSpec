@@ -1,6 +1,6 @@
 # Gas City
 
-[Gas City](https://docs.gascity.com) runs several coding agents and hands them issues. BeadSpec shows its cities, agents, mail, orders and workflow runs. You can also [start and stop a city](#control-a-city), [look into the session of an agent](#look-into-a-session), [send work](#send-work-to-a-city), change its [packs](./packs.md), set up the [chat from Slack or Discord](./gas-city-chat.md) and answer agents, here or in [Needs you](./needs-you.md). Nothing in a city changes until you ask for it. For what it does next to the other tools, see [How the Tools Fit](../how-the-tools-fit.md#gas-city).
+[Gas City](https://docs.gascity.com) runs several coding agents and hands them issues. BeadSpec+ shows its cities, agents, mail, orders and workflow runs. You can also [start and stop a city](#control-a-city), [look into the session of an agent](#look-into-a-session), [send work](#send-work-to-a-city), change its [packs](./packs.md), set up the [chat from Slack or Discord](./gas-city-chat.md) and answer agents, here or in [Needs you](./needs-you.md). Nothing in a city changes until you ask for it. For what it does next to the other tools, see [How the Tools Fit](../how-the-tools-fit.md#gas-city).
 
 Without Gas City or without a city, the view shows [the steps to set it up](../integrations.md#the-setup-page-of-a-tool).
 
@@ -45,13 +45,13 @@ The dialog shows the agents of the project, and which issues are sent:
 
 Before you confirm, check the part below the agents: **the agents work with your account at the model provider, and every issue can cost money.** The permission mode and the effort shown there are the defaults of the provider. An agent can have its own settings, which Gas City does not report. If the agent, the rig or the city is paused, the issues are kept, but no work starts.
 
-**Commands** shows the same as `gc` commands. BeadSpec sends the requests to the Gas City service itself.
+**Commands** shows the same as `gc` commands. BeadSpec+ sends the requests to the Gas City service itself.
 
-BeadSpec first groups the issues in a convoy, then sends them one after another. Each issue is checked again right before it is sent. **Stop** finishes the issue under way and leaves out the rest. If Gas City does not answer in time, the issue is marked as **Not certain**, and BeadSpec looks up what has arrived before it sends anything again.
+BeadSpec+ first groups the issues in a convoy, then sends them one after another. Each issue is checked again right before it is sent. **Stop** finishes the issue under way and leaves out the rest. If Gas City does not answer in time, the issue is marked as **Not certain**, and BeadSpec+ looks up what has arrived before it sends anything again.
 
 Afterwards the dialog shows which issues are taken, in progress or done, and looks again every 10 seconds. You can close it; the convoy stays in the **Convoys** tab. **Sent** means that Gas City has the issue, not that an agent works on it.
 
-An issue that was sent cannot be called back from BeadSpec.
+An issue that was sent cannot be called back from BeadSpec+.
 
 ## Look into a session
 
@@ -87,20 +87,20 @@ Pausing happens at once and can be undone. Everything that lets agents work agai
 
 In **Mail** you can answer a message, mark it as read and write to an agent that has a session. A sent message cannot be taken back.
 
-These buttons need a city that runs on this computer. For a city over SSH, BeadSpec shows the commands instead.
+These buttons need a city that runs on this computer. For a city over SSH, BeadSpec+ shows the commands instead.
 
 ## Orders and workflow runs
 
 **Orders** shows when each order on a clock runs in the next 24 hours, its last result, and orders that are off. The times are calculated from the schedule and the clock of this computer.
 
-- **Run now** starts an order outside its schedule. A script runs on this computer with your rights, and BeadSpec shows what it wrote. A formula gives work to an agent, which can cost money.
+- **Run now** starts an order outside its schedule. A script runs on this computer with your rights, and BeadSpec+ shows what it wrote. A formula gives work to an agent, which can cost money.
 - **Turn off** and **Turn on** are in the menu of an order. Gas City notes this in `city.toml`. An order that is turned on can run right away if it missed a time.
 
 In **Overview**, **Steps** below a workflow run shows how far it is and which agent works on a step. **Cancel run** cancels the unfinished steps for good. An agent that works on one already may continue.
 
 ## Agents that do not get on
 
-Gas City shows an agent as active or idle, also when it makes no progress. BeadSpec lists the task of such an agent once, in the overview of the city and in **Needs you**:
+Gas City shows an agent as active or idle, also when it makes no progress. BeadSpec+ lists the task of such an agent once, in the overview of the city and in **Needs you**:
 
 | What you see | When |
 |---|---|

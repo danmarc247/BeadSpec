@@ -48,9 +48,9 @@ export interface AppSettings {
   tooltips: TooltipPrefs
   /** Whether an MCP client may choose what the window shows. */
   followMcp: boolean
-  /** The agent environments that "Open in" offers. BeadSpec does not look for the others. */
+  /** The agent environments that "Open in" offers. BeadSpec+ does not look for the others. */
   agentEnvironments: EnvironmentId[]
-  /** Look for new versions of the tools and of BeadSpec once a day. */
+  /** Look for new versions of the tools and of BeadSpec+ once a day. */
   autoCheckTools: boolean
   /** Opens files. Null until the user has chosen one. */
   editor: EditorChoice | null

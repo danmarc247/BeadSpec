@@ -12,7 +12,7 @@ describe('the prompt for an issue', () => {
   it('has the ID and the title, and nothing else from the issue', () => {
     const issue = { id: 'h-1.2', title: 'Fix the berth', description: 'SECRET' }
     expect(issuePrompt(issue)).toBe(
-      'Please look at Beads issue h-1.2. Its title is: "Fix the berth"\n\nRead the issue first, with BeadSpec’s tools or with: bd show h-1.2',
+      'Please look at Beads issue h-1.2. Its title is: "Fix the berth"\n\nRead the issue first, with BeadSpec+’s tools or with: bd show h-1.2',
     )
   })
 
@@ -27,7 +27,7 @@ describe('the prompt for an issue', () => {
   })
 })
 
-describe('what BeadSpec offers to open', () => {
+describe('what BeadSpec+ offers to open', () => {
   it('uses only the ways that the docs or source of a tool have', () => {
     expect(actions('t3code')).toEqual([
       { app: 't3code', label: 'Open a draft', request: { kind: 'draft', prompt: 'Hello', repository: 'acme/app' } },

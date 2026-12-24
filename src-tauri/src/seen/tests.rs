@@ -91,7 +91,7 @@ fn says_what_changed_since_the_user_last_looked() {
     restarted.see_issues(W, &["a".into(), "d".into()], &snapshot(&after), ms(START));
     let left: Vec<_> = news(&restarted, &after).into_iter().map(|n| n.id).collect();
     assert_eq!(left, ["b"]);
-    // Another BeadSpec window reads what this one wrote.
+    // Another BeadSpec+ window reads what this one wrote.
     assert_eq!(news(&seen, &after).len(), 1);
     // Other workspaces have marks of their own.
     let other = restarted.issues(OTHER, &snapshot(&after), &[], &[], ms(START));

@@ -72,7 +72,7 @@ function SampleWindow() {
         frame={frame} frameKey={String(starts)} address={address} status={status}
         note="Nothing is saved, and your own projects are not affected."
         restart={{ label: 'Start again', onClick: restart }}
-        back={{ label: inSetup ? 'Back to the setup' : project ? 'Back to my project' : 'Back to BeadSpec', onClick: closeSampleProject }}
+        back={{ label: inSetup ? 'Back to the setup' : project ? 'Back to my project' : 'Back to BeadSpec+', onClick: closeSampleProject }}
         failure="Your own projects are not affected."
       />
     </Dialog.BareContent>

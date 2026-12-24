@@ -13,7 +13,7 @@
     "macOSPrivateApi": true,
     "windows": [
       {
-        "title": "BeadSpec",
+        "title": "BeadSpec+",
         "width": 1280,
         "height": 800,
         "minWidth": 720,

@@ -30,7 +30,7 @@ function RigList({ data }: { data: CityRigs }) {
   return (
     <>
       <p className="text-sm text-(--color-fg-muted)">
-        A <Term id="rig">rig</Term> is a project that agents of this city may work on. Each one opens in BeadSpec as a normal project.
+        A <Term id="rig">rig</Term> is a project that agents of this city may work on. Each one opens in BeadSpec+ as a normal project.
       </p>
       <Truncated shown={data.rigs.length} total={data.total} what="rigs" />
       <ul className="grid gap-3 @md:grid-cols-2">
@@ -70,7 +70,7 @@ function RigCard({ rig }: { rig: RigRow }) {
       </dl>
       {rig.suspended && <Paused />}
       {!rig.exists && <Warning icon="FolderX">The folder is missing. It was moved, deleted, or is on a drive that is not connected.</Warning>}
-      {rig.exists && !rig.has_beads && <Warning icon="CircleHelp">It has no Beads database yet, so BeadSpec cannot open it.</Warning>}
+      {rig.exists && !rig.has_beads && <Warning icon="CircleHelp">It has no Beads database yet, so BeadSpec+ cannot open it.</Warning>}
       {canChange && !rig.hq && rig.suspended !== null && (
         <div className="mt-auto"><ActionButton action={rigAction(city.path, rig)} about={rig.name} size="sm" /></div>
       )}

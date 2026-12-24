@@ -103,7 +103,7 @@ export function SlackValuesForm({ chat, form }: { chat: CityChat; form: ReturnTy
       <div className="flex flex-col gap-2 rounded-lg bg-(--color-surface) p-4 text-sm text-(--color-fg-muted)">
         <p>
           Stored in <code className="font-mono text-xs text-(--color-fg) [overflow-wrap:anywhere]">{values.file}</code> ({chat.environment_label}),
-          readable only for your user. BeadSpec does not show the tokens again.
+          readable only for your user. BeadSpec+ does not show the tokens again.
         </p>
         {!values.private && <p className="text-(--color-warning-fg)">Other users of this computer can read the file at the moment. Saving corrects that.</p>}
         {(values.bot_token || values.app_token) && (

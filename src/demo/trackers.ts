@@ -104,7 +104,7 @@ export function createTrackerHandlers(options: DemoOptions, demo: DemoProject): 
     readTrackerIssues: connection => {
       const { host } = info(connection)
       const { name } = FACTS[connection.kind]
-      if (!hasToken) return error('no_token', `BeadSpec needs a ${name} token to read the issues.`)
+      if (!hasToken) return error('no_token', `BeadSpec+ needs a ${name} token to read the issues.`)
       switch (trackerState) {
         case 'wrong-token': return error('wrong_token', `${name} does not accept the token. It may be wrong or expired.`, { detail: `${host} answered with status 401.` })
         case 'offline': return error('offline', `${host} cannot be reached. Check the internet connection, VPN and address.`)

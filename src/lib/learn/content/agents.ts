@@ -3,14 +3,14 @@ import type { Introduction } from '../types'
 const OVERLAPS = 'harbor-9k2.2'
 const SEARCH = 'harbor-9k2.3'
 
-// Checked against Settings > Coding agents, and the skill that BeadSpec gives to agents.
+// Checked against Settings > Coding agents, and the skill that BeadSpec+ gives to agents.
 export const agents: Introduction = {
   id: 'agents',
   tool: 'agents',
   title: 'Coding agents: give them work and check it',
   about: {
     manager: 'See what an agent needs from you, what “done” means, and how to report that something is still wrong.',
-    developer: 'Write an issue an agent can work with, connect the agent to BeadSpec, and check the work that it reports as done.',
+    developer: 'Write an issue an agent can work with, connect the agent to BeadSpec+, and check the work that it reports as done.',
   },
   sample: 'No agent is running, and nothing costs money.',
   steps: [
@@ -28,13 +28,13 @@ export const agents: Introduction = {
       id: 'connect',
       title: 'Connect the agent once',
       text: {
-        manager: 'An agent has no access to your issues and plans until it is connected. Here BeadSpec gives it two things: instructions on how to work with them, called a **skill**, and the tools to read and change them. A developer does this once for each agent.',
-        developer: 'An agent has no access to BeadSpec until it is connected. It gets two things here: a **skill**, a text that says how to work with issues and changes, and the tools of BeadSpec’s **MCP server**. MCP is a common way for agents to use other programs.',
+        manager: 'An agent has no access to your issues and plans until it is connected. Here BeadSpec+ gives it two things: instructions on how to work with them, called a **skill**, and the tools to read and change them. A developer does this once for each agent.',
+        developer: 'An agent has no access to BeadSpec+ until it is connected. It gets two things here: a **skill**, a text that says how to work with issues and changes, and the tools of BeadSpec+’s **MCP server**. MCP is a common way for agents to use other programs.',
       },
       task: 'Select **Install** next to **Claude Code**.',
       done: {
-        manager: 'BeadSpec first shows every change it would make. It makes them only after a second **Install**. The instructions tell the agent to leave decisions to people, but they cannot force it.',
-        developer: 'You see each file and command first. BeadSpec writes only after a second **Install**. The skill tells the agent to leave decisions to you, but it cannot force it.',
+        manager: 'BeadSpec+ first shows every change it would make. It makes them only after a second **Install**. The instructions tell the agent to leave decisions to people, but they cannot force it.',
+        developer: 'You see each file and command first. BeadSpec+ writes only after a second **Install**. The skill tells the agent to leave decisions to you, but it cannot force it.',
       },
       place: { state: { view: 'all' }, settings: 'agents', mark: { tour: 'agent-row', item: 'claude_code' } },
       goal: { type: 'visible', mark: { tour: 'agent-plan', item: 'claude_code' } },

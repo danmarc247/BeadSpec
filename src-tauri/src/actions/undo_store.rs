@@ -1,4 +1,4 @@
-//! What an action needs to be undone, kept in BeadSpec's own data folder.
+//! What an action needs to be undone, kept in BeadSpec+'s own data folder.
 //!
 //! One file per action, written before the action runs, so that it is still there after a crash
 //! or a restart. The files hold texts of issues: only the user can read them, and they are
@@ -176,7 +176,7 @@ impl UndoStore {
     }
 }
 
-/// An ID that sorts by time and is also different in another BeadSpec that runs now.
+/// An ID that sorts by time and is also different in another BeadSpec+ that runs now.
 pub fn new_id() -> String {
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let now = SystemTime::now().duration_since(UNIX_EPOCH);

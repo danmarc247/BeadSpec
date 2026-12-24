@@ -11,7 +11,7 @@ function attempt<T>(action: () => T): T | undefined {
   try {
     return action()
   } catch (error) {
-    console.warn('[BeadSpec] draft storage is not available:', error)
+    console.warn('[BeadSpec+] draft storage is not available:', error)
     return undefined
   }
 }

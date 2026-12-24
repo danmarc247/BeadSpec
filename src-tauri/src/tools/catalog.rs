@@ -1,4 +1,4 @@
-//! The tools that BeadSpec finds and updates, as data.
+//! The tools that BeadSpec+ finds and updates, as data.
 //!
 //! The facts come from the documentation and the repositories of the makers, the npm registry,
 //! formulae.brew.sh, microsoft/winget-pkgs and the Scoop buckets, read on 2026-12-23.
@@ -24,7 +24,7 @@ use super::ToolId;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum ToolGroup {
-    /// The tools that BeadSpec shows the data of.
+    /// The tools that BeadSpec+ shows the data of.
     Core,
     /// Programs that these tools or single views use.
     Helper,
@@ -50,7 +50,7 @@ pub struct Own {
     pub args: &'static [&'static str],
 }
 
-/// A copy with an official command that BeadSpec does not run.
+/// A copy with an official command that BeadSpec+ does not run.
 pub struct ByHand {
     pub marks: &'static [&'static str],
     pub reason: &'static str,
@@ -68,9 +68,9 @@ pub struct Tool {
     pub homepage: &'static str,
     pub release_notes: &'static str,
     pub install_help: &'static str,
-    /// The oldest version that BeadSpec works with.
+    /// The oldest version that BeadSpec+ works with.
     pub min_supported_version: Option<&'static str>,
-    /// `None`: BeadSpec does not start the program, not even for its version.
+    /// `None`: BeadSpec+ does not start the program, not even for its version.
     pub version_args: Option<&'static [&'static str]>,
     /// The current package first.
     pub npm: &'static [&'static str],
@@ -175,14 +175,14 @@ const fn github(repo: &'static str) -> Option<Source> {
     Some(github_releases(repo))
 }
 
-/// Tests of BeadSpec run with this version of Beads (`scripts/test-data/install-tools.ts`).
+/// Tests of BeadSpec+ run with this version of Beads (`scripts/test-data/install-tools.ts`).
 pub const TESTED_BEADS: &str = "1.4.2";
 
 pub static BEADS: Tool = Tool {
     id: "bd",
     name: "Beads",
     binary: "bd",
-    description: "Stores your issues and their history. BeadSpec needs it to show them.",
+    description: "Stores your issues and their history. BeadSpec+ needs it to show them.",
     homepage: "https://github.com/gastownhall/beads",
     release_notes: "https://github.com/gastownhall/beads/releases",
     install_help:
@@ -258,7 +258,7 @@ static DOLT: Tool = Tool {
     scoop: Some(("Main", "dolt")),
     by_hand: &[ByHand {
         marks: &["=/usr/local/bin/dolt"],
-        reason: "Dolt's install script writes to this folder and needs an administrator password, which cannot be typed in BeadSpec.",
+        reason: "Dolt's install script writes to this folder and needs an administrator password, which cannot be typed in BeadSpec+.",
         command: Some("sudo bash -c 'curl -L https://github.com/dolthub/dolt/releases/latest/download/install.sh | bash'"),
     }],
     latest: github("dolthub/dolt"),
@@ -272,7 +272,7 @@ static RUFLO: Tool = Tool {
     name: "Ruflo",
     binary: "ruflo",
     group: ToolGroup::Helper,
-    description: "Keeps notes of coding agents. BeadSpec shows them in Memory.",
+    description: "Keeps notes of coding agents. BeadSpec+ shows them in Memory.",
     homepage: "https://github.com/ruvnet/ruflo",
     release_notes: "https://github.com/ruvnet/ruflo/releases",
     install_help: "https://github.com/ruvnet/ruflo#readme",
@@ -479,7 +479,7 @@ static T3_CODE: Tool = Tool {
     install_help: "https://github.com/pingdotgg/t3code/blob/main/docs/user/updating.md",
     by_hand: &[ByHand {
         marks: &["/.t3/runtime/"],
-        reason: "T3 Code asks before it restarts its background service, and that question cannot be answered in BeadSpec.",
+        reason: "T3 Code asks before it restarts its background service, and that question cannot be answered in BeadSpec+.",
         command: Some("t3 update"),
     }],
     latest: Some(Source::Npm("t3")),
@@ -550,7 +550,7 @@ static PARADEV: Tool = Tool {
     by_hand: &[
         ByHand {
             marks: &["/superset/bin/"],
-            reason: "BeadSpec does not start Paradev to read its version, so it could not check the result of an update.",
+            reason: "BeadSpec+ does not start Paradev to read its version, so it could not check the result of an update.",
             command: Some("paradev update"),
         },
         ByHand {

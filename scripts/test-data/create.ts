@@ -24,7 +24,7 @@ export interface TestDataOptions {
   issues?: number
   /** Extra generated OpenSpec changes. */
   changes?: number
-  /** `server` runs a Dolt server for the project, so that BeadSpec uses the Beads HTTP API. */
+  /** `server` runs a Dolt server for the project, so that BeadSpec+ uses the Beads HTTP API. */
   backend?: Backend
   /** Replace a folder that this script created earlier. */
   force?: boolean
@@ -41,7 +41,7 @@ export interface TestData {
 
 const paths = (folder: string) => {
   const home = join(folder, 'home')
-  // BeadSpec looks for projects in ~/code, and its labels come from the folder name.
+  // BeadSpec+ looks for projects in ~/code, and its labels come from the folder name.
   return { folder, home, project: join(home, 'code', 'harbor') }
 }
 

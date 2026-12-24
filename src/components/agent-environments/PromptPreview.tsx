@@ -2,7 +2,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { useOpenIn } from './useEnvironments'
 
-/** All the text that leaves BeadSpec, before it does. */
+/** All the text that leaves BeadSpec+, before it does. */
 export function PromptPreview({ prompt, repository }: { prompt: string; repository: string | null }) {
   const { copy } = useOpenIn()
   return (

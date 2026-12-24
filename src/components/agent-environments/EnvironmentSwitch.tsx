@@ -12,7 +12,7 @@ export function EnvironmentSwitch({ environment, label }: { environment: Environ
       <Button
         variant="ghost"
         role="switch"
-        aria-label={`Use ${environment.name} with BeadSpec`}
+        aria-label={`Use ${environment.name} with BeadSpec+`}
         aria-checked={isOn}
         onClick={() => setOn(environment.id, !isOn)}
         className={cn(

@@ -136,7 +136,7 @@ describe('the page of one pack', () => {
 
   it('says that git is missing', async () => {
     await show('no-git', { open: 'gastown' })
-    expect(text()).toContain('BeadSpec needs git to look into packs')
+    expect(text()).toContain('BeadSpec+ needs git to look into packs')
   })
 
   it('answers a name that is not in the registry', async () => {
@@ -161,7 +161,7 @@ describe('changing the packs of a city', () => {
     expect(named(calls, 'preview_pack_change')).toHaveLength(0)
     await click(button('Show what changes'))
     expect(dialog()!.textContent).toContain('Trying the change in a copy of the settings')
-    await until(() => dialog()!.textContent!.includes('The command that BeadSpec runs'))
+    await until(() => dialog()!.textContent!.includes('The command that BeadSpec+ runs'))
     expect(dialog()!.textContent).toContain('gc --city /work/port-city import add https://github.com/gastownhall/gascity-packs/tree/main/slack-full --name slack-full')
     expect(dialog()!.textContent).toContain('The 2 files that change')
     expect(dialog()!.textContent).toContain('[imports.slack-full]')

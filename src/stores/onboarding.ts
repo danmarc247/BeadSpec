@@ -51,7 +51,7 @@ function hasModuleSettings(): boolean {
   }
 }
 
-/** Whether BeadSpec was used on this computer before. When that cannot be read, nobody is forced through a setup. */
+/** Whether BeadSpec+ was used on this computer before. When that cannot be read, nobody is forced through a setup. */
 async function wasUsedBefore(): Promise<boolean> {
   if (hasModuleSettings()) return true
   try {

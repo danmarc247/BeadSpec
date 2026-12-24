@@ -203,7 +203,7 @@ impl Gitnexus {
         let context: Context = serde_json::from_value(value).map_err(|_| {
             GitnexusError::new(
                 GitnexusErrorKind::Other,
-                "GitNexus returned a symbol BeadSpec cannot read.",
+                "GitNexus returned a symbol BeadSpec+ cannot read.",
             )
         })?;
         Ok(context.into())

@@ -52,7 +52,7 @@ const SHOTS: Shot[] = [
     name: 'first-setup',
     query: { scenario: 'first-run' },
     prepare: async page => {
-      await walkSetup(page, 'developer', 'How will you use BeadSpec?', false)
+      await walkSetup(page, 'developer', 'How will you use BeadSpec+?', false)
       await expect(page.getByRole('radio', { name: /I write code/ })).toBeChecked()
     },
   },

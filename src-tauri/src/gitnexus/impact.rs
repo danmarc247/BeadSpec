@@ -201,7 +201,7 @@ impl From<RawImpact> for ImpactDirection {
 }
 
 fn unexpected<E>(_: E) -> GitnexusError {
-    GitnexusError::other("GitNexus returned an impact report BeadSpec cannot read.")
+    GitnexusError::other("GitNexus returned an impact report BeadSpec+ cannot read.")
 }
 
 fn parse_candidates(value: Value) -> Result<GitnexusImpact, GitnexusError> {

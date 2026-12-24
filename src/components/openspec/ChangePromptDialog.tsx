@@ -97,7 +97,7 @@ function Prompt({ project, change, position, tasks, issues, issuesMissing }: {
   return (
     <>
       <div className="@container flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
-        <p className="text-sm text-(--color-fg-muted)">Copy this text and paste it into your coding agent, in the folder of the project. BeadSpec does not start an agent.</p>
+        <p className="text-sm text-(--color-fg-muted)">Copy this text and paste it into your coding agent, in the folder of the project. BeadSpec+ does not start an agent.</p>
         <div role="radiogroup" aria-label="What the agent should do" className="flex flex-col gap-2 @compact:flex-row">
           {kinds.map(value => (
             <Choice key={value} name="prompt-kind" value={value} checked={value === kind} onChoose={() => setPicked(value)} mark={false} className="flex-1">

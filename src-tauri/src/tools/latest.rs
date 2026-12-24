@@ -144,7 +144,7 @@ struct Answer {
 #[serde(default)]
 struct Stored {
     answers: BTreeMap<String, Answer>,
-    /// The version before the last update that BeadSpec made, by computer and tool.
+    /// The version before the last update that BeadSpec+ made, by computer and tool.
     previous: BTreeMap<String, String>,
     release: Option<super::release::Release>,
 }

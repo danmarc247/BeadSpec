@@ -1,4 +1,4 @@
-//! What was put off with BeadSpec on this computer, and until when.
+//! What was put off with BeadSpec+ on this computer, and until when.
 //!
 //! The date in the issue is not enough to list it again: at the first question for ready work
 //! after that time, bd opens the issue and removes the date. It then looks like any other open
@@ -133,7 +133,7 @@ impl Reminders {
         })
     }
 
-    /// Reads the file first, because another BeadSpec may have written to it.
+    /// Reads the file first, because another BeadSpec+ may have written to it.
     fn update<T>(
         &self,
         project: Project,

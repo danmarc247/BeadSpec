@@ -27,7 +27,7 @@ export const USE_CASES: readonly UseCase[] = [
   {
     id: 'ask',
     title: 'Ask how the work is going',
-    why: 'The question reaches the city from a phone or another computer. BeadSpec does not have to be open.',
+    why: 'The question reaches the city from a phone or another computer. BeadSpec+ does not have to be open.',
     needs: {
       manager: 'Mention the bot in any channel it was invited to. The default agent answers.',
       developer: 'A mention in a channel without an agent goes through the default route to the named session chosen in the setup.',
@@ -70,7 +70,7 @@ export const USE_CASES: readonly UseCase[] = [
   {
     id: 'follow',
     title: 'Let others follow the progress',
-    why: 'People who do not use BeadSpec read in their chat what was finished.',
+    why: 'People who do not use BeadSpec+ read in their chat what was finished.',
     needs: {
       manager: 'A developer has to tell an agent what to post and when.',
       developer: 'An agent posts with `gc slack publish-to-channel`, for example from an order that runs every evening.',

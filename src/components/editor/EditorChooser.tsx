@@ -33,7 +33,7 @@ function Content({ file }: { file: EditorFile }) {
     <form className="flex min-h-0 flex-1 flex-col" onSubmit={event => { event.preventDefault(); save() }}>
       <Dialog.Header>Which editor do you use?</Dialog.Header>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
-        <p className="text-sm text-(--color-fg-muted)">BeadSpec opens files in it from now on. You can change this in Settings.</p>
+        <p className="text-sm text-(--color-fg-muted)">BeadSpec+ opens files in it from now on. You can change this in Settings.</p>
         <EditorPicker value={editor} onChange={setEditor} />
       </div>
       <Dialog.Footer>

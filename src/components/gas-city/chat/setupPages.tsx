@@ -63,7 +63,7 @@ export function UsePage({ progress }: PageProps) {
       <section aria-label="When chat is not needed" className="mt-6 rounded-lg bg-(--color-surface) p-4 text-sm">
         <h2 className="font-medium">When chat is not needed</h2>
         <p className="mt-1 text-(--color-fg-muted)">
-          If you work alone at this computer, Needs you in BeadSpec shows the same questions. Chat adds a service, two tokens and a way for others to give work to the agents.
+          If you work alone at this computer, Needs you in BeadSpec+ shows the same questions. Chat adds a service, two tokens and a way for others to give work to the agents.
         </p>
       </section>
     </StepPage>
@@ -72,7 +72,7 @@ export function UsePage({ progress }: PageProps) {
 
 /** Why Slack cannot be set up here, in one city per computer and one pack per city. */
 export function takenBy({ slack }: CityChat): string | null {
-  if (slack.pack && slack.pack.kind !== 'slack_channel') return `This city has another Slack pack already, ${slack.pack.name}. A city can use one. BeadSpec shows its state and does not change it.`
+  if (slack.pack && slack.pack.kind !== 'slack_channel') return `This city has another Slack pack already, ${slack.pack.name}. A city can use one. BeadSpec+ shows its state and does not change it.`
   if (slack.values.other_city) return `The city ${slack.values.other_city} uses Slack on this computer already. One city per computer can use it. Remove Slack there first.`
   return null
 }
@@ -81,13 +81,13 @@ const APPS: readonly { id: ChatApp; name: string; how: string; points: readonly 
   {
     id: 'slack',
     name: 'Slack',
-    how: 'BeadSpec sets it up step by step.',
+    how: 'BeadSpec+ sets it up step by step.',
     points: ['Mentions, direct messages and channels with their own agent', 'Needs no public address', 'Needs the right to add an app to the workspace', 'Needs Go on the computer of the city'],
   },
   {
     id: 'discord',
     name: 'Discord',
-    how: 'BeadSpec explains it. The commands run in a terminal.',
+    how: 'BeadSpec+ explains it. The commands run in a terminal.',
     points: ['Direct messages, mentions and channels', 'Lists of allowed servers, channels and roles', 'Slash commands need a public address', 'Needs Python 3.11 or newer on the computer of the city'],
   },
 ]
@@ -337,12 +337,12 @@ export function TestPage(_: PageProps) {
 
 const DISCORD_PACK = 'https://github.com/gastownhall/gascity-packs/tree/main/discord'
 
-/** Names the pack and what it needs. It has no licence, so BeadSpec contains and runs nothing of it. */
+/** Names the pack and what it needs. It has no licence, so BeadSpec+ contains and runs nothing of it. */
 export function DiscordPage({ chat }: PageProps) {
   const { finish } = useSetup()
   const { city } = useCity()
   return (
-    <StepPage title="Set up Discord in a terminal" lead="The Discord pack of Gas City has no licence. BeadSpec therefore contains none of its files and does not run it. The instructions are on the page of the pack." primary={{ label: 'Finish', onClick: finish }}>
+    <StepPage title="Set up Discord in a terminal" lead="The Discord pack of Gas City has no licence. BeadSpec+ therefore contains none of its files and does not run it. The instructions are on the page of the pack." primary={{ label: 'Finish', onClick: finish }}>
       <ol className="flex flex-col gap-6">
         <SetupStep number={1} title="Read the page of the pack">
           <p>It explains how to create the app at Discord and which values are needed.</p>

@@ -13,7 +13,7 @@ export function RufloSetup({ project, tab }: { project: string; tab: TabKey }) {
     return (
       <SetupPage
         {...page} title="Not available for SSH projects"
-        notice={<SetupNotice title="This project is on another computer">BeadSpec reads the notes and sessions of Ruflo only on this computer and inside WSL. <HelpLink topic="beadspec.memory" text="More about Memory" /></SetupNotice>}
+        notice={<SetupNotice title="This project is on another computer">BeadSpec+ reads the notes and sessions of Ruflo only on this computer and inside WSL. <HelpLink topic="beadspec.memory" text="More about Memory" /></SetupNotice>}
       />
     )
   }

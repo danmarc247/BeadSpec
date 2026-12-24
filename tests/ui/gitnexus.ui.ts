@@ -36,7 +36,7 @@ test('indexes a project, says that the map is ready and leads to a first flow', 
 test('asks for an update of an old GitNexus before indexing', async ({ page, openDemo }) => {
   await openDemo({ gitnexus: 'outdated' })
   await openView(page, 'Code flows')
-  await expect(page.getByText('BeadSpec needs GitNexus 1.6.5 or newer.')).toBeVisible()
+  await expect(page.getByText('BeadSpec+ needs GitNexus 1.6.5 or newer.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Update GitNexus' })).toBeEnabled()
   await expect(page.getByRole('button', { name: 'Index this project' })).toBeDisabled()
 })

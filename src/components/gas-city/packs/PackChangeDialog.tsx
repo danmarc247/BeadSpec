@@ -289,7 +289,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 function Command({ commands: all, city, copy }: { commands: string[][]; city: CitySummary; copy: boolean }) {
   const lines = all.map(args => gcCommand(city.path, ...args))
   return (
-    <Part title={copy ? 'The command' : lines.length === 1 ? 'The command that BeadSpec runs' : 'The commands that BeadSpec runs'}>
+    <Part title={copy ? 'The command' : lines.length === 1 ? 'The command that BeadSpec+ runs' : 'The commands that BeadSpec+ runs'}>
       <div className="space-y-2">{lines.map(line => <CopyCommand key={line} command={line} />)}</div>
     </Part>
   )
@@ -329,7 +329,7 @@ function Starts({ runs, unknown, agreed, onAgree, disabled }: StartsInfo & { agr
           ))}
         </ul>
       )}
-      {unknown && <p className="mt-2 text-(--color-fg-muted)">BeadSpec could not read all files, so {runs.length > 0 ? 'there may be more' : 'it is not known what the pack runs'}.</p>}
+      {unknown && <p className="mt-2 text-(--color-fg-muted)">BeadSpec+ could not read all files, so {runs.length > 0 ? 'there may be more' : 'it is not known what the pack runs'}.</p>}
       <label className="mt-3 flex items-start gap-2.5">
         <input type="checkbox" checked={agreed} disabled={disabled} onChange={event => onAgree(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-(--color-accent)" />
         <span>{runs.length > 0 ? 'These programs may run on this computer with my rights' : 'The programs of this pack may run on this computer with my rights'}</span>

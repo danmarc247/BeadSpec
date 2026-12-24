@@ -13,7 +13,7 @@ import { OpenInMenu } from './OpenInMenu'
 type Handler = (args: Record<string, unknown>) => unknown
 
 const ISSUE = { id: 'h-1', title: 'Fix "it" & more', assignee: null as string | null, description: 'PRIVATE' }
-const PROMPT = 'Please look at Beads issue h-1. Its title is: "Fix "it" & more"\n\nRead the issue first, with BeadSpec’s tools or with: bd show h-1'
+const PROMPT = 'Please look at Beads issue h-1. Its title is: "Fix "it" & more"\n\nRead the issue first, with BeadSpec+’s tools or with: bd show h-1'
 
 function render(on: EnvironmentId[], handlers: Record<string, Handler> = {}, issue = ISSUE, page = true) {
   return renderApp(
@@ -59,7 +59,7 @@ describe('agent environments', () => {
     await click(button('Guide for Rex'))
     await click(button('Look for Rex'))
     expect(argsOf('find_agent_apps')).toEqual([{ targetPath: PROJECT, apps: ['rex'] }])
-    expect(text()).toContain('A program with this name that BeadSpec does not recognise as Rex')
+    expect(text()).toContain('A program with this name that BeadSpec+ does not recognise as Rex')
   })
 
   it('says that another program called orca was found, and not started', async () => {
@@ -72,14 +72,14 @@ describe('agent environments', () => {
     }
     await render(['orca'], { find_agent_apps: () => report })
     await click(button('Guide for Orca, switched On'))
-    expect(text()).toContain('Another program called orca, such as the screen reader of GNOME. BeadSpec did not start it.')
+    expect(text()).toContain('Another program called orca, such as the screen reader of GNOME. BeadSpec+ did not start it.')
     expect(text()).toContain('Nobody at Orca has reviewed them')
   })
 
   it('switching one on offers it for issues and keeps the choice', async () => {
     const { argsOf } = await render([])
     await click(button('Guide for Paseo'))
-    await click(button('Use Paseo with BeadSpec'))
+    await click(button('Use Paseo with BeadSpec+'))
     expect(queryButton('Open in')).toBeDefined()
     const saved = argsOf('plugin:store|set').filter(args => args.key === 'settings').pop()
     expect(saved?.value).toMatchObject({ agentEnvironments: ['paseo'] })

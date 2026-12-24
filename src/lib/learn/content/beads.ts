@@ -85,8 +85,8 @@ export const beads: Introduction = {
       id: 'decision',
       title: 'Questions that wait for a person',
       text: {
-        manager: 'Some work cannot go on until a person decides something. Such an issue has the label **human**. BeadSpec collects these questions, and everything else that needs a person, in **Needs you**.',
-        developer: 'Some work cannot go on until a person decides something. You or an agent give the issue the label `human`. BeadSpec collects these issues, and everything else that needs a person, in **Needs you**.',
+        manager: 'Some work cannot go on until a person decides something. Such an issue has the label **human**. BeadSpec+ collects these questions, and everything else that needs a person, in **Needs you**.',
+        developer: 'Some work cannot go on until a person decides something. You or an agent give the issue the label `human`. BeadSpec+ collects these issues, and everything else that needs a person, in **Needs you**.',
       },
       task: 'Open **Needs you**, then select **Decide the retention period for vessel positions**.',
       done: 'You see the question with its three options. An answer can settle it and close the issue, or go back to the people who asked, so that they can continue.',

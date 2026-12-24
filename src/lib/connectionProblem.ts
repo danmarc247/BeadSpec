@@ -11,10 +11,10 @@ export interface ConnectionProblem {
 
 const PROBLEMS: ReadonlyArray<[RegExp, ConnectionProblem]> = [
   [/^(server_not_running|port_not_configured)/, { reason: 'The project’s database is not running.', command: 'bd dolt start' }],
-  [/bd CLI not found|^Cannot start bd/, { reason: 'The program bd is missing. BeadSpec needs it to read the issues of this project.', tools: true }],
-  [/requires Beads/, { reason: 'The installed version of Beads is too old for BeadSpec.', tools: true }],
+  [/bd CLI not found|^Cannot start bd/, { reason: 'The program bd is missing. BeadSpec+ needs it to read the issues of this project.', tools: true }],
+  [/requires Beads/, { reason: 'The installed version of Beads is too old for BeadSpec+.', tools: true }],
   [/^Invalid project (path|directory)|is not a directory/, { reason: 'The folder of this project was not found. It may have a new name or place, or its drive is not connected.' }],
-  [/^No supported workspace/, { reason: 'There is nothing in this folder that BeadSpec can show: no issues, plans, city or Git repository.' }],
+  [/^No supported workspace/, { reason: 'There is nothing in this folder that BeadSpec+ can show: no issues, plans, city or Git repository.' }],
   [/cannot reach bd serve at/, { reason: 'The shared Beads server of this project could not be reached. It may be stopped, or this computer has no connection to it.' }],
   [/bd serve at \S+ owns project/, { reason: 'The shared Beads server now has another project at this address. Ask for the right address, then join again with bd connect.' }],
   [/refusing to send a credential/, { reason: 'The connection to the shared Beads server is not encrypted, so Beads does not send the token. Use an address that starts with https://.' }],
@@ -36,5 +36,5 @@ function refusedToken(error: string): ConnectionProblem | undefined {
 
 /** What the message of a failed `connect_project` means for the person who reads it. */
 export function connectionProblem(error: string): ConnectionProblem {
-  return refusedToken(error) ?? PROBLEMS.find(([pattern]) => pattern.test(error))?.[1] ?? { reason: 'BeadSpec could not connect to this project.' }
+  return refusedToken(error) ?? PROBLEMS.find(([pattern]) => pattern.test(error))?.[1] ?? { reason: 'BeadSpec+ could not connect to this project.' }
 }

@@ -54,7 +54,7 @@ export interface ProductHelp {
   readonly module: HelpModule
   /** Never shown to managers: it is about code. */
   readonly developerOnly?: boolean
-  /** The version the texts were checked against, and when. `null` for BeadSpec itself. */
+  /** The version the texts were checked against, and when. `null` for BeadSpec+ itself. */
   readonly checked: { readonly version: string | null; readonly date: string }
   readonly licence: string
   readonly source: HelpSource

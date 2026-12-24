@@ -92,7 +92,7 @@ function Steps({ guide, variant, place, onAddress, showProblems }: {
 
       <Step title="2. Create the token">
         {hasAddress && (
-          <Field id={`${id}-address`} label={`Address of your ${guide.name}`} helper="For the links and commands in this guide. BeadSpec does not contact it." className="mb-3">
+          <Field id={`${id}-address`} label={`Address of your ${guide.name}`} helper="For the links and commands in this guide. BeadSpec+ does not contact it." className="mb-3">
             <TextInput
               id={`${id}-address`} aria-describedby={`${id}-address-helper`} spellCheck={false} autoComplete="off"
               placeholder={variant.exampleAddress} value={place.address} onChange={event => onAddress(event.target.value)}
@@ -104,7 +104,7 @@ function Steps({ guide, variant, place, onAddress, showProblems }: {
         <Text className="mt-3">{`**Rights:** ${token.rights}\n\n**Expiry:** ${token.expires}`}</Text>
       </Step>
 
-      <Step title="3. Enter it in BeadSpec">
+      <Step title="3. Enter it in BeadSpec+">
         <dl className="divide-y divide-(--color-border) border-y border-(--color-border) text-(--color-fg)">
           {variant.fields.map(field => (
             <div key={field.label} className="grid gap-x-4 gap-y-1 py-2.5 @regular:grid-cols-[13rem_minmax(0,1fr)]">

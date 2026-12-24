@@ -196,7 +196,7 @@ mod screen {
         if XFetchName(display, window, &mut name) == 0 || name.is_null() {
             return false;
         }
-        let is_main = CStr::from_ptr(name).to_bytes() == b"BeadSpec";
+        let is_main = CStr::from_ptr(name).to_bytes() == b"BeadSpec+";
         XFree(name.cast());
         let mut attributes = std::mem::zeroed::<Attributes>();
         is_main

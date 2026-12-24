@@ -219,9 +219,9 @@ function findingText(finding: AgentAppFinding, environment: Environment): string
         return 'A folder of Paradev under its old name, Superset, or of Apache Superset, which is another program.'
       }
       if (finding.app === 'orca') {
-        return 'Another program called orca, such as the screen reader of GNOME. BeadSpec did not start it.'
+        return 'Another program called orca, such as the screen reader of GNOME. BeadSpec+ did not start it.'
       }
-      return `A program with this name that BeadSpec does not recognise as ${name}.`
+      return `A program with this name that BeadSpec+ does not recognise as ${name}.`
   }
 }
 
@@ -237,7 +237,7 @@ function Findings({ look, isOn, environment }: { look: Look; isOn: boolean; envi
   const again = () => void look.refetch()
   if (!report && isFetching) return <Skeleton className="h-10 w-full rounded-md" />
   if (error) {
-    return <ErrorState title={`Could not look for ${environment.name}`} description="BeadSpec could not search for its programs." details={String(error)} retry={again} />
+    return <ErrorState title={`Could not look for ${environment.name}`} description="BeadSpec+ could not search for its programs." details={String(error)} retry={again} />
   }
   return (
     <div className="flex flex-col gap-2 text-sm text-(--color-fg-muted)">
@@ -256,7 +256,7 @@ function Findings({ look, isOn, environment }: { look: Look; isOn: boolean; envi
           </ul>
         </div>
       ))}
-      {!report && !isOn && <p>BeadSpec has not searched for it yet. The search does not start it and changes nothing.</p>}
+      {!report && !isOn && <p>BeadSpec+ has not searched for it yet. The search does not start it and changes nothing.</p>}
       <div>
         <Button size="md" loading={isFetching} leadingIcon={<Icon name="Search" size="sm" />} onClick={again}>
           {report ? 'Look again' : `Look for ${environment.name}`}

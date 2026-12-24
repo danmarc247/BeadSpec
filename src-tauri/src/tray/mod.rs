@@ -10,10 +10,10 @@ use tauri::{
 /// On macOS this appears as a menu-bar extra; on Windows/Linux it is a
 /// notification-area (system tray) icon.
 ///
-/// Left-click toggles window visibility, except on Linux, where Tauri reports no clicks; the menu provides "Open BeadSpec"
+/// Left-click toggles window visibility, except on Linux, where Tauri reports no clicks; the menu provides "Open BeadSpec+"
 /// and "Quit" items.
 pub fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    let open_item = MenuItem::with_id(app, "open", "Open BeadSpec", true, None::<&str>)?;
+    let open_item = MenuItem::with_id(app, "open", "Open BeadSpec+", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open_item, &quit_item])?;
 
@@ -24,7 +24,7 @@ pub fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     } else if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
     }
-    tray.tooltip("BeadSpec")
+    tray.tooltip("BeadSpec+")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {

@@ -70,7 +70,7 @@ pub(crate) fn plan(app: AgentApp, request: &AgentAppRequest) -> Result<Step, Str
             let name = worktree_name(issue)?;
             Ok(Step::Worktree { folder, name })
         }
-        _ => Err(format!("BeadSpec cannot open this in {}.", app.name())),
+        _ => Err(format!("BeadSpec+ cannot open this in {}.", app.name())),
     }
 }
 
@@ -138,7 +138,7 @@ fn local_folder(app: AgentApp, path: &str) -> Result<PathBuf, String> {
     );
     if !is_local {
         return Err(format!(
-            "BeadSpec can open a folder in {} only if the project is on this computer.",
+            "BeadSpec+ can open a folder in {} only if the project is on this computer.",
             app.name()
         ));
     }
@@ -270,11 +270,11 @@ async fn find_program(app: AgentApp, places: &LocalPlaces, task: &str) -> Result
             ..
         }) => Ok(path),
         Some(other) => Err(format!(
-            "{} is not a {command} that BeadSpec recognises.",
+            "{} is not a {command} that BeadSpec+ recognises.",
             other.path
         )),
         None => Err(format!(
-            "BeadSpec cannot find the command {command} of {name} on this computer. {task} in {name} yourself.",
+            "BeadSpec+ cannot find the command {command} of {name} on this computer. {task} in {name} yourself.",
             name = app.name()
         )),
     }
@@ -529,7 +529,7 @@ mod tests {
             let computer = Computer::new(os);
             let folder = computer.dir.path();
             let start =
-                format!("BeadSpec cannot find the command {command} of Orca on this computer. ");
+                format!("BeadSpec+ cannot find the command {command} of Orca on this computer. ");
             let error = open_folder(AgentApp::Orca, folder, &computer.places).await;
             let advice = "Open the folder in Orca yourself.";
             assert_eq!(error.unwrap_err(), format!("{start}{advice}"));

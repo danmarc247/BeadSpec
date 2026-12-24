@@ -68,7 +68,7 @@ export function GasCityView() {
   if (!city) {
     return (
       <div data-tour="gas-city" className="@container flex h-full flex-col">
-        {list.data.problems.length > 0 && <div className="p-5 pb-0"><Problems title="BeadSpec could not read the list of cities." problems={list.data.problems} /></div>}
+        {list.data.problems.length > 0 && <div className="p-5 pb-0"><Problems title="BeadSpec+ could not read the list of cities." problems={list.data.problems} /></div>}
         <div className="min-h-0 flex-1"><SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} more={<><PacksLink onOpen={() => setState({ gasCityTab: 'packs', gasCityPack: undefined })} /><AboutTab /></>} /></div>
       </div>
     )
@@ -211,7 +211,7 @@ function ProjectRole({ city, project, onChoose }: { city: CitySummary; project: 
   )
 }
 
-/** Things BeadSpec does not do itself, ready to paste into a terminal. */
+/** Things BeadSpec+ does not do itself, ready to paste into a terminal. */
 function Commands({ city }: { city: CitySummary }) {
   const folder = folderOf(city.path)
   const running = city.state === 'running' || city.state === 'starting'

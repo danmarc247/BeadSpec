@@ -84,7 +84,7 @@ for (const theme of THEMES) {
         await page.getByRole('button', { name: 'Settings' }).click()
         await page.getByRole('button', { name: 'Coding agents', exact: true }).click()
         for (const details of await page.getByText(/^What works/).all()) await details.click()
-        const change = agents === 'mixed' ? 'Update for OpenCode' : 'Remove BeadSpec from Codex'
+        const change = agents === 'mixed' ? 'Update for OpenCode' : 'Remove BeadSpec+ from Codex'
         await page.getByRole('button', { name: change }).click()
         await expect(page.getByRole('region', { name: /\?$/ })).toContainText('MCP server')
         const { checked, failures } = await auditRegionContrast(page, '[data-tour=coding-agents]')

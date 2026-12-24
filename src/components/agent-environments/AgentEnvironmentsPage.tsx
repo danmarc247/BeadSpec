@@ -13,7 +13,7 @@ export function AgentEnvironmentsPage() {
   return (
     <div className="@container" data-tour="agent-environments">
       <p className="text-sm text-(--color-fg-muted)">
-        These programs run your coding agents. They are all optional. Choose one to see what works with BeadSpec and what does not.
+        These programs run your coding agents. They are all optional. Choose one to see what works with BeadSpec+ and what does not.
       </p>
       <nav aria-label="Agent environments" className="flex flex-wrap gap-0.5 border-b border-(--color-border) py-3">
         {ENVIRONMENTS.map(({ id, name }) => (

@@ -153,7 +153,7 @@ fn has_mark(path: &str, marks: &[&str]) -> bool {
     )
 }
 
-/// Managers that keep versions of many programs. BeadSpec has no command for them.
+/// Managers that keep versions of many programs. BeadSpec+ has no command for them.
 fn other_manager(path: &str) -> Option<&'static str> {
     [
         ("/nix/store/", "Nix"),
@@ -389,7 +389,7 @@ pub fn build_all_plans(
     }
 }
 
-/// `previous` is the version before the last update that BeadSpec made.
+/// `previous` is the version before the last update that BeadSpec+ made.
 pub fn build_plan(
     tool: ToolId,
     action: ToolActionKind,
@@ -503,7 +503,7 @@ fn install(
                 .into(),
         ),
         ToolId::Gc => nothing(format!(
-            "BeadSpec installs Gas City with Homebrew, which also installs the programs it needs. Homebrew was not found here. Get it from {BREW_URL}, or follow {}.",
+            "BeadSpec+ installs Gas City with Homebrew, which also installs the programs it needs. Homebrew was not found here. Get it from {BREW_URL}, or follow {}.",
             tool.install_help
         )),
         _ if tool.node.is_some() => nothing(format!(
@@ -511,7 +511,7 @@ fn install(
             tool.name
         )),
         _ => nothing(format!(
-            "BeadSpec has no command to install {} here. See {}.",
+            "BeadSpec+ has no command to install {} here. See {}.",
             tool.name, tool.install_help
         )),
     }
@@ -573,7 +573,7 @@ impl Change<'_> {
         let method = self.origin.method;
         let update = self.action == ToolActionKind::Update;
         if self.action == ToolActionKind::Restore && !can_go_back(method) {
-            return unsupported("BeadSpec cannot install an older version of this copy.");
+            return unsupported("BeadSpec+ cannot install an older version of this copy.");
         }
         if let Some(program) = manager_program(method) {
             if !has_pm(self.package_managers, program) {
@@ -647,13 +647,13 @@ impl Change<'_> {
                 "This copy came from the old Homebrew package `bd`, which gets no new versions. Uninstall it here, then install Beads again. Your issues stay.",
             ),
             (true, false, _) => argv("brew", &["uninstall", "bd"]),
-            (_, _, None) => self.by_hand("BeadSpec has no command for this Homebrew package"),
+            (_, _, None) => self.by_hand("BeadSpec+ has no command for this Homebrew package"),
             (_, true, Some(brew)) => brew_command("upgrade", brew),
             (_, false, Some(brew)) => brew_command("uninstall", brew),
         }
     }
 
-    /// These need an administrator password, and BeadSpec runs commands without a terminal.
+    /// These need an administrator password, and BeadSpec+ runs commands without a terminal.
     fn distribution(&self, update: bool) -> ExecutablePlan {
         let name = self.id.tool().name;
         let manager = method_label(self.origin.method);
@@ -671,7 +671,7 @@ impl Change<'_> {
             (_, false) => format!("sudo dnf remove {package}"),
         };
         ExecutablePlan::Unsupported {
-            reason: format!("{name} was installed with {manager}, which needs an administrator password. It cannot be typed in BeadSpec, so run this command in a terminal."),
+            reason: format!("{name} was installed with {manager}, which needs an administrator password. It cannot be typed in BeadSpec+, so run this command in a terminal."),
             command: Some(command),
         }
     }
@@ -709,7 +709,7 @@ impl Change<'_> {
         let real = self.copy.real_path.map_or_else(|| path.clone(), unify);
         if let Some(manager) = other_manager(&real).or(other_manager(&path)) {
             return self.by_hand(&format!(
-                "This copy came from {manager}, for which BeadSpec has no commands"
+                "This copy came from {manager}, for which BeadSpec+ has no commands"
             ));
         }
         if let Some(plan) = self.official() {
@@ -724,7 +724,7 @@ impl Change<'_> {
                 command: Some(format!("winget upgrade --id {id} --source winget")),
             };
         }
-        self.by_hand("BeadSpec cannot tell how this copy was installed")
+        self.by_hand("BeadSpec+ cannot tell how this copy was installed")
     }
 
     /// Only a file with the tool's own name, in a folder for single programs, is
@@ -789,9 +789,9 @@ fn notes(id: ToolId, action: ToolActionKind, method: InstallMethod) -> Vec<Strin
     }
     if action == Update {
         say(if can_go_back(method) {
-            "BeadSpec can install the old version again afterwards."
+            "BeadSpec+ can install the old version again afterwards."
         } else {
-            "BeadSpec cannot go back to the old version of this copy."
+            "BeadSpec+ cannot go back to the old version of this copy."
         });
     }
     if action == Uninstall {

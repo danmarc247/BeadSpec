@@ -49,7 +49,7 @@ export function SampleFrame({ frame, frameKey, address, status, note, restart, b
             key={frameKey}
             ref={frame}
             src={address}
-            title="BeadSpec with the sample project Harbor"
+            title="BeadSpec+ with the sample project Harbor"
             className={cn('origin-top-left border-0', status === 'starting' && 'invisible', status === 'moving' && 'pointer-events-none')}
             style={{ width: size.width / scale, height: size.height / scale, transform: scale < 1 ? `scale(${scale})` : undefined }}
           />

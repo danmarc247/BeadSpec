@@ -16,7 +16,7 @@ test('the prompt is shown, fits the stage and is copied as shown', async ({ page
   await openDemo()
   await openChange(page, 'add-berth-reservations')
   await page.getByRole('button', { name: 'Copy prompt' }).click()
-  await expect(dialog(page, 'add-berth-reservations')).toContainText('BeadSpec does not start an agent.')
+  await expect(dialog(page, 'add-berth-reservations')).toContainText('BeadSpec+ does not start an agent.')
   await expect(kind(page, /^Build/)).toBeChecked()
   await expect(prompt(page)).toContainText('Build the OpenSpec change `add-berth-reservations`.')
   await expect(prompt(page)).toContainText('> - harbor-9k2')

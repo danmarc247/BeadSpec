@@ -317,6 +317,6 @@ pub struct PackOutcome {
 pub struct PackUndo {
     pub change: PackChange,
     pub at: String,
-    /// BeadSpec was ended during the change.
+    /// BeadSpec+ was ended during the change.
     pub interrupted: bool,
 }

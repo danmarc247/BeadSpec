@@ -688,7 +688,7 @@ const VIEWS: Stop[] = [
       await page.getByRole('button', { name: 'Add to port-city' }).click()
       await page.getByRole('button', { name: 'Show what changes' }).click()
       await expect(dialog(page).getByText('Starts without being asked')).toBeVisible()
-      await expect(dialog(page).getByText('The command that BeadSpec runs')).toBeVisible()
+      await expect(dialog(page).getByText('The command that BeadSpec+ runs')).toBeVisible()
     },
   },
   {
@@ -745,7 +745,7 @@ const setupOf = (role: SetupRole): Stop[] => {
     ? ['How the work moves', 'Which project do you want to follow?', 'This computer has what you need', 'What do you want to see?']
     : ['How the tools fit together', 'Open a project', 'Tools for this project', 'What do you want to use?']
   return [
-    page('1-role', 'How will you use BeadSpec?', { project: false }),
+    page('1-role', 'How will you use BeadSpec+?', { project: false }),
     page('2-together', together, { project: false }),
     page('3-project', project),
     page('3-project-none', project, { query: { found: 'none', gascity: 'none' }, project: false }),

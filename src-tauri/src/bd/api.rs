@@ -332,7 +332,7 @@ impl BeadsDataSource {
         .await?;
         if !supported_version(&version) {
             return Err(format!(
-                "BeadSpec requires Beads 1.3 or newer; found {}",
+                "BeadSpec+ requires Beads 1.3 or newer; found {}",
                 version.trim()
             ));
         }
@@ -1109,7 +1109,7 @@ impl BeadsDataSource {
         };
         #[cfg(windows)]
         let leash = crate::process::Leash::on(&child)
-            .map_err(|error| eprintln!("[warn] bd serve could outlive BeadSpec: {error}"))
+            .map_err(|error| eprintln!("[warn] bd serve could outlive BeadSpec+: {error}"))
             .ok();
         // Give WSL startup a tighter budget than connect()'s 30s timeout so that
         // disabled WSL localhost forwarding falls back cleanly to WSL CLI mode.

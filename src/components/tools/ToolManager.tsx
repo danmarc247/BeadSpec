@@ -128,7 +128,7 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
       <div className="px-6 py-4">
         <ErrorState
           title="Could not look for the tools"
-          description="BeadSpec could not find out which tools are installed where this project lives."
+          description="BeadSpec+ could not find out which tools are installed where this project lives."
           details={error ? String(error) : undefined}
           retry={() => void refetch()}
         />
@@ -180,7 +180,7 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
   return (
     <div className="@container flex flex-col gap-4 px-6 py-4" data-tour="tools">
       <p className="text-xs text-(--color-fg-muted)">
-        BeadSpec looks for these programs where the open project lives. Nothing is changed before you have seen the command
+        BeadSpec+ looks for these programs where the open project lives. Nothing is changed before you have seen the command
         and agreed to it. “Check for updates” asks npm, Homebrew and GitHub for the newest versions, depending on how each
         tool was installed.
       </p>

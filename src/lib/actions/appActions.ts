@@ -111,7 +111,7 @@ export const APP_ACTIONS: readonly Action[] = [
   },
   { id: 'app.project', group: 'app', label: 'Open another project', icon: 'FolderOpen', level: 'A', undo: 'nothing', keywords: 'switch folder', run: ({ services }) => services.switchProject() },
   { id: 'app.add-project', group: 'app', label: 'Add a project', icon: 'FolderPlus', level: 'A', undo: 'nothing', keywords: 'folder wsl ssh remote gas city connect', run: ({ services }) => services.addProject() },
-  { id: 'app.setup', group: 'app', label: 'Set up BeadSpec', icon: 'WandSparkles', level: 'A', undo: 'nothing', keywords: 'onboarding wizard welcome first start role tools', run: ({ services }) => services.openSetup() },
+  { id: 'app.setup', group: 'app', label: 'Set up BeadSpec+', icon: 'WandSparkles', level: 'A', undo: 'nothing', keywords: 'onboarding wizard welcome first start role tools', run: ({ services }) => services.openSetup() },
   { id: 'app.refresh', group: 'app', label: 'Refresh', icon: 'RefreshCw', shortcut: 'refresh', level: 'A', undo: 'nothing', keywords: 'reload', run: ({ services }) => services.refresh() },
   { id: 'app.help', group: 'app', label: 'Help', icon: 'CircleHelp', shortcut: 'help', level: 'A', undo: 'nothing', keywords: 'guide explain glossary words', run: ({ services }) => services.openHelp() },
   ...(isSample() ? [] : [
@@ -121,6 +121,6 @@ export const APP_ACTIONS: readonly Action[] = [
   { id: 'app.shortcuts', group: 'app', label: 'Keyboard shortcuts', icon: 'Keyboard', level: 'A', undo: 'nothing', keywords: 'keys help', run: ({ services }) => services.openShortcuts() },
   { id: 'app.settings', group: 'app', label: 'Settings', icon: 'Settings', shortcut: 'settings', level: 'A', undo: 'nothing', keywords: 'preferences options', run: ({ services }) => services.openSettings() },
   { id: 'app.codingAgents', group: 'app', label: 'Set up coding agents', icon: 'Bot', level: 'A', undo: 'nothing', keywords: 'claude codex opencode antigravity pi mcp skill', run: ({ services }) => services.openSettings('Coding agents') },
-  { id: 'app.agentEnvironments', group: 'app', label: 'Agent environments: what works with BeadSpec', icon: 'AppWindow', level: 'A', undo: 'nothing', keywords: 't3 code paseo herdr rex paradev superset openchamber orca open in', run: ({ services }) => services.openSettings('Agent environments') },
+  { id: 'app.agentEnvironments', group: 'app', label: 'Agent environments: what works with BeadSpec+', icon: 'AppWindow', level: 'A', undo: 'nothing', keywords: 't3 code paseo herdr rex paradev superset openchamber orca open in', run: ({ services }) => services.openSettings('Agent environments') },
   ...SETTINGS,
 ]

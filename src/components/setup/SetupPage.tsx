@@ -92,9 +92,9 @@ export function SetupPage({ tool, title, topic, project, tab, where, notice, chi
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
               <Button loading={state === 'looking'} leadingIcon={<Icon name="RefreshCw" size="sm" />} onClick={() => void look()}>Look again</Button>
               <span role="status" className="text-xs text-(--color-fg-muted)">
-                {state === 'done' ? 'BeadSpec looked again. The steps show what it found.'
-                  : state === 'failed' ? 'BeadSpec could not read the project folder.'
-                  : 'After a step was done outside BeadSpec.'}
+                {state === 'done' ? 'BeadSpec+ looked again. The steps show what it found.'
+                  : state === 'failed' ? 'BeadSpec+ could not read the project folder.'
+                  : 'After a step was done outside BeadSpec+.'}
               </span>
             </div>
           </Section>
@@ -197,7 +197,7 @@ interface InstallStepProps {
   children?: ReactNode
 }
 
-/** Installs a tool that BeadSpec can install: the command to copy, and a button that runs it after a confirmation. */
+/** Installs a tool that BeadSpec+ can install: the command to copy, and a button that runs it after a confirmation. */
 export function InstallStep({ number, id, name, project, tooOld = false, children }: InstallStepProps) {
   const { data, error, isPending } = useToolsReport(project)
   const [open, setOpen] = useState(false)
@@ -214,7 +214,7 @@ export function InstallStep({ number, id, name, project, tooOld = false, childre
       {children}
       {isPending ? <div role="status" aria-label={`Looking for ${name}`} className="w-full"><Skeleton className="h-8 w-full rounded-md" /></div>
         : tool && open ? <div className="w-full"><ToolManager targetPath={project} only={id} start={action} /></div>
-        : error ? <p>BeadSpec could not look for the program: {errorMessage(error)}</p>
+        : error ? <p>BeadSpec+ could not look for the program: {errorMessage(error)}</p>
         : tool && <Install tool={tool} action={action} label={label} onOpen={() => setOpen(true)} />}
       {/* Settings has no path for Gas City. */}
       {id !== 'gc' && <PathLink program={id} project={project} />}
@@ -222,14 +222,14 @@ export function InstallStep({ number, id, name, project, tooOld = false, childre
   )
 }
 
-/** For a program that BeadSpec does not find although it is there. The paths in Settings are only for this computer. */
+/** For a program that BeadSpec+ does not find although it is there. The paths in Settings are only for this computer. */
 export function PathLink({ program, project }: { program: string; project: string | null }) {
   const manager = useModuleSettingsStore(s => s.role) === 'manager'
   const place = project ? placeOf(project) : null
   if (place && place.kind !== 'local') {
-    return <SetupText className="text-xs">{`If it is installed ${place.where} already, ${manager ? 'a developer has to set it up so that BeadSpec finds it.' : 'its folder has to be on the `PATH` there for BeadSpec to find it.'}`}</SetupText>
+    return <SetupText className="text-xs">{`If it is installed ${place.where} already, ${manager ? 'a developer has to set it up so that BeadSpec+ finds it.' : 'its folder has to be on the `PATH` there for BeadSpec+ to find it.'}`}</SetupText>
   }
-  return <Button variant="link" className="text-xs" onClick={() => openSettingsPage('paths', program)}>It is installed, but BeadSpec does not find it</Button>
+  return <Button variant="link" className="text-xs" onClick={() => openSettingsPage('paths', program)}>It is installed, but BeadSpec+ does not find it</Button>
 }
 
 function Install({ tool, action, label, onOpen }: { tool: ToolStatus; action: 'install' | 'update'; label: string; onOpen: () => void }) {

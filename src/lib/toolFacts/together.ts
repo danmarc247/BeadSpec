@@ -2,8 +2,8 @@
 import type { Gap, Picture, Setup, StoryStep } from './togetherTypes'
 
 export const INTRO = {
-  manager: 'BeadSpec shows the data of separate tools in one window. Each tool keeps its own data and has few links to the others. You don’t need all of them: Beads, the list of work, is enough to start. Add OpenSpec for written plans, and Gas City to have several coding agents running at once.',
-  developer: 'BeadSpec shows the data of separate tools in one window and runs their commands for you. Each tool keeps its own data and works without BeadSpec. You don’t need all of them: Beads, the list of work, is enough to start. Add OpenSpec for written plans, and Gas City to have several coding agents running at once.',
+  manager: 'BeadSpec+ shows the data of separate tools in one window. Each tool keeps its own data and has few links to the others. You don’t need all of them: Beads, the list of work, is enough to start. Add OpenSpec for written plans, and Gas City to have several coding agents running at once.',
+  developer: 'BeadSpec+ shows the data of separate tools in one window and runs their commands for you. Each tool keeps its own data and works without BeadSpec+. You don’t need all of them: Beads, the list of work, is enough to start. Add OpenSpec for written plans, and Gas City to have several coding agents running at once.',
 } as const
 
 export const SETUPS: readonly Setup[] = [
@@ -39,7 +39,7 @@ export const STEPS: readonly StoryStep[] = [
     title: 'Write an issue',
     text: {
       manager: 'You create the issue “Reject overlapping reservations” and describe when a reservation must be refused. Beads gives it an ID, here {issue}.',
-      developer: 'You create the issue “Reject overlapping reservations” in BeadSpec or with `bd create`, and describe when a reservation must be refused. Beads gives it an ID, here `{issue}`.',
+      developer: 'You create the issue “Reject overlapping reservations” in BeadSpec+ or with `bd create`, and describe when a reservation must be refused. Beads gives it an ID, here `{issue}`.',
     },
     truth: { keeper: 'beads', text: 'Beads. What was agreed is recorded only in the description of the issue.' },
     passed: { how: 'nothing', text: 'Nothing, because only one tool is used so far.' },
@@ -60,8 +60,8 @@ export const STEPS: readonly StoryStep[] = [
     setups: ['openspec', 'gas-city'],
     title: 'Agree on it',
     text: {
-      manager: 'The people who decide read the plan and agree to it. In BeadSpec you can mark each promise as accepted, to keep track of what you have read.',
-      developer: 'The change is reviewed, for example in a pull request. In BeadSpec you can mark each requirement as accepted, to keep track of your own review.',
+      manager: 'The people who decide read the plan and agree to it. In BeadSpec+ you can mark each promise as accepted, to keep track of what you have read.',
+      developer: 'The change is reviewed, for example in a pull request. In BeadSpec+ you can mark each requirement as accepted, to keep track of your own review.',
     },
     truth: {
       keeper: 'nobody',
@@ -73,8 +73,8 @@ export const STEPS: readonly StoryStep[] = [
     passed: {
       how: 'nothing',
       text: {
-        manager: 'Nothing. Your marks stay in BeadSpec on your computer and are not visible to colleagues.',
-        developer: 'Nothing. Accepted marks stay in BeadSpec’s data folder on your computer and are not visible to OpenSpec or your colleagues.',
+        manager: 'Nothing. Your marks stay in BeadSpec+ on your computer and are not visible to colleagues.',
+        developer: 'Nothing. Accepted marks stay in BeadSpec+’s data folder on your computer and are not visible to OpenSpec or your colleagues.',
       },
     },
   },
@@ -83,8 +83,8 @@ export const STEPS: readonly StoryStep[] = [
     setups: ['openspec', 'gas-city'],
     title: 'Turn tasks into issues',
     text: {
-      manager: 'With “Import to Beads”, BeadSpec creates one issue for each open task of the plan, here {issue}. A preview shows what will be created. There you can leave out tasks and set which issue waits for which.',
-      developer: 'With **Import to Beads**, BeadSpec creates an epic (one issue that holds the whole change together) and one issue for each open numbered task. Task 1.2 becomes `{issue}`. A preview shows what will be created. There you can leave out tasks and set which issue waits for which. You can change that later, with **Add a field** in the issue or with `bd dep add`.',
+      manager: 'With “Import to Beads”, BeadSpec+ creates one issue for each open task of the plan, here {issue}. A preview shows what will be created. There you can leave out tasks and set which issue waits for which.',
+      developer: 'With **Import to Beads**, BeadSpec+ creates an epic (one issue that holds the whole change together) and one issue for each open numbered task. Task 1.2 becomes `{issue}`. A preview shows what will be created. There you can leave out tasks and set which issue waits for which. You can change that later, with **Add a field** in the issue or with `bd dep add`.',
     },
     truth: { keeper: 'beads', text: 'From here on Beads, for who does it and how far it is. OpenSpec still holds what was agreed.' },
     passed: {
@@ -101,14 +101,14 @@ export const STEPS: readonly StoryStep[] = [
     title: 'Take the issue',
     text: {
       manager: 'Maya claims {issue}. It now has her name and is in progress, so that others do not start it as well. She may do the work herself or give it to a coding agent.',
-      developer: 'Maya claims `{issue}` in BeadSpec or with `bd update {issue} --claim`. That sets the assignee and the status in one step. She writes the code herself or tells a coding agent to.',
+      developer: 'Maya claims `{issue}` in BeadSpec+ or with `bd update {issue} --claim`. That sets the assignee and the status in one step. She writes the code herself or tells a coding agent to.',
     },
     truth: { keeper: 'beads', text: 'Beads, for who has the issue.' },
     passed: {
       how: 'nothing',
       text: {
         manager: 'Nothing. People and agents look at the same list.',
-        developer: 'Nothing. People and agents read the same database, with `bd` or BeadSpec’s MCP server.',
+        developer: 'Nothing. People and agents read the same database, with `bd` or BeadSpec+’s MCP server.',
       },
     },
   },
@@ -134,7 +134,7 @@ export const STEPS: readonly StoryStep[] = [
     setups: ['beads', 'openspec', 'gas-city'],
     title: { manager: 'Do the work', developer: 'Write the code' },
     text: {
-      manager: 'The rule is built and tested. The developer or the agent names {issue} when saving the work, so BeadSpec can show it next to the issue.',
+      manager: 'The rule is built and tested. The developer or the agent names {issue} when saving the work, so BeadSpec+ can show it next to the issue.',
       developer: 'The check goes into `createReservation`. If the project has a GitNexus index, the **Impact** tab first shows what calls that function. The commit message names the issue: `Refuse double bookings ({issue})`.',
     },
     truth: {
@@ -148,7 +148,7 @@ export const STEPS: readonly StoryStep[] = [
       how: 'linked',
       text: {
         manager: 'The ID links the work to the issue. The issue itself does not change.',
-        developer: 'BeadSpec finds the commit by the ID in its message and lists it under **Code changes**. The issue itself does not change.',
+        developer: 'BeadSpec+ finds the commit by the ID in its message and lists it under **Code changes**. The issue itself does not change.',
       },
     },
   },
@@ -175,8 +175,8 @@ export const STEPS: readonly StoryStep[] = [
     passed: {
       how: 'copied',
       text: {
-        manager: 'BeadSpec ticks the matching task in the plan while the project is open. This works in one direction only.',
-        developer: 'BeadSpec ticks task 1.2 in `tasks.md` while the project is open in it. This works in one direction only, and not for projects that you open over SSH.',
+        manager: 'BeadSpec+ ticks the matching task in the plan while the project is open. This works in one direction only.',
+        developer: 'BeadSpec+ ticks task 1.2 in `tasks.md` while the project is open in it. This works in one direction only, and not for projects that you open over SSH.',
       },
     },
   },
@@ -205,15 +205,15 @@ export const GAPS: readonly Gap[] = [
     title: { manager: 'Finished work does not close its issue', developer: 'A merge does not close its issue' },
     text: {
       manager: 'Until the issue is closed, it stays in progress and your numbers are too low. Ask about issues that have not moved for a while.',
-      developer: 'BeadSpec shows commits and pull requests that name the issue, and does not change its status. `bd orphans` lists open issues that a commit message mentions.',
+      developer: 'BeadSpec+ shows commits and pull requests that name the issue, and does not change its status. `bd orphans` lists open issues that a commit message mentions.',
     },
   },
   {
     id: 'one-way',
     title: 'Tasks are ticked in one direction only',
     text: {
-      manager: 'Closing an issue ticks its task. Ticking a task does not close the issue, and opening an issue again does not remove the tick. BeadSpec shows ticked tasks whose issue is still open. Ask the person who did the work which of the two is right.',
-      developer: 'Closing an issue ticks its task. Ticking a line in `tasks.md` closes no issue, and reopening an issue does not remove the tick. BeadSpec shows ticked tasks whose issue is still open. Without BeadSpec, nothing is ticked, because OpenSpec and Beads are not connected.',
+      manager: 'Closing an issue ticks its task. Ticking a task does not close the issue, and opening an issue again does not remove the tick. BeadSpec+ shows ticked tasks whose issue is still open. Ask the person who did the work which of the two is right.',
+      developer: 'Closing an issue ticks its task. Ticking a line in `tasks.md` closes no issue, and reopening an issue does not remove the tick. BeadSpec+ shows ticked tasks whose issue is still open. Without BeadSpec+, nothing is ticked, because OpenSpec and Beads are not connected.',
     },
   },
   {
@@ -244,7 +244,7 @@ export const GAPS: readonly Gap[] = [
     id: 'worktrees',
     developerOnly: true,
     title: 'Worktrees share the issues, but not the plans',
-    text: 'All worktrees of a repository use one Beads database. The files in `openspec/` belong to the branch. BeadSpec ticks `tasks.md` in the folder that you opened, so the tick is missing in other branches until you merge.',
+    text: 'All worktrees of a repository use one Beads database. The files in `openspec/` belong to the branch. BeadSpec+ ticks `tasks.md` in the folder that you opened, so the tick is missing in other branches until you merge.',
   },
   {
     id: 'tracker',
@@ -258,7 +258,7 @@ export const GAPS: readonly Gap[] = [
     id: 'index',
     developerOnly: true,
     title: 'The GitNexus index can be out of date',
-    text: 'After new commits, Impact can miss a caller. BeadSpec shows when the index is out of date. You have to update it yourself.',
+    text: 'After new commits, Impact can miss a caller. BeadSpec+ shows when the index is out of date. You have to update it yourself.',
   },
   {
     id: 'agents',
@@ -280,17 +280,17 @@ export const PICTURE = {
     developer: '**By hand, once:** **Import to Beads** makes task 1.2 the issue `harbor-9k2.2`',
   },
   tick: {
-    manager: '**Automatic:** BeadSpec ticks task 1.2 when harbor-9k2.2 is closed',
-    developer: '**Automatic:** BeadSpec ticks task 1.2 in `tasks.md` when `harbor-9k2.2` is closed',
+    manager: '**Automatic:** BeadSpec+ ticks task 1.2 when harbor-9k2.2 is closed',
+    developer: '**Automatic:** BeadSpec+ ticks task 1.2 in `tasks.md` when `harbor-9k2.2` is closed',
   },
   link: {
-    manager: '**By hand:** the issue is named when the work is saved. **Automatic:** BeadSpec shows the work next to the issue',
-    developer: '**By hand:** the commit message names the issue. **Automatic:** BeadSpec lists the commit with the issue',
+    manager: '**By hand:** the issue is named when the work is saved. **Automatic:** BeadSpec+ shows the work next to the issue',
+    developer: '**By hand:** the commit message names the issue. **Automatic:** BeadSpec+ lists the commit with the issue',
   },
   workers: {
     beads: 'People and coding agents take issues, do the work and close the issues.',
     openspec: 'People and coding agents read the plan, take issues, do the work and close the issues.',
     'gas-city': 'An issue is handed to Gas City. It starts an agent, which does the work and closes the issue. People check the result.',
   },
-  beadspec: 'BeadSpec shows all of this in one window',
+  beadspec: 'BeadSpec+ shows all of this in one window',
 } as const satisfies Picture

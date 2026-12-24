@@ -110,8 +110,8 @@ export function ConnectionForm({ facts, submitLabel, onSaved }: {
         </Button>
       </div>
       <p id={`${id}-token-storage`} className="text-xs text-(--color-fg-muted)">
-        BeadSpec keeps the token in memory until you close the app, and never saves it. To skip this field, set the
-        environment variable <code className="font-mono">{facts.tokenVariable}</code> before you start BeadSpec.
+        BeadSpec+ keeps the token in memory until you close the app, and never saves it. To skip this field, set the
+        environment variable <code className="font-mono">{facts.tokenVariable}</code> before you start BeadSpec+.
       </p>
       {info && <TokenState info={info} />}
       {error && <p role="alert" className="text-sm text-(--color-danger-fg)">{error}</p>}

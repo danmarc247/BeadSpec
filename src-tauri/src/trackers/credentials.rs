@@ -118,7 +118,7 @@ impl TrackerCredentials {
                 TrackerError::new(
                     TrackerErrorKind::NoToken,
                     format!(
-                        "BeadSpec needs a {} token to read the issues.",
+                        "BeadSpec+ needs a {} token to read the issues.",
                         connection.kind.name()
                     ),
                 )

@@ -77,7 +77,7 @@ function Introduction({ chat }: { chat: CityChat }) {
     <section aria-labelledby="chat-intro" data-tour="chat-intro" className="mx-auto flex max-w-2xl flex-col gap-6 py-6">
       <div>
         <h3 id="chat-intro" className="flex flex-wrap items-center gap-3 text-xl font-semibold">Chat with the agents <Badge variant="muted" className="font-normal">Optional</Badge></h3>
-        <p className="mt-2 text-(--color-fg-muted)">Agents of this city can read and answer messages in Slack or Discord. People can then ask and decide without BeadSpec.</p>
+        <p className="mt-2 text-(--color-fg-muted)">Agents of this city can read and answer messages in Slack or Discord. People can then ask and decide without BeadSpec+.</p>
       </div>
       <ul className="flex flex-col gap-3 text-sm">
         {USE_CASES.map(entry => (
@@ -112,7 +112,7 @@ function Slack({ chat }: { chat: CityChat }) {
     return (
       <Panel title="Slack" icon="MessageSquare" aside={<ChatStatePill state={slack.state} />}>
         <p className="p-4 text-sm text-(--color-fg-muted)">
-          This city uses the pack <code className="font-mono text-xs text-(--color-fg)">{pack.name}</code>. BeadSpec sets up the pack Slack Channel only, so it shows the state of this one and does not change it.
+          This city uses the pack <code className="font-mono text-xs text-(--color-fg)">{pack.name}</code>. BeadSpec+ sets up the pack Slack Channel only, so it shows the state of this one and does not change it.
         </p>
       </Panel>
     )
@@ -207,7 +207,7 @@ function Discord({ pack }: { pack: ChatPack }) {
   return (
     <Panel title="Discord" icon="MessageSquare" aside={<Badge variant={state.variant}>{state.text}</Badge>} tour="chat-discord">
       <div className="flex flex-col items-start gap-3 p-4 text-sm text-(--color-fg-muted)">
-        <p>The city has the Discord pack. BeadSpec shows whether it runs. Its settings are changed in a terminal.</p>
+        <p>The city has the Discord pack. BeadSpec+ shows whether it runs. Its settings are changed in a terminal.</p>
         {pack.service_reason && <p className="font-mono text-xs [overflow-wrap:anywhere]">{pack.service_reason}</p>}
         <OpenPage size="sm" url="https://github.com/gastownhall/gascity-packs/tree/main/discord">Open the Discord pack</OpenPage>
       </div>

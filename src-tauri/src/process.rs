@@ -1,4 +1,4 @@
-//! How BeadSpec starts command-line tools.
+//! How BeadSpec+ starts command-line tools.
 
 /// `CREATE_NO_WINDOW`
 #[cfg(windows)]
@@ -28,7 +28,7 @@ impl HideConsole for tokio::process::Command {
 }
 
 /// A shell script that runs `command` and ends it when the script's input closes. The system
-/// closes that input also when BeadSpec is killed, which leaves no chance to stop anything.
+/// closes that input also when BeadSpec+ is killed, which leaves no chance to stop anything.
 pub(crate) fn tethered_script(command: &str) -> String {
     format!(
         "exec 3<&0; \
@@ -63,7 +63,7 @@ pub(crate) fn time_limited(args: &[&str], limit: std::time::Duration) -> Vec<Str
         .collect()
 }
 
-/// Ends one program when this value is dropped or BeadSpec ends in any way, even when killed.
+/// Ends one program when this value is dropped or BeadSpec+ ends in any way, even when killed.
 /// Programs started by that one go on: `bd serve` starts a database server that the user's
 /// own `bd` and other windows share.
 #[cfg(windows)]

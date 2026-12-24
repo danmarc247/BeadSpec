@@ -137,7 +137,7 @@ test('the automatic check is off at first, then counts and lists new versions wi
   const auto = dialog.getByRole('switch', { name: 'Check for new versions automatically' })
   await expect(auto).not.toBeChecked()
   await auto.click()
-  // Five tools and BeadSpec.
+  // Five tools and BeadSpec+.
   await expect(dialog.getByRole('button', { name: 'Tools & Updates , 6 updates' })).toBeVisible({ timeout: 15_000 })
   await page.keyboard.press('Escape')
   await expect(page.locator('[data-toast]')).toHaveCount(0)
@@ -147,7 +147,7 @@ test('the automatic check is off at first, then counts and lists new versions wi
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Tools & Updates' })).toBeVisible()
 })
 
-test('a new version of BeadSpec shows its changes and the file for this computer', async ({ page, openDemo }) => {
+test('a new version of BeadSpec+ shows its changes and the file for this computer', async ({ page, openDemo }) => {
   await openDemo()
   const dialog = await openTools(page)
   await dialog.getByRole('button', { name: 'Check for updates' }).click()

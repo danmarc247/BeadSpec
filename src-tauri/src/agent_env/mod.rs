@@ -1,5 +1,5 @@
 //! T3 Code, Paseo, Herdr, Rex, Paradev, OpenChamber and Orca: programs in which people run
-//! coding agents. BeadSpec looks whether they are there and opens a project or an issue
+//! coding agents. BeadSpec+ looks whether they are there and opens a project or an issue
 //! in them when the user asks. It never installs, starts or changes them on its own.
 
 pub mod find;

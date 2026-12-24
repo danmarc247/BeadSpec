@@ -32,7 +32,7 @@ function PowerBanner({ city, on, error }: { city: CitySummary; on: boolean; erro
   }
   return (
     <Banner tone="info" icon="Loader" title={`${on ? 'Starting' : 'Stopping'} ${city.name}`}>
-      This can take a few minutes. You can go on working in BeadSpec.
+      This can take a few minutes. You can go on working in BeadSpec+.
     </Banner>
   )
 }
@@ -44,7 +44,7 @@ export function CityBanner() {
   const host = hostOf(city.path)
   if (needsMissingGc(city, gc)) {
     return (
-      <Banner tone="warning" icon="Unplug" title={`BeadSpec cannot find gc${host ? ` on ${host}` : ''}`} command={<InstallGc place={city.path} />}>
+      <Banner tone="warning" icon="Unplug" title={`BeadSpec+ cannot find gc${host ? ` on ${host}` : ''}`} command={<InstallGc place={city.path} />}>
         Only the information in the city’s files is shown. For more, gc must be installed and on the PATH{host ? ' of that computer' : ''}. {gc.note}
       </Banner>
     )
@@ -80,7 +80,7 @@ export function CityBanner() {
     case 'remote':
       return (
         <Banner tone="info" icon="Globe" title={`This city is on ${host ?? 'another computer'}`}>
-          BeadSpec reads its files and can ask gc there. Live updates, questions from agents, runs, usage and the dashboard only work on the computer itself.
+          BeadSpec+ reads its files and can ask gc there. Live updates, questions from agents, runs, usage and the dashboard only work on the computer itself.
         </Banner>
       )
     case 'missing':

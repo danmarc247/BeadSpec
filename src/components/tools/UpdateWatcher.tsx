@@ -10,7 +10,7 @@ import { useToolUpdatesStore } from '../../stores/toolUpdatesStore'
 
 /** Leaves the first seconds after a start to the project. */
 export const FIRST_LOOK_MS = 5_000
-/** How often BeadSpec sees whether a day has passed. */
+/** How often BeadSpec+ sees whether a day has passed. */
 export const LOOK_EVERY_MS = 60 * 60_000
 
 /**

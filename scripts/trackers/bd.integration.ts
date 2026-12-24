@@ -247,7 +247,7 @@ describe.skipIf(!hasBd).each(TRACKER_IDS)('bd %s', id => {
     }
   })
 
-  // The tests below describe mistakes of bd 1.4.1 that BeadSpec has to guard against. When one
+  // The tests below describe mistakes of bd 1.4.1 that BeadSpec+ has to guard against. When one
   // of them fails after an update of bd, check whether its guard is still needed.
   it('KNOWN DEFECT: a pull replaces the metadata, which holds the Gas City route', async () => {
     const project = harness.project()

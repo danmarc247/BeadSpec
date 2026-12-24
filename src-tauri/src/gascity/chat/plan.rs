@@ -7,7 +7,7 @@ use crate::wsl::quote_posix;
 const SOURCE: &str = "https://github.com/gastownhall/gascity-packs/tree/main/slack-channel";
 /// The first release that connects without a public address. `gc` checks its content.
 const VERSION: &str = "0.1.2";
-const TEST_TEXT: &str = "Test message from BeadSpec. Mention me here to write to an agent.";
+const TEST_TEXT: &str = "Test message from BeadSpec+. Mention me here to write to an agent.";
 
 pub(super) struct Plan {
     pub shown: ChatPlan,
@@ -67,7 +67,7 @@ fn with_route(config: &str, agent: Option<&str>) -> Result<Option<String>, Strin
         .parse()
         .map_err(|_| "city.toml is not valid TOML, so it was not changed.".to_string())?;
     let odd =
-        || "city.toml lists default routes in a form that BeadSpec cannot change.".to_string();
+        || "city.toml lists default routes in a form that BeadSpec+ cannot change.".to_string();
     let is_slack = |route: &Table| route.get("provider").and_then(Item::as_str) == Some("slack");
     if document.get("extmsg").is_none() {
         let Some(_) = agent else { return Ok(None) };

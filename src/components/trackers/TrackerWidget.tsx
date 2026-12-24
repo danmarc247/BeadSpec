@@ -25,7 +25,7 @@ export function TrackerWidget() {
   if (!connection) {
     return (
       <Frame title={facts.name} actions={<Button size="sm" variant="primary" onClick={() => setOpen(true)}>Finish the setup</Button>}>
-        <p className="text-sm text-(--color-fg-muted)">BeadSpec does not know yet where the issues are.</p>
+        <p className="text-sm text-(--color-fg-muted)">BeadSpec+ does not know yet where the issues are.</p>
       </Frame>
     )
   }

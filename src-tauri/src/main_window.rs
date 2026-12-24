@@ -31,7 +31,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, event: &RunEvent) {
                 api.prevent_close();
                 hide(app).ok();
             }
-            // The programs that BeadSpec started are ended on `RunEvent::Exit`.
+            // The programs that BeadSpec+ started are ended on `RunEvent::Exit`.
             WindowEvent::Destroyed => app.exit(0),
             _ => {}
         },

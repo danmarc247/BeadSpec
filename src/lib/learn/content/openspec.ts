@@ -67,8 +67,8 @@ export const openspec: Introduction = {
       id: 'issues',
       title: 'From the plan to issues',
       text: {
-        manager: 'The tasks of this plan were copied to Beads, where they are issues with a name and a status. BeadSpec ticks a task in the plan when its issues are closed. If the plan changes later, the issues stay as they are and have to be adjusted by hand.',
-        developer: '**Import to Beads** creates one issue per task, and an **epic** that holds them together. BeadSpec ticks the task in `tasks.md` when all its issues are closed. This works in one direction only: if you edit the plan, the issues stay as they are.',
+        manager: 'The tasks of this plan were copied to Beads, where they are issues with a name and a status. BeadSpec+ ticks a task in the plan when its issues are closed. If the plan changes later, the issues stay as they are and have to be adjusted by hand.',
+        developer: '**Import to Beads** creates one issue per task, and an **epic** that holds them together. BeadSpec+ ticks the task in `tasks.md` when all its issues are closed. This works in one direction only: if you edit the plan, the issues stay as they are.',
       },
       task: 'Under **Linked issues**, select **Open harbor-9k2**.',
       done: 'This page belongs to the epic, the issue that holds the work of this plan together. It shows which of its issues are closed, under way, or have to wait.',
@@ -96,13 +96,13 @@ export const openspec: Introduction = {
       id: 'finish',
       title: { manager: 'Close a finished plan', developer: 'Archive a finished change' },
       text: {
-        manager: 'All 7 tasks of this plan are ticked, so BeadSpec suggests closing it. Under **Linked issues**, however, 0 of 1 is closed. The two lists disagree, and the team has to find out which one is right.',
-        developer: 'All 7 tasks are ticked, so BeadSpec suggests archiving. Under **Linked issues**, however, 0 of 1 is closed. The two lists disagree, and neither tool can tell which one is right.',
+        manager: 'All 7 tasks of this plan are ticked, so BeadSpec+ suggests closing it. Under **Linked issues**, however, 0 of 1 is closed. The two lists disagree, and the team has to find out which one is right.',
+        developer: 'All 7 tasks are ticked, so BeadSpec+ suggests archiving. Under **Linked issues**, however, 0 of 1 is closed. The two lists disagree, and neither tool can tell which one is right.',
       },
       task: 'Select **Preview archive**. That changes nothing.',
       done: {
         manager: 'This is what the specs would gain. Only **Archive change** closes the plan, and it cannot be undone here. In a real project, ask about the open issue first.',
-        developer: 'BeadSpec tried it on a copy and shows what the specs would gain. Only **Archive change** moves the folder. There is no undo here, except going back in Git.',
+        developer: 'BeadSpec+ tried it on a copy and shows what the specs would gain. Only **Archive change** moves the folder. There is no undo here, except going back in Git.',
       },
       place: { state: { view: 'changes', openspec: { change: WIND, section: 'overview' } }, mark: { tour: 'openspec-next-step' } },
       goal: { type: 'visible', mark: { tour: 'openspec-archive-preview' } },

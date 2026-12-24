@@ -33,7 +33,7 @@ export function FinishStep() {
   const show = (view: TopLevelView) => { setState(viewSelectionState(view)); finish() }
   const primary = !project
     ? { label: 'Add a project', onClick: () => { finish(); openAddProject() } }
-    : first ? { label: first.label, onClick: () => show(first.view) } : { label: 'Open BeadSpec', onClick: () => show(activeView) }
+    : first ? { label: first.label, onClick: () => show(first.view) } : { label: 'Open BeadSpec+', onClick: () => show(activeView) }
 
   return (
     <StepPage

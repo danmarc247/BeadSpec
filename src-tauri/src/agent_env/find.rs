@@ -28,7 +28,7 @@ pub enum FindingState {
     Found,
     /// Only a folder with its settings is there.
     UsedBefore,
-    /// Another program has this name, or a version that BeadSpec cannot recognise.
+    /// Another program has this name, or a version that BeadSpec+ cannot recognise.
     NotRecognised,
 }
 
@@ -67,7 +67,7 @@ pub struct AgentAppsPlace {
 pub struct AgentAppsReport {
     /// This computer, and the WSL distribution or SSH host of the open project.
     pub places: Vec<AgentAppsPlace>,
-    /// BeadSpec's MCP server, if it is installed next to the app.
+    /// BeadSpec+'s MCP server, if it is installed next to the app.
     pub mcp_program: Option<String>,
 }
 

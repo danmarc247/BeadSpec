@@ -85,7 +85,7 @@ Search all text for the name before you delete anything.`,
       title: 'May I use GitNexus at work?',
       text: `GitNexus is free for noncommercial purposes only, under the PolyForm Noncommercial licence 1.0.0. For commercial work you need a separate licence from its authors.
 
-The licence of BeadSpec is separate. BeadSpec does not contain GitNexus and never installs it without asking. Everything else in BeadSpec works without it. If you are unsure, read the licence or ask your legal department.`,
+The licence of BeadSpec+ is separate. BeadSpec+ does not contain GitNexus and never installs it without asking. Everything else in BeadSpec+ works without it. If you are unsure, read the licence or ask your legal department.`,
       keywords: ['license', 'commercial', 'company', 'polyform', 'free', 'legal', 'noncommercial'],
       related: ['gitnexus.what', 'gitnexus.remove'],
       source: { label: 'Licence text', url: GITNEXUS_LICENCE.url },
@@ -95,11 +95,11 @@ The licence of BeadSpec is separate. BeadSpec does not contain GitNexus and neve
       kind: 'task',
       title: 'Set up GitNexus for a project',
       text: `1. Open **Code flows**.
-2. Install GitNexus there. BeadSpec shows the command first. It needs about 1.9 GB of disk space and Node.js 22.18, or 24.11 and newer.
+2. Install GitNexus there. BeadSpec+ shows the command first. It needs about 1.9 GB of disk space and Node.js 22.18, or 24.11 and newer.
 3. Choose **Index this project**. You can keep working in the meantime.
 4. Open the first flow, or a function that you know well.
 
-BeadSpec uses the option \`--index-only\`. Without it, \`gitnexus analyze\` also edits \`AGENTS.md\` and \`CLAUDE.md\` and adds instruction files for agents.`,
+BeadSpec+ uses the option \`--index-only\`. Without it, \`gitnexus analyze\` also edits \`AGENTS.md\` and \`CLAUDE.md\` and adds instruction files for agents.`,
       keywords: ['install', 'analyze', 'index', 'begin', 'node'],
       related: ['gitnexus.index', 'gitnexus.licence', 'gitnexus.check-impact'],
       commands: [{ command: 'gitnexus analyze --index-only', does: 'Makes or updates the index.', changes: 'Writes `.gitnexus/` and adds a line to `.git/info/exclude`.' }],
@@ -153,9 +153,9 @@ To remove the program, use **Uninstall** in Settings > Tools & Updates.`,
       title: 'Indexing fails or takes too long',
       text: `The setup page shows the reason. The usual ones:
 
-- **Too old.** BeadSpec needs GitNexus 1.6.5 or newer. Update it on the same page.
+- **Too old.** BeadSpec+ needs GitNexus 1.6.5 or newer. Update it on the same page.
 - **Not enough memory.** Close other programs and try again. In our tests it used up to 1.8 GB for 601 files.
-- **Too large.** BeadSpec stops after 30 minutes. List folders that do not matter, such as generated code, in a file \`.gitnexusignore\`. It works like \`.gitignore\`.
+- **Too large.** BeadSpec+ stops after 30 minutes. List folders that do not matter, such as generated code, in a file \`.gitnexusignore\`. It works like \`.gitignore\`.
 - **No Node.js.** GitNexus needs version 22.18, or 24.11 and newer.`,
       keywords: ['heap out of memory', 'did not finish within', 'unknown option', 'timeout', 'too large', 'node', 'enospc'],
       related: ['gitnexus.setup', 'gitnexus.unreadable'],
@@ -167,7 +167,7 @@ To remove the program, use **Uninstall** in Settings > Tools & Updates.`,
       title: 'GitNexus with WSL and SSH projects',
       text: `**WSL:** it works. GitNexus has to be installed inside WSL, where the project is, and the setup page does that. A copy in Windows is not used.
 
-**SSH:** it is not available. BeadSpec reads the index on this computer only. Clone the project here to see its flows.`,
+**SSH:** it is not available. BeadSpec+ reads the index on this computer only. Clone the project here to see its flows.`,
       keywords: ['windows', 'linux', 'ubuntu', 'remote', 'server', 'not available for ssh projects'],
       related: ['gitnexus.setup', 'beadspec.projects'],
     },

@@ -229,7 +229,7 @@ function Forgotten({ project, issues }: { project: string; issues: readonly Forg
       <p className="mb-3 max-w-[70ch] leading-6 text-(--color-fg-muted)">
         {asked.length === 0
           ? `No open issue looks forgotten. Listed are issues of archived or missing changes, started work without a change for ${STARTED_DAYS} days, and issues without an assignee and without a change for ${WAITING_DAYS} days.`
-          : 'Decide for each issue whether it is still needed. BeadSpec closes none of them on its own.'}
+          : 'Decide for each issue whether it is still needed. BeadSpec+ closes none of them on its own.'}
       </p>
       {asked.length > 0 && (
         <>

@@ -82,7 +82,7 @@ Open the issue and look at its Dependencies tab to see the chain.`,
       title: 'What is an epic?',
       text: {
         manager: 'An epic is an issue that groups other issues, for example all the work of one plan. Open it to see how many of its parts are closed.',
-        developer: 'An epic is an issue whose type is “epic” and which has child issues. When you import an OpenSpec change, BeadSpec makes one epic for the change and one child for each open task.',
+        developer: 'An epic is an issue whose type is “epic” and which has child issues. When you import an OpenSpec change, BeadSpec+ makes one epic for the change and one child for each open task.',
       },
       keywords: ['group', 'parent', 'children', 'child'],
       related: ['openspec.import', 'beads.what'],
@@ -153,7 +153,7 @@ Closing an issue reports the work as finished. It does not replace a review. Bea
         manager: `The work list of a project is set up once. Ask a developer to run \`bd init\` in the project folder. After that, choose the folder with the project button at the top left.`,
         developer: `1. Open a terminal in the project folder.
 2. Run \`bd init\`. By default it makes a Git commit with settings, Git hooks and instructions for agents, and sets \`core.hooksPath\`. To try it without that, use the second command below.
-3. In BeadSpec, open the folder with the project button at the top left.
+3. In BeadSpec+, open the folder with the project button at the top left.
 
 The issues themselves stay out of Git. \`bd dolt push\` shares them when a Dolt remote is set up.`,
       },
@@ -210,6 +210,6 @@ Make a copy of the project first. Then run the command below. The conversion can
     { id: 'epic', term: 'Epic', also: ['group', 'parent'], meaning: 'An issue that groups other issues.' },
     { id: 'decision', term: 'Decision', also: ['human', 'question'], meaning: { manager: 'An issue that waits for an answer from a person.', developer: 'An issue with the label `human`. It waits for an answer from a person.' } },
     { id: 'priority', term: 'Priority', also: ['P0', 'P4', 'urgent'], meaning: 'How important an issue is, from P0 (most urgent) to P4 (least).' },
-    { id: 'label', term: 'Label', also: ['tag'], meaning: { manager: 'A word attached to an issue, used to group and find issues.', developer: 'A word attached to an issue. BeadSpec splits it at the first colon, so `openspec:add-login` belongs to the group “openspec”.' } },
+    { id: 'label', term: 'Label', also: ['tag'], meaning: { manager: 'A word attached to an issue, used to group and find issues.', developer: 'A word attached to an issue. BeadSpec+ splits it at the first colon, so `openspec:add-login` belongs to the group “openspec”.' } },
   ],
 } as const satisfies ProductHelp

@@ -194,7 +194,7 @@ describe('WSL and Gas City', () => {
   })
 })
 
-describe('a folder without anything BeadSpec can show', () => {
+describe('a folder without anything BeadSpec+ can show', () => {
   const plan = { address: '/projects/new', environment_label: 'This computer', beads_installed: true, command_preview: 'bd init --non-interactive --prefix new', prefix: 'new', starts_git: true }
 
   it('offers to set up Beads, and runs exactly the command that was shown', async () => {

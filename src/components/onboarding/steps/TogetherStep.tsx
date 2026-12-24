@@ -16,7 +16,7 @@ const STAGES: Record<WorkspaceRole, readonly Stage[]> = {
     { icon: 'UserRound', title: 'Take', tool: 'Agent teams, or anyone', text: 'A person or an AI worker takes an item that nothing holds up.' },
     { icon: 'Hammer', title: 'Do', tool: 'Your team', text: 'The work is done and checked against the plan.' },
     { icon: 'CircleCheck', title: 'Close', tool: 'Work items', text: 'The item is closed, and work that waited for it can start.' },
-    { icon: 'Eye', title: 'Follow', tool: 'BeadSpec', text: 'You see how far it is, and step in where a decision is needed.' },
+    { icon: 'Eye', title: 'Follow', tool: 'BeadSpec+', text: 'You see how far it is, and step in where a decision is needed.' },
   ],
   developer: [
     { icon: 'FileText', title: 'Plan', tool: 'OpenSpec', text: 'You write a change: why, what the result must do, and a task list.' },
@@ -24,7 +24,7 @@ const STAGES: Record<WorkspaceRole, readonly Stage[]> = {
     { icon: 'Bot', title: 'Take', tool: 'Coding agent, Gas City', text: 'An agent takes an issue that nothing blocks. You start it, or Gas City does.' },
     { icon: 'CodeXml', title: 'Write', tool: 'GitNexus', text: 'The agent can ask what its change may affect, and then writes the code.' },
     { icon: 'CircleCheck', title: 'Close', tool: 'Beads', text: 'The agent closes the issue, which can unblock the next one.' },
-    { icon: 'Eye', title: 'Follow', tool: 'BeadSpec', text: 'You see all of it, and step in where a decision is needed.' },
+    { icon: 'Eye', title: 'Follow', tool: 'BeadSpec+', text: 'You see all of it, and step in where a decision is needed.' },
   ],
 }
 
@@ -35,7 +35,7 @@ export function TogetherStep() {
     <StepPage
       title={manager ? 'How the work moves' : 'How the tools fit together'}
       lead={manager
-        ? 'BeadSpec shows one piece of work from the plan to the result. You need only the work list; the rest is optional.'
+        ? 'BeadSpec+ shows one piece of work from the plan to the result. You need only the work list; the rest is optional.'
         : 'Each tool does one part and keeps its own data. Beads alone is enough to track work; add the others when you want them.'}
     >
       <Flow>

@@ -43,7 +43,7 @@ pub(crate) async fn launch(
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .hide_console();
-    // Closing BeadSpec must not close what the user opened.
+    // Closing BeadSpec+ must not close what the user opened.
     #[cfg(unix)]
     command.process_group(0);
     let mut child = command.spawn().map_err(LaunchError::NotStarted)?;

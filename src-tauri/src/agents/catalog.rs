@@ -1,4 +1,4 @@
-//! What BeadSpec knows about each coding agent: where it keeps its configuration, which form
+//! What BeadSpec+ knows about each coding agent: where it keeps its configuration, which form
 //! an entry has, and what works.
 //!
 //! The facts come from the documentation and the source code of the versions named in
@@ -45,7 +45,7 @@ impl AgentId {
                 skill_shared_with: &["OpenCode"],
                 works: &[
                     "The skill and the tools, in every project of your user account.",
-                    "Claude Code makes the change to its own settings file. BeadSpec runs the command you see.",
+                    "Claude Code makes the change to its own settings file. BeadSpec+ runs the command you see.",
                 ],
                 limits: &["Claude Code asks before it uses a tool, until you allow it there."],
                 afterwards: "Start a new Claude Code session to get the tools.",
@@ -58,7 +58,7 @@ impl AgentId {
                 works: &[
                     "The skill and the tools. The Codex app, command and editor extension share this setup.",
                 ],
-                limits: &["Codex chooses skills mostly by name. If it does not use BeadSpec, mention BeadSpec in your prompt."],
+                limits: &["Codex chooses skills mostly by name. If it does not use BeadSpec+, mention BeadSpec+ in your prompt."],
                 afterwards: "Restart Codex.",
             },
             Self::Opencode => &Agent {
@@ -68,7 +68,7 @@ impl AgentId {
                 skill_shared_with: SHARED_FOLDER,
                 works: &["The skill and the tools, with OpenCode 1 and OpenCode 2."],
                 limits: &[
-                    "The two versions write their settings differently, and the wrong form can stop OpenCode 1 from starting. BeadSpec writes nothing for any other version.",
+                    "The two versions write their settings differently, and the wrong form can stop OpenCode 1 from starting. BeadSpec+ writes nothing for any other version.",
                     "After you change between OpenCode 1 and 2, look at this page again.",
                 ],
                 afterwards: "Restart OpenCode.",
@@ -82,7 +82,7 @@ impl AgentId {
                     "The skill and the tools. The Antigravity app, editor and agy command share this setup.",
                 ],
                 limits: &[
-                    "BeadSpec finds Antigravity by its agy command. With only the app or the editor it shows “Not found”.",
+                    "BeadSpec+ finds Antigravity by its agy command. With only the app or the editor it shows “Not found”.",
                     "In Paseo, Antigravity may not see the tools in its first answer. Ask again. This is an open problem in Paseo.",
                 ],
                 afterwards: "In agy, run /mcp. Restart the app or the editor.",
@@ -119,12 +119,12 @@ impl AgentId {
         (Some(program), None)
     }
 
-    /// Why BeadSpec writes nothing for this version.
+    /// Why BeadSpec+ writes nothing for this version.
     pub fn unsuitable(self, version: Option<&str>) -> Option<String> {
         let parsed = version.and_then(parse_version);
         match (self, parsed) {
-            (Self::Opencode, None) => Some("The version of OpenCode could not be read. Versions 1 and 2 need different settings, and the wrong one can stop it from starting. So BeadSpec writes nothing.".into()),
-            (Self::Opencode, Some(version)) if !matches!(version.major, 1 | 2) => Some(format!("BeadSpec supports the settings of OpenCode 1 and 2, but not of {version}. The wrong form can stop it from starting, so BeadSpec writes nothing.")),
+            (Self::Opencode, None) => Some("The version of OpenCode could not be read. Versions 1 and 2 need different settings, and the wrong one can stop it from starting. So BeadSpec+ writes nothing.".into()),
+            (Self::Opencode, Some(version)) if !matches!(version.major, 1 | 2) => Some(format!("BeadSpec+ supports the settings of OpenCode 1 and 2, but not of {version}. The wrong form can stop it from starting, so BeadSpec+ writes nothing.")),
             (Self::Pi, None) => Some("The version of Pi could not be read. The tools need Pi 0.99.0 or newer.".into()),
             (Self::Pi, Some(version)) if (version.major, version.minor) < (0, 99) => Some(format!("Pi {version} is too old: it cannot use MCP servers. Update Pi to 0.99.0 or newer.")),
             _ => None,
@@ -164,7 +164,7 @@ impl AgentId {
         let name = self.folder_variable()?;
         let path = facts.vars.get(name)?;
         (!machine.is_full_path(path)).then(|| {
-            format!("The variable {name} does not have a full path, so the settings folder is not certain. BeadSpec writes nothing.")
+            format!("The variable {name} does not have a full path, so the settings folder is not certain. BeadSpec+ writes nothing.")
         })
     }
 
@@ -239,7 +239,7 @@ impl AgentId {
                 .is_some_and(|v| v.major == 1)
     }
 
-    /// The entry that starts BeadSpec's server, and what only a new entry gets.
+    /// The entry that starts BeadSpec+'s server, and what only a new entry gets.
     pub fn entry(self, server: &str, place: &[&str]) -> (Fields, Fields) {
         match self {
             Self::Opencode => {

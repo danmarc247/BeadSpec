@@ -1,4 +1,4 @@
-/** What the Slack app may do. Written for BeadSpec from the scopes that the pack documents. */
+/** What the Slack app may do. Written for BeadSpec+ from the scopes that the pack documents. */
 export const SLACK_PERMISSIONS: readonly { scope: string; means: string }[] = [
   { scope: 'app_mentions:read', means: 'Read messages that mention the bot.' },
   { scope: 'channels:history', means: 'Read messages in public channels that the bot is in.' },

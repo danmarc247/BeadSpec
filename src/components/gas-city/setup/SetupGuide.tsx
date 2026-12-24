@@ -15,7 +15,7 @@ const EXAMPLE_CITY = '~/my-city'
 
 /**
  * Shown until there is a city: what to do, with the finished steps ticked.
- * `unsure` means that there may be cities which BeadSpec could not read.
+ * `unsure` means that there may be cities which BeadSpec+ could not read.
  */
 export function SetupGuide({ gc, unsure, more }: { gc: GasCityList['gc']; unsure: boolean; more?: ReactNode }) {
   const project = useActiveProject()
@@ -44,10 +44,10 @@ export function SetupGuide({ gc, unsure, more }: { gc: GasCityList['gc']; unsure
       title={inWsl ? 'Gas City inside WSL' : !gc.found ? 'Gas City is not installed' : unsure ? 'No city found' : 'You have no city yet'}
       where={place?.where ?? 'on this computer'}
       notice={inWsl ? (
-        <SetupNotice title="BeadSpec cannot show this city yet">
-          You can set up and use Gas City inside WSL, but BeadSpec does not find a city there yet. {manager ? 'It still works there.' : 'Use gc in a WSL terminal to look at it.'}
+        <SetupNotice title="BeadSpec+ cannot show this city yet">
+          You can set up and use Gas City inside WSL, but BeadSpec+ does not find a city there yet. {manager ? 'It still works there.' : 'Use gc in a WSL terminal to look at it.'}
         </SetupNotice>
-      ) : !gc.found && gc.note ? <SetupNotice title="BeadSpec looked for Gas City">{gc.note}</SetupNotice> : undefined}
+      ) : !gc.found && gc.note ? <SetupNotice title="BeadSpec+ looked for Gas City">{gc.note}</SetupNotice> : undefined}
     >
       {gc.found && !inWsl
         ? <SetupStep number={1} done title={`Gas City is installed${gc.version ? `, version ${gc.version}` : ''}`} />
@@ -69,7 +69,7 @@ export function SetupGuide({ gc, unsure, more }: { gc: GasCityList['gc']; unsure
         <p>Agents use your own account with the coding tool, and can cost money while they work. The model must be one that the account can use.</p>
         <p>Unless you change it, Claude Code and Codex run commands without asking, and Codex without its sandbox. <HelpLink topic="gas-city.sandbox" text="What agents may do" /></p>
       </SetupStep>
-      <SetupStep number={5} title="Connect your coding tools with BeadSpec, if you like">
+      <SetupStep number={5} title="Connect your coding tools with BeadSpec+, if you like">
         <Button variant="link" className="text-sm" onClick={() => openSettingsPage('agents')}>Set up coding agents</Button>
       </SetupStep>
     </SetupPage>

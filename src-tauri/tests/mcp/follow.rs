@@ -1,4 +1,4 @@
-//! "Follow MCP context": tools that ask a running BeadSpec window to show something.
+//! "Follow MCP context": tools that ask a running BeadSpec+ window to show something.
 use crate::client::{write, Client, Home};
 use beadspec_lib::follow::{FocusRequest, FocusTarget, Listener, Outcome};
 use serde_json::{json, Value};

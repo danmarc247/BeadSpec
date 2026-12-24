@@ -1,4 +1,4 @@
-//! What BeadSpec wrote for coding agents, on which computer. Only this makes something ours:
+//! What BeadSpec+ wrote for coding agents, on which computer. Only this makes something ours:
 //! a file or entry that is not in here, or differs from what is, belongs to the person.
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write as _;
@@ -33,7 +33,7 @@ pub struct ServerRecord {
     pub new_groups: usize,
 }
 
-/// What BeadSpec wrote on one computer.
+/// What BeadSpec+ wrote on one computer.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Records {
@@ -49,7 +49,7 @@ struct Ledger {
     computers: BTreeMap<String, Records>,
 }
 
-/// The records of one computer in BeadSpec's data folder.
+/// The records of one computer in BeadSpec+'s data folder.
 pub struct Store {
     file: PathBuf,
     computer: String,
@@ -65,7 +65,7 @@ impl Store {
 
     fn load_all(&self) -> Result<Ledger, String> {
         let unreadable = |_| {
-            format!("BeadSpec's own list of what it installed cannot be read: {}. Without it BeadSpec cannot tell its files from yours, so it changes nothing.", self.file.display())
+            format!("BeadSpec+'s own list of what it installed cannot be read: {}. Without it BeadSpec+ cannot tell its files from yours, so it changes nothing.", self.file.display())
         };
         match std::fs::read(&self.file) {
             Ok(bytes) => serde_json::from_slice(&bytes).map_err(|error| unreadable(error.into())),
@@ -79,7 +79,7 @@ impl Store {
         Ok(ledger.computers.remove(&self.computer).unwrap_or_default())
     }
 
-    /// Reads first, so that another BeadSpec window's records of other computers stay.
+    /// Reads first, so that another BeadSpec+ window's records of other computers stay.
     pub fn save(&self, records: &Records) -> Result<(), String> {
         let mut ledger = self.load_all()?;
         ledger
@@ -96,7 +96,7 @@ impl Store {
         };
         write().map_err(|_| {
             format!(
-                "BeadSpec could not record what it changed in {}.",
+                "BeadSpec+ could not record what it changed in {}.",
                 self.file.display()
             )
         })

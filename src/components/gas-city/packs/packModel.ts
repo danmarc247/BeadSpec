@@ -138,7 +138,7 @@ export function automaticText(contents: PackContents): string | null {
 const numbers = (version: string) => version.split('.').map(part => parseInt(part, 10) || 0)
 
 /**
- * Gas City ignores this setting of a pack, so BeadSpec compares it. Only ">=" is understood;
+ * Gas City ignores this setting of a pack, so BeadSpec+ compares it. Only ">=" is understood;
  * anything else is shown as it is and does not stop anyone.
  */
 export function needsNewerGc(required: string | null, installed: string | null): string | null {

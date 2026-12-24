@@ -464,7 +464,7 @@ async fn an_unreadable_event_log_reports_a_problem_instead_of_looking_empty() {
     assert!(!activity.info.problems.is_empty(), "{:?}", activity.info);
 }
 
-/// The commands that BeadSpec runs before the person agrees to more, with an installed gc:
+/// The commands that BeadSpec+ runs before the person agrees to more, with an installed gc:
 ///
 /// BEADSPEC_TEST_GC=/path/to/gc cargo test --lib real_gc -- --ignored
 ///

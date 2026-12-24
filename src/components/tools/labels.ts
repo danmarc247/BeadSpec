@@ -9,7 +9,7 @@ export const STATUS_BADGE: Record<ToolStatusKind, BadgeText> = {
   up_to_date: { variant: 'success', label: 'Up to date' },
   update_available: { variant: 'info', label: 'Update available' },
   missing: { variant: 'muted', label: 'Not installed' },
-  outdated_unsupported: { variant: 'danger', label: 'Too old for BeadSpec' },
+  outdated_unsupported: { variant: 'danger', label: 'Too old for BeadSpec+' },
 }
 
 export const OUTCOME_BADGE: Record<ToolActionOutcome, BadgeText> = {
@@ -42,7 +42,7 @@ export const ACTION_LABELS: Record<ToolActionKind, string> = {
 }
 
 export const GROUPS: ReadonlyArray<{ group: ToolGroup; title: string }> = [
-  { group: 'core', title: 'Tools that BeadSpec shows' },
+  { group: 'core', title: 'Tools that BeadSpec+ shows' },
   { group: 'helper', title: 'Helper programs' },
   { group: 'agent', title: 'Coding agents' },
   { group: 'agent_environment', title: 'Agent environments' },

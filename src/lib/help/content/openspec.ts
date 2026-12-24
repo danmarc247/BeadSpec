@@ -79,12 +79,12 @@ In a change, requirements work like a diff: they are added, modified, removed or
 2. Read one requirement at a time with its examples.
 3. Accept it, or write a comment if something is missing or wrong.
 
-Your marks are kept in BeadSpec, to help you keep track. They are not an official approval, and they are not stored in OpenSpec. If the text changes after you accepted it, BeadSpec tells you.`,
+Your marks are kept in BeadSpec+, to help you keep track. They are not an official approval, and they are not stored in OpenSpec. If the text changes after you accepted it, BeadSpec+ tells you.`,
         developer: `1. Open **OpenSpec**, then the change, then **Requirements**.
 2. Compare each requirement with the current spec.
 3. Accept it, comment on it, or edit it.
 
-Accepted marks and comments belong to BeadSpec. OpenSpec has no command to approve a change, so agree in your team where an approval is recorded. A merged pull request works well.`,
+Accepted marks and comments belong to BeadSpec+. OpenSpec has no command to approve a change, so agree in your team where an approval is recorded. A merged pull request works well.`,
       },
       keywords: ['accept', 'approve', 'approval', 'comment', 'sign off'],
       related: ['openspec.requirement', 'openspec.validate'],
@@ -95,7 +95,7 @@ Accepted marks and comments belong to BeadSpec. OpenSpec has no command to appro
       title: 'What does “valid” mean?',
       text: {
         manager: 'The check looks at the form of a plan, for example whether every requirement has an example. It does not check whether the plan is sensible, built or agreed. A valid plan still has to be read.',
-        developer: 'The check looks at form only: sections, SHALL or MUST, and scenarios. It does not check whether the code meets a requirement or whether the change was agreed. “Validate” in BeadSpec runs the same check and changes nothing.',
+        developer: 'The check looks at form only: sections, SHALL or MUST, and scenarios. It does not check whether the code meets a requirement or whether the change was agreed. “Validate” in BeadSpec+ runs the same check and changes nothing.',
       },
       keywords: ['check', 'validation', 'invalid', 'errors', 'passes'],
       related: ['openspec.invalid', 'openspec.review'],
@@ -110,7 +110,7 @@ Accepted marks and comments belong to BeadSpec. OpenSpec has no command to appro
       kind: 'task',
       title: 'Turn a change into issues',
       text: {
-        manager: `When a plan is agreed, its tasks can become issues that people take one by one. Open the plan and choose **Import to Beads** under “Linked issues”. BeadSpec does not ask whether the plan was agreed, so make sure of that first.
+        manager: `When a plan is agreed, its tasks can become issues that people take one by one. Open the plan and choose **Import to Beads** under “Linked issues”. BeadSpec+ does not ask whether the plan was agreed, so make sure of that first.
 
 A preview shows which issues will be created. You can leave out tasks and set which issue waits for which. You can also undo the import, as long as the new issues are not changed.
 
@@ -131,12 +131,12 @@ From then on there are two lists, \`tasks.md\` and Beads. Give an issue that you
       text: {
         manager: `A plan has two lists that say what is done: its tasks, which are ticked, and the issues, which are closed. Sometimes they disagree. A task is ticked while its issue is still open, for example.
 
-BeadSpec shows both, and you decide which is right. Ask the person who did the work. If it is done, choose **Close issue**; you can undo that. If it is not done, the tick has to be removed in the plan.`,
-        developer: `BeadSpec ticks a task in \`tasks.md\` when all its issues are closed, except in SSH projects. It never removes a tick, because it may have been set on purpose by a person or an agent.
+BeadSpec+ shows both, and you decide which is right. Ask the person who did the work. If it is done, choose **Close issue**; you can undo that. If it is not done, the tick has to be removed in the plan.`,
+        developer: `BeadSpec+ ticks a task in \`tasks.md\` when all its issues are closed, except in SSH projects. It never removes a tick, because it may have been set on purpose by a person or an agent.
 
 A tick on a task whose issue is still open is therefore shown in the overview of the change and in the issue. **Close issue** closes it like anywhere else, with undo. If the work is not done, remove the tick in \`tasks.md\` yourself.
 
-BeadSpec also lists tasks that were rewritten, removed or that fit several issues. These have to be corrected by hand.`,
+BeadSpec+ also lists tasks that were rewritten, removed or that fit several issues. These have to be corrected by hand.`,
       },
       keywords: ['drift', 'mismatch', 'ticked', 'checkbox', 'tasks.md', 'sync', 'disagree', 'out of sync'],
       related: ['openspec.import', 'openspec.change'],
@@ -146,12 +146,12 @@ BeadSpec also lists tasks that were rewritten, removed or that fit several issue
       kind: 'task',
       title: 'Finish and archive a change',
       text: {
-        manager: `When everything in a plan is done, it is closed (OpenSpec calls this archived): its promises become part of the specs, and the plan moves to the archive. BeadSpec shows a preview first.
+        manager: `When everything in a plan is done, it is closed (OpenSpec calls this archived): its promises become part of the specs, and the plan moves to the archive. BeadSpec+ shows a preview first.
 
 The tab **Clean up** in the OpenSpec view lists all finished plans, so that several can be closed one after another.
 
 Closing a plan is not a release. The plan is finished, but users may not have the result yet.`,
-        developer: `Open the change and choose **Preview archive**. BeadSpec shows what will change in the specs before it runs anything. **Clean up** lists all finished changes and archives several one after another, each with its own result.
+        developer: `Open the change and choose **Preview archive**. BeadSpec+ shows what will change in the specs before it runs anything. **Clean up** lists all finished changes and archives several one after another, each with its own result.
 
 Archiving merges the requirements into \`openspec/specs/\` and moves the folder to \`openspec/changes/archive/\`. Both are plain files, so check the diff and commit it.`,
       },
@@ -168,14 +168,14 @@ Archiving merges the requirements into \`openspec/specs/\` and moves the folder 
 
 A long time without a change does not mean that an issue is unimportant. Ask the person who worked on it. Then close the issue, or choose **Still needed**. It is listed again only when there is a new reason.
 
-BeadSpec closes nothing without asking you, and you can undo it.`,
+BeadSpec+ closes nothing without asking you, and you can undo it.`,
         developer: `**Clean up** in the OpenSpec view lists open issues with one of these signs:
 
 - The change in its label \`openspec:<change>\` is archived, or its folder is missing.
 - It is in progress, but was not changed for 14 days.
 - It has no assignee and was not changed for 90 days.
 
-Deferred issues and workflow steps are left out. Paused ones are listed only for the first sign. **Still needed** hides an issue until there is a new reason. This is stored in BeadSpec on this computer, not in Beads. Closing asks first and can be undone.`,
+Deferred issues and workflow steps are left out. Paused ones are listed only for the first sign. **Still needed** hides an issue until there is a new reason. This is stored in BeadSpec+ on this computer, not in Beads. Closing asks first and can be undone.`,
       },
       keywords: ['stale', 'old', 'clean up', 'orphan', 'abandoned', 'forgotten', 'unused'],
       related: ['openspec.archive', 'openspec.differences'],

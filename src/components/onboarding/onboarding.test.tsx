@@ -41,7 +41,7 @@ const reopen = async () => {
 describe('who sees the setup', () => {
   it('opens at the very first start, with the focus on its question', async () => {
     await start()
-    expect(heading()).toBe('How will you use BeadSpec?')
+    expect(heading()).toBe('How will you use BeadSpec+?')
     expect(document.activeElement?.tagName).toBe('H1')
     expect(setup()!.querySelectorAll('input:checked')).toHaveLength(0)
     expect(find('[role=img]', 'Step 1 of 6')).toBeTruthy()
@@ -67,7 +67,7 @@ describe('the way through the setup', () => {
   it('asks for a choice, and says why it does not go on', async () => {
     await start()
     await next()
-    expect(heading()).toBe('How will you use BeadSpec?')
+    expect(heading()).toBe('How will you use BeadSpec+?')
     expect(find('[role=alert]', /Choose one to go on/)).toBeTruthy()
   })
 
@@ -209,7 +209,7 @@ describe('leaving and coming back', () => {
     await renderApp({ handlers, local: { 'beadspec:onboarding': '{"state":{"started":true,"finished":true,"skipped":false,"step":null,"role":"developer"},"version":1}' } })
     expect(setup()).toBeNull()
     await reopen()
-    expect(heading()).toBe('How will you use BeadSpec?')
+    expect(heading()).toBe('How will you use BeadSpec+?')
     expect(find('button', 'Close', setup()!)).toBeTruthy()
   })
 })

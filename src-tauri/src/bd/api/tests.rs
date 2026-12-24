@@ -324,7 +324,7 @@ async fn a_beads_that_cannot_be_used_says_why() {
     for (body, reason) in [
         (
             "echo 'bd version 1.2.0 (Homebrew)'",
-            "BeadSpec requires Beads 1.3 or newer; found bd version 1.2.0 (Homebrew)",
+            "BeadSpec+ requires Beads 1.3 or newer; found bd version 1.2.0 (Homebrew)",
         ),
         (
             "echo 'bd: error while loading shared libraries: libicui18n.so.74' >&2; exit 127",

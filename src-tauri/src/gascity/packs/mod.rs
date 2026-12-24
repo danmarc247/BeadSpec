@@ -63,7 +63,7 @@ impl Packs {
                 None => {
                     let failure = Failure {
                         problem: PackProblem::Unreadable,
-                        detail: "BeadSpec can only read packs in public repositories".into(),
+                        detail: "BeadSpec+ can only read packs in public repositories".into(),
                     };
                     answers[at] = Some(lookup(pack, Err(failure)));
                 }

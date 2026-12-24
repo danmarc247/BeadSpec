@@ -1,6 +1,6 @@
 import type { Introduction } from '../types'
 
-// Checked against the tracker view of BeadSpec and the help of bd 1.4.1. No tracker was contacted.
+// Checked against the tracker view of BeadSpec+ and the help of bd 1.4.1. No tracker was contacted.
 export const trackers: Introduction = {
   id: 'trackers',
   tool: 'trackers',
@@ -17,7 +17,7 @@ export const trackers: Introduction = {
       title: 'One piece of work, two lists',
       text: 'A **tracker** is where other people in your company write issues, here Jira. Beads can hold a copy, and the copy names its original. This page shows both next to each other: Jira on the left, this project on the right. Linear, GitHub and GitLab work the same way. **Settings > Task source** has a guide to connect each one.',
       task: 'Select **Read from Jira**.',
-      done: 'The left side now shows the issues as they are in Jira. BeadSpec contacts Jira only when this button is selected, and changes nothing on either side.',
+      done: 'The left side now shows the issues as they are in Jira. BeadSpec+ contacts Jira only when this button is selected, and changes nothing on either side.',
       place: { state: { view: 'tracker' }, mark: { tour: 'tracker-read-button' } },
       goal: { type: 'visible', mark: { tour: 'tracker-read' } },
       topic: 'beadspec.tracker',
@@ -25,9 +25,9 @@ export const trackers: Introduction = {
     {
       id: 'differs',
       title: 'Where the two sides disagree',
-      text: 'People change issues on both sides, so an issue and its copy can drift apart. BeadSpec compares the title, the status and the priority. This pair is marked **Different**.',
+      text: 'People change issues on both sides, so an issue and its copy can drift apart. BeadSpec+ compares the title, the status and the priority. This pair is marked **Different**.',
       task: 'Open **Email the skipper and the agent when a berth is reassigned**.',
-      done: 'In Jira, the shipping agent gets an email too. Here, only the skipper does. BeadSpec does not decide which one is right. Ask the people who made the change, and then correct the other side.',
+      done: 'In Jira, the shipping agent gets an email too. Here, only the skipper does. BeadSpec+ does not decide which one is right. Ask the people who made the change, and then correct the other side.',
       place: { state: { view: 'tracker' }, trackerRead: true, mark: { tour: 'tracker-row', item: 'HRB-101' } },
       goal: { type: 'view', state: { view: 'tracker', trackerRow: 'bead:harbor-9k2.5' } },
       topic: 'beadspec.tracker',
@@ -38,8 +38,8 @@ export const trackers: Introduction = {
       text: 'An issue marked **Only in Jira** has no copy here. A copy is necessary only for work that is done here.',
       task: 'Open the entry marked **Only in Jira**.',
       done: {
-        manager: 'The harbour office reported, in Dutch, that berth 14 stays occupied after the ship has left. If your team should repair this, ask a developer to copy the issue. BeadSpec does not copy it.',
-        developer: 'The harbour office reported, in Dutch, that berth 14 stays occupied after the ship has left. To work on it here, you copy it with `bd jira sync --pull`. BeadSpec does not run that command.',
+        manager: 'The harbour office reported, in Dutch, that berth 14 stays occupied after the ship has left. If your team should repair this, ask a developer to copy the issue. BeadSpec+ does not copy it.',
+        developer: 'The harbour office reported, in Dutch, that berth 14 stays occupied after the ship has left. To work on it here, you copy it with `bd jira sync --pull`. BeadSpec+ does not run that command.',
       },
       place: { state: { view: 'tracker' }, trackerRead: true, mark: { tour: 'tracker-row', item: 'HRB-105' } },
       goal: { type: 'view', state: { view: 'tracker', trackerRow: 'issue:HRB-105' } },

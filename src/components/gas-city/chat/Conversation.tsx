@@ -2,7 +2,7 @@ import type { UseCase } from '../../../lib/chat/useCases'
 import { cn } from '../../../lib/cn'
 import { Icon } from '../../ui/Icon'
 
-/** An example of a chat, drawn in the colours of BeadSpec and not in those of an app. */
+/** An example of a chat, drawn in the colours of BeadSpec+ and not in those of an app. */
 export function Conversation({ place, lines }: Pick<UseCase, 'place' | 'lines'>) {
   return (
     <figure aria-label={`Example in ${place}`} className="min-w-0 rounded-xl bg-(--color-surface) p-4">

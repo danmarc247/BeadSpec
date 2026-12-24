@@ -163,7 +163,7 @@ impl ReviewStore {
             .and_then(|value| value["format"].as_u64());
         if format.is_some_and(|format| format > u64::from(FORMAT)) {
             return Err(
-                "This review was saved by a newer version of BeadSpec. Update the app to open it."
+                "This review was saved by a newer version of BeadSpec+. Update the app to open it."
                     .into(),
             );
         }

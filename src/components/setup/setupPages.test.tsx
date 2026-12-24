@@ -117,11 +117,11 @@ describe('the setup page', () => {
     expect(() => find('button', 'Install OpenSpec')).toThrow()
   })
 
-  it('looks again after a step outside BeadSpec', async () => {
+  it('looks again after a step outside BeadSpec+', async () => {
     let found = NOTHING
     await open({ view: 'changes' }, { handlers: handlers({ detect_project_capabilities: () => found }) })
     await click(find('button', 'Look again'))
-    expect(page().textContent).toContain('BeadSpec looked again.')
+    expect(page().textContent).toContain('BeadSpec+ looked again.')
     found = { ...NOTHING, has_openspec: true }
     await click(find('button', 'Look again'))
     expect(document.querySelector('[data-tour=openspec-workspace]')).toBeTruthy()
@@ -176,16 +176,16 @@ describe('the place of the project', () => {
     expect(headings()).toEqual(['Why it is useful', 'Read more'])
   })
 
-  it('has the steps for Gas City inside WSL, and says what BeadSpec cannot do there', async () => {
+  it('has the steps for Gas City inside WSL, and says what BeadSpec+ cannot do there', async () => {
     await open({ view: 'gascity' }, at(WSL))
-    expect(page().textContent).toContain('BeadSpec cannot show this city yet')
+    expect(page().textContent).toContain('BeadSpec+ cannot show this city yet')
     expect(find('button', 'Install Gas City')).toBeTruthy()
     expect(page().textContent).toContain('gc --city ~/my-city rig add /home/dev/harbor')
   })
 
   it.each([['changes', WSL], ['memory', WSL], ['changes', 'ssh://build-box/srv/harbor']])('has no setting for the path of a program that is elsewhere: %s in %s', async (view, project) => {
     await open({ view }, at(project))
-    expect(() => find('button', 'It is installed, but BeadSpec does not find it')).toThrow()
+    expect(() => find('button', 'It is installed, but BeadSpec+ does not find it')).toThrow()
     expect(page().textContent).toContain('has to be on the PATH')
   })
 
@@ -230,7 +230,7 @@ describe('other places with a missing tool', () => {
       list_session_snapshots: () => { if (!installed) throw 'ruflo CLI not found'; return [{ id: 's1', name: 'night-run', created_at: '2026-12-22T08:00:00Z', is_auto: false, metadata: null }] },
     }) })
     await click(find('button', 'Look again'))
-    expect(page().textContent).toContain('BeadSpec looked again.')
+    expect(page().textContent).toContain('BeadSpec+ looked again.')
     installed = true
     await click(find('button', 'Look again'))
     await settle()
@@ -242,7 +242,7 @@ describe('other places with a missing tool', () => {
     let installed = false
     await open({ view: 'memory' }, { handlers: handlers({ ruflo_version_probe: () => { if (!installed) throw 'ruflo CLI not found'; return '3.0.0' } }) })
     await click(find('button', 'Look again'))
-    expect(page().textContent).toContain('BeadSpec looked again.')
+    expect(page().textContent).toContain('BeadSpec+ looked again.')
     installed = true
     await click(find('button', 'Look again'))
     expect(document.querySelector('article[aria-labelledby^=setup-]')).toBeNull()

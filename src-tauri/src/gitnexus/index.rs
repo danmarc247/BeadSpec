@@ -379,7 +379,7 @@ fn registered_index_dir(registry: &[u8], root: &Path) -> Option<PathBuf> {
         .storage_path
 }
 
-/// The parts of GitNexus's metadata file BeadSpec uses.
+/// The parts of GitNexus's metadata file BeadSpec+ uses.
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(super) struct IndexMeta {

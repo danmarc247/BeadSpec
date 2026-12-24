@@ -22,7 +22,7 @@ export function AnalyzeButton({ project, label, analyzing, rebuild = false, disa
 
 const ADVICE: Partial<Record<GitnexusError['kind'], string>> = {
   out_of_memory: 'Close other programs and try again. In a large project, list folders that do not matter, such as generated code, in a file .gitnexusignore.',
-  timeout: 'BeadSpec stops it after 30 minutes. List folders that do not matter, such as generated code, in a file .gitnexusignore and try again.',
+  timeout: 'BeadSpec+ stops it after 30 minutes. List folders that do not matter, such as generated code, in a file .gitnexusignore and try again.',
 }
 
 export function AnalyzeFailure({ error }: { error: GitnexusError | null | undefined }) {

@@ -280,7 +280,7 @@ refresh() {
     if unescape; then keep "$name"; else lost="$lost $name"; fi
   done <"$unit"
   if [ -n "$lost" ]; then
-    echo "The background service was not changed. These values have a form that BeadSpec cannot keep:$lost" >&2
+    echo "The background service was not changed. These values have a form that BeadSpec+ cannot keep:$lost" >&2
     return 1
   fi
   found=$gc

@@ -14,8 +14,8 @@ export interface EnvironmentAbout extends Omit<ToolFacts, 'id'> {
 }
 
 const NOT_NEEDED = {
-  manager: 'No. Agents run without it, and BeadSpec does not need it.',
-  developer: 'No. Agents also run in a normal terminal, and BeadSpec does not need it.',
+  manager: 'No. Agents run without it, and BeadSpec+ does not need it.',
+  developer: 'No. Agents also run in a normal terminal, and BeadSpec+ does not need it.',
 } as const
 
 const MISSING = 'Nothing is missing. If you want to try it, follow the setup steps on its page.'
@@ -41,8 +41,8 @@ export const ENVIRONMENTS_ABOUT: readonly EnvironmentAbout[] = [
         developer: 'You start agents in panes or spaces and see which one waits for you. They go on running when you close the window. There are two separate programs: Herdr in the terminal, and the Herdr desktop app.',
       },
       example: {
-        manager: 'Maya has an agent on the reservation search and one on the tide table import. Herdr shows that the second one waits for an answer. In BeadSpec both issues are in progress.',
-        developer: 'One agent works on `harbor-9k2.3`, another on `harbor-4fd`. Herdr shows that the second one waits for an answer. BeadSpec shows both issues in progress once the agents have claimed them.',
+        manager: 'Maya has an agent on the reservation search and one on the tide table import. Herdr shows that the second one waits for an answer. In BeadSpec+ both issues are in progress.',
+        developer: 'One agent works on `harbor-9k2.3`, another on `harbor-4fd`. Herdr shows that the second one waits for an answer. BeadSpec+ shows both issues in progress once the agents have claimed them.',
       },
       limits: {
         manager: 'Without add-ons it shows no issues or plans. “Idle” means that an agent is waiting. Its issue may not be finished.',
@@ -70,7 +70,7 @@ export const ENVIRONMENTS_ABOUT: readonly EnvironmentAbout[] = [
         developer: 'You work with OpenCode, and with Claude through OpenCode, on the desktop, in a browser, in VS Code or on a phone.',
       },
       example: {
-        manager: 'An agent of Maya repairs the tide table import in OpenChamber. In BeadSpec you see that the issue is in progress, and later that it is closed.',
+        manager: 'An agent of Maya repairs the tide table import in OpenChamber. In BeadSpec+ you see that the issue is in progress, and later that it is closed.',
         developer: 'An agent claims `harbor-4fd` in OpenChamber. If the assignee is its OpenCode session, **Open in** on that issue leads back to the session.',
       },
       limits: {
@@ -99,11 +99,11 @@ export const ENVIRONMENTS_ABOUT: readonly EnvironmentAbout[] = [
         developer: 'You start a thread for each task and choose the agent, such as Claude Code or Codex. You can follow the threads from a browser or a phone.',
       },
       example: {
-        manager: 'Maya opens the issue about the tide table import in BeadSpec and chooses **Open in**. T3 Code shows a draft that names the issue. She reads it and sends it.',
+        manager: 'Maya opens the issue about the tide table import in BeadSpec+ and chooses **Open in**. T3 Code shows a draft that names the issue. She reads it and sends it.',
         developer: 'On `harbor-4fd` you choose **Open in**, then T3 Code. A draft names the issue. Nothing is sent until you send it.',
       },
       limits: {
-        manager: 'It shows no issues or plans. Keep BeadSpec open next to it.',
+        manager: 'It shows no issues or plans. Keep BeadSpec+ open next to it.',
         developer: 'It shows no issues or plans. Its own list of MCP servers does not reach Pi. The link that opens a draft is not in its user docs, so an update could change it.',
       },
       need: NOT_NEEDED,
@@ -129,12 +129,12 @@ export const ENVIRONMENTS_ABOUT: readonly EnvironmentAbout[] = [
         developer: 'You start agents in workspaces, each with its own worktree if you want, and follow them from the desktop or a phone.',
       },
       example: {
-        manager: 'Maya starts an agent for the reservation search before lunch and answers its question on her phone. In BeadSpec the issue stays in progress until it is closed.',
-        developer: 'On `harbor-9k2.3` you choose **Open in**, then Paseo. It opens the project folder. You copy the prompt from BeadSpec and paste it there.',
+        manager: 'Maya starts an agent for the reservation search before lunch and answers its question on her phone. In BeadSpec+ the issue stays in progress until it is closed.',
+        developer: 'On `harbor-9k2.3` you choose **Open in**, then Paseo. It opens the project folder. You copy the prompt from BeadSpec+ and paste it there.',
       },
       limits: {
         manager: 'It shows issues and plans only with add-ons by other people, which we did not test.',
-        developer: 'It shows issues and plans only with add-ons, which we did not test. BeadSpec cannot fill in a prompt there. Antigravity has two open problems with MCP tools in Paseo.',
+        developer: 'It shows issues and plans only with add-ons, which we did not test. BeadSpec+ cannot fill in a prompt there. Antigravity has two open problems with MCP tools in Paseo.',
       },
       need: NOT_NEEDED,
       missing: MISSING,
@@ -158,8 +158,8 @@ export const ENVIRONMENTS_ABOUT: readonly EnvironmentAbout[] = [
         developer: 'You run agents in its terminals. Its server keeps them, so you can close the app and come back later, also from another device.',
       },
       example: {
-        manager: 'Maya leaves an agent working on the reservation search and goes home. The next day she finds it where she left it. BeadSpec shows what happened to the issue meanwhile.',
-        developer: 'An agent works on `harbor-9k2.3` in a Rex tab. You close the app. The agent goes on, and BeadSpec shows the issue when its status changes.',
+        manager: 'Maya leaves an agent working on the reservation search and goes home. The next day she finds it where she left it. BeadSpec+ shows what happened to the issue meanwhile.',
+        developer: 'An agent works on `harbor-9k2.3` in a Rex tab. You close the app. The agent goes on, and BeadSpec+ shows the issue when its status changes.',
       },
       limits: {
         manager: 'It shows no issues or plans. Its maker keeps the program’s code closed, so we could read only its documentation.',
@@ -188,12 +188,12 @@ export const ENVIRONMENTS_ABOUT: readonly EnvironmentAbout[] = [
         developer: 'You start a workspace for each task. Each one is a worktree with its own terminals and agent.',
       },
       example: {
-        manager: 'One agent works on the reservation search, another on the tide table import, each in its own copy. BeadSpec shows both issues in one list.',
+        manager: 'One agent works on the reservation search, another on the tide table import, each in its own copy. BeadSpec+ shows both issues in one list.',
         developer: 'One workspace is for `harbor-9k2.3`, another for `harbor-4fd`. An agent in a worktree still reaches the issues of the project.',
       },
       limits: {
-        manager: 'It shows no issues from Beads, and BeadSpec cannot open it for you. There is no version for Windows yet.',
-        developer: 'It shows no issues from Beads. BeadSpec cannot open it, because the ID of a workspace is available only from Paradev’s own command. Work that you have not committed is missing from a new workspace. There is no Windows version yet.',
+        manager: 'It shows no issues from Beads, and BeadSpec+ cannot open it for you. There is no version for Windows yet.',
+        developer: 'It shows no issues from Beads. BeadSpec+ cannot open it, because the ID of a workspace is available only from Paradev’s own command. Work that you have not committed is missing from a new workspace. There is no Windows version yet.',
       },
       need: NOT_NEEDED,
       missing: MISSING,
@@ -220,12 +220,12 @@ export const ENVIRONMENTS_ABOUT: readonly EnvironmentAbout[] = [
         developer: 'You create a worktree for each task and start an agent in it, such as Claude Code or Codex. You can follow the agents from a phone.',
       },
       example: {
-        manager: 'Maya opens the issue about the tide table import in BeadSpec and chooses **Open in**. Orca creates a copy of the project for it. She starts an agent there and gives it the prompt from BeadSpec.',
-        developer: 'On `harbor-4fd` you choose **Open in**, then Orca. It creates the worktree `harbor-4fd`. You start an agent there and paste the prompt from BeadSpec.',
+        manager: 'Maya opens the issue about the tide table import in BeadSpec+ and chooses **Open in**. Orca creates a copy of the project for it. She starts an agent there and gives it the prompt from BeadSpec+.',
+        developer: 'On `harbor-4fd` you choose **Open in**, then Orca. It creates the worktree `harbor-4fd`. You start an agent there and paste the prompt from BeadSpec+.',
       },
       limits: {
         manager: 'It shows issues and plans only with add-ons by other people, which we did not test. Orca can show tasks from GitHub, GitLab, Linear and Jira.',
-        developer: 'It shows Beads issues and OpenSpec changes only with community plugins, which we did not test and nobody at Orca has reviewed. Its own task page has GitHub, GitLab, Linear and Jira. BeadSpec cannot fill in a prompt there. Work that you have not committed is missing from a new worktree.',
+        developer: 'It shows Beads issues and OpenSpec changes only with community plugins, which we did not test and nobody at Orca has reviewed. Its own task page has GitHub, GitLab, Linear and Jira. BeadSpec+ cannot fill in a prompt there. Work that you have not committed is missing from a new worktree.',
       },
       need: NOT_NEEDED,
       missing: MISSING,

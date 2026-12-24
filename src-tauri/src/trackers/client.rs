@@ -77,7 +77,7 @@ impl Client {
             http: builder.build().map_err(|_| {
                 TrackerError::new(
                     TrackerErrorKind::Offline,
-                    "BeadSpec could not start a connection.",
+                    "BeadSpec+ could not start a connection.",
                 )
             })?,
             base: place.base.clone(),
@@ -302,7 +302,7 @@ impl Client {
             300..=399 => new(
                 TrackerErrorKind::NotFound,
                 format!(
-                    "{name} sends BeadSpec to another address, which it does not follow. Check the address and the name of the project. A sign-in page of your company in front of the server has the same effect."
+                    "{name} sends BeadSpec+ to another address, which it does not follow. Check the address and the name of the project. A sign-in page of your company in front of the server has the same effect."
                 ),
             ),
             401 => new(
