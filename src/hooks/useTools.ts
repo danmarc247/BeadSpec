@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import type { AppRelease, ConfirmedAction, LatestCheck, ToolActionResult, ToolsEnvironmentReport } from '../bindings'
-import { checkAppRelease, inspectTools, runToolAction } from '../ipc'
+import type { AppRelease, ConfirmedAction, LatestCheck, ProjectToolPins, ToolActionResult, ToolsEnvironmentReport } from '../bindings'
+import { checkAppRelease, inspectTools, readProjectToolPins, runToolAction } from '../ipc'
 import { useToolUpdatesStore } from '../stores/toolUpdatesStore'
 
 export function toolsQueryKey(targetPath: string | null) {
@@ -54,6 +54,27 @@ export function useToolsReport(targetPath: string | null) {
 
 export function useAppRelease() {
   return useQuery<AppRelease, unknown>({ queryKey: APP_RELEASE_KEY, queryFn: () => lookAtRelease('known'), staleTime: Infinity, retry: false })
+}
+
+const EMPTY_PINS: ProjectToolPins = { source_file: null, pins: [] }
+
+export function useProjectToolPins(targetPath: string | null) {
+  return useQuery<ProjectToolPins, unknown>({
+    queryKey: ['project-tool-pins', targetPath ?? ''],
+    enabled: Boolean(targetPath),
+    queryFn: async () => {
+      if (!targetPath) return EMPTY_PINS
+      try {
+        const result = await readProjectToolPins(targetPath)
+        return result ?? EMPTY_PINS
+      } catch {
+        return EMPTY_PINS
+      }
+    },
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  })
 }
 
 /** Looks again at everything that depends on which tools are there. */

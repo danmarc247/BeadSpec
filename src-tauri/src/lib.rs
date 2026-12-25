@@ -380,6 +380,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::tools::plan_tool_setup,
         commands::tools::run_tool_action,
         commands::tools::cancel_tool_action,
+        commands::tools::read_project_tool_pins,
         commands::extensions::run_extension_action,
         commands::self_update::download_app_update,
         commands::self_update::cancel_app_update,

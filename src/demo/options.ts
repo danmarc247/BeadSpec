@@ -27,7 +27,7 @@ const CHOICES = {
   ruflo: ['on', 'off'],
   rufloPart: ['on', 'off'],
   doctor: ['on', 'unsupported'],
-  tools: ['preview', 'failing', 'missing', 'working', 'lost', 'setup'],
+  tools: ['preview', 'failing', 'missing', 'working', 'lost', 'setup', 'pinned'],
   update: ['in-app', 'page', 'command', 'wrong-signature'],
   place: [
     'found', 'empty', 'plans-only', 'folder-missing', 'not-a-folder', 'no-permission', 'ssh-missing', 'host-key-unknown',

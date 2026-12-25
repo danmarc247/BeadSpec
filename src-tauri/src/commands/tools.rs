@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::settings::AppSettings;
 use crate::tools::latest::{LatestCheck, VersionBook};
+use crate::tools::pinned::ProjectToolPins;
 use crate::tools::probe::ThisComputer;
 use crate::tools::release::AppRelease;
 use crate::tools::setup::ToolSetup;
@@ -69,4 +70,11 @@ pub async fn run_tool_action(
 #[tauri::command]
 pub fn cancel_tool_action() -> bool {
     crate::tools::exec::cancel_running()
+}
+
+/// Read optional project-level version pins from `.beadspec-tools.json`, `mise.toml`,
+/// or `.tool-versions` in the project root.
+#[tauri::command]
+pub async fn read_project_tool_pins(project_path: String) -> Result<ProjectToolPins, String> {
+    Ok(crate::tools::pinned::read_project_tool_pins(&project_path).await)
 }

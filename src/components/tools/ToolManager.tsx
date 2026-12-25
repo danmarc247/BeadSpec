@@ -4,7 +4,7 @@ import { errorMessage } from '../../lib/errorMessage'
 import { formatRelative } from '../../lib/format/date'
 import { SETUP_TOOL_IDS, hasUpdate, showsInterruption } from '../../lib/toolUpdates'
 import { useActiveProject } from '../../hooks/useProject'
-import { useRunToolAction, useToolsReport } from '../../hooks/useTools'
+import { useProjectToolPins, useRunToolAction, useToolsReport } from '../../hooks/useTools'
 import { cancelToolAction } from '../../ipc'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
@@ -12,6 +12,7 @@ import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
 import { GROUPS, environmentIcon } from './labels'
+import { PinnedVersionsPanel } from './PinnedVersionsPanel'
 import { SetupAll } from './SetupAll'
 import { ToolRow } from './ToolRow'
 import { UpdateAll } from './UpdateAll'
@@ -52,11 +53,13 @@ export function ToolManager({ targetPath: explicitTarget, only, start }: Props) 
 
 function ToolList({ targetPath, only, start }: { targetPath: string | null } & Pick<Props, 'only' | 'start'>) {
   const { data: report, isLoading, isFetching, error, refetch, checkForUpdates } = useToolsReport(targetPath)
+  const { data: projectPins } = useProjectToolPins(only ? null : targetPath)
   const mutation = useRunToolAction(targetPath)
 
   const [checking, setChecking] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [updatingAll, setUpdatingAll] = useState<'closed' | 'open' | 'running'>('closed')
+  const [aligningPins, setAligningPins] = useState(false)
   const [settingUp, setSettingUp] = useState<{ state: 'open' | 'running'; toolIds: string[] } | null>(null)
   const running = useRef(false)
   useEffect(
@@ -160,7 +163,7 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
           pending={pending?.toolId === tool.id ? pending.action : null}
           running={mutation.isPending && mutation.variables?.tool_id === tool.id}
           stopping={stopping}
-          busy={mutation.isPending || updatingAll === 'running' || settingUp?.state === 'running'}
+          busy={mutation.isPending || updatingAll === 'running' || settingUp?.state === 'running' || aligningPins}
           result={results[tool.id]}
           error={errors[tool.id]}
           onOpen={action => setPending(action && { toolId: tool.id, action })}
@@ -245,6 +248,16 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
           targetPath={targetPath}
           onRunning={active => setUpdatingAll(active ? 'running' : 'open')}
           onClose={() => setUpdatingAll('closed')}
+        />
+      )}
+
+      {projectPins && projectPins.pins.length > 0 && (
+        <PinnedVersionsPanel
+          pins={projectPins}
+          report={report}
+          targetPath={targetPath}
+          busy={mutation.isPending || updatingAll === 'running' || settingUp?.state === 'running'}
+          onRunning={setAligningPins}
         />
       )}
 

@@ -45,6 +45,7 @@ import type {
   AppRelease,
   ConfirmedAction,
   LatestCheck,
+  ProjectToolPins,
   ToolActionResult,
   ToolSetup,
   ToolsEnvironmentReport,
@@ -239,6 +240,10 @@ export function enableProjectJournal(projectPath: string): Promise<ProjectBacken
 
 export function inspectTools(targetPath: string | null, check: LatestCheck): Promise<ToolsEnvironmentReport> {
   return unwrap(commands.inspectTools(targetPath, check))
+}
+
+export function readProjectToolPins(projectPath: string): Promise<ProjectToolPins> {
+  return unwrap(commands.readProjectToolPins(projectPath))
 }
 
 export function checkAppRelease(check: LatestCheck): Promise<AppRelease> {

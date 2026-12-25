@@ -424,7 +424,7 @@ fn has_pm(package_managers: &[String], name: &str) -> bool {
     package_managers.iter().any(|pm| pm == name)
 }
 
-fn method_label(method: InstallMethod) -> &'static str {
+pub(super) fn method_label(method: InstallMethod) -> &'static str {
     match method {
         InstallMethod::Homebrew => "Homebrew",
         InstallMethod::Npm => "npm",

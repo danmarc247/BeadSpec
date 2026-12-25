@@ -9,6 +9,7 @@ pub mod exec;
 #[cfg(test)]
 mod guide_tests;
 pub mod latest;
+pub mod pinned;
 pub mod plan;
 pub mod probe;
 pub mod release;
@@ -445,7 +446,7 @@ pub async fn run_action(
                 .find(|way| way.plan.command_preview == confirmed.command)
         })
         .flatten();
-    let built = chosen_way.unwrap_or_else(|| {
+    let mut built = chosen_way.unwrap_or_else(|| {
         build_plan(
             tool,
             action,
@@ -455,6 +456,39 @@ pub async fn run_action(
             previous.as_deref(),
         )
     });
+    let mut is_pin_alignment = false;
+    if built.plan.command_preview != confirmed.command
+        && matches!(action, ToolActionKind::Install | ToolActionKind::Update)
+    {
+        if let Some(path) = target_path.as_deref() {
+            let project_pins = pinned::read_project_tool_pins(path).await;
+            if let Some(pin) = project_pins
+                .pins
+                .iter()
+                .find(|pin| pin.tool_id == tool.as_str())
+            {
+                let candidate_method = if before.installed {
+                    origin(tool, before.copy()).method
+                } else if env.package_managers.iter().any(|pm| pm == "npm") {
+                    InstallMethod::Npm
+                } else {
+                    InstallMethod::Unknown
+                };
+                if let Some(exec) =
+                    pinned::executable_pin_alignment(tool, candidate_method, &pin.pinned_version)
+                {
+                    let preview = exec.preview();
+                    if preview == confirmed.command {
+                        built.plan.command_preview = preview;
+                        built.plan.supported = true;
+                        built.plan.method = candidate_method;
+                        built.executable = exec;
+                        is_pin_alignment = true;
+                    }
+                }
+            }
+        }
+    }
     if let ExecutablePlan::Unsupported { reason, .. } = built.executable {
         return Err(reason);
     }
@@ -472,7 +506,7 @@ pub async fn run_action(
     }
 
     // Updating one tool can also update another, as Homebrew does with Gas City and Beads.
-    if action == ToolActionKind::Update {
+    if action == ToolActionKind::Update && !is_pin_alignment {
         let source = origin(tool, before.copy()).latest;
         let known = book
             .look_up(source.into_iter().collect(), LatestCheck::Known)

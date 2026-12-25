@@ -1,5 +1,5 @@
 import type {
-  AppRelease, ConfirmedAction, InstallMethod, LatestCheck, SetupStep, ToolActionKind, ToolActionPlan, ToolActionResult, ToolGroup, ToolSetup, ToolStatus,
+  AppRelease, ConfirmedAction, InstallMethod, LatestCheck, ProjectToolPins, SetupStep, ToolActionKind, ToolActionPlan, ToolActionResult, ToolGroup, ToolSetup, ToolStatus,
   ToolsEnvironmentReport, UpdateWarning,
 } from '../bindings'
 import { emit } from '@tauri-apps/api/event'
@@ -429,6 +429,20 @@ export function createToolsHandlers({ tools: mode, update, gitnexus, openspec, g
       }
       return report(targetPath, check)
     },
+    readProjectToolPins: (_projectPath: string): ProjectToolPins => {
+      if (mode !== 'pinned') {
+        return { source_file: null, pins: [] }
+      }
+      return {
+        source_file: '.beadspec-tools.json',
+        pins: [
+          { tool_id: 'bd', pinned_version: '1.4.2', raw_name: 'bd' },
+          { tool_id: 'openspec', pinned_version: '2.4.2', raw_name: 'openspec' },
+          { tool_id: 'gitnexus', pinned_version: '1.6.12', raw_name: 'gitnexus' },
+          { tool_id: 'ruflo', pinned_version: '3.88.1', raw_name: 'ruflo' },
+        ],
+      }
+    },
     checkAppRelease: (check: LatestCheck) => {
       releaseChecked ||= check !== 'known'
       return buildDemoAppRelease(releaseChecked ? 'now' : 'known', update)
@@ -473,7 +487,11 @@ export function createToolsHandlers({ tools: mode, update, gitnexus, openspec, g
       }
       const tool = TOOLS.find(({ id }) => id === tool_id)
       await new Promise(resolve => setTimeout(resolve, mode === 'setup' ? 80 : 400))
-      if (tool) versions[tool_id] = action === 'restore' ? tool.previous ?? tool.latest : tool.latest ?? tool.version ?? '1.0.0'
+      const pinnedMatch = /@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(command.trim())
+      if (tool) {
+        versions[tool_id] = pinnedMatch?.[1]
+          ?? (action === 'restore' ? tool.previous ?? tool.latest : tool.latest ?? tool.version ?? '1.0.0')
+      }
       const verb = action === 'install' ? 'installed' : 'installed now'
       return { ...shared, outcome: 'succeeded', message: `${tool?.name} ${versions[tool_id]} is ${verb}.`, output: 'changed 1 package in 2s' }
     },

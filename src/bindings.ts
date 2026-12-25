@@ -558,6 +558,11 @@ export const commands = {
 	runToolAction: (targetPath: string | null, confirmed: ConfirmedAction, options?: InvokeOptions) => typedError<ToolActionResult, string>(__TAURI_INVOKE("run_tool_action", { targetPath, confirmed }, options)),
 	/** Stop the running install, update or removal. Returns false when none is running. */
 	cancelToolAction: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_tool_action", undefined, options),
+	/**
+	 * Read optional project-level version pins from `.beadspec-tools.json`, `mise.toml`,
+	 * or `.tool-versions` in the project root.
+	 */
+	readProjectToolPins: (projectPath: string, options?: InvokeOptions) => typedError<ProjectToolPins, string>(__TAURI_INVOKE("read_project_tool_pins", { projectPath }, options)),
 	/** Validates permission and confirmation for an extension install or remove preview. */
 	runExtensionAction: (projectPath: string, extensionId: string, action: ExtensionActionKind, confirmedCommand: string, options?: InvokeOptions) => typedError<ExtensionActionResult, string>(__TAURI_INVOKE("run_extension_action", { projectPath, extensionId, action, confirmedCommand }, options)),
 	/**
@@ -6079,6 +6084,16 @@ export type ProjectSettings = {
 	archive_guidance: string[],
 };
 
+export type ProjectToolPins_Deserialize = {
+	source_file?: string | null,
+	pins: ToolVersionPin[],
+};
+
+export type ProjectToolPins = {
+	source_file: string | null,
+	pins: ToolVersionPin[],
+};
+
 export type ProviderCheck_Deserialize = {
 	name: string,
 	display_name: string,
@@ -7883,6 +7898,12 @@ export type ToolStatus = {
 	/**  The version before the last update that BeadSpec+ made. */
 	previous_version: string | null,
 	plans: ToolActionPlans,
+};
+
+export type ToolVersionPin = {
+	tool_id: string,
+	pinned_version: string,
+	raw_name: string,
 };
 
 export type ToolsEnvironmentReport_Deserialize = {
