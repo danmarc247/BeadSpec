@@ -270,7 +270,7 @@ async fn embedded_source_with_script(
 ) {
     let (mut source, dir, request) = mock_source(json!({}), 200).await;
     Arc::get_mut(&mut source.inner).unwrap().context["dolt_mode"] = json!("embedded");
-    std::fs::write(dir.path().join("bd"), script).unwrap();
+    crate::test_programs::write_program(&dir.path().join("bd"), script);
     (source, dir, request)
 }
 
