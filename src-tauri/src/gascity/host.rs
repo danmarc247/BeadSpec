@@ -19,6 +19,33 @@ fn is_metrics_command(args: &[&str]) -> bool {
     args.first() == Some(&"metrics")
 }
 
+/// Builds the `gc` command argv for a remote POSIX host (WSL or SSH).
+fn remote_gc_command<'a>(args: &[&'a str]) -> Vec<&'a str> {
+    let mut command = Vec::new();
+    if is_metrics_command(args) {
+        command.push("env");
+        for name in crate::tool_privacy::GC_METRICS_VARS {
+            command.extend(["-u", name]);
+        }
+    }
+    command.push("gc");
+    command.extend(args);
+    command
+}
+
+/// Builds the POSIX shell script executed inside a WSL distribution to run `gc`.
+#[cfg(test)]
+fn wsl_gc_script(
+    wsl: &WslWorkspace,
+    city: Option<&str>,
+    args: &[&str],
+    login_path: Option<&str>,
+) -> Result<String, String> {
+    let command = remote_gc_command(args);
+    let target = wsl.with_path(city.unwrap_or("/"))?;
+    crate::wsl::wsl_shell_script(&target.linux_path, &[], &command, login_path)
+}
+
 const READ_SCRIPT: &str = r#"for f do
   if [ -f "$f" ] && [ -r "$f" ]; then
     printf 'F %s\n' "$(head -c 524288 "$f" | wc -c | tr -d ' ')"
@@ -353,31 +380,23 @@ impl Host {
                 .map_err(|error| failure(error.to_string()))
             }
             Self::Wsl(wsl) => {
-                let mut command = Vec::new();
-                if is_metrics_command(args) {
-                    command.push("env");
-                    for name in crate::tool_privacy::GC_METRICS_VARS {
-                        command.extend(["-u", name]);
-                    }
-                }
-                command.push("gc");
-                command.extend(args);
-                wsl.with_path(city.unwrap_or("/"))
+                let command = remote_gc_command(args);
+                let output = wsl
+                    .with_path(city.unwrap_or("/"))
                     .map_err(failure)?
                     .run_with_options(&command, &[], timeout, limit)
                     .await
-                    .map_err(failure)
+                    .map_err(failure)?;
+                if output.exit_code == Some(127) {
+                    return Err(failure(format!(
+                        "Gas City (gc) was not found on the PATH in WSL ({})",
+                        wsl.distro
+                    )));
+                }
+                Ok(output)
             }
             Self::Ssh(remote) => {
-                let mut full = Vec::new();
-                if is_metrics_command(args) {
-                    full.push("env");
-                    for name in crate::tool_privacy::GC_METRICS_VARS {
-                        full.extend(["-u", name]);
-                    }
-                }
-                full.push("gc");
-                full.extend(args);
+                let full = remote_gc_command(args);
                 let output = remote
                     .with_path(city.unwrap_or("/"))
                     .map_err(failure)?
@@ -502,6 +521,74 @@ mod tests {
             r"\\wsl.localhost\Ubuntu\home\dev\rig"
         );
         assert!(Host::resolve(r"\\wsl$\Ubuntu\..\city", &LocalTools::default()).is_err());
+
+        for address in [
+            r"\\wsl.localhost\Debian\srv\city",
+            "//wsl.localhost/Debian/srv/city",
+            "wsl://Debian/srv/city",
+            r"\\?\UNC\wsl.localhost\Debian\srv\city",
+        ] {
+            let (host, path) = Host::resolve(address, &LocalTools::default()).unwrap();
+            assert!(matches!(host, Host::Wsl(ref wsl) if wsl.distro == "Debian"));
+            assert_eq!(path, "/srv/city");
+            assert_eq!(
+                host.address("/srv/city"),
+                r"\\wsl.localhost\Debian\srv\city"
+            );
+        }
+        assert!(Host::resolve(
+            r"\\wsl.localhost\bad distro\home\dev",
+            &LocalTools::default()
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn wsl_gc_command_and_script_construction_never_spawns_wsl() {
+        let wsl = WslWorkspace::parse(r"\\wsl.localhost\Ubuntu-24.04\home\dev\city")
+            .unwrap()
+            .unwrap();
+
+        // Supervisor probe runs from `/` with `gc supervisor status --json`.
+        let probe = remote_gc_command(&["supervisor", "status", "--json"]);
+        assert_eq!(probe, vec!["gc", "supervisor", "status", "--json"]);
+        let probe_script =
+            wsl_gc_script(&wsl, None, &["supervisor", "status", "--json"], None).unwrap();
+        assert!(probe_script.contains("cd '/' 2>/dev/null"));
+        assert!(probe_script.contains("exec 'gc' 'supervisor' 'status' '--json' </dev/null"));
+
+        // City command runs in the city's Linux directory with `--city`.
+        let city_script = wsl_gc_script(
+            &wsl,
+            Some("/home/dev/my city"),
+            &["--city", "/home/dev/my city", "status", "--json"],
+            Some("/home/dev/.local/bin:/usr/bin"),
+        )
+        .unwrap();
+        assert!(city_script.contains("cd '/home/dev/my city' 2>/dev/null"));
+        assert!(city_script.contains("PATH='/home/dev/.local/bin:/usr/bin':"));
+        assert!(city_script
+            .contains("exec 'gc' '--city' '/home/dev/my city' 'status' '--json' </dev/null"));
+
+        // `gc metrics` unsets privacy vars via `env -u ... gc metrics ...`.
+        let metrics_cmd = remote_gc_command(&["metrics", "status", "--json"]);
+        assert_eq!(metrics_cmd[0], "env");
+        assert!(metrics_cmd.contains(&"gc"));
+        for var in crate::tool_privacy::GC_METRICS_VARS {
+            assert!(metrics_cmd.contains(&var), "missing unset for {var}");
+        }
+        let metrics_script =
+            wsl_gc_script(&wsl, None, &["metrics", "status", "--json"], None).unwrap();
+        assert!(metrics_script.contains("exec 'env' '-u' "));
+        assert!(metrics_script.contains("'gc' 'metrics' 'status' '--json' </dev/null"));
+
+        // Verify `wsl.exe` argv construction uses `--exec /usr/bin/env`, never `--`.
+        let argv = crate::wsl::wsl_exec_argv(&wsl.distro, "/bin/sh", &[]).unwrap();
+        assert_eq!(
+            &argv[..4],
+            &["-d", "Ubuntu-24.04", "--exec", "/usr/bin/env"]
+        );
+        assert_eq!(argv.last().map(String::as_str), Some("/bin/sh"));
     }
 
     #[test]

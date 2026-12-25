@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentRow, CitySummary, SessionRow } from '../../../bindings'
-import { button, cleanupApps, click, mockCommands, renderApp, settle } from '../../../test/renderApp'
+import { todayDateKey } from '../../../lib/gas-city/budgetGuardrail'
+import { useCityBudgetStore } from '../../../stores/cityBudgetStore'
+import { button, cleanupApps, click, field, mockCommands, renderApp, settle, type } from '../../../test/renderApp'
+import { useToastStore } from '../../ui/useToast'
+import { CityControls } from '../control/CityControls'
 import { ControlsContext } from '../control/controls'
 import running from '../fixtures/running.json'
 import { CityContext } from '../shared/cityContext'
@@ -39,18 +43,31 @@ const makeAgent = (name: string, state: AgentRow['state']): AgentRow => ({
   },
 })
 
-async function mountUsage(handlers: Record<string, () => unknown>, openSession = vi.fn()) {
-  mockCommands(handlers)
+async function mountUsage(
+  handlers: Record<string, (args?: Record<string, unknown>) => unknown>,
+  openSession = vi.fn(),
+  act = vi.fn().mockResolvedValue(undefined),
+) {
+  mockCommands({
+    get_city_overview: () => running.get_city_overview,
+    ...handlers,
+  })
   await renderApp(
     <CityContext.Provider value={{ city: CITY, gc: GC, dashboardUrl: null, project: null, consent: 'none', allow: () => {}, openTab: () => {} }}>
-      <ControlsContext.Provider value={{ canChange: true, act: vi.fn(), openSession }}>
+      <ControlsContext.Provider value={{ canChange: true, act, openSession }}>
         <UsagePanel />
       </ControlsContext.Provider>
     </CityContext.Provider>,
   )
   await settle()
-  return { openSession }
+  return { openSession, act }
 }
+
+beforeEach(() => {
+  localStorage.clear()
+  useCityBudgetStore.setState({ dailyBudgetUsd: null, autoSuspendOnBudget: false, lastSuspendedDate: {} })
+  useToastStore.setState({ toasts: [] })
+})
 
 afterEach(cleanupApps)
 
@@ -96,5 +113,101 @@ describe('UsagePanel', () => {
     })
     expect(document.body.textContent).toContain('Agent time')
     expect(document.body.textContent).not.toContain('By session (estimated)')
+  })
+
+  it('edits daily budget cap, shows warning banner, and lets user suspend city with one click', async () => {
+    const usage = {
+      ...running.get_city_usage,
+      today: { model_calls: 100, input_tokens: 500_000, output_tokens: 100_000, cache_tokens: 0, compute_seconds: 3600, cost_usd: 17, unpriced: 0 },
+    }
+    const { act } = await mountUsage({
+      get_city_usage: () => usage,
+      list_city_agents: () => ({ ...running.list_city_agents, agents: [], other_sessions: [] }),
+    })
+
+    expect(document.body.textContent).toContain('Daily spend cap')
+    expect(document.body.textContent).toContain('Off')
+
+    await click(button('Set cap'))
+    const input = field('Daily cap (USD)')
+    await type(input, '20')
+    await click(button('Save'))
+    await settle()
+
+    expect(useCityBudgetStore.getState().dailyBudgetUsd).toBe(20)
+    expect(document.body.textContent).toContain('85% used')
+    expect(document.body.textContent).toContain('Approaching daily spend cap')
+
+    await click(button('Suspend city'))
+    expect(act).toHaveBeenCalledWith(expect.objectContaining({
+      change: { kind: 'pause_city' },
+    }))
+  })
+
+  it('auto-suspends a running non-paused city once per day when cap is reached and shows a toast', async () => {
+    useCityBudgetStore.setState({ dailyBudgetUsd: 10, autoSuspendOnBudget: true, lastSuspendedDate: {} })
+    const usage = {
+      ...running.get_city_usage,
+      today: { model_calls: 120, input_tokens: 600_000, output_tokens: 120_000, cache_tokens: 0, compute_seconds: 3600, cost_usd: 12, unpriced: 0 },
+    }
+    const changeCity = vi.fn().mockResolvedValue(null)
+    mockCommands({
+      get_city_overview: () => ({ ...running.get_city_overview, suspended: false }),
+      get_city_usage: () => usage,
+      list_city_agents: () => ({ ...running.list_city_agents, agents: [], other_sessions: [] }),
+      change_city: changeCity,
+    })
+
+    await renderApp(
+      <CityContext.Provider value={{ city: CITY, gc: GC, dashboardUrl: null, project: null, consent: 'none', allow: () => {}, openTab: () => {} }}>
+        <CityControls>
+          <UsagePanel />
+        </CityControls>
+      </CityContext.Provider>,
+    )
+    await settle()
+
+    expect(changeCity).toHaveBeenCalledTimes(1)
+    expect(changeCity).toHaveBeenCalledWith(expect.objectContaining({
+      cityPath: CITY.path,
+      change: { kind: 'pause_city' },
+    }))
+    expect(useCityBudgetStore.getState().lastSuspendedDate[CITY.path]).toBe(todayDateKey())
+    expect(useToastStore.getState().toasts.some(t => t.message.includes('daily budget cap'))).toBe(true)
+
+    // Re-mounting the same day must not auto-suspend a second time.
+    await cleanupApps()
+    mockCommands({
+      get_city_overview: () => ({ ...running.get_city_overview, suspended: false }),
+      get_city_usage: () => usage,
+      list_city_agents: () => ({ ...running.list_city_agents, agents: [], other_sessions: [] }),
+      change_city: changeCity,
+    })
+    await renderApp(
+      <CityContext.Provider value={{ city: CITY, gc: GC, dashboardUrl: null, project: null, consent: 'none', allow: () => {}, openTab: () => {} }}>
+        <CityControls>
+          <UsagePanel />
+        </CityControls>
+      </CityContext.Provider>,
+    )
+    await settle()
+    expect(changeCity).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not auto-suspend when the city is already paused', async () => {
+    useCityBudgetStore.setState({ dailyBudgetUsd: 10, autoSuspendOnBudget: true, lastSuspendedDate: {} })
+    const usage = {
+      ...running.get_city_usage,
+      today: { model_calls: 120, input_tokens: 600_000, output_tokens: 120_000, cache_tokens: 0, compute_seconds: 3600, cost_usd: 15, unpriced: 0 },
+    }
+    const { act } = await mountUsage({
+      get_city_overview: () => ({ ...running.get_city_overview, suspended: true }),
+      get_city_usage: () => usage,
+      list_city_agents: () => ({ ...running.list_city_agents, agents: [], other_sessions: [] }),
+    })
+
+    expect(document.body.textContent).toContain('Daily spend cap reached')
+    expect(document.body.textContent).toContain('City is paused.')
+    expect(act).not.toHaveBeenCalled()
   })
 })

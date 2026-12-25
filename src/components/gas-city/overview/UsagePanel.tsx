@@ -6,6 +6,7 @@ import { useCityControls } from '../control/controls'
 import { Nothing, Panel } from '../shared/Panel'
 import { PlainButton } from '../shared/PlainButton'
 import { useAgents, useUsage } from '../useGasCity'
+import { BudgetGuardrail } from './BudgetGuardrail'
 import { uptimeText } from './cityMapModel'
 import { estimateSessionUsage, sessionUsageText } from './sessionUsage'
 import { compact, costText } from './usageText'
@@ -46,6 +47,7 @@ export function UsagePanel() {
                 ))}
               </tbody>
             </table>
+            <BudgetGuardrail todayCostUsd={data.today.cost_usd} />
             {sessions.length > 0 && (
               <section aria-label="Usage by session (estimated)" className="border-t border-(--color-border) px-(--space-panel) pt-(--space-stack) pb-(--space-panel)">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
