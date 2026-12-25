@@ -58,7 +58,7 @@ for (const theme of THEMES) {
         expect(checked).toBeGreaterThan(8)
         expect(failures, await entry.textContent() ?? '').toEqual([])
       }
-      await dialog.getByRole('searchbox').fill('path')
+      await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('path')
       expect((await auditRegionContrast(page, '[data-tour=settings]')).failures).toEqual([])
     })
 

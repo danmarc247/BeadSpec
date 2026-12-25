@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { cn } from '../../lib/cn'
 import { searchSettings } from '../../lib/actions/settingsIndex'
 import { useActiveProject } from '../../hooks/useProject'
@@ -9,6 +9,7 @@ import { Dialog } from '../ui/Dialog'
 import { TextInput } from '../ui/Field'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
+import { Skeleton } from '../ui/Skeleton'
 import { SETTINGS_PAGES, type SettingsPage, type SettingsPageId } from './pages'
 import { AgentEnvironmentsPage } from '../agent-environments/AgentEnvironmentsPage'
 import { AppearancePage } from './pages/AppearancePage'
@@ -21,6 +22,24 @@ import { TaskSourcePage } from './pages/TaskSourcePage'
 import { ToolsPage } from './pages/ToolsPage'
 import { YourViewPage } from './pages/YourViewPage'
 
+const LazyCreditsSection = lazy(() => import('../credits/CreditsSection'))
+
+function CreditsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-col gap-3" aria-busy="true">
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-9 w-full rounded-md" />
+          <Skeleton className="h-40 w-full rounded-lg" />
+        </div>
+      }
+    >
+      <LazyCreditsSection />
+    </Suspense>
+  )
+}
+
 const COMPONENTS: Record<SettingsPageId, ComponentType> = {
   view: YourViewPage,
   appearance: AppearancePage,
@@ -32,6 +51,7 @@ const COMPONENTS: Record<SettingsPageId, ComponentType> = {
   environments: AgentEnvironmentsPage,
   editor: EditorPage,
   paths: BinaryPathsPage,
+  credits: CreditsPage,
 }
 
 type Entry = SettingsPage & { Page: ComponentType }

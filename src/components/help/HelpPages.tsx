@@ -10,6 +10,7 @@ import { openAddProject } from '../../stores/addProject'
 import { openSetup } from '../../stores/onboarding'
 import { goTo } from '../../stores/help'
 import { openLearn } from '../../stores/learn'
+import { openSettingsPage } from '../settings/SettingsDialog'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
 import { MarkdownView } from '../markdown/MarkdownView'
 import { GuideButton } from '../trackers/GuideButton'
@@ -48,6 +49,7 @@ export function HomePage({ audience, viewTopic }: { audience: HelpAudience; view
         {!isSample() && <Button size="sm" leadingIcon={<Icon name="GraduationCap" size="sm" />} onClick={() => openLearn()}>Learn</Button>}
         <Button size="sm" leadingIcon={<Icon name="Keyboard" size="sm" />} onClick={() => goTo({ kind: 'shortcuts' })}>Keyboard shortcuts</Button>
         <Button size="sm" leadingIcon={<Icon name="BookOpen" size="sm" />} onClick={() => goTo({ kind: 'words' })}>Words</Button>
+        <Button size="sm" leadingIcon={<Icon name="Scale" size="sm" />} onClick={() => openSettingsPage('credits')}>Credits</Button>
       </div>
       <div className="divide-y divide-(--color-border) border-y border-(--color-border)">
         {productsFor(audience).map(product => (

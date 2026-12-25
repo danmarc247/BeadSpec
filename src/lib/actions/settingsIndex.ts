@@ -67,6 +67,11 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
       { label: 'gitnexus', words: 'path' },
     ],
   },
+  {
+    section: 'Credits',
+    keywords: 'about licences licenses authors libraries crates packages notices copyright open source mit apache',
+    settings: [],
+  },
 ]
 
 export interface SettingsHit {

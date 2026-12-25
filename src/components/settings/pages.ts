@@ -21,6 +21,7 @@ export const SETTINGS_PAGES = {
   environments: { title: 'Agent environments', summary: 'What works with Herdr, T3 Code, Paseo and others. Optional.', icon: 'AppWindow', group: 'Connections' },
   editor: { title: 'Editor', summary: 'Which program opens the files of a project.', icon: 'SquarePen', group: 'Connections' },
   paths: { title: 'Binary Paths', summary: 'Only needed when BeadSpec+ does not find a program automatically.', icon: 'Wrench', group: 'Advanced' },
+  credits: { title: 'Credits', summary: 'Authors, libraries, external tools and their licences.', icon: 'Scale', group: 'About' },
 } satisfies Record<string, SettingsPage>
 
 export type SettingsPageId = keyof typeof SETTINGS_PAGES
