@@ -12,6 +12,15 @@ use tauri_plugin_store::{Store, StoreExt};
 
 type Entries = HashMap<String, Value>;
 
+fn parent_dir(path: &Path) -> io::Result<&Path> {
+    path.parent().ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("Store path has no parent directory: {}", path.display()),
+        )
+    })
+}
+
 fn read(path: &Path) -> io::Result<(Entries, Option<PathBuf>)> {
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
@@ -21,14 +30,20 @@ fn read(path: &Path) -> io::Result<(Entries, Option<PathBuf>)> {
     if let Ok(data) = serde_json::from_slice(&bytes) {
         return Ok((data, None));
     }
+    let name = path
+        .file_name()
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("Store path has no file name: {}", path.display()),
+            )
+        })?
+        .to_string_lossy();
     // Reserve a unique name. Moving the original also avoids making another
     // backup on every launch if no settings change during this session.
     let backup = tempfile::Builder::new()
-        .prefix(&format!(
-            "{}.damaged-",
-            path.file_name().unwrap().to_string_lossy()
-        ))
-        .tempfile_in(path.parent().unwrap())?
+        .prefix(&format!("{name}.damaged-"))
+        .tempfile_in(parent_dir(path)?)?
         .into_temp_path()
         .keep()
         .map_err(|e| e.error)?;
@@ -40,7 +55,7 @@ fn read(path: &Path) -> io::Result<(Entries, Option<PathBuf>)> {
 }
 
 fn replace(path: &Path, write: impl FnOnce(&mut fs::File) -> io::Result<()>) -> io::Result<()> {
-    let mut temp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
+    let mut temp = tempfile::NamedTempFile::new_in(parent_dir(path)?)?;
     write(temp.as_file_mut())?;
     temp.as_file().sync_all()?;
     temp.persist(path).map_err(|e| e.error)?;
@@ -57,7 +72,7 @@ struct DesktopStore<R: Runtime> {
 impl<R: Runtime> DesktopStore<R> {
     fn save(&self) -> io::Result<()> {
         // Serialize snapshots as well as writes so an earlier save can't finish last.
-        let mut saved = self.saved.lock().unwrap();
+        let mut saved = self.saved.lock().unwrap_or_else(|e| e.into_inner());
         let data: Entries = self.cache.entries().into_iter().collect();
         if *saved != data {
             replace(&self.path, |file| {
@@ -69,7 +84,7 @@ impl<R: Runtime> DesktopStore<R> {
     }
 }
 
-type Stores<R> = HashMap<String, DesktopStore<R>>;
+type Stores<R> = HashMap<String, Arc<DesktopStore<R>>>;
 
 #[tauri::command]
 fn load<R: Runtime>(app: AppHandle<R>, path: String) -> Result<ResourceId, String> {
@@ -81,12 +96,18 @@ fn load<R: Runtime>(app: AppHandle<R>, path: String) -> Result<ResourceId, Strin
 
 #[tauri::command]
 async fn save<R: Runtime>(app: AppHandle<R>, rid: ResourceId) -> Result<(), String> {
-    let stores = app.state::<Stores<R>>();
-    let store = stores
-        .values()
-        .find(|store| store.rid == rid)
-        .ok_or("Unknown store")?;
-    store.save().map_err(|e| e.to_string())
+    let store = {
+        let stores = app.state::<Stores<R>>();
+        stores
+            .values()
+            .find(|store| store.rid == rid)
+            .cloned()
+            .ok_or("Unknown store")?
+    };
+    tokio::task::spawn_blocking(move || store.save())
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 pub struct DesktopStores<R: Runtime>(tauri::plugin::TauriPlugin<R>);
@@ -144,12 +165,12 @@ impl<R: Runtime> Plugin<R> for DesktopStores<R> {
                 .ok_or("Missing store resource")?;
             stores.insert(
                 name.into(),
-                DesktopStore {
+                Arc::new(DesktopStore {
                     path,
                     rid,
                     cache,
                     saved: Mutex::new(data),
-                },
+                }),
             );
         }
         app.manage(stores);
@@ -171,7 +192,10 @@ impl<R: Runtime> Plugin<R> for DesktopStores<R> {
             // A filter change may still be waiting for its debounced save.
             for store in app.state::<Stores<R>>().values() {
                 if let Err(error) = store.save() {
-                    eprintln!("Cannot save {}: {error}", store.path.display());
+                    crate::app_log::error(&format!(
+                        "Cannot save {}: {error}",
+                        store.path.display()
+                    ));
                 }
             }
         }
@@ -237,5 +261,13 @@ mod tests {
         assert_eq!(error.kind(), io::ErrorKind::StorageFull);
         assert_eq!(fs::read(path).unwrap(), b"{}");
         assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+    }
+
+    #[test]
+    fn paths_without_parent_return_error_instead_of_panicking() {
+        let root = Path::new("/");
+        let err = replace(root, |file| file.write_all(b"{}")).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+        assert!(read(root).is_err());
     }
 }

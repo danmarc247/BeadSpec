@@ -342,6 +342,59 @@ fn changes_named_by(issue: &Value) -> Vec<String> {
     labels
 }
 
+fn add_row_to_changes(
+    row: &crate::bd::snapshot::IssueRow,
+    only: Option<&HashSet<String>>,
+    changes: &mut HashMap<String, Vec<Bead>>,
+) {
+    let link = row.spec_id.as_deref().and_then(parse_spec_id);
+    let reference = row
+        .task_ref
+        .as_deref()
+        .filter(|reference| is_task_number(reference));
+    let is_parent = row.task.task_type == "epic"
+        || (row.task.task_type == "feature" && link.is_none() && reference.is_none());
+    if is_parent {
+        return;
+    }
+    let names = match link {
+        Some((change, ..)) => vec![change.to_owned()],
+        None => {
+            let labels: Vec<String> = row.change_slugs().map(str::to_owned).collect();
+            if labels.is_empty() {
+                row.openspec_change
+                    .as_deref()
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+                    .into_iter()
+                    .collect()
+            } else {
+                labels
+            }
+        }
+    };
+    let (title_number, title_text) = split_number(&row.task.title);
+    for change in names {
+        if only.is_some_and(|wanted| !wanted.contains(&change)) {
+            continue;
+        }
+        let mut texts = quoted_task_line(row.description_first_line.as_deref(), &change);
+        texts.push(collapse(title_text));
+        let bead = Bead {
+            id: row.task.id.clone(),
+            closed: row.task.status == "closed",
+            number: link
+                .map(|(_, number, _)| number)
+                .or(reference)
+                .or(title_number)
+                .map(str::to_owned),
+            hash: link.and_then(|(.., hash)| hash).map(str::to_owned),
+            texts,
+        };
+        changes.entry(change).or_default().push(bead);
+    }
+}
+
 /// Sort the issues in an [`IssueSnapshot`] by the OpenSpec change they belong to.
 /// Matches [`beads_by_change`] without needing raw JSON rows.
 pub fn beads_by_change_from_snapshot(
@@ -349,48 +402,24 @@ pub fn beads_by_change_from_snapshot(
 ) -> HashMap<String, Vec<Bead>> {
     let mut changes: HashMap<String, Vec<Bead>> = HashMap::new();
     for row in snapshot.rows().filter(|row| !row.is_deleted()) {
-        let link = row.spec_id.as_deref().and_then(parse_spec_id);
-        let reference = row
-            .task_ref
-            .as_deref()
-            .filter(|reference| is_task_number(reference));
-        let is_parent = row.task.task_type == "epic"
-            || (row.task.task_type == "feature" && link.is_none() && reference.is_none());
-        if is_parent {
-            continue;
-        }
-        let names = match link {
-            Some((change, ..)) => vec![change.to_owned()],
-            None => {
-                let labels: Vec<String> = row.change_slugs().map(str::to_owned).collect();
-                if labels.is_empty() {
-                    row.openspec_change
-                        .as_deref()
-                        .filter(|s| !s.is_empty())
-                        .map(str::to_owned)
-                        .into_iter()
-                        .collect()
-                } else {
-                    labels
-                }
+        add_row_to_changes(row, None, &mut changes);
+    }
+    changes
+}
+
+/// Sort only the issues belonging to `only_changes` using the snapshot's per-change indexes,
+/// avoiding a full scan over every issue in large projects.
+pub fn beads_for_changes_from_snapshot(
+    snapshot: &crate::bd::snapshot::IssueSnapshot,
+    only_changes: &HashSet<String>,
+) -> HashMap<String, Vec<Bead>> {
+    let mut changes: HashMap<String, Vec<Bead>> = HashMap::new();
+    let mut seen_ids: HashSet<&str> = HashSet::new();
+    for slug in only_changes {
+        for row in snapshot.change_candidates(slug) {
+            if seen_ids.insert(row.task.id.as_str()) {
+                add_row_to_changes(row, Some(only_changes), &mut changes);
             }
-        };
-        let (title_number, title_text) = split_number(&row.task.title);
-        for change in names {
-            let mut texts = quoted_task_line(row.description_first_line.as_deref(), &change);
-            texts.push(collapse(title_text));
-            let bead = Bead {
-                id: row.task.id.clone(),
-                closed: row.task.status == "closed",
-                number: link
-                    .map(|(_, number, _)| number)
-                    .or(reference)
-                    .or(title_number)
-                    .map(str::to_owned),
-                hash: link.and_then(|(.., hash)| hash).map(str::to_owned),
-                texts,
-            };
-            changes.entry(change).or_default().push(bead);
         }
     }
     changes

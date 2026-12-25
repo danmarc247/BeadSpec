@@ -474,7 +474,7 @@ cp -p "$1" "$new" && tail -c "+$(($2 + 1))" "$folder/input" > "$new" && mv -f "$
 "#;
 
 /// Returns false, and writes nothing, when the file does not have the text `old` any more.
-pub(super) async fn replace_there(
+pub(crate) async fn replace_there(
     ssh: &SshWorkspace,
     path: &str,
     old: &str,

@@ -62,12 +62,13 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
   { section: 'Agent environments', keywords: 't3 code paseo herdr rex paradev superset openchamber orca open in', settings: [] },
   { section: 'Editor', keywords: 'open file', settings: [{ label: 'Open files in', words: 'editor program arguments line vs code cursor zed sublime jetbrains idea' }] },
   {
-    section: 'Binary Paths', keywords: 'program command location',
+    section: 'Binary Paths', keywords: 'program command location diagnostics error log',
     settings: [
       { label: 'bd', words: 'beads path' },
       { label: 'openspec', words: 'path' },
       { label: 'ruflo', words: 'path' },
       { label: 'gitnexus', words: 'path' },
+      { label: 'Diagnostics report', words: 'error log diagnostics crash panic copy folder' },
     ],
   },
   {

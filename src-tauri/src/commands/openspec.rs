@@ -14,7 +14,7 @@ use crate::commands::spec_review::workflow::OpenSpec;
 use crate::db::pool::ProjectRegistry;
 use crate::openspec_home;
 use crate::openspec_tasks::{
-    beads_by_change_from_snapshot,
+    beads_by_change_from_snapshot, beads_for_changes_from_snapshot,
     files::{files_below, preset_links, TaskRules, TaskText, TASKS},
     plan_files, replace_if_unchanged, resolve_inside_project, tick, Bead, SyncPlan, TaskDifference,
     WriteOutcome,
@@ -586,6 +586,13 @@ async fn list_changes_in(folder: &str) -> Result<Vec<ChangeInfo>, String> {
     if let Some(remote) = RemoteFolder::parse(folder)? {
         return remote_changes(&remote).await;
     }
+    let folder = folder.to_owned();
+    tokio::task::spawn_blocking(move || list_local_changes_in(&folder))
+        .await
+        .map_err(|error| format!("OpenSpec change listing failed: {error}"))
+}
+
+fn list_local_changes_in(folder: &str) -> Vec<ChangeInfo> {
     let base = changes_dir(folder);
     let arch = archive_dir(folder);
 
@@ -625,7 +632,7 @@ async fn list_changes_in(folder: &str) -> Result<Vec<ChangeInfo>, String> {
     // Sort: active before archived, then alphabetically
     results.sort_by(|a, b| a.is_archived.cmp(&b.is_archived).then(a.name.cmp(&b.name)));
 
-    Ok(results)
+    results
 }
 
 /// Read the raw content of a specific artifact file within a change directory.
@@ -860,51 +867,82 @@ fn count_files(
     }
 }
 
+async fn load_openspec_tasks(
+    project_path: &str,
+) -> Result<Vec<(ChangeInfo, TaskProgressState)>, String> {
+    let folder = openspec_home::folder(project_path).await?;
+    let changes = list_changes_in(&folder).await?;
+    if !changes.iter().any(|info| info.has_tasks) {
+        return Ok(changes
+            .into_iter()
+            .map(|info| (info, TaskProgressState::Missing))
+            .collect());
+    }
+    if let Some(counts) = remote_task_counts(&folder, &changes).await? {
+        return Ok(changes
+            .into_iter()
+            .map(|info| {
+                let tasks = if !info.has_tasks {
+                    TaskProgressState::Missing
+                } else {
+                    let folder = change_folder(&info);
+                    let count = |file: &String| match &counts {
+                        Ok(counts) => counts
+                            .get(&format!("{folder}/{file}"))
+                            .cloned()
+                            .ok_or_else(|| format!("Failed to read {file}")),
+                        Err(error) => Err(error.clone()),
+                    };
+                    count_files(info.task_files.iter().map(count))
+                };
+                (info, tasks)
+            })
+            .collect());
+    }
+    let root = std::path::PathBuf::from(folder);
+    tokio::task::spawn_blocking(move || {
+        changes
+            .into_iter()
+            .map(|info| {
+                let tasks = if !info.has_tasks {
+                    TaskProgressState::Missing
+                } else {
+                    let folder = root.join(change_folder(&info));
+                    let count = |file: &String| {
+                        read_inside(&root, &folder.join(file))?
+                            .map(|text| parse_progress(&text))
+                            .ok_or_else(|| format!("Failed to read {file}"))
+                    };
+                    count_files(info.task_files.iter().map(count))
+                };
+                (info, tasks)
+            })
+            .collect()
+    })
+    .await
+    .map_err(|error| format!("OpenSpec task reader failed: {error}"))
+}
+
 pub(crate) async fn load_change_summaries(
     project_path: &str,
     source: Option<&BeadsDataSource>,
 ) -> Result<ChangeSummariesResponse, String> {
-    let folder = openspec_home::folder(project_path).await?;
-    let changes = list_changes_in(&folder).await?;
-    let (revision, beads_error, snapshot) = match source {
-        Some(source) => match source.snapshot().await {
-            Ok(snapshot) => (snapshot.revision, None, Some(snapshot)),
-            Err(error) => (0, Some(error), None),
-        },
-        None => (0, None, None),
+    let openspec_fut = load_openspec_tasks(project_path);
+    let snapshot_fut = async {
+        match source {
+            Some(source) => match source.snapshot().await {
+                Ok(snapshot) => (snapshot.revision, None, Some(snapshot)),
+                Err(error) => (0, Some(error), None),
+            },
+            None => (0, None, None),
+        }
     };
+    let (changes_result, (revision, beads_error, snapshot)) =
+        tokio::join!(openspec_fut, snapshot_fut);
+    let changes_with_tasks = changes_result?;
 
-    let remote_counts = if changes.iter().any(|info| info.has_tasks) {
-        remote_task_counts(&folder, &changes).await?
-    } else {
-        None
-    };
-    let project_root = Path::new(&folder);
-
-    let mut summaries = Vec::with_capacity(changes.len());
-    for info in changes {
-        let tasks = if !info.has_tasks {
-            TaskProgressState::Missing
-        } else if let Some(counts) = &remote_counts {
-            let folder = change_folder(&info);
-            let count = |file: &String| match counts {
-                Ok(counts) => counts
-                    .get(&format!("{folder}/{file}"))
-                    .cloned()
-                    .ok_or_else(|| format!("Failed to read {file}")),
-                Err(error) => Err(error.clone()),
-            };
-            count_files(info.task_files.iter().map(count))
-        } else {
-            let folder = project_root.join(change_folder(&info));
-            let count = |file: &String| {
-                read_inside(project_root, &folder.join(file))?
-                    .map(|text| parse_progress(&text))
-                    .ok_or_else(|| format!("Failed to read {file}"))
-            };
-            count_files(info.task_files.iter().map(count))
-        };
-
+    let mut summaries = Vec::with_capacity(changes_with_tasks.len());
+    for (info, tasks) in changes_with_tasks {
         let beads = match (&snapshot, &beads_error) {
             (Some(snapshot), _) => {
                 let progress = change_beads_progress(snapshot, &info.slug);
@@ -1038,7 +1076,7 @@ pub async fn reconcile_tasks_checkboxes_from_snapshot(
     snapshot: &IssueSnapshot,
     only_changes: Option<&std::collections::HashSet<String>>,
 ) -> SyncReport {
-    if project_path.starts_with("ssh://") {
+    if only_changes.is_some_and(|only| only.is_empty()) {
         return empty_sync_report();
     }
     let folder = match openspec_home::folder(project_path).await {
@@ -1051,9 +1089,27 @@ pub async fn reconcile_tasks_checkboxes_from_snapshot(
     };
     let project_path = folder.as_str();
     let is_wanted = |slug: &String| only_changes.is_none_or(|only| only.contains(slug));
-    let by_change = beads_by_change_from_snapshot(snapshot);
+    let by_change = match only_changes {
+        Some(only) => beads_for_changes_from_snapshot(snapshot, only),
+        None => beads_by_change_from_snapshot(snapshot),
+    };
+    if let Some(ssh) = SshWorkspace::parse(project_path).ok().flatten() {
+        return match remote_active_changes(&RemoteFolder::Ssh(ssh.clone())).await {
+            Ok(mut changes) => {
+                changes.retain(|change| is_wanted(&change.name));
+                reconcile_ssh_changes_with_beads(&ssh, &changes, &by_change).await
+            }
+            Err(error) => {
+                let mut report = empty_sync_report();
+                report.errors.push(error);
+                report
+            }
+        };
+    }
     if let Some(wsl) = WslWorkspace::parse(project_path).ok().flatten() {
-        let mut changes = wsl_active_changes(&wsl).await;
+        let mut changes = remote_active_changes(&RemoteFolder::Wsl(wsl.clone()))
+            .await
+            .unwrap_or_default();
         changes.retain(|change| is_wanted(&change.name));
         return reconcile_wsl_changes_with_beads(&wsl, &changes, &by_change).await;
     }
@@ -1062,11 +1118,10 @@ pub async fn reconcile_tasks_checkboxes_from_snapshot(
     reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
 }
 
-async fn wsl_active_changes(wsl: &WslWorkspace) -> Vec<ChangeInfo> {
-    let remote = RemoteFolder::Wsl(wsl.clone());
-    let mut changes = remote_changes(&remote).await.unwrap_or_default();
+async fn remote_active_changes(remote: &RemoteFolder) -> Result<Vec<ChangeInfo>, String> {
+    let mut changes = remote_changes(remote).await?;
     changes.retain(|change| !change.is_archived && change.has_tasks);
-    changes
+    Ok(changes)
 }
 
 fn active_change_slugs(project_path: &str) -> Vec<String> {
@@ -1107,6 +1162,92 @@ impl SyncReport {
         let ticks = u32::try_from(ticks).unwrap_or(u32::MAX);
         self.lines_flipped = self.lines_flipped.saturating_add(ticks);
     }
+}
+
+async fn reconcile_ssh_changes_with_beads(
+    ssh: &SshWorkspace,
+    changes: &[ChangeInfo],
+    by_change: &std::collections::HashMap<String, Vec<Bead>>,
+) -> SyncReport {
+    let mut report = empty_sync_report();
+    for change in changes {
+        report.changes_scanned = report.changes_scanned.saturating_add(1);
+        let beads = by_change
+            .get(&change.name)
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        if let Err(error) = sync_ssh_change(ssh, change, beads, &mut report, || {}).await {
+            report.errors.push(format!("{}/{error}", change.name));
+        }
+    }
+    report
+}
+
+/// Ticks finished tasks for one change on an SSH host using conflict-checked atomic replacement.
+/// If a file changes between reading and writing, re-reads and retries once; if still changing,
+/// skips the write without overwriting concurrent edits.
+async fn sync_ssh_change(
+    ssh: &SshWorkspace,
+    change: &ChangeInfo,
+    beads: &[Bead],
+    report: &mut SyncReport,
+    mut before_write: impl FnMut(),
+) -> Result<(), String> {
+    let change_id = &change.name;
+    if validate_change_id(change_id).is_err() {
+        return Ok(());
+    }
+    for file in &change.task_files {
+        check_remote_artifact(change_id, file)?;
+    }
+    for is_last in [false, true] {
+        let mut files = Vec::with_capacity(change.task_files.len());
+        for file in &change.task_files {
+            let args = [
+                "sh",
+                "-c",
+                SSH_READ_ARTIFACT,
+                "openspec-artifact",
+                change_id,
+                file,
+                "active-only",
+            ];
+            let Ok(text) = ssh.text(&args).await else {
+                return Ok(());
+            };
+            files.push((file.clone(), text));
+        }
+        if files.is_empty() {
+            return Ok(());
+        }
+        let tasks = TaskText::new(files);
+        let plan = plan_files(change_id, &tasks, beads);
+        let mut changed = None;
+        for (file, text, markers) in tasks.split(&plan.ticks) {
+            let updated = String::from_utf8(tick(text, &markers))
+                .map_err(|error| format!("{file}: invalid UTF-8: {error}"))?;
+            let path = format!("{}/{file}", change_folder(change));
+            before_write();
+            match crate::commands::spec_review::files::replace_there(ssh, &path, text, &updated)
+                .await
+            {
+                Ok(true) => report.add_ticks(markers.len()),
+                Ok(false) => changed = Some(file.to_owned()),
+                Err(error) => return Err(format!("{file}: write failed: {error}")),
+            }
+        }
+        match changed {
+            None => {
+                report.add(plan);
+                return Ok(());
+            }
+            Some(file) if is_last => {
+                return Err(format!("{file}: changed while syncing; write skipped"));
+            }
+            Some(_) => {}
+        }
+    }
+    Ok(())
 }
 
 async fn reconcile_wsl_changes_with_beads(
@@ -2018,6 +2159,154 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(&marker).unwrap().trim(),
             "validate add-greeting --type change --json --no-interactive"
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn ssh_reconcile_ticks_closed_tasks_without_removing_existing_ticks() {
+        use crate::commands::spec_review::remote::test_host;
+        let dir = project_with_workflows();
+        let alpha_tasks = dir.path().join("openspec/changes/alpha/tasks.md");
+        std::fs::write(
+            &alpha_tasks,
+            "- [x] 1.1 Already ticked but open\n- [ ] 1.2 Closed in beads\n- [ ] 1.3 Still open\n",
+        )
+        .unwrap();
+        let programs = tempfile::tempdir().unwrap();
+        let address = test_host::address(programs.path(), dir.path());
+
+        let snapshot = IssueSnapshot::from_values(&[
+            serde_json::json!({
+                "id": "a-1", "title": "1.1 Already ticked but open", "status": "open",
+                "issue_type": "task", "labels": ["openspec:alpha"]
+            }),
+            serde_json::json!({
+                "id": "a-2", "title": "1.2 Closed in beads", "status": "closed",
+                "issue_type": "task", "labels": ["openspec:alpha"]
+            }),
+            serde_json::json!({
+                "id": "a-3", "title": "1.3 Still open", "status": "open",
+                "issue_type": "task", "labels": ["openspec:alpha"]
+            }),
+            serde_json::json!({
+                "id": "b-1", "title": "2.1 Form", "status": "closed",
+                "issue_type": "task", "labels": ["openspec:beta"]
+            }),
+        ]);
+
+        // Selective only_changes only reconciles alpha and leaves beta untouched.
+        let only = std::collections::HashSet::from(["alpha".to_string()]);
+        let report =
+            reconcile_tasks_checkboxes_from_snapshot(&address, &snapshot, Some(&only)).await;
+        assert_eq!(report.errors, Vec::<String>::new());
+        assert_eq!(report.changes_scanned, 1);
+        assert_eq!(report.lines_flipped, 1);
+        assert_eq!(
+            std::fs::read_to_string(&alpha_tasks).unwrap(),
+            "- [x] 1.1 Already ticked but open\n- [x] 1.2 Closed in beads\n- [ ] 1.3 Still open\n"
+        );
+        assert_eq!(report.differences.len(), 1);
+        assert_eq!(report.differences[0].kind, DifferenceKind::TickedButOpen);
+        assert_eq!(report.differences[0].issue_ids, ["a-1"]);
+        // Beta was not in only_changes so it was not ticked yet.
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("openspec/changes/beta/work/page/form.md"))
+                .unwrap(),
+            "- [ ] 2.1 Form\n- [x] 2.2 Send\n"
+        );
+
+        // Full reconcile now ticks beta as well.
+        let full = reconcile_tasks_checkboxes_from_snapshot(&address, &snapshot, None).await;
+        assert_eq!(full.errors, Vec::<String>::new());
+        assert_eq!(full.lines_flipped, 1);
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("openspec/changes/beta/work/page/form.md"))
+                .unwrap(),
+            "- [x] 2.1 Form\n- [x] 2.2 Send\n"
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn ssh_reconcile_never_overwrites_concurrent_edits() {
+        use crate::commands::spec_review::remote::test_host;
+        let dir = tempfile::tempdir().unwrap();
+        let change_dir = dir.path().join("openspec/changes/alpha");
+        std::fs::create_dir_all(&change_dir).unwrap();
+        let tasks_path = change_dir.join("tasks.md");
+        std::fs::write(&tasks_path, "- [ ] 1.1 First\n- [ ] 1.2 Second\n").unwrap();
+
+        let programs = tempfile::tempdir().unwrap();
+        let address = test_host::address(programs.path(), dir.path());
+        let ssh = SshWorkspace::parse(&address).unwrap().unwrap();
+        let snapshot = IssueSnapshot::from_values(&[serde_json::json!({
+            "id": "a-1", "title": "1.1 First", "status": "closed",
+            "issue_type": "task", "labels": ["openspec:alpha"]
+        })]);
+        let by_change = beads_by_change_from_snapshot(&snapshot);
+        let change = ChangeInfo {
+            name: "alpha".into(),
+            slug: "alpha".into(),
+            is_archived: false,
+            has_proposal: false,
+            has_design: false,
+            has_tasks: true,
+            task_files: vec![TASKS.into()],
+            last_modified: None,
+            specs: vec![],
+        };
+
+        // 1. A single concurrent edit between read and write triggers a re-read and is preserved.
+        let mut edited_once = false;
+        let mut report = empty_sync_report();
+        sync_ssh_change(&ssh, &change, &by_change["alpha"], &mut report, || {
+            if !edited_once {
+                edited_once = true;
+                std::fs::write(
+                    &tasks_path,
+                    "- [ ] 1.1 First\n- [ ] 1.2 Second\n- [ ] 1.3 Added concurrently\n",
+                )
+                .unwrap();
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(report.lines_flipped, 1);
+        assert_eq!(
+            std::fs::read_to_string(&tasks_path).unwrap(),
+            "- [x] 1.1 First\n- [ ] 1.2 Second\n- [ ] 1.3 Added concurrently\n"
+        );
+
+        // 2. If concurrent edits keep landing before every write attempt, the write is skipped
+        //    with an error and the latest concurrent edit stays intact.
+        std::fs::write(&tasks_path, "- [ ] 1.1 First\n").unwrap();
+        let mut counter = 0usize;
+        let mut conflict_report = empty_sync_report();
+        let err = sync_ssh_change(
+            &ssh,
+            &change,
+            &by_change["alpha"],
+            &mut conflict_report,
+            || {
+                counter += 1;
+                std::fs::write(
+                    &tasks_path,
+                    format!("- [ ] 1.1 First\n<!-- edit {counter} -->\n"),
+                )
+                .unwrap();
+            },
+        )
+        .await
+        .unwrap_err();
+        assert!(
+            err.contains("changed while syncing; write skipped"),
+            "{err}"
+        );
+        assert_eq!(conflict_report.lines_flipped, 0);
+        assert_eq!(
+            std::fs::read_to_string(&tasks_path).unwrap(),
+            format!("- [ ] 1.1 First\n<!-- edit {counter} -->\n")
         );
     }
 }

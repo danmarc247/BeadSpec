@@ -18,7 +18,12 @@ use tauri::{AppHandle, Emitter, State};
 type Settings<'a> = State<'a, Arc<Mutex<AppSettings>>>;
 
 fn configured_path(settings: &Settings<'_>) -> String {
-    settings.lock().unwrap().binary_paths.gitnexus.clone()
+    settings
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .binary_paths
+        .gitnexus
+        .clone()
 }
 
 #[tauri::command]

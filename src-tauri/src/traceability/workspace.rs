@@ -290,7 +290,7 @@ fn remote_error(error: String) -> ToolError {
 
 #[cfg(all(test, unix))]
 /// What SSH hands to the shell of the other computer for a git command in `folder`.
-pub(super) fn remote_git(folder: &str, args: &[&str]) -> String {
+pub(super) fn remote_git(folder: &str, args: &[&str]) -> Result<String, String> {
     let command: Vec<&str> = ["git"]
         .iter()
         .chain(GIT_SETTINGS)
@@ -299,5 +299,5 @@ pub(super) fn remote_git(folder: &str, args: &[&str]) -> String {
         .collect();
     let command = with_environment(GIT_ENV, &command);
     let command: Vec<&str> = command.iter().map(String::as_str).collect();
-    crate::ssh::remote_command(folder, &command).unwrap()
+    crate::ssh::remote_command(folder, &command)
 }

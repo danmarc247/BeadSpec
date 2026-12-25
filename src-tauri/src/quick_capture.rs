@@ -57,12 +57,14 @@ pub(crate) fn replace(
         return Ok(());
     }
     keys.register(wanted).map_err(|error| {
-        eprintln!("[warn] quick-capture shortcut {wanted}: {error}");
+        crate::app_log::warn(&format!("quick-capture shortcut {wanted}: {error}"));
         format!("“{wanted}” could not be registered. Another program may use it.")
     })?;
     if current.available {
         if let Err(error) = keys.unregister(&current.shortcut) {
-            eprintln!("[warn] the old quick-capture shortcut is still registered: {error}");
+            crate::app_log::warn(&format!(
+                "the old quick-capture shortcut is still registered: {error}"
+            ));
         }
     }
     Ok(())

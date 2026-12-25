@@ -58,7 +58,7 @@ pub async fn validate_binary_path(tool: String, path: String) -> Result<(), Stri
 }
 
 fn shortcut_status(state: &Mutex<crate::AppState>) -> crate::ShortcutStatus {
-    let state = state.lock().unwrap();
+    let state = state.lock().unwrap_or_else(|e| e.into_inner());
     crate::ShortcutStatus {
         shortcut: state.quick_capture_shortcut.clone(),
         available: state.quick_capture_shortcut_available,
@@ -93,7 +93,7 @@ pub async fn register_quick_capture_shortcut(
     static CHANGE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _change = CHANGE.lock().await;
     crate::quick_capture::replace(&app, &shortcut_status(&app_state), &shortcut)?;
-    let mut state = app_state.lock().unwrap();
+    let mut state = app_state.lock().unwrap_or_else(|e| e.into_inner());
     state.quick_capture_shortcut = shortcut;
     state.quick_capture_shortcut_available = true;
     Ok(())

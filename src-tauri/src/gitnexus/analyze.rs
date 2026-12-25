@@ -52,7 +52,7 @@ pub(super) fn state_of(
     root: &Path,
     written: Option<SystemTime>,
 ) -> (Option<Duration>, Option<GitnexusError>) {
-    match RUNS.lock().unwrap().get(root) {
+    match RUNS.lock().unwrap_or_else(|e| e.into_inner()).get(root) {
         Some(Run::Active { since }) => (Some(since.elapsed()), None),
         Some(Run::Failed {
             error,
@@ -80,7 +80,7 @@ impl AnalyzeRun {
     ) -> Result<Self, GitnexusError> {
         let (binary, repo) = session::locate(project_path, settings_path).await?;
         let key = repo.cache_key();
-        let mut runs = RUNS.lock().unwrap();
+        let mut runs = RUNS.lock().unwrap_or_else(|e| e.into_inner());
         if matches!(runs.get(&key), Some(Run::Active { .. })) {
             return Err(GitnexusError::new(
                 GitnexusErrorKind::Busy,
@@ -124,7 +124,9 @@ impl AnalyzeRun {
                 error: error.clone(),
                 index_written: written_at_for_repo(&self.repo).await,
             };
-            RUNS.lock().unwrap().insert(key, failed);
+            RUNS.lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(key, failed);
         }
         result
     }

@@ -79,7 +79,7 @@ fn current<T: Default + Clone + serde::de::DeserializeOwned>(
         return T::default();
     };
     serde_json::from_slice(&bytes).unwrap_or_else(|error| {
-        eprintln!("[warn] {} cannot be read: {error}", file.display());
+        crate::app_log::warn(&format!("{} cannot be read: {error}", file.display()));
         T::default()
     })
 }
@@ -95,7 +95,7 @@ fn save<T: serde::Serialize>(file: &Path, value: &T) -> std::io::Result<()> {
 
 fn store<T: serde::Serialize>(file: Option<&Path>, value: T) -> Known<T> {
     if let Some(Err(error)) = file.map(|file| save(file, &value)) {
-        eprintln!("[warn] What was seen cannot be saved: {error}");
+        crate::app_log::warn(&format!("What was seen cannot be saved: {error}"));
     }
     Known {
         value,

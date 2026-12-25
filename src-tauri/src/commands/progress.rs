@@ -198,45 +198,49 @@ async fn load_progress(
 ) -> Result<ProgressOverview, String> {
     let started = Instant::now();
 
-    // Load OpenSpec plans independently from Beads so partial results still render.
-    let (changes, plans_error) = if include_plans {
-        match list_changes(project_path.clone()).await {
-            Ok(list) => (list, None),
-            Err(err) => (Vec::new(), Some(err)),
+    // Load OpenSpec plans and the shared Beads IssueSnapshot concurrently so
+    // partial results still render if either fails.
+    let openspec_fut = async {
+        if !include_plans {
+            return (Vec::new(), None, HashMap::new());
         }
-    } else {
-        (Vec::new(), None)
-    };
-
-    let checklists = if plans_error.is_none() {
-        read_checklists(&project_path, &changes).await
-    } else {
-        HashMap::new()
+        match list_changes(project_path.clone()).await {
+            Ok(list) => {
+                let checklists = read_checklists(&project_path, &list).await;
+                (list, None, checklists)
+            }
+            Err(err) => (Vec::new(), Some(err), HashMap::new()),
+        }
     };
 
     // Load Beads issues from the shared IssueSnapshot (no extra bd call when warm).
-    let (snapshot, items_error, transport) = match registry.get(&project_path).await {
-        Ok(source) => {
-            let transport_name = match source.status().await.read_transport {
-                crate::bd::api::Transport::Http => "http".to_owned(),
-                crate::bd::api::Transport::Cli => "cli".to_owned(),
-            };
-            match source.snapshot().await {
-                Ok(snap) => (Some(snap), None, transport_name),
-                Err(err) => (None, Some(err), transport_name),
+    let beads_fut = async {
+        match registry.get(&project_path).await {
+            Ok(source) => {
+                let transport_name = match source.status().await.read_transport {
+                    crate::bd::api::Transport::Http => "http".to_owned(),
+                    crate::bd::api::Transport::Cli => "cli".to_owned(),
+                };
+                match source.snapshot().await {
+                    Ok(snap) => (Some(snap), None, transport_name),
+                    Err(err) => (None, Some(err), transport_name),
+                }
             }
+            Err(_) if registry.is_open_without_beads(&project_path).await => {
+                (None, None, "none".to_owned())
+            }
+            Err(_) => (
+                None,
+                Some(format!(
+                    "Project not connected — call connect_project first for '{project_path}'"
+                )),
+                "unknown".to_owned(),
+            ),
         }
-        Err(_) if registry.is_open_without_beads(&project_path).await => {
-            (None, None, "none".to_owned())
-        }
-        Err(_) => (
-            None,
-            Some(format!(
-                "Project not connected — call connect_project first for '{project_path}'"
-            )),
-            "unknown".to_owned(),
-        ),
     };
+
+    let ((changes, plans_error, checklists), (snapshot, items_error, transport)) =
+        tokio::join!(openspec_fut, beads_fut);
 
     let elapsed_ms = started.elapsed().as_millis().min(u32::MAX as u128) as u32;
 

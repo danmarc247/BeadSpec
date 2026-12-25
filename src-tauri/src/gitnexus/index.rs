@@ -543,7 +543,11 @@ async fn needs_rebuild(binary: &Path, repo: &Repo, shadow_mtime: Option<SystemTi
         return false;
     };
     let key = repo.cache_key();
-    let known = PROBED.lock().unwrap().get(&key).copied();
+    let known = PROBED
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&key)
+        .copied();
     if let Some((at, broken)) = known {
         if at == modified {
             return broken;
@@ -552,7 +556,10 @@ async fn needs_rebuild(binary: &Path, repo: &Repo, shadow_mtime: Option<SystemTi
     let broken = session::probe(binary, repo)
         .await
         .is_err_and(|error| error.kind == GitnexusErrorKind::Unreadable);
-    PROBED.lock().unwrap().insert(key, (modified, broken));
+    PROBED
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(key, (modified, broken));
     broken
 }
 

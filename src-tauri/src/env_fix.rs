@@ -15,6 +15,7 @@
 //! so the folders in which installers put tools are added on every system.
 
 use std::collections::HashSet;
+use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
@@ -23,31 +24,43 @@ use std::time::Duration;
 /// normal interactive shell. Safe to call once at startup; subsequent calls
 /// are idempotent.
 pub fn repair_path() {
-    let original = std::env::var("PATH").unwrap_or_default();
-    let mut dirs: Vec<PathBuf> = Vec::new();
+    let original = std::env::var_os("PATH").unwrap_or_default();
+    let shell = shell_path();
+    let fallbacks: Vec<PathBuf> = fallback_dirs().into_iter().map(expand_tilde).collect();
+    let installs = install_dirs();
+    let Some(joined) = build_repaired_path(&original, shell.as_deref(), &fallbacks, &installs)
+    else {
+        return;
+    };
+    std::env::set_var("PATH", &joined);
+    crate::app_log::info(&format!(
+        "[env] repaired PATH = {}",
+        joined.to_string_lossy()
+    ));
+}
 
-    // 1. Pull the user's interactive shell PATH if we can (unix only).
-    if let Some(shell_path) = shell_path() {
-        for d in std::env::split_paths(&shell_path) {
-            dirs.push(d);
-        }
-    }
+/// Pure, deterministic core of [`repair_path`]: merges fallback dirs, shell PATH,
+/// inherited PATH, and future install dirs without touching process state or spawning a shell.
+fn build_repaired_path(
+    original: &OsStr,
+    shell_path: Option<&str>,
+    fallbacks: &[PathBuf],
+    installs: &[PathBuf],
+) -> Option<OsString> {
+    let mut combined: Vec<PathBuf> = Vec::new();
 
-    // 2. Keep the inherited PATH after the shell PATH so anything Tauri set
-    //    (test sandboxes, packaged installs) still wins on equal keys via
-    //    the dedupe below — but is reachable as a fallback.
-    for d in std::env::split_paths(&original) {
-        dirs.push(d);
-    }
-
-    // 3. Prepend curated fallback dirs that may not appear in either above
+    // 1. Prepend curated fallback dirs that may not appear in either PATH below
     //    (e.g. freshly-installed bd before the user opened a new shell).
-    let mut prefix: Vec<PathBuf> = Vec::new();
-    for raw in fallback_dirs() {
-        prefix.push(expand_tilde(raw));
+    combined.extend(fallbacks.iter().cloned());
+
+    // 2. Pull the user's interactive shell PATH if available (unix only).
+    if let Some(shell_path) = shell_path {
+        combined.extend(std::env::split_paths(shell_path));
     }
-    let mut combined = prefix;
-    combined.append(&mut dirs);
+
+    // 3. Keep the inherited PATH after the shell PATH so anything Tauri set
+    //    (test sandboxes, packaged installs) remains reachable as a fallback.
+    combined.extend(std::env::split_paths(original));
 
     // 4. Dedupe while preserving order; drop entries that don't exist.
     let mut seen: HashSet<PathBuf> = HashSet::new();
@@ -55,20 +68,20 @@ pub fn repair_path() {
         .into_iter()
         .filter(|p| !p.as_os_str().is_empty() && p.is_dir() && seen.insert(p.clone()))
         .collect();
+
     // 5. Tools & Updates can create these while the app runs, so they count without existing.
     //    At the end they never hide a program that was found before.
     kept.extend(
-        install_dirs()
-            .into_iter()
-            .filter(|dir| seen.insert(dir.clone())),
+        installs
+            .iter()
+            .filter(|dir| seen.insert((*dir).clone()))
+            .cloned(),
     );
 
     if kept.is_empty() {
-        return;
+        return None;
     }
-    let joined = std::env::join_paths(kept.iter()).unwrap_or_default();
-    std::env::set_var("PATH", &joined);
-    eprintln!("[env] repaired PATH = {}", joined.to_string_lossy());
+    std::env::join_paths(kept.iter()).ok()
 }
 
 /// Add the folders of the interactive shell and the usual install folders behind the ones on
@@ -237,14 +250,41 @@ mod tests {
 
     #[test]
     fn repair_path_is_idempotent_and_nonempty() {
-        repair_path();
-        let first = std::env::var("PATH").unwrap_or_default();
-        repair_path();
-        let second = std::env::var("PATH").unwrap_or_default();
+        let dir = tempfile::tempdir().unwrap();
+        let fallback_dir = dir.path().join("fallback");
+        let shell_dir = dir.path().join("shell");
+        let inherited_dir = dir.path().join("inherited");
+        let missing_dir = dir.path().join("does-not-exist");
+        let future_install = dir.path().join("future-install");
+        for existing in [&fallback_dir, &shell_dir, &inherited_dir] {
+            std::fs::create_dir(existing).unwrap();
+        }
+
+        let inherited = std::env::join_paths([&inherited_dir, &missing_dir]).unwrap();
+        let shell = std::env::join_paths([&shell_dir, &inherited_dir, &missing_dir])
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+        let fallbacks = vec![fallback_dir.clone(), missing_dir.clone()];
+        let installs = vec![future_install.clone()];
+
+        let first = build_repaired_path(&inherited, Some(&shell), &fallbacks, &installs)
+            .expect("repaired PATH must be non-empty");
+        let second = build_repaired_path(&first, Some(&shell), &fallbacks, &installs)
+            .expect("second call must remain non-empty");
+
         assert!(!first.is_empty());
         assert_eq!(first, second, "second call must not drift");
-        // A tool that is installed later is found without a new start of BeadSpec.
-        let dirs: Vec<_> = std::env::split_paths(&second).collect();
-        assert!(install_dirs().iter().all(|dir| dirs.contains(dir)));
+        let dirs: Vec<PathBuf> = std::env::split_paths(&second).collect();
+        assert_eq!(
+            dirs,
+            vec![fallback_dir, shell_dir, inherited_dir, future_install]
+        );
+
+        // When no shell PATH is available (Windows or shell timeout), fallback and inherited still work.
+        let without_shell = build_repaired_path(&inherited, None, &fallbacks, &installs).unwrap();
+        let without_shell_second =
+            build_repaired_path(&without_shell, None, &fallbacks, &installs).unwrap();
+        assert_eq!(without_shell, without_shell_second);
     }
 }

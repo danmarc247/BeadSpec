@@ -930,7 +930,9 @@ pub async fn archive_change(
     .await?;
     // The change is archived either way. A lost review must not look like a failure.
     if let Err(error) = store::follow_archived_change(&app, &folder, &change, &name) {
-        eprintln!("[warn] the review of {change} stays under its old name: {error}");
+        crate::app_log::warn(&format!(
+            "the review of {change} stays under its old name: {error}"
+        ));
     }
     Ok(name)
 }

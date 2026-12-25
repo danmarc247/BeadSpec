@@ -6,6 +6,7 @@ import { useGitViews } from '../../../stores/moduleSettings'
 import type { BinaryPaths } from '../../../stores/settingsStore'
 import { TextInput } from '../../ui/Field'
 import { SettingRow, SettingsGroup } from '../parts'
+import { DiagnosticsSection } from './DiagnosticsSection'
 
 const PROGRAMS: ReadonlyArray<{ id: keyof BinaryPaths; text: string }> = [
   { id: 'bd', text: 'Beads, which stores the issues' },
@@ -58,8 +59,11 @@ export function PathRow({ id, text }: { id: keyof BinaryPaths; text: string }) {
 export function BinaryPathsPage() {
   const gitViews = useGitViews()
   return (
-    <SettingsGroup>
-      {PROGRAMS.filter(({ id }) => gitViews || id !== 'gitnexus').map(program => <PathRow key={program.id} {...program} />)}
-    </SettingsGroup>
+    <>
+      <SettingsGroup>
+        {PROGRAMS.filter(({ id }) => gitViews || id !== 'gitnexus').map(program => <PathRow key={program.id} {...program} />)}
+      </SettingsGroup>
+      <DiagnosticsSection />
+    </>
   )
 }

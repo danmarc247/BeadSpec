@@ -480,6 +480,10 @@ export const commands = {
 	registerQuickCaptureShortcut: (shortcut: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("register_quick_capture_shortcut", { shortcut }, options)),
 	/** Check the path that the settings name for `tool`, one of the fields of `BinaryPaths`. */
 	validateBinaryPath: (tool: string, path: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("validate_binary_path", { tool, path }, options)),
+	/** Return app version, OS/arch, and recent sanitized log lines without tokens or personal paths. */
+	getDiagnosticsReport: (options?: InvokeOptions) => typedError<DiagnosticsReport, string>(__TAURI_INVOKE("get_diagnostics_report", undefined, options)),
+	/** Open the folder containing rotating BeadSpec+ log files in the system file manager. */
+	openLogFolder: (options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("open_log_folder", undefined, options)),
 	/** Which coding agents there are where the project lives, and what they have from BeadSpec+. */
 	inspectCodingAgents: (targetPath: string | null, options?: InvokeOptions) => typedError<CodingAgentsReport, string>(__TAURI_INVOKE("inspect_coding_agents", { targetPath }, options)),
 	/** The exact change an action would make. Changes nothing. */
@@ -2812,6 +2816,17 @@ export type DeletedChange = {
 	name: string,
 	/**  Why it is still there, or partly there. */
 	error: string | null,
+};
+
+/**
+ *  Sanitized diagnostics snapshot returned to the Settings UI.
+ *  Never includes personal filesystem paths or authentication tokens.
+ */
+export type DiagnosticsReport = {
+	app_version: string,
+	os: string,
+	arch: string,
+	log_lines: string[],
 };
 
 export type DiffHunk_Deserialize = {

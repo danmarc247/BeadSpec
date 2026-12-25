@@ -173,7 +173,7 @@ fn workspace_gate(path: &Path) -> Arc<Mutex<()>> {
     let mut gates = GATES
         .get_or_init(Default::default)
         .lock()
-        .expect("workspace gate poisoned");
+        .unwrap_or_else(|e| e.into_inner());
     if let Some(gate) = gates.get(path).and_then(Weak::upgrade) {
         return gate;
     }
@@ -258,15 +258,20 @@ fn parse_json(text: &str) -> Result<Value, String> {
     serde_json::from_str(text).map_err(|e| format!("Invalid Beads JSON: {e}"))
 }
 fn rows(value: Value) -> Result<Vec<Value>, String> {
-    if let Some(array) = value.as_array() {
-        return Ok(array.clone());
-    }
-    for key in ["items", "issues", "edges", "dependencies", "results"] {
-        if let Some(array) = value.get(key).and_then(Value::as_array) {
-            return Ok(array.clone());
+    match value {
+        Value::Array(array) => Ok(array),
+        Value::Object(mut map) => {
+            for key in ["items", "issues", "edges", "dependencies", "results"] {
+                if matches!(map.get(key), Some(Value::Array(_))) {
+                    if let Some(Value::Array(array)) = map.remove(key) {
+                        return Ok(array);
+                    }
+                }
+            }
+            Err("Beads response did not contain a row collection".into())
         }
+        _ => Err("Beads response did not contain a row collection".into()),
     }
-    Err("Beads response did not contain a row collection".into())
 }
 fn field<'a>(value: &'a Value, key: &str) -> &'a str {
     value.get(key).and_then(Value::as_str).unwrap_or("")
@@ -1100,7 +1105,9 @@ impl BeadsDataSource {
         };
         #[cfg(windows)]
         let leash = crate::process::Leash::on(&child)
-            .map_err(|error| eprintln!("[warn] bd serve could outlive BeadSpec+: {error}"))
+            .map_err(|error| {
+                crate::app_log::warn(&format!("bd serve could outlive BeadSpec+: {error}"))
+            })
             .ok();
         // Give WSL startup a tighter budget than connect()'s 30s timeout so that
         // disabled WSL localhost forwarding falls back cleanly to WSL CLI mode.
@@ -1733,5 +1740,19 @@ esac
         let _ = new_proxy.kill().await;
         let _ = new_proxy.wait().await;
         server_task.abort();
+    }
+
+    #[test]
+    fn rows_moves_arrays_from_direct_and_wrapped_responses() {
+        assert_eq!(
+            rows(json!([{"id": "1"}])).unwrap(),
+            vec![json!({"id": "1"})]
+        );
+        assert_eq!(
+            rows(json!({"items": null, "issues": [{"id": "2"}]})).unwrap(),
+            vec![json!({"id": "2"})]
+        );
+        assert!(rows(json!({"other": []})).is_err());
+        assert!(rows(json!("not-an-array")).is_err());
     }
 }

@@ -73,7 +73,11 @@ impl PlanTicks {
             .filter(|(previous, _)| done.is_some() && done == *previous)
             .map(|(_, changes)| changes);
         if only.is_none_or(|changes| !changes.is_empty()) {
-            reconcile_tasks_checkboxes_from_snapshot(project_path, snapshot, only).await;
+            let report =
+                reconcile_tasks_checkboxes_from_snapshot(project_path, snapshot, only).await;
+            for error in &report.errors {
+                crate::app_log::warn(&format!("OpenSpec task sync ({project_path}): {error}"));
+            }
         }
         *self.done.lock().unwrap_or_else(|error| error.into_inner()) = Some(snapshot.revision);
     }

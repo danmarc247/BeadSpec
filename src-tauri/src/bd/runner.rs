@@ -207,7 +207,9 @@ async fn spawn_managed_env(
     let mut stderr = output.stderr;
     let truncated = stdout.len() + stderr.len() > limit;
     if truncated {
-        eprintln!("warn: spawn_managed: output truncated for command {cmd}");
+        crate::app_log::warn(&format!(
+            "spawn_managed: output truncated for command {cmd}"
+        ));
         stdout.truncate(limit);
         stderr.truncate(limit - stdout.len());
     }

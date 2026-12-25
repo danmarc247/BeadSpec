@@ -33,7 +33,9 @@ pub fn apply_settings(app: &AppHandle) {
                 Listener::start(&data_dir, move |request| show(window.clone(), request)).await;
             match started {
                 Ok(started) => *listener = Some(started),
-                Err(error) => eprintln!("[warn] Follow MCP context cannot start: {error}"),
+                Err(error) => {
+                    crate::app_log::warn(&format!("Follow MCP context cannot start: {error}"))
+                }
             }
         }
     });

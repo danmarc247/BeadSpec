@@ -42,7 +42,7 @@ impl ActivityRingBuffer {
         if ts.is_some_and(|epoch| epoch < horizon_epoch) {
             return;
         }
-        let mut guard = self.state.lock().unwrap();
+        let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
         if !guard.ids.insert(event.id.clone()) {
             return;
         }
@@ -66,22 +66,25 @@ impl ActivityRingBuffer {
     pub fn since(&self, since_ts: Option<DateTime<Utc>>, limit: usize) -> Vec<ActivityEvent> {
         let horizon = Utc::now().timestamp() - 7 * 24 * 60 * 60;
         let since_epoch = since_ts.map(|dt| dt.timestamp());
-        let mut items: Vec<ActivityEvent> = self
-            .state
-            .lock()
-            .unwrap()
+        let guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut refs: Vec<&ActivityEvent> = guard
             .events
             .iter()
             .filter(|(epoch, _)| epoch.map(|e| e >= horizon).unwrap_or(true))
             .filter(|(epoch, event)| match (since_ts, since_epoch, epoch) {
-                (Some(since), _, _) => parse_ts(&event.ts).map(|ts| ts > since).unwrap_or(false),
+                (Some(_), Some(se), Some(e)) if *e < se => false,
+                (Some(_), Some(se), Some(e)) if *e > se => true,
+                (Some(since), _, Some(_)) => {
+                    parse_ts(&event.ts).map(|ts| ts > since).unwrap_or(false)
+                }
+                (Some(_), _, None) => false,
                 (None, _, _) => true,
             })
-            .map(|(_, event)| event.clone())
+            .map(|(_, event)| event)
             .collect();
-        items.sort_by(|a, b| b.ts.cmp(&a.ts));
-        items.truncate(limit);
-        items
+        refs.sort_by(|a, b| b.ts.cmp(&a.ts));
+        refs.truncate(limit);
+        refs.into_iter().cloned().collect()
     }
 }
 
@@ -130,7 +133,7 @@ fn project_ring(project: &str) -> Arc<ActivityRingBuffer> {
     PROJECT_RINGS
         .get_or_init(|| Mutex::new(HashMap::new()))
         .lock()
-        .unwrap()
+        .unwrap_or_else(|e| e.into_inner())
         .entry(project.into())
         .or_insert_with(|| Arc::new(ActivityRingBuffer::new()))
         .clone()
@@ -179,12 +182,31 @@ pub fn start_all_sources(handle: AppHandle, project_dir: String) {
 }
 
 pub fn stop_project_sources(project_dir: &str) {
-    let project_dir =
+    let canonical =
         crate::db::pool::canonical_path(project_dir).unwrap_or_else(|_| project_dir.to_string());
     if let Some(started) = STARTED_PROJECTS.get() {
         let mut guard = started.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(handle) = guard.remove(&project_dir) {
+        if let Some(handle) = guard.remove(&canonical) {
             handle.abort();
+        }
+        if canonical != project_dir {
+            if let Some(handle) = guard.remove(project_dir) {
+                handle.abort();
+            }
+        }
+    }
+    if let Some(rings) = PROJECT_RINGS.get() {
+        let mut guard = rings.lock().unwrap_or_else(|e| e.into_inner());
+        guard.remove(project_dir);
+        if canonical != project_dir {
+            guard.remove(&canonical);
+        }
+    }
+    if let Some(seen) = SEEN.get() {
+        let mut guard = seen.lock().unwrap_or_else(|e| e.into_inner());
+        guard.remove(project_dir);
+        if canonical != project_dir {
+            guard.remove(&canonical);
         }
     }
 }
@@ -222,9 +244,13 @@ async fn start_gitnexus_source(handle: AppHandle, project_dir: PathBuf) {
 /// Events that were read before, per project. The lock also keeps two reads from overlapping.
 type SeenEvents = Arc<tokio::sync::Mutex<HashSet<String>>>;
 
+static SEEN: OnceLock<Mutex<HashMap<String, SeenEvents>>> = OnceLock::new();
+
 fn seen_events(project: &str) -> SeenEvents {
-    static SEEN: OnceLock<Mutex<HashMap<String, SeenEvents>>> = OnceLock::new();
-    let mut projects = SEEN.get_or_init(Default::default).lock().unwrap();
+    let mut projects = SEEN
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     projects.entry(project.into()).or_default().clone()
 }
 
@@ -479,5 +505,52 @@ mod tests {
             .unwrap()
             .is_empty());
         assert_eq!(fake.calls().len(), before + 1);
+    }
+
+    #[test]
+    fn since_uses_precomputed_epoch_and_preserves_subsecond_ordering() {
+        let ring = ActivityRingBuffer::new();
+        let base = Utc::now();
+        let sec = DateTime::<Utc>::from_timestamp(base.timestamp(), 200_000_000).unwrap();
+        let earlier_sec = DateTime::<Utc>::from_timestamp(base.timestamp() - 5, 0).unwrap();
+        let same_sec_after =
+            DateTime::<Utc>::from_timestamp(base.timestamp(), 800_000_000).unwrap();
+        let later_sec = DateTime::<Utc>::from_timestamp(base.timestamp() + 2, 0).unwrap();
+
+        ring.push(event(1, earlier_sec));
+        ring.push(event(2, sec));
+        ring.push(event(3, same_sec_after));
+        ring.push(event(4, later_sec));
+
+        let got = ring.since(Some(sec), 10);
+        let ids: Vec<&str> = got.iter().map(|e| e.id.as_str()).collect();
+        assert_eq!(ids, ["4", "3"]);
+    }
+
+    #[test]
+    fn stop_project_sources_evicts_rings_and_seen_sets() {
+        let project = format!(
+            "/beadspec-test-evict-{}",
+            Utc::now().timestamp_nanos_opt().unwrap_or_default()
+        );
+        retain_project_event(&project, event(1, Utc::now()));
+        let _ = seen_events(&project);
+        assert!(PROJECT_RINGS
+            .get()
+            .unwrap()
+            .lock()
+            .unwrap()
+            .contains_key(&project));
+        assert!(SEEN.get().unwrap().lock().unwrap().contains_key(&project));
+
+        stop_project_sources(&project);
+
+        assert!(!PROJECT_RINGS
+            .get()
+            .unwrap()
+            .lock()
+            .unwrap()
+            .contains_key(&project));
+        assert!(!SEEN.get().unwrap().lock().unwrap().contains_key(&project));
     }
 }

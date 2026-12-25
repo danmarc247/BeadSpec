@@ -171,17 +171,21 @@ fn lookup_query(names: &[&str]) -> String {
 /// Split names so that each group fits on one command line.
 fn lookup_batches<'a>(names: &[&'a str]) -> Vec<Vec<&'a str>> {
     let mut batches: Vec<Vec<&str>> = Vec::new();
-    let mut room = 0;
+    let mut current: Vec<&str> = Vec::new();
+    let mut room = LOOKUP_NAME_CHARS;
     for &name in names {
         // The name, its quotes and a comma. `is_identifier` allows nothing that
         // needs an escape.
         let needed = name.len() + 3;
-        if needed > room || batches.is_empty() {
-            batches.push(Vec::new());
+        if needed > room && !current.is_empty() {
+            batches.push(std::mem::take(&mut current));
             room = LOOKUP_NAME_CHARS;
         }
-        room -= needed.min(room);
-        batches.last_mut().unwrap().push(name);
+        room = room.saturating_sub(needed);
+        current.push(name);
+    }
+    if !current.is_empty() {
+        batches.push(current);
     }
     batches
 }

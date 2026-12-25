@@ -184,3 +184,38 @@ async fn replies_are_read_together_and_only_when_a_count_changed() {
     let last = fake.calls().pop().unwrap();
     assert_eq!(last, "show harbor-7qa --include-comments --json");
 }
+
+#[tokio::test]
+async fn joined_server_questions_use_cached_snapshot() {
+    let fake = FakeBd::new();
+    fake.answer(
+        "context",
+        &json!({
+            "beads_dir": format!("{}/.beads", fake.path()),
+            "backend": "http",
+            "dolt_mode": "server",
+            "database": "T"
+        }),
+    );
+    fake.answer("ready", &json!([]));
+    fake.answer(
+        "list",
+        &json!([
+            {"id": "B-1", "title": "Waiting", "status": "open", "labels": ["human"], "description": "Pick A or B"},
+            {"id": "B-2", "title": "Closed", "status": "closed", "labels": ["human"], "description": "Done"},
+            {"id": "B-3", "title": "Deleted", "status": "deleted", "labels": ["human"], "description": "Gone"},
+            {"id": "B-4", "title": "Normal", "status": "open", "labels": ["area:ui"], "description": "Regular"}
+        ]),
+    );
+    let source = fake.connect().await;
+    assert!(source.is_joined());
+
+    let first = questions(&source).await.unwrap();
+    let second = questions(&source).await.unwrap();
+    assert_eq!(first.len(), 1);
+    assert_eq!(first[0]["id"], "B-1");
+    assert_eq!(first[0]["description"], "Pick A or B");
+    assert_eq!(first, second);
+    // Snapshot was populated once and reused on the second call.
+    assert_eq!(fake.count("list"), 1);
+}

@@ -82,6 +82,56 @@ pub fn stable_hash<'a>(parts: impl IntoIterator<Item = &'a str>) -> u64 {
         })
 }
 
+fn hash_json_value(value: Option<&Value>, hasher: &mut impl Hasher) {
+    match value {
+        None => 0u8.hash(hasher),
+        Some(value) => hash_value(value, hasher),
+    }
+}
+
+fn hash_value(value: &Value, hasher: &mut impl Hasher) {
+    match value {
+        Value::Null => 1u8.hash(hasher),
+        Value::Bool(flag) => {
+            2u8.hash(hasher);
+            flag.hash(hasher);
+        }
+        Value::Number(number) => {
+            if let Some(value) = number.as_i64() {
+                3u8.hash(hasher);
+                value.hash(hasher);
+            } else if let Some(value) = number.as_u64() {
+                4u8.hash(hasher);
+                value.hash(hasher);
+            } else if let Some(value) = number.as_f64() {
+                5u8.hash(hasher);
+                value.to_bits().hash(hasher);
+            } else {
+                6u8.hash(hasher);
+            }
+        }
+        Value::String(text) => {
+            7u8.hash(hasher);
+            text.hash(hasher);
+        }
+        Value::Array(items) => {
+            8u8.hash(hasher);
+            items.len().hash(hasher);
+            for item in items {
+                hash_value(item, hasher);
+            }
+        }
+        Value::Object(entries) => {
+            9u8.hash(hasher);
+            entries.len().hash(hasher);
+            for (key, entry) in entries {
+                key.hash(hasher);
+                hash_value(entry, hasher);
+            }
+        }
+    }
+}
+
 fn parse_paused_note(notes: &str) -> Option<String> {
     let mut last: Option<String> = None;
     for line in notes.lines() {
@@ -191,11 +241,7 @@ impl IssueRow {
             "spec_id",
             "metadata",
         ] {
-            value
-                .get(key)
-                .map(Value::to_string)
-                .unwrap_or_default()
-                .hash(&mut hasher);
+            hash_json_value(value.get(key), &mut hasher);
         }
         Self {
             task,
@@ -355,6 +401,8 @@ pub struct IssueSnapshot {
     /// Inbound edges: target ID to (row, kind).
     inbound: HashMap<String, Vec<(usize, String)>>,
     by_change: HashMap<String, Vec<usize>>,
+    /// Rows linked to a change via `spec_id` or `metadata.openspec_change` without a matching label.
+    by_unlabelled_change: HashMap<String, Vec<usize>>,
     /// Built when the first title is compared.
     titles: OnceLock<TitleIndex>,
 }
@@ -422,13 +470,35 @@ impl IssueSnapshot {
         assign_runs(&mut rows, &by_id);
         let mut inbound: HashMap<String, Vec<(usize, String)>> = HashMap::new();
         let mut by_change: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut by_unlabelled_change: HashMap<String, Vec<usize>> = HashMap::new();
         for (index, row) in rows.iter().enumerate() {
             for link in &row.links {
                 let edges = inbound.entry(link.target.clone()).or_default();
                 edges.push((index, link.kind.clone()));
             }
+            let mut has_label = false;
             for slug in row.change_slugs() {
+                has_label = true;
                 by_change.entry(slug.to_owned()).or_default().push(index);
+            }
+            if let Some(linked) = row
+                .spec_id
+                .as_deref()
+                .and_then(crate::openspec_tasks::linked_change)
+            {
+                if !row.change_slugs().any(|slug| slug == linked) {
+                    by_unlabelled_change
+                        .entry(linked.to_owned())
+                        .or_default()
+                        .push(index);
+                }
+            } else if !has_label {
+                if let Some(change) = row.openspec_change.as_deref().filter(|s| !s.is_empty()) {
+                    by_unlabelled_change
+                        .entry(change.to_owned())
+                        .or_default()
+                        .push(index);
+                }
             }
         }
         Self {
@@ -437,6 +507,7 @@ impl IssueSnapshot {
             by_id,
             inbound,
             by_change,
+            by_unlabelled_change,
             titles: OnceLock::new(),
         }
     }
@@ -475,6 +546,17 @@ impl IssueSnapshot {
             .get(slug)
             .into_iter()
             .flatten()
+            .map(|index| self.rows[*index].as_ref())
+            .filter(|row| !row.is_deleted())
+    }
+
+    /// Every non-deleted issue that may belong to `slug` via label, `spec_id`, or `openspec_change`.
+    pub(crate) fn change_candidates(&self, slug: &str) -> impl Iterator<Item = &IssueRow> {
+        self.by_change
+            .get(slug)
+            .into_iter()
+            .flatten()
+            .chain(self.by_unlabelled_change.get(slug).into_iter().flatten())
             .map(|index| self.rows[*index].as_ref())
             .filter(|row| !row.is_deleted())
     }

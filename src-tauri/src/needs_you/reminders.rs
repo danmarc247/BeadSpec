@@ -159,7 +159,7 @@ impl Reminders {
                     .insert(project.workspace.to_owned(), times);
             }
             if let Err(error) = self.save(&stored) {
-                eprintln!("[warn] What was put off cannot be saved: {error}");
+                crate::app_log::warn(&format!("What was put off cannot be saved: {error}"));
             }
         }
         result
@@ -170,7 +170,7 @@ impl Reminders {
             return Stored::default();
         };
         serde_json::from_slice(&bytes).unwrap_or_else(|error| {
-            eprintln!("[warn] {FILE} cannot be read: {error}");
+            crate::app_log::warn(&format!("{FILE} cannot be read: {error}"));
             Stored::default()
         })
     }

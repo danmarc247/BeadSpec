@@ -80,12 +80,37 @@ fn is_waiting(issue: &Value) -> bool {
             .is_some_and(|labels| labels.iter().any(|label| label == "human"))
 }
 
+fn question_value(row: &crate::bd::snapshot::IssueRow) -> Value {
+    let task = &row.task;
+    serde_json::json!({
+        "id": task.id,
+        "title": task.title,
+        "status": task.status,
+        "priority": task.priority,
+        "issue_type": task.task_type,
+        "assignee": task.assignee,
+        "labels": task.labels,
+        "due_at": task.due_at,
+        "created_at": task.created_at,
+        "updated_at": task.updated_at,
+        "description": row.question.as_deref().unwrap_or(""),
+    })
+}
+
 /// Every issue that waits for a person, as Beads returns it.
 pub async fn questions(source: &BeadsDataSource) -> Result<Vec<Value>, String> {
     if source.is_joined() {
         // `bd human list` does not work over a shared server.
-        let mut rows = source.list_issues().await?;
-        rows.retain(is_waiting);
+        let snapshot = source.snapshot().await?;
+        let rows = snapshot
+            .rows()
+            .filter(|row| {
+                !row.is_deleted()
+                    && row.task.status != "closed"
+                    && row.task.labels.iter().any(|label| label == "human")
+            })
+            .map(question_value)
+            .collect();
         return Ok(rows);
     }
     let text = source.run_cli(&["human", "list", "--json"]).await?;

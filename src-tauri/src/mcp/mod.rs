@@ -367,7 +367,7 @@ pub fn run() -> ExitCode {
     let runtime = match tokio::runtime::Runtime::new() {
         Ok(runtime) => runtime,
         Err(error) => {
-            eprintln!("beadspec-mcp cannot start: {error}");
+            crate::app_log::error(&format!("beadspec-mcp cannot start: {error}"));
             return ExitCode::FAILURE;
         }
     };
@@ -377,7 +377,7 @@ pub fn run() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("{error}");
+            crate::app_log::error(&error);
             ExitCode::from(2)
         }
     }

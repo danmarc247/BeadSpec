@@ -1,6 +1,7 @@
 pub mod actions;
 pub mod agent_env;
 pub mod agents;
+pub mod app_log;
 pub mod bd;
 pub mod cass;
 pub mod cli;
@@ -342,6 +343,8 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::app::get_shortcut_status,
         commands::app::register_quick_capture_shortcut,
         commands::app::validate_binary_path,
+        app_log::get_diagnostics_report,
+        app_log::open_log_folder,
         commands::agents::inspect_coding_agents,
         commands::agents::preview_coding_agent_change,
         commands::agents::apply_coding_agent_change,
@@ -401,6 +404,7 @@ pub fn run() {
         .setup(move |app| {
             builder.mount_events(app)?;
             let data_dir = app.path().app_data_dir().ok();
+            app_log::init(data_dir.as_deref());
             app.manage(needs_you::reminders::Reminders::new(data_dir.as_deref()));
             app.manage(seen::Seen::new(data_dir.as_deref()));
             app.manage(gascity::packs::Packs::new(
@@ -448,12 +452,12 @@ pub fn run() {
                 );
                 let shortcut_from_settings = loaded.quick_capture_shortcut.clone();
                 {
-                    let mut s = settings_state.lock().unwrap();
+                    let mut s = settings_state.lock().unwrap_or_else(|e| e.into_inner());
                     *s = loaded;
                 }
                 // Section 6.2: Use shortcut from settings rather than hardcoded default.
                 if !shortcut_from_settings.is_empty() {
-                    let mut s = app_state.lock().unwrap();
+                    let mut s = app_state.lock().unwrap_or_else(|e| e.into_inner());
                     s.quick_capture_shortcut = shortcut_from_settings;
                 }
             }
@@ -465,7 +469,7 @@ pub fn run() {
                 app.listen("settings-changed", move |_event| {
                     let reloaded = crate::settings::load_settings(&handle);
                     openspec_home::use_program(&reloaded.binary_paths.openspec);
-                    *state_clone.lock().unwrap() = reloaded;
+                    *state_clone.lock().unwrap_or_else(|e| e.into_inner()) = reloaded;
                     follow::window::apply_settings(&handle);
                 });
                 follow::window::apply_settings(app.handle());
@@ -475,12 +479,19 @@ pub fn run() {
             // If registration fails (e.g. conflict with another app), log a warning
             // and set available=false — the app continues to work without the shortcut.
             if desktop_hooks {
-                let shortcut = app_state.lock().unwrap().quick_capture_shortcut.clone();
+                let shortcut = app_state
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .quick_capture_shortcut
+                    .clone();
                 let registered = quick_capture::GlobalKeys::register(app.handle(), &shortcut);
                 if let Err(error) = &registered {
-                    eprintln!("[warn] quick-capture global shortcut conflict: {error}");
+                    app_log::warn(&format!("quick-capture global shortcut conflict: {error}"));
                 }
-                app_state.lock().unwrap().quick_capture_shortcut_available = registered.is_ok();
+                app_state
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .quick_capture_shortcut_available = registered.is_ok();
             }
 
             Ok(())

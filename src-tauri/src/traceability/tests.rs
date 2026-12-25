@@ -971,7 +971,8 @@ fn an_ssh_project_gets_the_same_arguments_and_protection() {
     let command = workspace::remote_git(
         folder.to_str().unwrap(),
         &["diff", "HEAD~1", "HEAD", "--", "it's here.txt"],
-    );
+    )
+    .unwrap();
     let output = std::process::Command::new("sh")
         .args(["-c", &command])
         .output()

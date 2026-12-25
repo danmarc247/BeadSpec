@@ -56,20 +56,29 @@ pub(super) async fn end_after(beads_dir: &Path, before: Option<i64>) {
     let Some(record) = record(beads_dir).await else {
         return;
     };
-    let left_by_us = left_running().lock().unwrap().contains(&record.pid);
+    let left_by_us = left_running()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .contains(&record.pid);
     if (before == Some(record.pid) && !left_by_us) || !is_listening(record.port).await {
         return;
     }
     // A server that was stopped the hard way needs a moment to disappear.
     for _ in 0..5 {
         if !is_served(beads_dir).await {
-            left_running().lock().unwrap().remove(&record.pid);
+            left_running()
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&record.pid);
             terminate(record.pid).await;
             return;
         }
         tokio::time::sleep(Duration::from_millis(200)).await;
     }
-    left_running().lock().unwrap().insert(record.pid);
+    left_running()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(record.pid);
 }
 
 /// Whether a `bd serve` runs that uses this database, or that cannot be told apart from one.

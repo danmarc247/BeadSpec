@@ -360,3 +360,65 @@ fn journal_records_move_issues_into_and_out_of_a_run() {
         .unwrap();
     assert_eq!(runs(&gone), [("B-1", None)]);
 }
+
+#[test]
+fn direct_json_hashing_detects_text_and_metadata_changes_across_types() {
+    let base = IssueSnapshot::from_values(&[json!({
+        "id": "B-1",
+        "title": "One",
+        "status": "open",
+        "description": "hello",
+        "metadata": {"count": 1, "active": true, "tags": ["a", null], "nested": {"x": 1.5}}
+    })]);
+    let identical = IssueSnapshot::from_values(&[json!({
+        "id": "B-1",
+        "title": "One",
+        "status": "open",
+        "description": "hello",
+        "metadata": {"count": 1, "active": true, "tags": ["a", null], "nested": {"x": 1.5}}
+    })]);
+    assert!(base.same_rows(&identical));
+
+    for variant in [
+        json!({"id":"B-1","title":"One","status":"open","description":"changed","metadata":{"count":1,"active":true,"tags":["a",null],"nested":{"x":1.5}}}),
+        json!({"id":"B-1","title":"One","status":"open","description":"hello","metadata":{"count":2,"active":true,"tags":["a",null],"nested":{"x":1.5}}}),
+        json!({"id":"B-1","title":"One","status":"open","description":"hello","metadata":{"count":1,"active":false,"tags":["a",null],"nested":{"x":1.5}}}),
+        json!({"id":"B-1","title":"One","status":"open","description":"hello","metadata":{"count":1,"active":true,"tags":["a","b"],"nested":{"x":1.5}}}),
+        json!({"id":"B-1","title":"One","status":"open","description":"hello","metadata":{"count":1,"active":true,"tags":["a",null],"nested":{"x":2.5}}}),
+        json!({"id":"B-1","title":"One","status":"open","description":null,"metadata":{"count":1,"active":true,"tags":["a",null],"nested":{"x":1.5}}}),
+        json!({"id":"B-1","title":"One","status":"open","metadata":{"count":1,"active":true,"tags":["a",null],"nested":{"x":1.5}}}),
+    ] {
+        let other = IssueSnapshot::from_values(std::slice::from_ref(&variant));
+        assert!(!base.same_rows(&other), "should detect change in {variant}");
+    }
+}
+
+#[test]
+fn beads_for_changes_from_snapshot_matches_full_scan_including_unlabelled_links() {
+    let snap = IssueSnapshot::from_values(&[
+        json!({"id":"B-1","title":"1.1 Labelled","status":"closed","issue_type":"task","labels":["openspec:alpha"]}),
+        json!({"id":"B-2","title":"1.2 Spec link only","status":"closed","issue_type":"task","spec_id":"openspec/changes/alpha/tasks.md#1.2~deadbeef"}),
+        json!({"id":"B-3","title":"1.3 Spec overrides label","status":"closed","issue_type":"task","labels":["openspec:beta"],"spec_id":"openspec/changes/alpha/tasks.md#1.3~cafebabe"}),
+        json!({"id":"B-4","title":"1.1 Meta only","status":"open","issue_type":"task","metadata":{"openspec_change":"gamma"}}),
+        json!({"id":"B-5","title":"Epic","status":"open","issue_type":"epic","labels":["openspec:alpha"]}),
+        json!({"id":"B-6","title":"Deleted","status":"deleted","issue_type":"task","labels":["openspec:alpha"]}),
+        json!({"id":"B-7","title":"Unrelated","status":"open","issue_type":"task"}),
+    ]);
+
+    let full = crate::openspec_tasks::beads_by_change_from_snapshot(&snap);
+    for subset in [
+        HashSet::from(["alpha".to_string()]),
+        HashSet::from(["beta".to_string()]),
+        HashSet::from(["gamma".to_string()]),
+        HashSet::from(["alpha".to_string(), "gamma".to_string()]),
+        HashSet::from(["missing".to_string()]),
+    ] {
+        let partial = crate::openspec_tasks::beads_for_changes_from_snapshot(&snap, &subset);
+        for slug in &subset {
+            let expected = full.get(slug).map(Vec::len).unwrap_or(0);
+            let actual = partial.get(slug).map(Vec::len).unwrap_or(0);
+            assert_eq!(actual, expected, "slug={slug} subset={subset:?}");
+        }
+        assert!(partial.keys().all(|k| subset.contains(k)));
+    }
+}

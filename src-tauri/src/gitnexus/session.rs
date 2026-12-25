@@ -164,13 +164,13 @@ struct CacheEntry {
 static CACHE: LazyLock<Mutex<HashMap<CacheKey, CacheEntry>>> = LazyLock::new(Default::default);
 
 fn cached(key: &CacheKey, build: &str) -> Option<Value> {
-    let cache = CACHE.lock().unwrap();
+    let cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     let entry = cache.get(key)?;
     (entry.build == build && entry.stored.elapsed() < CACHE_TTL).then(|| entry.value.clone())
 }
 
 fn store(key: CacheKey, build: &str, value: &Value) {
-    let mut cache = CACHE.lock().unwrap();
+    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     if cache.len() >= CACHE_LIMIT {
         let oldest = cache
             .iter()
@@ -193,7 +193,7 @@ fn store(key: CacheKey, build: &str, value: &Value) {
 pub(super) fn clear_cache(root: &Path) {
     CACHE
         .lock()
-        .unwrap()
+        .unwrap_or_else(|e| e.into_inner())
         .retain(|(cached_root, _), _| cached_root != root);
 }
 

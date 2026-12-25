@@ -100,7 +100,12 @@ impl Ruflo {
     }
 
     fn local(folder: PathBuf, settings: &Arc<Mutex<AppSettings>>) -> Result<Self, String> {
-        let configured = settings.lock().unwrap().binary_paths.ruflo.clone();
+        let configured = settings
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .binary_paths
+            .ruflo
+            .clone();
         let program = find_ruflo_with_override(&configured).ok_or(NOT_FOUND)?;
         Ok(Self(Place::Local { program, folder }))
     }
