@@ -8,6 +8,7 @@ pub mod files;
 pub(crate) mod remote;
 pub mod store;
 pub mod workflow;
+pub mod worktrees;
 
 use std::io::Write;
 use std::path::Path;

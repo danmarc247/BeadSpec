@@ -1,5 +1,6 @@
 pub mod actions;
 pub mod agent_env;
+pub mod agent_runs;
 pub mod agents;
 pub mod app_log;
 pub mod bd;
@@ -25,6 +26,7 @@ pub mod mcp;
 pub mod needs_you;
 pub mod openspec_home;
 pub mod openspec_tasks;
+pub mod openspec_worktrees;
 pub mod openspec_yaml;
 pub mod paths;
 mod process;
@@ -95,6 +97,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         .typ::<follow::FocusRequest>()
         .typ::<actions::catalogue::ActionInfo>()
         .typ::<commands::self_update::AppUpdateProgress>()
+        .typ::<agent_runs::protocol::AgentRunEnvelope>()
         .constant("QUIET_MINUTES", progress::QUIET_MINUTES)
         .constant("ADDED_LATER_MINUTES", progress::ADDED_LATER_MINUTES)
         .constant("DUE_SOON_DAYS", progress::DUE_SOON_DAYS)
@@ -336,6 +339,14 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::spec_review::workflow::list_lifecycle_actions,
         commands::spec_review::workflow::preview_archive,
         commands::spec_review::workflow::archive_change,
+        commands::spec_review::worktrees::list_change_worktrees,
+        commands::spec_review::worktrees::create_change_worktree,
+        commands::spec_review::worktrees::remove_change_worktree,
+        commands::agent_runs::list_agent_runs,
+        commands::agent_runs::start_agent_run,
+        commands::agent_runs::answer_agent_run,
+        commands::agent_runs::stop_agent_run,
+        commands::agent_runs::get_agent_run_log,
         commands::reviews::list_reviews,
         commands::bd_mol::get_epic_ready_snapshot,
         commands::bd_mol::claim_task,
@@ -412,6 +423,7 @@ pub fn run() {
                 gascity::LocalTools::default().home(),
             ));
             app.manage(gascity::packs::PackChanges::new(data_dir.clone()));
+            app.manage(Arc::new(agent_runs::AgentRunManager::new(data_dir.clone())));
             app.manage(tools::latest::VersionBook::new(
                 data_dir,
                 tools::latest::Endpoints::default(),
@@ -510,6 +522,9 @@ pub fn run() {
 /// Ends what BeadSpec+ started.
 async fn stop_programs(app: &tauri::AppHandle) {
     follow::window::stop(app).await;
+    if let Some(runs) = app.try_state::<Arc<agent_runs::AgentRunManager>>() {
+        runs.stop_all().await;
+    }
     crate::tools::exec::stop_running().await;
     app.state::<cli::Cli>().stop_all().await;
     let registry = app.state::<Arc<db::pool::ProjectRegistry>>();

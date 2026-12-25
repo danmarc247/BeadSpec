@@ -294,6 +294,9 @@ pub fn running_work() -> Vec<String> {
     if crate::gitnexus::analyze::is_running() {
         work.push("GitNexus is indexing a project.".to_owned());
     }
+    if crate::agent_runs::has_active_runs() {
+        work.push("An OpenSpec agent run is active.".to_owned());
+    }
     // Windows does not replace the file of a running program.
     if cfg!(windows) && is_server_in_use() {
         work.push(

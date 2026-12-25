@@ -465,6 +465,26 @@ export const commands = {
 	previewArchive: (projectPath: string, change: string, options?: InvokeOptions) => typedError<ArchivePreview, string>(__TAURI_INVOKE("preview_archive", { projectPath, change }, options)),
 	/** Archive a change as previewed. Returns its new folder name. */
 	archiveChange: (projectPath: string, change: string, fingerprint: string, allowUnfinished: boolean, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("archive_change", { projectPath, change, fingerprint, allowUnfinished }, options)),
+	/** Lists Git/Beads worktrees linked to an OpenSpec change. */
+	listChangeWorktrees: (projectPath: string, changeName: string, options?: InvokeOptions) => typedError<ChangeWorktree[], string>(__TAURI_INVOKE("list_change_worktrees", { projectPath, changeName }, options)),
+	/** Creates (or returns an existing) worktree for an OpenSpec change. */
+	createChangeWorktree: (projectPath: string, changeName: string, baseRef: string | null, options?: InvokeOptions) => typedError<ChangeWorktree, string>(__TAURI_INVOKE("create_change_worktree", { projectPath, changeName, baseRef }, options)),
+	/**
+	 * Removes a worktree linked to an OpenSpec change.
+	 * 
+	 * Refuses dirty or unmerged worktrees unless `confirmed` is explicitly true.
+	 */
+	removeChangeWorktree: (projectPath: string, changeName: string, worktreePath: string, confirmed: boolean | null, options?: InvokeOptions) => typedError<WorktreeRemoveOutcome, string>(__TAURI_INVOKE("remove_change_worktree", { projectPath, changeName, worktreePath, confirmed }, options)),
+	/** Lists active and persisted agent runs for a project (optionally filtered by change name). */
+	listAgentRuns: (projectPath: string, changeName: string | null, options?: InvokeOptions) => typedError<AgentRunSummary[], string>(__TAURI_INVOKE("list_agent_runs", { projectPath, changeName }, options)),
+	/** Starts a new agent run under the configured driver, permission mode, and hard limits. */
+	startAgentRun: (request: StartAgentRunRequest_Deserialize, options?: InvokeOptions) => typedError<AgentRunSummary, string>(__TAURI_INVOKE("start_agent_run", { request }, options)),
+	/** Sends a question answer, tool approval/denial, or user follow-up message to an active run. */
+	answerAgentRun: (runId: string, answer: AgentRunAnswer, options?: InvokeOptions) => typedError<AgentRunSummary, string>(__TAURI_INVOKE("answer_agent_run", { runId, answer }, options)),
+	/** Stops an active agent run and kills its process tree cleanly. */
+	stopAgentRun: (runId: string, options?: InvokeOptions) => typedError<AgentRunSummary, string>(__TAURI_INVOKE("stop_agent_run", { runId }, options)),
+	/** Returns the persisted run summary and bounded sanitized event log for `run_id`. */
+	getAgentRunLog: (runId: string, options?: InvokeOptions) => typedError<AgentRunLog, string>(__TAURI_INVOKE("get_agent_run_log", { runId }, options)),
 	listReviews: (projectPath: string, scope: ReviewScope, options?: InvokeOptions) => typedError<ReviewEntry[], string>(__TAURI_INVOKE("list_reviews", { projectPath, scope }, options)),
 	getEpicReadySnapshot: (projectPath: string, epicId: string, options?: InvokeOptions) => typedError<EpicReadySnapshot, string>(__TAURI_INVOKE("get_epic_ready_snapshot", { projectPath, epicId }, options)),
 	claimTask: (projectPath: string, taskId: string, options?: InvokeOptions) => typedError<Task, string>(__TAURI_INVOKE("claim_task", { projectPath, taskId }, options)),
@@ -886,6 +906,19 @@ export type AgentCounts = {
 	quarantined: number | null,
 };
 
+/**  Driver backing an agent run. */
+export type AgentDriverKind = 
+/**  Local fake agent harness used for tests and offline demo sessions. */
+"fake" | 
+/**  External Claude Code CLI (opt-in only, requires explicit confirmation). */
+"claude" | 
+/**  External Codex app-server CLI (opt-in only, requires explicit confirmation). */
+"codex" | 
+/**  External ACP-compatible CLI (Gemini / OpenCode / Copilot; opt-in only). */
+"acp" | 
+/**  User-configured external CLI speaking the BeadSpec+ JSON-lines protocol (opt-in only). */
+"custom";
+
 export type AgentId = "claude_code" | "codex" | "opencode" | "antigravity" | "pi";
 
 export type AgentLineKind = "same" | "added" | "removed" | 
@@ -951,6 +984,93 @@ export type AgentRow = {
 	/**  Supplied by Gas City itself, not one of the user's agents. */
 	housekeeping: boolean,
 	session: SessionRow | null,
+};
+
+/**  User reply sent to an active run via `answer_agent_run`. */
+export type AgentRunAnswer = { kind: "question_answer"; request_id: string; answer: string } | { kind: "tool_approval"; request_id: string; allow: boolean; allow_in_run: boolean } | { kind: "user_message"; text: string };
+
+/**  Ordered event envelope sent over Tauri events and stored in `log.jsonl`. */
+export type AgentRunEnvelope_Deserialize = {
+	run_id: string,
+	seq: number,
+	event: AgentRunEvent_Deserialize,
+};
+
+/**  Ordered event envelope sent over Tauri events and stored in `log.jsonl`. */
+export type AgentRunEnvelope = {
+	run_id: string,
+	seq: number,
+	event: AgentRunEvent,
+};
+
+/**  Normalized event emitted by every agent driver and persisted in the run log. */
+export type AgentRunEvent_Deserialize = { kind: "started"; run_id: string; session_id: string; driver: AgentDriverKind; mode: AgentRunMode; permission_mode: PermissionMode; model?: string | null; ts_ms: number | null } | { kind: "message"; id: string; role: string; text: string; streaming: boolean; ts_ms: number | null } | { kind: "note"; id: string; title: string; body?: string | null; status: string; source: string; ts_ms: number | null } | { kind: "question"; request_id: string; question_id: string; prompt: string; why?: string | null; options: QuestionOption_Deserialize[]; recommended?: string | null; answered?: string | null; ts_ms: number | null } | { kind: "decision"; id: string; title: string; why?: string | null; confirmed_by_user: boolean; ts_ms: number | null } | { kind: "draft"; id: string; summary: string; files: DraftFilePreview[]; ts_ms: number | null } | { kind: "tool_request"; request_id: string; tool_name: string; action: ToolAction_Deserialize; decision: PolicyDecision; reason: string; resolved?: boolean | null; ts_ms: number | null } | { kind: "usage"; turns: number; input_tokens: number; output_tokens: number; cost_usd_estimate: number | null; duration_secs: number; ts_ms: number | null } | { kind: "warning"; message: string; ts_ms: number | null } | { kind: "completed"; summary: string; ts_ms: number | null } | { kind: "stopped"; reason: string; ts_ms: number | null } | { kind: "failed"; message: string; exit_code?: number | null; ts_ms: number | null };
+
+/**  Normalized event emitted by every agent driver and persisted in the run log. */
+export type AgentRunEvent = { kind: "started"; run_id: string; session_id: string; driver: AgentDriverKind; mode: AgentRunMode; permission_mode: PermissionMode; model: string | null; ts_ms: number | null } | { kind: "message"; id: string; role: string; text: string; streaming: boolean; ts_ms: number | null } | { kind: "note"; id: string; title: string; body: string | null; status: string; source: string; ts_ms: number | null } | { kind: "question"; request_id: string; question_id: string; prompt: string; why: string | null; options: QuestionOption[]; recommended: string | null; answered: string | null; ts_ms: number | null } | { kind: "decision"; id: string; title: string; why: string | null; confirmed_by_user: boolean; ts_ms: number | null } | { kind: "draft"; id: string; summary: string; files: DraftFilePreview[]; ts_ms: number | null } | { kind: "tool_request"; request_id: string; tool_name: string; action: ToolAction; decision: PolicyDecision; reason: string; resolved: boolean | null; ts_ms: number | null } | { kind: "usage"; turns: number; input_tokens: number; output_tokens: number; cost_usd_estimate: number | null; duration_secs: number; ts_ms: number | null } | { kind: "warning"; message: string; ts_ms: number | null } | { kind: "completed"; summary: string; ts_ms: number | null } | { kind: "stopped"; reason: string; ts_ms: number | null } | { kind: "failed"; message: string; exit_code: number | null; ts_ms: number | null };
+
+/**  Persisted run summary plus bounded event log. */
+export type AgentRunLog_Deserialize = {
+	run: AgentRunSummary_Deserialize,
+	events: AgentRunEnvelope_Deserialize[],
+	truncated: boolean,
+};
+
+/**  Persisted run summary plus bounded event log. */
+export type AgentRunLog = {
+	run: AgentRunSummary,
+	events: AgentRunEnvelope[],
+	truncated: boolean,
+};
+
+/**  Workflow stage an agent run operates in. */
+export type AgentRunMode = "explore" | "draft" | "build";
+
+/**  Lifecycle state of an agent run. */
+export type AgentRunStatus = "running" | "waiting_for_input" | "completed" | "stopped" | "failed" | "interrupted";
+
+/**  Summary record for a persisted or live agent run. */
+export type AgentRunSummary_Deserialize = {
+	run_id: string,
+	project_path: string,
+	change_name: string,
+	worktree_path?: string | null,
+	driver: AgentDriverKind,
+	mode: AgentRunMode,
+	permission_mode: PermissionMode,
+	limits: RunLimits,
+	status: AgentRunStatus,
+	started_at_ms: number | null,
+	ended_at_ms?: number | null,
+	turns: number,
+	input_tokens: number,
+	output_tokens: number,
+	cost_usd_estimate: number | null,
+	pending_requests: number,
+	last_message?: string | null,
+	stop_reason?: string | null,
+};
+
+/**  Summary record for a persisted or live agent run. */
+export type AgentRunSummary = {
+	run_id: string,
+	project_path: string,
+	change_name: string,
+	worktree_path: string | null,
+	driver: AgentDriverKind,
+	mode: AgentRunMode,
+	permission_mode: PermissionMode,
+	limits: RunLimits,
+	status: AgentRunStatus,
+	started_at_ms: number | null,
+	ended_at_ms: number | null,
+	turns: number,
+	input_tokens: number,
+	output_tokens: number,
+	cost_usd_estimate: number | null,
+	pending_requests: number,
+	last_message: string | null,
+	stop_reason: string | null,
 };
 
 /**  BeadSpec+'s MCP server program where the agents run. */
@@ -1432,6 +1552,28 @@ export type ChangeSummary = {
 	info: ChangeInfo,
 	tasks: TaskProgressState,
 	beads: BeadsChangeState,
+};
+
+/**  One Git worktree linked to an OpenSpec change. */
+export type ChangeWorktree_Deserialize = {
+	path: string,
+	branch?: string | null,
+	head?: string | null,
+	is_main: boolean,
+	is_dirty: boolean,
+	uncommitted_count: number,
+	unpushed_commits: number,
+};
+
+/**  One Git worktree linked to an OpenSpec change. */
+export type ChangeWorktree = {
+	path: string,
+	branch: string | null,
+	head: string | null,
+	is_main: boolean,
+	is_dirty: boolean,
+	uncommitted_count: number,
+	unpushed_commits: number,
 };
 
 export type ChangedFile_Deserialize = {
@@ -3184,6 +3326,15 @@ export type DoltRevision = {
 	to_title: string | null,
 	from_status: string | null,
 	to_status: string | null,
+};
+
+/**  One proposed file inside a Draft preview. */
+export type DraftFilePreview = {
+	/**  Path relative to the change folder (e.g. `proposal.md`, `specs/berths/spec.md`). */
+	path: string,
+	/**  `new` or `changed`. */
+	kind: string,
+	content: string,
 };
 
 /**  Why a closed record is not counted as finished work. */
@@ -5399,6 +5550,15 @@ export type PatchTarget = {
 	rig: string | null,
 };
 
+/**  Rust-enforced permission policy for an agent run. */
+export type PermissionMode = 
+/**  Agent may read files inside the workspace; all writes and commands are denied. */
+"plan_only" | 
+/**  Agent may read files and run safe read-only checks; writes and other commands ask first. */
+"ask_before_write" | 
+/**  Agent may write non-sensitive files inside the workspace; sensitive paths and non-safe commands still ask. */
+"workspace_write";
+
 export type PieceKind = "plan" | "group";
 
 /**  One document of the change's workflow, as its schema defines it. */
@@ -5466,6 +5626,9 @@ export type PlanningSave = { outcome: "saved"; file: SpecFile } |
 { outcome: "conflict"; file: SpecFile | null } | 
 /**  Nothing was written. Without errors, the file can be saved in spite of the warnings. */
 { outcome: "problems"; errors: string[]; warnings: string[] };
+
+/**  Policy verdict decided by Rust before a tool call proceeds. */
+export type PolicyDecision = "allow" | "ask" | "deny";
 
 export type PresetActions_Deserialize = {
 	preset: string,
@@ -5953,6 +6116,20 @@ export type Question = {
 	confirm: string,
 };
 
+/**  Option presented for an agent question. */
+export type QuestionOption_Deserialize = {
+	id: string,
+	label: string,
+	description?: string | null,
+};
+
+/**  Option presented for an agent question. */
+export type QuestionOption = {
+	id: string,
+	label: string,
+	description: string | null,
+};
+
 export type QuietItem = {
 	id: string,
 	title: string,
@@ -6214,6 +6391,16 @@ export type RunCost = {
 };
 
 export type RunKind = "service" | "agent" | "order" | "all_agents" | "runtime" | "provider" | "mcp_server" | "hook" | "command" | "check";
+
+/**  Hard safety limits enforced by the Rust run engine. */
+export type RunLimits = {
+	/**  Maximum wall-clock duration in seconds before the run is terminated. */
+	max_duration_secs: number,
+	/**  Maximum estimated USD cost before the run is terminated. */
+	max_cost_usd_estimate: number | null,
+	/**  Maximum agent turns before the run is terminated. */
+	max_turns: number,
+};
 
 export type RunLook_Deserialize = {
 	run: RunRow_Deserialize,
@@ -6924,6 +7111,42 @@ export type SpecReview = {
 	comments: ReviewComment[],
 };
 
+/**  Request payload for `start_agent_run`. */
+export type StartAgentRunRequest_Deserialize = {
+	project_path: string,
+	change_name: string,
+	worktree_path?: string | null,
+	mode: AgentRunMode,
+	driver: AgentDriverKind,
+	permission_mode: PermissionMode,
+	limits?: RunLimits | null,
+	prompt: string,
+	/**  Must be `true` to start any external driver (non-Fake). Never enabled by default. */
+	external_confirmed: boolean,
+	/**  Optional scenario name for the local Fake driver (ignored by external drivers). */
+	scenario?: string | null,
+	/**  Optional custom command path for `AgentDriverKind::Custom` (ignored unless confirmed). */
+	custom_command?: string | null,
+};
+
+/**  Request payload for `start_agent_run`. */
+export type StartAgentRunRequest = {
+	project_path: string,
+	change_name: string,
+	worktree_path: string | null,
+	mode: AgentRunMode,
+	driver: AgentDriverKind,
+	permission_mode: PermissionMode,
+	limits: RunLimits | null,
+	prompt: string,
+	/**  Must be `true` to start any external driver (non-Fake). Never enabled by default. */
+	external_confirmed: boolean,
+	/**  Optional scenario name for the local Fake driver (ignored by external drivers). */
+	scenario: string | null,
+	/**  Optional custom command path for `AgentDriverKind::Custom` (ignored unless confirmed). */
+	custom_command: string | null,
+};
+
 export type StartedFormula_Deserialize = {
 	/**  The issue that holds the run. */
 	id: string,
@@ -7395,6 +7618,12 @@ export type ToolActionResult = {
 	output: string,
 	truncated: boolean,
 };
+
+/**  Action requested by an agent tool call before execution. */
+export type ToolAction_Deserialize = { kind: "read"; path: string } | { kind: "write"; path: string } | { kind: "command"; command: string; cwd?: string | null } | { kind: "other"; name: string; detail: string };
+
+/**  Action requested by an agent tool call before execution. */
+export type ToolAction = { kind: "read"; path: string } | { kind: "write"; path: string } | { kind: "command"; command: string; cwd: string | null } | { kind: "other"; name: string; detail: string };
 
 export type ToolGroup = 
 /**  The tools that BeadSpec+ shows the data of. */
@@ -8172,6 +8401,11 @@ export type WorkspaceContext = {
 	label_worktree: string,
 	label_repo: string,
 };
+
+/**  Outcome of attempting to remove a change worktree. */
+export type WorktreeRemoveOutcome = { outcome: "removed"; path: string } | 
+/**  Removal stopped because the worktree has uncommitted or unmerged work. */
+{ outcome: "needs_confirmation"; path: string; dirty_files: string[]; unpushed_commits: number; reason: string };
 
 export type WriteOutcome = 
 /**  gc took it. Whether the agent read it shows only in the conversation. */

@@ -21,6 +21,7 @@ import { Skeleton } from '../ui/Skeleton'
 import { ImportDialog } from './ImportDialog'
 import { ChangeActions } from './LifecycleActions'
 import { PlanDifferences } from './PlanDifferences'
+import { WorktreePanel } from './WorktreePanel'
 import { ChangeDocuments } from './planning/ChangeDocuments'
 import { IssueNotice, Notice, ProgressBar, Section } from './parts'
 
@@ -183,6 +184,9 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
                 </div>
               )}
           </Section>}
+          {!isArchived && !isSample() && (
+            <WorktreePanel project={project} change={name} canWrite={canWrite} />
+          )}
         </aside>
       </div>
       {importing && <ImportDialog project={project} change={name} onClose={() => setImporting(false)} />}

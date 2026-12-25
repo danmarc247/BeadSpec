@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import type { OpenSpecState } from '../../hooks/useHashState'
@@ -23,6 +23,8 @@ import { StoreLine } from './PlanningStore'
 import { RequirementReview } from './RequirementReview'
 import { HelpLink } from '../help/HelpLink'
 import { NewsNote } from '../unseen/News'
+
+const AgentSessionView = lazy(() => import('./agent-session/AgentSessionView'))
 
 interface ChangePageProps {
   project: string
@@ -73,6 +75,7 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
             <Tabs.Trigger value="requirements">
               Requirements{review.progress.total > 0 && <span className="ml-1.5 tabular-nums text-(--color-fg-subtle)">{review.progress.accepted}/{review.progress.total}</span>}
             </Tabs.Trigger>
+            <Tabs.Trigger value="agent">Explore &amp; Build</Tabs.Trigger>
             {showsCode && <Tabs.Trigger value="code">Code changes</Tabs.Trigger>}
           </Tabs.List>
         </div>
@@ -112,6 +115,24 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
                 project={project} review={review} validation={validation} actions={actions} canEdit={canWrite}
                 initial={requirement} onFinish={() => open('overview')}
               />
+            </Tabs.Content>
+            <Tabs.Content value="agent" className="min-h-0 flex-1">
+              <Suspense
+                fallback={
+                  <div role="status" aria-label="Loading Explore and Build" className="mx-auto w-full max-w-4xl space-y-4 p-6">
+                    <Skeleton className="h-10 w-full rounded-lg" />
+                    <Skeleton className="h-48 w-full rounded-lg" />
+                  </div>
+                }
+              >
+                <AgentSessionView
+                  project={project}
+                  change={change}
+                  slug={slug}
+                  source={review.source}
+                  canWrite={canWrite}
+                />
+              </Suspense>
             </Tabs.Content>
           </>
         )}

@@ -5,6 +5,9 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 ## [Unreleased]
 
 ### Added
+- **OpenSpec change worktrees:** create, inspect, open in editor or folder, and safely remove a dedicated Git/Beads worktree (`change/<slug>`) per change with confirmation before removing uncommitted or unmerged work
+- **Agent run engine with local fake-agent harness:** normalized event streaming, Rust-enforced `plan_only` / `ask_before_write` / `workspace_write` permissions, configurable duration/budget/turn limits, clean process-group cancellation, and sanitized bounded run logs
+- **OpenSpec Explore & Build view:** lazy-loaded Explore (chat + Notes, Open Questions, Decisions), Draft / Outline (preview and apply files), and Build (worktree run controls, approval prompts, Stop, or Gas City handoff) with opt-in confirmation required for external agents
 - Dedicated guide pages for **GitNexus** (index status, Code flows, Symbol page, and Impact) and **Large projects** (snapshots, virtualization, limits, Live Mode, and safe `bd gc --skip-decay` compaction)
 - Automated documentation checks for internal links and images (`bun run docs:check-links`) and keyboard shortcut parity against `src/lib/shortcuts.ts`
 - **Privacy** in the help and the guide lists every connection of BeadSpec+, what is sent and what switches it on. Automated tests fail on unreviewed hosts, network libraries or spawned commands

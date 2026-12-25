@@ -14,6 +14,7 @@ import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
 import { createAgentAppHandlers } from './agentApps'
 import { createAgentsHandlers } from './agents'
+import { createAgentRunHandlers } from './agentRuns'
 import { createFormulaHandlers } from './formulas'
 import { createIssueChangeHandlers } from './issueChanges'
 import { createLocationHandlers } from './locations'
@@ -286,6 +287,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ...createSeenHandlers(options, project),
     ...createToolsHandlers(options),
     ...createAgentsHandlers(options.agents),
+    ...createAgentRunHandlers(repoName),
 
     // Activity
     listRecentEvents: (_path, limit) => (scenario === 'empty' || limit === 0 ? [] : EVENTS.slice(-limit)),

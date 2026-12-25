@@ -1113,8 +1113,14 @@ pub async fn reconcile_tasks_checkboxes_from_snapshot(
         changes.retain(|change| is_wanted(&change.name));
         return reconcile_wsl_changes_with_beads(&wsl, &changes, &by_change).await;
     }
+    let active_worktrees = crate::openspec_worktrees::active_worktree_slugs(project_path);
     let mut change_slugs = active_change_slugs(project_path);
-    change_slugs.retain(is_wanted);
+    change_slugs.retain(|slug| {
+        is_wanted(slug)
+            && !active_worktrees.contains(slug)
+            && crate::openspec_worktrees::validate_change_slug(slug)
+                .map_or(true, |normalized| !active_worktrees.contains(&normalized))
+    });
     reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
 }
 

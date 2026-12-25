@@ -69,6 +69,7 @@ it('the guide names every host that BeadSpec+ contacts', () => {
 
 it('tools are started in the reviewed places only, with their usage statistics off', () => {
   expect(usesOf(/Command::new\(/g)).toEqual([
+    'agent_runs/mod.rs: 1', // fake or explicitly confirmed opt-in agent driver
     'bd/api.rs: 3', // bd
     'bd/api/proxy.rs: 1', // taskkill, a part of Windows
     'bd/runner.rs: 1', // every other tool, also ssh and wsl.exe
@@ -77,14 +78,17 @@ it('tools are started in the reviewed places only, with their usage statistics o
     'gascity/contexts/auth.rs: 3', // saved credential/grant helpers (unix/windows) and credential provider (`env_clear`)
     'gitnexus/runner.rs: 1', // gitnexus
     'launch.rs: 1', // programs that the user opens, which keep their own settings
+    'openspec_worktrees.rs: 2', // git and bd worktree management for OpenSpec changes
     'tools/exec.rs: 1', // installers and All commands
     'wsl.rs: 2', // wsl.exe, where `wsl_exec_argv` passes the switches on
   ])
   expect(usesOf(/\.without_statistics\(\)/g)).toEqual([
+    'agent_runs/mod.rs: 1',
     'bd/api.rs: 2',
     'bd/runner.rs: 1',
     'gascity/contexts/auth.rs: 1',
     'gitnexus/runner.rs: 1',
+    'openspec_worktrees.rs: 2',
     'tools/exec.rs: 1',
   ])
   expect(usesOf(/tool_privacy::assignments\(\)/g)).toEqual(['ssh.rs: 1', 'wsl.rs: 1'])
