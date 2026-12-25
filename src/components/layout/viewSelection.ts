@@ -1,5 +1,6 @@
 import { tabKey, type TabKey, type TopLevelView } from '../../lib/tabs'
 import type { WorkspaceRole } from '../../stores/moduleSettings'
+import type { IconName } from '../ui/Icon'
 
 export type { TopLevelView }
 
@@ -12,30 +13,56 @@ export interface ViewCapabilities {
 }
 
 export type ViewGroup = 'work' | 'insights' | 'modules'
+export type SidebarGroup = 'work' | 'planning' | 'automation' | 'code'
+
+export const SIDEBAR_GROUPS: ReadonlyArray<{ id: SidebarGroup; label: string }> = [
+  { id: 'work', label: 'Work' },
+  { id: 'planning', label: 'Planning' },
+  { id: 'automation', label: 'Automation' },
+  { id: 'code', label: 'Code' },
+]
+
+export const VIEW_ICON: Record<TopLevelView, IconName> = {
+  'needs-you': 'Bell',
+  all: 'ListTodo',
+  focus: 'User',
+  ready: 'CircleCheck',
+  board: 'Columns3',
+  progress: 'Gauge',
+  health: 'Activity',
+  activity: 'Clock',
+  processes: 'GitBranch',
+  memory: 'Brain',
+  changes: 'FileText',
+  gascity: 'Bot',
+  tracker: 'Link2',
+  'past-sessions': 'TextSearch',
+}
 
 export interface ViewItem {
   id: TopLevelView
   label: string
   description: string
   group: ViewGroup
+  sidebarGroup: SidebarGroup
   feature?: 'openspec' | 'ruflo' | 'gascity' | 'git' | 'tracker' | 'sessions'
 }
 
 export const ALL_VIEWS: ViewItem[] = [
-  { id: 'needs-you', label: 'Needs you', description: 'Questions, decisions and stuck work that wait for a person', group: 'work' },
-  { id: 'all', label: 'All', description: 'All tasks across the project', group: 'work' },
-  { id: 'focus', label: 'Focus', description: 'Tasks assigned to you', group: 'work' },
-  { id: 'ready', label: 'Ready', description: 'Tasks with no blockers', group: 'work' },
-  { id: 'board', label: 'Board', description: 'Issues as cards in columns, by status, assignee, priority or plan', group: 'work' },
-  { id: 'progress', label: 'Progress', description: 'How far open plans and items are, and what is active now', group: 'insights' },
-  { id: 'health', label: 'Health', description: 'Checks, formulas, sessions and reviews', group: 'insights' },
-  { id: 'activity', label: 'Activity', description: 'What happened, newest first', group: 'insights' },
-  { id: 'processes', label: 'Code flows', description: 'How your code runs, step by step (GitNexus)', group: 'modules', feature: 'git' },
-  { id: 'memory', label: 'Memory', description: 'Notes that coding agents saved', group: 'modules', feature: 'ruflo' },
-  { id: 'changes', label: 'OpenSpec', description: 'Written plans and what they change', group: 'modules', feature: 'openspec' },
-  { id: 'gascity', label: 'Gas City', description: 'Teams of coding agents and what they are doing', group: 'modules', feature: 'gascity' },
-  { id: 'tracker', label: 'Issue tracker', description: 'Which bead belongs to which outside issue', group: 'modules', feature: 'tracker' },
-  { id: 'past-sessions', label: 'Past sessions', description: 'Search in earlier sessions of coding agents (CASS)', group: 'modules', feature: 'sessions' },
+  { id: 'needs-you', label: 'Needs you', description: 'Questions, decisions and stuck work that wait for a person', group: 'work', sidebarGroup: 'work' },
+  { id: 'all', label: 'All', description: 'All tasks across the project', group: 'work', sidebarGroup: 'work' },
+  { id: 'focus', label: 'Focus', description: 'Tasks assigned to you', group: 'work', sidebarGroup: 'work' },
+  { id: 'ready', label: 'Ready', description: 'Tasks with no blockers', group: 'work', sidebarGroup: 'work' },
+  { id: 'board', label: 'Board', description: 'Issues as cards in columns, by status, assignee, priority or plan', group: 'work', sidebarGroup: 'work' },
+  { id: 'progress', label: 'Progress', description: 'How far open plans and items are, and what is active now', group: 'insights', sidebarGroup: 'planning' },
+  { id: 'health', label: 'Health', description: 'Checks, formulas, sessions and reviews', group: 'insights', sidebarGroup: 'automation' },
+  { id: 'activity', label: 'Activity', description: 'What happened, newest first', group: 'insights', sidebarGroup: 'automation' },
+  { id: 'processes', label: 'Code flows', description: 'How your code runs, step by step (GitNexus)', group: 'modules', sidebarGroup: 'code', feature: 'git' },
+  { id: 'memory', label: 'Memory', description: 'Notes that coding agents saved', group: 'modules', sidebarGroup: 'automation', feature: 'ruflo' },
+  { id: 'changes', label: 'OpenSpec', description: 'Written plans and what they change', group: 'modules', sidebarGroup: 'planning', feature: 'openspec' },
+  { id: 'gascity', label: 'Gas City', description: 'Teams of coding agents and what they are doing', group: 'modules', sidebarGroup: 'automation', feature: 'gascity' },
+  { id: 'tracker', label: 'Issue tracker', description: 'Which bead belongs to which outside issue', group: 'modules', sidebarGroup: 'planning', feature: 'tracker' },
+  { id: 'past-sessions', label: 'Past sessions', description: 'Search in earlier sessions of coding agents (CASS)', group: 'modules', sidebarGroup: 'automation', feature: 'sessions' },
 ]
 
 export interface ViewContext {
@@ -64,7 +91,7 @@ export interface AvailableView extends ViewItem {
 }
 
 /** Without Beads the work area has no issues to list, so it only shows the open plan documents. */
-const DOCUMENTS_VIEW: ViewItem = { id: 'all', label: 'Documents', description: 'Plan documents you have open', group: 'work' }
+const DOCUMENTS_VIEW: ViewItem = { id: 'all', label: 'Documents', description: 'Plan documents you have open', group: 'work', sidebarGroup: 'work' }
 
 /** Every view whose part is on. One whose tool is missing or not set up is among them, because it explains that. */
 export function getAvailableViews(ctx: ViewContext): AvailableView[] {

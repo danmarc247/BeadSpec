@@ -39,6 +39,7 @@ export function FinishStep() {
     <StepPage
       title="Setup finished"
       lead={!project ? 'Add a project when you have one. Until then, the views are empty.' : first?.lead ?? 'Your project is open. Everything you chose here can be changed in Settings.'}
+      context="Review your choices below, or use Change on any row to adjust a step before opening BeadSpec+."
       primary={primary}
       secondary={!project && <Button size="lg" onClick={finish}>Look around first</Button>}
     >

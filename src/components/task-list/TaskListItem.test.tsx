@@ -47,4 +47,23 @@ describe('TaskListItem system record type badge', () => {
 
     expect(document.querySelector('[data-system-type]')).toBeNull()
   })
+
+  it('shows one accessible status glyph without a duplicate status pill', async () => {
+    await render(
+      <TaskListItem
+        task={{
+          id: 'harbor-2',
+          title: 'Active task',
+          status: 'in_progress',
+          priority: 1,
+          labels: [],
+        }}
+      />,
+      { parts: false },
+    )
+
+    const statusImg = document.querySelector('[role="img"][aria-label="In progress"]')
+    expect(statusImg).not.toBeNull()
+    expect(document.body.textContent).not.toContain('In progress')
+  })
 })

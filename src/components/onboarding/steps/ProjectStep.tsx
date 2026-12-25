@@ -72,6 +72,9 @@ export function ProjectStep() {
       lead={role === 'manager'
         ? 'A project is the folder in which your team keeps its work list and plans. If yours is not here, ask a developer for its address.'
         : 'These folders already use Beads or OpenSpec. A folder without them works too: BeadSpec+ shows you how to add Beads.'}
+      context={role === 'manager'
+        ? 'Opening a project reads its existing work items and plans. Nothing is uploaded or changed by opening it.'
+        : 'BeadSpec+ reads the project folder locally, in WSL, or over SSH. You can also try the sample project first.'}
       primary={choice && choice.address !== active
         ? { label: `Open ${choice.name}`, onClick: () => void open(choice), loading: opening }
         : { label: active ? 'Continue' : 'Continue without a project', onClick: next }}

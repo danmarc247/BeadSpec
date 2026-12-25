@@ -60,6 +60,9 @@ export function IntroductionPlayer({ id, audience }: { id: IntroductionId; audie
             ? <End id={id} audience={audience} missing={steps.filter(entry => !done.has(entry.id))} read={read} headingRef={heading} onStep={entry => goTo(steps.indexOf(entry))} />
             : (
               <>
+                <p aria-hidden="true" className="mb-1 text-xs font-medium text-(--color-fg-subtle) tabular-nums">
+                  Step {index + 1} of {steps.length}
+                </p>
                 <h3 ref={heading} tabIndex={-1} className="text-lg leading-snug font-semibold text-balance outline-none">
                   <span className="sr-only">Step {index + 1} of {steps.length}: </span>{read(step.title)}
                 </h3>

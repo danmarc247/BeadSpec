@@ -24,14 +24,14 @@ export function IssueBody({ task, project, onOpenImpact, onShowLinks }: Props) {
   }
 
   return (
-    <div className="p-5">
+    <div className="px-(--space-page-x) py-(--space-page-y)">
       <IssueFacts task={task} project={project} onWrite={write} onShowLinks={onShowLinks} />
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-(--space-section)">
         {TEXT_FIELDS.map(field => (
           <TextFieldEditor key={field} task={task} project={project} field={field} focusOnOpen={started === field} onOpenImpact={onOpenImpact} />
         ))}
       </div>
-      <div className="mt-3 flex items-center gap-1.5 text-xs text-(--color-fg-subtle)">
+      <div className="mt-3 flex items-center gap-(--space-inline) text-xs text-(--color-fg-subtle)">
         <span>Created {formatAbsolute(task.created_at) || '—'}</span>
         <span>·</span>
         <span>Updated {formatAbsolute(task.updated_at) || '—'}</span>

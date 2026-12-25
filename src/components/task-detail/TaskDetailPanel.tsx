@@ -144,17 +144,17 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
     <div data-issue-detail={taskId} className="h-full flex flex-col overflow-hidden">
       <BreadcrumbBar taskId={taskId} />
       {/* Header */}
-      <div className="flex-shrink-0 px-6 pt-5 pb-4 border-b border-(--color-border)">
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-2">
+      <div className="flex-shrink-0 px-(--space-page-x) py-(--space-page-y) border-b border-(--color-border)">
+        <div className="flex flex-wrap items-start justify-between gap-x-(--space-inline) gap-y-1 mb-2">
           <InlineTitle key={`${project}:${task.id}`} task={task} project={project ?? ""} />
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 mt-1">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-(--space-inline) mt-1">
             {/* Branch badge — shown when Git/code views are enabled and a branch references this task */}
             {enableGitCodeViews &&
               !gitRefsLoading &&
               gitRefsData &&
               gitRefsData.branches.length > 0 && (
                 <span
-                  className="inline-flex min-w-0 max-w-full items-center gap-1 px-1.5 py-0.5 rounded text-2xs font-mono bg-(--color-surface-hi) text-(--color-fg-muted)"
+                  className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-0.5 rounded-sm text-2xs font-mono bg-(--color-surface-hi) text-(--color-fg-muted)"
                   title={gitRefsData.branches.join(", ")}
                 >
                   <Icon name="GitBranch" size="sm" />
@@ -179,7 +179,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         {enableGitCodeViews && <MismatchChips labels={task.labels ?? []} />}
 
         {/* Compact metadata strip: status · priority · assignee · type */}
-        <div data-tour="issue-facts" className="flex items-center gap-1.5 flex-wrap mt-3">
+        <div data-tour="issue-facts" className="flex items-center gap-(--space-inline) flex-wrap mt-3">
           <StatusDropdown task={task} project={project ?? ""} />
           <span aria-hidden="true" className="text-(--color-fg-subtle) text-xs">·</span>
           <PrioritySelector task={task} project={project ?? ""} />
@@ -197,7 +197,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         </div>
 
         {/* Label chips with inline management */}
-        <div className="mt-2.5">
+        <div className="mt-2">
           <LabelManager task={task} project={project ?? ""} />
         </div>
 
@@ -223,9 +223,9 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
       >
         {/* Half a window has room for all tabs only when they stand close together. */}
         <div className="@container flex-shrink-0">
-          <Tabs.List className="flex-wrap gap-x-1 gap-y-0 px-3 @regular:gap-x-7 @regular:px-5">
+          <Tabs.List className="flex-wrap gap-x-2 gap-y-0 px-2 @regular:gap-x-6 @regular:px-(--space-page-x)">
             {tabs.map((tab) => (
-              <Tabs.Trigger key={tab.id} value={tab.id} data-tour="issue-tab" data-tour-item={tab.id} className="px-1 py-3" {...tabProps(tabKey("issue", tab.id), tab.label, tab.id === "details")}>
+              <Tabs.Trigger key={tab.id} value={tab.id} data-tour="issue-tab" data-tour-item={tab.id} className="px-0.5 py-2 text-2xs @compact:text-xs @regular:px-1 @regular:py-3 @regular:text-sm" {...tabProps(tabKey("issue", tab.id), tab.label, tab.id === "details")}>
                 {tab.id === "dependencies" ? `${tab.label} (${links})` : tab.label}
               </Tabs.Trigger>
             ))}
@@ -259,7 +259,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
 
         <Tabs.Content value="activity" className="flex-1 min-h-0 overflow-y-auto">
           <ErrorBoundary key="activity">
-            <div className="p-5 flex flex-col gap-4">
+            <div className="px-(--space-page-x) py-(--space-page-y) flex flex-col gap-(--space-section)">
               <ActivityTimeline
                 taskId={task.id}
                 project={project ?? ""}
@@ -439,7 +439,7 @@ function DetailsTab({
       <RelatedSessions key={`sessions:${task.id}`} project={project} name={task.id} what="issue" />
 
       {/* Comments section */}
-      <div data-tour="issue-comments" className="p-5">
+      <div data-tour="issue-comments" className="px-(--space-page-x) py-(--space-page-y)">
         <CommentsSection taskId={task.id} project={project} />
       </div>
     </div>

@@ -1,5 +1,6 @@
-import { memo, useState, useRef, useEffect, type ComponentType, type KeyboardEvent } from 'react'
+import { memo, useCallback, useState, useRef, useEffect, type ComponentType, type KeyboardEvent } from 'react'
 import { getStore } from '../../lib/storeCache'
+import { writeSidebarCollapsed } from '../../stores/layoutStore'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { ViewSwitcher } from './ViewSwitcher'
 import { WorkspaceRoot } from '../workspace/WorkspacePane'
@@ -34,6 +35,7 @@ import { useThemeEffect } from '../../lib/theme'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { IconButton } from '../ui/IconButton'
 import { Logo } from '../ui/Logo'
 import { Tooltip } from '../ui/Tooltip'
 
@@ -59,9 +61,14 @@ const ISSUE_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'fo
 
 /** Share of the issue list, in percent. */
 const LIST_WIDTH = { min: 15, max: 60, usual: 30, step: 5 }
+/** Below this width, the desktop sidebar defaults to its compact icon rail. */
+const COMPACT_DESKTOP_WIDTH = 1024
 
 export function AppLayout() {
   const [listWidth, setListWidth] = useState(LIST_WIDTH.usual)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [compactDesktop, setCompactDesktop] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [isLoaded, setIsLoaded] = useState(false)
   const { settings } = useSettings()
   useThemeEffect(settings.theme)
@@ -74,8 +81,14 @@ export function AppLayout() {
     // Task 8.1 — init workspace persistence on mount (loads from layout.json + seeds from hash).
     initWorkspacePersistence()
     getStore('layout.json')
-      .then(store => store.get<number>('pane-left-width'))
-      .then(val => { if (val != null) setListWidth(val) })
+      .then(async store => {
+        const [val, collapsed] = await Promise.all([
+          store.get<number>('pane-left-width'),
+          store.get<boolean>('sidebar-collapsed'),
+        ])
+        if (val != null) setListWidth(val)
+        if (collapsed === true) setSidebarCollapsed(true)
+      })
       .catch(() => { /* intentionally silent: default layout width is acceptable */ })
       .finally(() => setIsLoaded(true))
   }, [])
@@ -84,50 +97,133 @@ export function AppLayout() {
     const obs = new ResizeObserver(entries => {
       const width = entries[0].contentRect.width
       const store = useWorkspaceStore.getState()
-      store.setNarrow(isNarrowWidth(width))
-      if (width > 0) store.setMobile(isMobileWidth(width))
+      const narrow = isNarrowWidth(width)
+      store.setNarrow(narrow)
+      if (width > 0) {
+        store.setMobile(isMobileWidth(width))
+        setCompactDesktop(width < COMPACT_DESKTOP_WIDTH)
+      }
+      if (!narrow) setDrawerOpen(false)
     })
     obs.observe(document.documentElement)
     return () => obs.disconnect()
   }, [])
 
+  // F6 / Shift+F6 cycles focus across sidebar, issue list, and main/detail pane.
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'F6' || event.ctrlKey || event.metaKey || event.altKey) return
+      if (document.querySelector('[role="dialog"]')) return
+      const regions = [
+        document.querySelector<HTMLElement>('nav[aria-label="Main views"]'),
+        document.querySelector<HTMLElement>('[aria-label="Issues"]'),
+        document.querySelector<HTMLElement>('[aria-label="Open tabs"]') ?? document.getElementById('main-content'),
+      ].filter((el): el is HTMLElement => el !== null && !el.closest('[inert]') && el.offsetParent !== null)
+      if (regions.length < 2) return
+      event.preventDefault()
+      const active = document.activeElement
+      const currentIdx = regions.findIndex(region => region.contains(active))
+      const step = event.shiftKey ? -1 : 1
+      const nextIdx = currentIdx < 0 ? 0 : (currentIdx + step + regions.length) % regions.length
+      const target = regions[nextIdx]
+      const focusable = target.querySelector<HTMLElement>(
+        'button[aria-current="page"], [data-issue-row][aria-current="true"], [data-issue-row], button, input, [tabindex="0"]',
+      ) ?? target
+      focusable.focus()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  // Close narrow-desktop drawer on Escape.
+  useEffect(() => {
+    if (!drawerOpen) return
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setDrawerOpen(false)
+      document.querySelector<HTMLButtonElement>('[aria-label="Open navigation"]')?.focus()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [drawerOpen])
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed(prev => {
+      const next = !prev
+      void writeSidebarCollapsed(next)
+      return next
+    })
+  }, [])
+
+  const openDrawer = useCallback(() => setDrawerOpen(true), [])
+  const closeDrawer = useCallback(() => setDrawerOpen(false), [])
+
   const hasBeads = useHasBeads()
   const isMobile = useWorkspaceStore(s => s.isMobile)
+  const isNarrow = useWorkspaceStore(s => s.isNarrow)
   const project = useActiveProject()
   const hasDocuments = useWorkspaceStore(hasDocumentTab)
   const { activeView } = useViews()
   const needsSetup = !hasBeads && ISSUE_VIEWS.has(activeView) && !(activeView === 'all' && hasDocuments)
   const Page = PAGES[activeView]
   const failure = useProjectStore(s => s.failure)
+  const showDesktopSidebar = !isMobile && !isNarrow
+  const effectiveCollapsed = sidebarCollapsed || compactDesktop
 
   if (!isLoaded) return <div className="h-full bg-(--color-bg)" />
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-(--color-bg) text-(--color-fg)">
-        <TopBar />
-        {!failure && <HiddenTabNote tab={tabKey('view', activeView)} />}
-        {failure ? (
-          <div className="flex-1 overflow-hidden">
-            <ConnectionFailed failure={failure} />
-          </div>
-        ) : project && needsSetup ? (
-          <div className="flex-1 overflow-hidden">
-            <BeadsSetup key={project} project={project} view={activeView} />
-          </div>
-        ) : Page ? (
-          <div className="flex-1 overflow-hidden">
-            <Page />
-          </div>
-        ) : (
-          <WorkArea hasList={hasBeads} listWidth={listWidth} onResize={setListWidth} />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-(--color-surface-raised) focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-(--color-fg) focus:shadow-(--shadow-popover)"
+      >
+        Skip to content
+      </a>
+      <TopBar onOpenDrawer={openDrawer} drawerOpen={drawerOpen} />
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {showDesktopSidebar && (
+          <ViewSwitcher collapsed={effectiveCollapsed} onToggleCollapse={toggleSidebar} />
         )}
-        {isMobile && <MobileNavBar />}
+        {isNarrow && !isMobile && drawerOpen && (
+          <>
+            <div
+              aria-hidden="true"
+              onClick={closeDrawer}
+              className="fixed inset-0 z-30 bg-(--color-scrim)"
+            />
+            <div className="fixed inset-y-0 left-0 z-40">
+              <ViewSwitcher drawer onCloseDrawer={closeDrawer} />
+            </div>
+          </>
+        )}
+        <main id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-hidden outline-none">
+          {!failure && <HiddenTabNote tab={tabKey('view', activeView)} />}
+          {failure ? (
+            <div className="flex-1 overflow-hidden">
+              <ConnectionFailed failure={failure} />
+            </div>
+          ) : project && needsSetup ? (
+            <div className="flex-1 overflow-hidden">
+              <BeadsSetup key={project} project={project} view={activeView} />
+            </div>
+          ) : Page ? (
+            <div className="flex-1 overflow-hidden">
+              <Page />
+            </div>
+          ) : (
+            <WorkArea hasList={hasBeads} listWidth={listWidth} onResize={setListWidth} />
+          )}
+        </main>
       </div>
+      {isMobile && <MobileNavBar />}
+    </div>
   )
 }
 
 /** Its parts follow what they show, so another view does not render all of it. */
-const TopBar = memo(function TopBar() {
+const TopBar = memo(function TopBar({ onOpenDrawer, drawerOpen }: { onOpenDrawer: () => void; drawerOpen: boolean }) {
   const project = useActiveProject()
   const { gascity: enableGasCity, gitnexus: enableGitnexus } = useProjectIntegrations(project)
   const isViewOnly = useIsViewOnly(project)
@@ -142,7 +238,17 @@ const TopBar = memo(function TopBar() {
     <div className="flex-shrink-0 border-b border-(--color-border)/80 bg-(--color-bg)">
       <div className={cn('flex min-h-12 items-center gap-x-2 gap-y-1.5 py-2', isMobile ? 'flex-nowrap px-3' : 'flex-wrap px-4')}>
         {/* Brand + project */}
-        <div className="flex min-w-0 items-center gap-2.5 flex-shrink-0">
+        <div className="flex min-w-0 items-center gap-2 flex-shrink-0">
+          {isNarrow && !isMobile && (
+            <IconButton
+              size="sm"
+              label="Open navigation"
+              aria-expanded={drawerOpen}
+              onClick={onOpenDrawer}
+            >
+              <Icon name="PanelsTopLeft" size="md" />
+            </IconButton>
+          )}
           <div className="flex items-center gap-2">
             <Logo className="size-6" />
             {!isMobile && <span className="text-sm font-semibold text-(--color-fg) tracking-tight">BeadSpec+</span>}
@@ -187,11 +293,6 @@ const TopBar = memo(function TopBar() {
           </div>
         </div>
       </div>
-      {!isMobile && (
-        <div className="border-t border-(--color-border) px-4 py-1.5">
-          <ViewSwitcher />
-        </div>
-      )}
     </div>
   )
 })

@@ -63,12 +63,17 @@ export const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Mai
 export async function openView(page: Page, name: string) {
   const match = name.startsWith('Needs you') ? { name: /^Needs you/ } : { name, exact: true }
   const mobile = page.getByRole('navigation', { name: 'Mobile views' })
+  const drawerButton = page.getByRole('button', { name: 'Open navigation' })
   const nav = mainNav(page).or(mobile)
-  await nav.waitFor()
+  await nav.or(drawerButton).waitFor()
   if (await mobile.isVisible() && !await mobile.getByRole('button', match).isVisible()) {
     await mobile.getByRole('button', { name: 'More views' }).click()
     await page.getByRole('dialog').getByRole('button', match).click()
     return
+  }
+  if (!await mainNav(page).isVisible() && await drawerButton.isVisible()) {
+    await drawerButton.click()
+    await mainNav(page).waitFor()
   }
   await nav.getByRole('button', match).click()
 }

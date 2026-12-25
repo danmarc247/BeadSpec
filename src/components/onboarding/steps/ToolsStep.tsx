@@ -55,7 +55,13 @@ export function ToolsStep() {
   const { title, lead } = role === 'manager' ? managerText(report !== undefined, missing, here) : developerText(project !== null, here)
 
   return (
-    <StepPage title={title} lead={lead}>
+    <StepPage
+      title={title}
+      lead={lead}
+      context={role === 'manager'
+        ? 'This check verifies whether the required helper program is ready on this computer. Optional parts can be added later.'
+        : 'This check inspects which CLIs are installed where the project lives. Missing optional tools only disable their views.'}
+    >
       {error && !open
         ? (
           <Notice title="Could not look for the tools" details={errorMessage(error, 'Unknown error')} actions={<Button size="sm" onClick={() => void refetch()}>Try again</Button>}>

@@ -36,6 +36,7 @@ export function RoleStep() {
     <StepPage
       title="How will you use BeadSpec+?"
       lead="This sets your first page and the wording of the app. You can change it in Settings at any time."
+      context="Your choice adjusts default views and labels for your role. All views remain available and can be switched later."
       note={missing
         ? <span role="alert" className="text-sm text-(--color-fg)">Choose one to go on. You can change it later.</span>
         : 'No account needed. Your projects stay where they are.'}

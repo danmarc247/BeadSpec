@@ -1,14 +1,14 @@
 import type { Task } from '../../bindings'
 import type { WorkerProvenance } from '../../lib/worker-findings'
 import { parsePausedNote } from '../../lib/parsePausedNote'
-import { LABEL_CHIP_CLASS, STATUS_PALETTE } from '../../lib/palettes'
+import { LABEL_CHIP_CLASS, resolveStatus } from '../../lib/palettes'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import { issueNewsParts, issueNewsSentence, type IssueNews } from '../../lib/unseen'
 import { NewsMark } from '../unseen/News'
 import { DueNote } from '../shared/DueNote'
 import { Button } from '../ui/Button'
+import { Icon } from '../ui/Icon'
 import { PriorityChip } from '../ui/PriorityChip'
-import { StatusPill } from '../ui/StatusPill'
 
 const COMPACT_PREFIXES = new Set(['branch', 'repo', 'worktree', 'worker'])
 
@@ -51,10 +51,10 @@ export function TaskListItem({ task, provenance, news, isActive, isFocused, isSe
     (enableGitCodeViews || !isGitContextLabel(l)) && l !== `worker:${provenance?.worker}`)
   const visibleLabels = filteredLabels.slice(0, 2)
   const systemType = task.is_system && task.task_type ? task.task_type : null
-  const hasMetadata = Boolean(provenance) || Boolean(systemType) || visibleLabels.length > 0
   const isPaused = task.labels.includes('openspec:paused')
   const pauseReason = parsePausedNote(task.notes ?? task.description ?? null) ?? undefined
-  const palette = STATUS_PALETTE[isPaused ? 'paused' : task.status] ?? STATUS_PALETTE.open
+  const statusSpec = resolveStatus(isPaused ? 'paused' : task.status)
+  const isClosed = task.status === 'closed' || task.status === 'done'
 
   const newsMark = news && <NewsMark parts={issueNewsParts(news)} sentence={issueNewsSentence(news, task.status)} className="mx-1 max-w-32 flex-shrink-0" />
 
@@ -80,64 +80,73 @@ export function TaskListItem({ task, provenance, news, isActive, isFocused, isSe
               : 'hover:bg-(--color-surface-hi)',
       ].join(' ')}
     >
-      {/* Status stripe — 2px left edge, accent when active, status dot otherwise */}
-      <span
-        aria-hidden
-        className={`absolute left-0 top-0 h-full w-0.5 shrink-0 ${isActive ? 'bg-(--color-accent)' : palette.dot}`}
-      />
+      {/* Active indicator — 2px left edge only when this row is the active item */}
+      {isActive && (
+        <span
+          aria-hidden="true"
+          className="absolute left-0 top-0 h-full w-0.5 shrink-0 bg-(--color-accent)"
+        />
+      )}
 
       {/* Main content */}
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5">
-          <span className={`text-xs truncate flex-1 ${isActive ? 'font-medium text-(--color-fg)' : 'text-(--color-fg)'}`}>
+        <div className="flex items-center gap-(--space-inline)">
+          <span
+            role="img"
+            aria-label={statusSpec.label}
+            title={pauseReason ?? statusSpec.label}
+            className="inline-flex shrink-0 items-center"
+          >
+            <Icon name={statusSpec.glyph} size="sm" className={statusSpec.classes.glyph} />
+          </span>
+          <span
+            className={[
+              'text-xs truncate flex-1',
+              isActive
+                ? 'font-medium text-(--color-fg)'
+                : isClosed
+                  ? 'text-(--color-fg-muted)'
+                  : 'text-(--color-fg)',
+            ].join(' ')}
+          >
             {task.title}
           </span>
-          <StatusPill status={isPaused ? 'paused' : task.status} title={pauseReason} className="py-0 leading-4" />
         </div>
-        {hasMetadata && (
-          <div className="flex items-center gap-1 mt-1">
-            <span className="flex-shrink-0 text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
-            {systemType && (
-              <span
-                data-system-type={systemType}
-                title={`System record: ${systemType}`}
-                className="flex-shrink-0 rounded-sm border border-(--color-border) bg-(--color-surface-hi) px-1.5 py-0 font-mono text-2xs leading-4 text-(--color-fg-muted)"
-              >
-                {systemType}
-              </span>
-            )}
-            {newsMark}
-            <DueNote status={task.status} dueAt={task.due_at} className="text-2xs" />
-            {provenance && (
-              <span
-                className={`text-2xs px-1.5 py-0 rounded-sm font-mono leading-4 max-w-24 truncate ${labelChipClass(`worker:${provenance.worker}`)}`}
-                title={provenance.firstLine}
-                aria-label={`Filed by ruflo-${provenance.worker}`}
-              >
-                {formatLabel(`worker:${provenance.worker}`)}
-              </span>
-            )}
-            {visibleLabels.map(l => (
-              <span
-                key={l}
-                className={`text-2xs px-1.5 py-0 rounded-sm font-mono leading-4 max-w-24 truncate ${labelChipClass(l)}`}
-                title={l}
-              >
-                {formatLabel(l)}
-              </span>
-            ))}
-            {filteredLabels.length > 2 && (
-              <span className="text-2xs text-(--color-fg-subtle)">+{filteredLabels.length - 2}</span>
-            )}
-          </div>
-        )}
-        {!hasMetadata && (
-          <div className="mt-0.5 flex items-center gap-1">
-            <span className="flex-shrink-0 text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
-            {newsMark}
-            <DueNote status={task.status} dueAt={task.due_at} className="text-2xs" />
-          </div>
-        )}
+        <div className="mt-1 flex items-center gap-1 pl-(--space-page-x)">
+          <span className="flex-shrink-0 text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
+          {systemType && (
+            <span
+              data-system-type={systemType}
+              title={`System record: ${systemType}`}
+              className="flex-shrink-0 rounded-sm border border-(--color-border) bg-(--color-surface-hi) px-1 py-0 font-mono text-2xs leading-4 text-(--color-fg-muted)"
+            >
+              {systemType}
+            </span>
+          )}
+          {newsMark}
+          <DueNote status={task.status} dueAt={task.due_at} className="text-2xs" />
+          {provenance && (
+            <span
+              className={`text-2xs px-1 py-0 rounded-sm font-mono leading-4 max-w-24 truncate ${labelChipClass(`worker:${provenance.worker}`)}`}
+              title={provenance.firstLine}
+              aria-label={`Filed by ruflo-${provenance.worker}`}
+            >
+              {formatLabel(`worker:${provenance.worker}`)}
+            </span>
+          )}
+          {visibleLabels.map(l => (
+            <span
+              key={l}
+              className={`text-2xs px-1 py-0 rounded-sm font-mono leading-4 max-w-24 truncate ${labelChipClass(l)}`}
+              title={l}
+            >
+              {formatLabel(l)}
+            </span>
+          ))}
+          {filteredLabels.length > 2 && (
+            <span className="text-2xs text-(--color-fg-subtle)">+{filteredLabels.length - 2}</span>
+          )}
+        </div>
       </div>
 
       {/* Priority chip */}

@@ -55,10 +55,15 @@ export function WizardFrame({ name, current, total, closeLabel = 'Close', onClos
 
 function Progress({ current, total }: { current: number; total: number }) {
   return (
-    <div role="img" aria-label={`Step ${current} of ${total}`} className="flex gap-1.5">
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={cn('h-1 w-6 rounded-full transition-colors duration-(--dur-2) motion-reduce:transition-none', i < current ? 'bg-(--color-accent)' : 'bg-(--color-border-strong)')} />
-      ))}
+    <div className="flex items-center gap-3">
+      <div role="img" aria-label={`Step ${current} of ${total}`} className="flex gap-1.5">
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} className={cn('h-1 w-6 rounded-full transition-colors duration-(--dur-2) motion-reduce:transition-none', i < current ? 'bg-(--color-accent)' : 'bg-(--color-border-strong)')} />
+        ))}
+      </div>
+      <span aria-hidden="true" className="hidden text-xs font-medium text-(--color-fg-subtle) tabular-nums @compact:inline">
+        Step {current} of {total}
+      </span>
     </div>
   )
 }

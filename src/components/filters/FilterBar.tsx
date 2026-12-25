@@ -83,7 +83,7 @@ function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
           variant="secondary"
           size="xs"
           className={[
-            'rounded-md px-2.5 py-1.5',
+            'gap-1 rounded-md px-2 py-1',
             isActive
               ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text) hover:bg-(--color-accent-subtle)'
               : 'border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:border-(--color-border-strong) hover:text-(--color-fg)',
@@ -289,7 +289,7 @@ function ColumnsMenu() {
       trigger={
         <Button
           variant="secondary" size="xs" data-tour="board-columns-by"
-          className="rounded-md border-(--color-border) bg-(--color-surface-hi) px-2.5 py-1.5 text-(--color-fg-muted) hover:border-(--color-border-strong) hover:text-(--color-fg)"
+          className="gap-1 rounded-md border-(--color-border) bg-(--color-surface-hi) px-2 py-1 text-(--color-fg-muted) hover:border-(--color-border-strong) hover:text-(--color-fg)"
         >
           <Icon name="Columns3" size="sm" className="h-3 w-3" />
           <span>Columns: {BOARD_BY_LABELS[by]}</span>
@@ -334,7 +334,7 @@ function SearchInput({ value, onCommit }: { value: string; onCommit: (next: stri
   }, [deferred])
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-(--color-border-control) bg-(--color-bg) px-2.5 py-1.5 transition-colors focus-within:border-(--color-accent-text)">
+    <div className="flex min-w-0 flex-1 items-center gap-(--space-inline) rounded-md border border-(--color-border-control) bg-(--color-bg) px-2 py-1 transition-colors focus-within:border-(--color-accent-text)">
       <Icon name="Search" size="sm" className="h-3 w-3 shrink-0 text-(--color-fg-subtle)" />
       <input
         id="filter-search"
@@ -427,7 +427,7 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
   return (
     <div className="flex-shrink-0 border-b border-(--color-border)">
       {/* Row A: Scope + Search */}
-      <div className="flex items-center gap-1.5 px-3 pt-2 pb-1">
+      <div className="flex items-center gap-(--space-inline) px-3 pt-2 pb-1">
         {/* Workspace scope chip — leftmost, only shown for git projects when Git views are enabled */}
         {enableGitCodeViews && workspaceContext !== null && view.scopeUsable && (
           <Tooltip
@@ -443,7 +443,7 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
               onClick={toggleWorkspaceScope}
               aria-pressed={workspaceScope === 'on'}
               className={[
-                'shrink-0 rounded-md px-2.5 py-1.5',
+                'shrink-0 gap-1 rounded-md px-2 py-1',
                 workspaceScope === 'on'
                   ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text) hover:bg-(--color-accent-subtle)'
                   : 'border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-subtle) hover:text-(--color-fg)',
@@ -480,8 +480,8 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
         </IconButton>
       </div>
 
-      {/* Row B: Dropdowns + Clear */}
-      <div className="flex flex-wrap items-center gap-1.5 px-3 py-2">
+      {/* Row B: Compact filter controls */}
+      <div className="flex flex-wrap items-center gap-1 px-3 pt-1 pb-2">
         {/* Status */}
         <FilterPill
           label="Status"
@@ -513,7 +513,7 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
                 variant="secondary"
                 size="xs"
                 className={[
-                  'rounded-md px-2.5 py-1.5',
+                  'gap-1 rounded-md px-2 py-1',
                   filtersOpen || activeSecondaryDimCount > 0
                     ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text) hover:bg-(--color-accent-subtle)'
                     : 'border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:border-(--color-border-strong) hover:text-(--color-fg)',
@@ -930,7 +930,7 @@ function FilterPill({
           variant="secondary"
           size="xs"
           className={[
-            'rounded-md px-2.5 py-1.5',
+            'gap-1 rounded-md px-2 py-1',
             activeCount
               ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text) hover:bg-(--color-accent-subtle)'
               : 'border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:border-(--color-border-strong) hover:text-(--color-fg)',

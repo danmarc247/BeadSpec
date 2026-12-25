@@ -29,6 +29,9 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - Release workflow checks that `CI` and `Integration` succeeded for the commit before drafting or building, weekly and lockfile-PR security audit workflow, and `bun run deps:check`
 
 ### Changed
+- Replaced the horizontal desktop view tab strip with a collapsible grouped left sidebar (`Work`, `Planning`, `Automation`, `Code`) that supports a persisted narrow icon rail, a slide-over drawer at narrow desktop widths, arrow-key and `F6` focus cycling, and a skip link
+- Streamlined issue list rows to use a single accessible status glyph without duplicate status stripes or pills, tightened `FilterBar` control spacing, and aligned `TaskDetailPanel` spacing to design-system tokens
+- Clarified First Setup and Learn with visible step progress cues and concise one-sentence context explaining what each step affects for both project managers and developers
 - The **Gas City overview** starts with what needs you, then shows a map with one street per project and one house per agent, beads closed in the last hours, and an estimated per-session usage breakdown
 - **Needs you**, **OpenSpec Changes**, and the **GitNexus** overview views use the shared header, toolbar, section, and spacing tokens
 - Usage statistics and update checks for spawned tools (Beads, Dolt, OpenSpec, Gas City, GitNexus, Ruflo, GitHub CLI, Homebrew and npm) are switched off per command locally, in WSL and over SSH without changing your own settings

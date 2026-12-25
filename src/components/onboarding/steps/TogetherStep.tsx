@@ -37,6 +37,9 @@ export function TogetherStep() {
       lead={manager
         ? 'BeadSpec+ shows one piece of work from the plan to the result. You need only the work list; the rest is optional.'
         : 'Each tool does one part and keeps its own data. Beads alone is enough to track work; add the others when you want them.'}
+      context={manager
+        ? 'Start with the work list alone and turn on plans or agent teams later when your team uses them.'
+        : 'Beads is the only required tool. OpenSpec, Gas City, and GitNexus are independent add-ons enabled per project.'}
     >
       <Flow>
         <ol className="grid grid-cols-3 gap-y-6 rounded-xl bg-(--color-surface) p-5">

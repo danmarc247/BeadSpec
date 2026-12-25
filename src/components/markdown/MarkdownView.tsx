@@ -179,7 +179,7 @@ const transformUrl: NonNullable<Options['urlTransform']> = (url, key) =>
 const REMARK_PLUGINS: Options['remarkPlugins'] = [remarkGfm, remarkLiteralHtml]
 const REHYPE_PLUGINS: Options['rehypePlugins'] = [rehypeReferences]
 
-const COMPONENTS: Components = { a: Link, img: Image, input: Checkbox, span: Reference, table: Table }
+const COMPONENTS: Components = { a: Link, img: Image, input: Checkbox, pre: Pre, span: Reference, table: Table }
 
 const MarkdownBody = memo(({ source }: { source: string }) => (
   <Markdown remarkPlugins={REMARK_PLUGINS} rehypePlugins={REHYPE_PLUGINS} urlTransform={transformUrl} components={COMPONENTS}>
@@ -236,6 +236,12 @@ function Image({ src, alt }: ComponentProps<'img'> & ExtraProps) {
 
 function Checkbox({ checked }: ComponentProps<'input'> & ExtraProps) {
   return <input type="checkbox" checked={!!checked} disabled readOnly aria-label={checked ? 'Done' : 'Not done'} />
+}
+
+function Pre({ node: _node, ...props }: ComponentProps<'pre'> & ExtraProps) {
+  // Code blocks can scroll sideways in narrow or split panes, so they must be keyboard focusable.
+  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+  return <pre tabIndex={0} {...props} />
 }
 
 function Table({ node: _node, ...props }: ComponentProps<'table'> & ExtraProps) {

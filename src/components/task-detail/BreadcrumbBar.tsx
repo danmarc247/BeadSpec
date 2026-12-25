@@ -37,12 +37,12 @@ export function BreadcrumbBar({ taskId }: { taskId: string }) {
   const crumbs = trail.length > 3 ? [0, null, last - 1, last] : trail.map((_, i) => i)
 
   return (
-    <nav aria-label="Path to this issue" className="flex items-center gap-1 px-6 py-2 border-b border-(--color-border) bg-(--color-bg)/50 text-xs">
+    <nav aria-label="Path to this issue" className="flex items-center gap-1 px-(--space-page-x) py-2 border-b border-(--color-border) bg-(--color-bg)/50 text-xs">
       <IconButton
         label="Back"
         shortcut={shortcutLabel('goBack')}
         onClick={() => goBack()}
-        className="mr-1 rounded px-1 text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
+        className="mr-1 rounded-sm px-1 text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
       >
         <Icon name="ArrowLeft" size="sm" />
       </IconButton>

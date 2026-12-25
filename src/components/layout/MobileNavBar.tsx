@@ -5,31 +5,14 @@ import { useActiveProject } from '../../hooks/useProject'
 import { cn } from '../../lib/cn'
 import { openHelp, useHelpStore } from '../../stores/help'
 import { Button } from '../ui/Button'
-import { Icon, type IconName } from '../ui/Icon'
+import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { LiveModeToggle } from './LiveModeToggle'
 import { RefreshButton } from './RefreshButton'
 import { useViews } from './useViews'
-import { viewSelectionState, type TopLevelView } from './viewSelection'
+import { VIEW_ICON, viewSelectionState, type TopLevelView } from './viewSelection'
 
 const PRIMARY_ORDER: TopLevelView[] = ['needs-you', 'all', 'board', 'progress', 'changes', 'gascity']
-
-const VIEW_ICON: Record<TopLevelView, IconName> = {
-  'needs-you': 'Bell',
-  all: 'ListTodo',
-  focus: 'User',
-  ready: 'CircleCheck',
-  board: 'Columns3',
-  progress: 'Gauge',
-  health: 'Activity',
-  activity: 'Clock',
-  processes: 'GitBranch',
-  memory: 'Brain',
-  changes: 'FileText',
-  gascity: 'Bot',
-  tracker: 'Link2',
-  'past-sessions': 'TextSearch',
-}
 
 /**
  * Portrait-native bottom navigation bar for mobile web views (< 640px).

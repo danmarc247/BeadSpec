@@ -27,6 +27,11 @@ export function ToolsPage({ audience }: { audience: HelpAudience }) {
       <section>
         <h2 className="text-xl font-semibold text-balance">Which tool does what?</h2>
         <Text className="mt-2 max-w-3xl">{read(INTRO)}</Text>
+        <p className="mt-2 max-w-3xl text-xs leading-5 text-(--color-fg-subtle)">
+          {audience === 'manager'
+            ? 'New to BeadSpec+? Start with Work items first, then read Plans. Expand any row below for examples and limits, or open Introductions to try a guided walkthrough in the sample project.'
+            : 'New to BeadSpec+? Start with Beads, which is the only required tool. Expand any row below for usage and limits, or open Introductions for guided walkthroughs in the sample project.'}
+        </p>
         <nav aria-label="On this page" className="mt-4 flex flex-wrap gap-2">
           {SECTIONS.map(({ id, title }) => <Button key={id} size="sm" onClick={() => jumpTo(id)}>{title}</Button>)}
         </nav>

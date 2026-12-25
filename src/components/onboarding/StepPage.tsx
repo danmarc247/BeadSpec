@@ -7,6 +7,8 @@ import { useSetup } from './setupContext'
 interface Props {
   title: string
   lead: string
+  /** Optional one-sentence context explaining what this step does or why it matters. */
+  context?: string
   children: ReactNode
   /** A quiet line next to the buttons. */
   note?: ReactNode
@@ -17,7 +19,7 @@ interface Props {
 }
 
 /** The layout of every page: heading, one sentence, content, and the way back and on at the bottom. */
-export function StepPage({ title, lead, children, note, primary, secondary }: Props) {
+export function StepPage({ title, lead, context, children, note, primary, secondary }: Props) {
   const { back, next } = useSetup()
   const heading = useRef<HTMLHeadingElement>(null)
   // A screen reader hears the new page, and the next Tab reaches its first control.
@@ -31,7 +33,10 @@ export function StepPage({ title, lead, children, note, primary, secondary }: Pr
           <DialogPrimitive.Title asChild>
             <h1 ref={heading} tabIndex={-1} className="text-2xl font-medium tracking-tight text-balance text-(--color-fg) outline-none">{title}</h1>
           </DialogPrimitive.Title>
-          <DialogPrimitive.Description className="mt-2 mb-6 max-w-[60ch] text-base text-pretty text-(--color-fg-muted)">{lead}</DialogPrimitive.Description>
+          <DialogPrimitive.Description className={context ? 'mt-2 max-w-[60ch] text-base text-pretty text-(--color-fg-muted)' : 'mt-2 mb-6 max-w-[60ch] text-base text-pretty text-(--color-fg-muted)'}>{lead}</DialogPrimitive.Description>
+          {context && (
+            <p className="mt-2 mb-6 max-w-[60ch] text-xs text-pretty text-(--color-fg-subtle)">{context}</p>
+          )}
           {children}
         </div>
       </div>

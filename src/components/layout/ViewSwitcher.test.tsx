@@ -116,7 +116,7 @@ describe('ViewSwitcher modular visibility', () => {
     await renderSwitcher(client)
 
     await vi.waitFor(() => {
-      expect(navLabels()).toEqual(['Needs you', 'All', 'Progress', 'Activity', 'Code flows', 'Memory', 'OpenSpec', 'Gas City'])
+      expect(navLabels()).toEqual(['Needs you', 'All', 'Progress', 'OpenSpec', 'Activity', 'Memory', 'Gas City', 'Code flows'])
       expect(document.querySelector('[data-testid="active-view"]')?.textContent).toBe('changes')
     })
   })
@@ -136,8 +136,40 @@ describe('ViewSwitcher modular visibility', () => {
     await renderSwitcher(client)
 
     await vi.waitFor(() => {
-      expect(navLabels()).toEqual(['Needs you', 'All', 'Activity', 'Code flows', 'Memory', 'OpenSpec', 'Gas City'])
+      expect(navLabels()).toEqual(['Needs you', 'All', 'OpenSpec', 'Activity', 'Memory', 'Gas City', 'Code flows'])
       expect(document.querySelector('[data-testid="active-view"]')?.textContent).toBe('gascity')
     })
+  })
+
+  it('renders grouped sidebar headings, supports rail mode, and handles arrow-key navigation', async () => {
+    const onToggle = vi.fn()
+    await render(
+      <QueryClientProvider client={client}>
+        <SettingsProvider>
+          <AppTooltipProvider>
+            <HashStateProvider>
+              <ViewSwitcher collapsed={false} onToggleCollapse={onToggle} />
+            </HashStateProvider>
+          </AppTooltipProvider>
+        </SettingsProvider>
+      </QueryClientProvider>,
+    )
+
+    const aside = document.querySelector('[data-sidebar="full"]')
+    expect(aside).not.toBeNull()
+    expect(aside?.textContent).toContain('Work')
+    expect(aside?.textContent).toContain('Planning')
+    expect(aside?.textContent).toContain('Automation')
+    expect(aside?.textContent).toContain('Code')
+
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('nav[aria-label="Main views"] button')]
+    buttons[0].focus()
+    await act(async () => {
+      buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    })
+    expect(document.activeElement).toBe(buttons[1])
+
+    await click(find<HTMLButtonElement>('button', /^Collapse sidebar$/))
+    expect(onToggle).toHaveBeenCalledTimes(1)
   })
 })

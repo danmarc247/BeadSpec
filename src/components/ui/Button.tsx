@@ -37,7 +37,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'disabled:border-(--color-border) disabled:bg-transparent disabled:text-(--color-fg-faint)',
   ].join(' '),
   link: [
-    'border-transparent bg-transparent px-0 text-(--color-accent-text) underline-offset-4 hover:underline',
+    'min-h-6 border-transparent bg-transparent px-0 text-(--color-accent-text) underline-offset-4 hover:underline',
     'disabled:border-transparent disabled:text-(--color-fg-faint) disabled:no-underline',
   ].join(' '),
 }
