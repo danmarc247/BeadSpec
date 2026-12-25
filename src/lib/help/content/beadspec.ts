@@ -404,6 +404,35 @@ For BeadSpec+ itself the page shows what is new. **Download** gets the new versi
       source: { label: 'Tools & Updates', url: guideLink('features/tools-and-updates') },
     },
     {
+      id: 'beadspec.privacy',
+      kind: 'explain',
+      title: 'Privacy: what BeadSpec+ sends',
+      text: {
+        manager: `BeadSpec+ sends no usage statistics and no crash reports. In its default state it opens no connection to the internet.
+
+These parts use a connection after you choose them:
+
+- checking for new versions, downloading a BeadSpec+ update and installing a tool
+- an issue tracker that you connect
+- Gas City packs, remote cities and chat connections
+- projects on another computer
+
+Remote pictures are not loaded. A click opens them in your browser.
+
+Coding agents have connections of their own.`,
+        developer: `BeadSpec+ sends no usage statistics and no crash reports. In its default state it opens no connection to the internet.
+
+These parts use a connection after you choose them: version checks, downloading a BeadSpec+ update, tool installs, an issue tracker, Gas City pack registries, remote cities and Slack/Discord/GitHub services, pull requests in **Code changes** (through \`gh\`), and SSH projects.
+
+Beads, Dolt, OpenSpec, Gas City and other tools send usage statistics by default. BeadSpec+ switches this off for each command it starts, with variables such as \`DO_NOT_TRACK=1\`. Your own settings stay unchanged, so commands in your own terminal still send them.
+
+Remote pictures are not loaded. A click opens them in your browser.`,
+      },
+      keywords: ['telemetry', 'tracking', 'analytics', 'statistics', 'metrics', 'data', 'internet', 'network', 'offline', 'connection', 'crash report', 'do_not_track'],
+      related: ['beadspec.new-versions', 'beadspec.tracker', 'beadspec.coding-agents'],
+      source: { label: 'Privacy', url: guideLink('privacy') },
+    },
+    {
       id: 'beadspec.bd-missing',
       kind: 'error',
       title: '“bd CLI not found”',

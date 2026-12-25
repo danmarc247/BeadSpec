@@ -77,6 +77,7 @@ export default defineConfig({
           { text: 'Large Projects', link: '/guide/large-projects' },
           { text: 'Keyboard Shortcuts', link: '/guide/keyboard-shortcuts' },
           { text: 'Troubleshooting', link: '/guide/troubleshooting' },
+          { text: 'Privacy', link: '/guide/privacy' },
         ],
       },
       {

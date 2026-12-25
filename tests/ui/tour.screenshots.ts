@@ -1759,6 +1759,18 @@ const DIALOGS: Stop[] = [
     },
   },
   {
+    name: 'help-privacy',
+    prepare: async page => {
+      await openIssue(page)
+      await page.keyboard.press('F1')
+      const help = page.getByRole('complementary', { name: 'Help' })
+      await help.getByRole('button', { name: 'All topics' }).click()
+      await help.getByRole('searchbox', { name: 'Search the help' }).fill('privacy')
+      await help.getByRole('button', { name: /^Privacy: what BeadSpec\+ sends/ }).click()
+      await expect(help.getByRole('heading', { level: 2, name: 'Privacy: what BeadSpec+ sends' })).toBeVisible()
+    },
+  },
+  {
     name: 'learn-tools',
     prepare: async page => {
       await openLearn(page, 'Developer')

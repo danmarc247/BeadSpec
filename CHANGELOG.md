@@ -7,10 +7,12 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 ### Added
 - Dedicated guide pages for **GitNexus** (index status, Code flows, Symbol page, and Impact) and **Large projects** (snapshots, virtualization, limits, Live Mode, and safe `bd gc --skip-decay` compaction)
 - Automated documentation checks for internal links and images (`bun run docs:check-links`) and keyboard shortcut parity against `src/lib/shortcuts.ts`
+- **Privacy** in the help and the guide lists every connection of BeadSpec+, what is sent and what switches it on. Automated tests fail on unreviewed hosts, network libraries or spawned commands
 
 ### Changed
 - The **Gas City overview** starts with what needs you, then shows a map with one street per project and one house per agent, beads closed in the last hours, and an estimated per-session usage breakdown
 - **Needs you**, **OpenSpec Changes**, and the **GitNexus** overview views use the shared header, toolbar, section, and spacing tokens
+- Usage statistics and update checks for spawned tools (Beads, Dolt, OpenSpec, Gas City, GitNexus, Ruflo, GitHub CLI, Homebrew and npm) are switched off per command locally, in WSL and over SSH without changing your own settings
 
 ### Fixed
 - Dragging a tab now targets the pane, slot or edge directly under the pointer, handles Escape cancellation, and reorders forward without off-by-one jumps
