@@ -5,6 +5,7 @@ import type { BoardBy, BoardCard } from '../../lib/board'
 import { cn } from '../../lib/cn'
 import { countIssues } from '../../lib/issueChanges'
 import { issueNewsParts, issueNewsSentence, runNewsSentence, type IssueNews } from '../../lib/unseen'
+import { formatCostShort, formatWorkCostDetail, type WorkCost } from '../../lib/workCosts'
 import { runSummary, type WorkflowRun } from '../../lib/workflowRuns'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -34,10 +35,11 @@ interface CardFaceProps {
   task: Task
   by: BoardBy
   news?: IssueNews
+  cost?: WorkCost
 }
 
 /** What a card says. The value that its column stands for is left out. */
-export function CardFace({ task, by, news }: CardFaceProps) {
+export function CardFace({ task, by, news, cost }: CardFaceProps) {
   const isPaused = task.labels.includes('openspec:paused')
   const showsAssignee = by !== 'assignee' && Boolean(task.assignee)
   const showsStatus = by !== 'status' || isPaused
@@ -46,6 +48,14 @@ export function CardFace({ task, by, news }: CardFaceProps) {
       <span className="line-clamp-2 pr-6 text-xs leading-4 whitespace-normal text-(--color-fg)" title={task.title}>{task.title}</span>
       <span className="flex min-w-0 items-center gap-1.5 text-2xs text-(--color-fg-subtle)">
         <span className="flex-shrink-0 font-mono">{task.id}</span>
+        {cost && (
+          <span
+            title={formatWorkCostDetail(cost)}
+            className="flex-shrink-0 rounded-sm border border-(--color-border) bg-(--color-surface-hi) px-1 py-0 font-mono text-2xs leading-4 text-(--color-fg-muted) tabular-nums"
+          >
+            {formatCostShort(cost.costUsd)}
+          </span>
+        )}
         {news && <NewsMark parts={issueNewsParts(news)} sentence={issueNewsSentence(news, task.status)} isShort={showsAssignee || showsStatus} className="max-w-28" />}
         <span className="ml-auto flex min-w-0 items-center gap-1.5">
           {showsAssignee && (
@@ -134,10 +144,11 @@ function CardFrame({ card, column, row, isActive, isFocused, isSelected, isMixed
 interface CardProps extends SharedProps {
   by: BoardBy
   news?: IssueNews
+  cost?: WorkCost
   isSelected: boolean
 }
 
-export const Card = memo(function Card({ by, news, ...shared }: CardProps) {
+export const Card = memo(function Card({ by, news, cost, ...shared }: CardProps) {
   const [task] = shared.card.tasks
   return (
     <CardFrame
@@ -145,7 +156,7 @@ export const Card = memo(function Card({ by, news, ...shared }: CardProps) {
       selectLabel={`Select ${task.id}`}
       button={{ 'data-issue-row': task.id, onDoubleClick: () => shared.actions.open(task.id, true) }}
     >
-      <CardFace task={task} by={by} news={news} />
+      <CardFace task={task} by={by} news={news} cost={cost} />
     </CardFrame>
   )
 }, isSameCard)

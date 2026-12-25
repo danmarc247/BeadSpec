@@ -148,7 +148,7 @@ describe('project without Beads', () => {
 
   it('opens plan documents and returns to the plans when they are closed', async () => {
     const app = await open({ handlers })
-    expect(nav()).toEqual(['Needs you', 'All', 'Progress', 'OpenSpec', 'Activity', 'Memory', 'Gas City', 'Code flows'])
+    expect(nav()).toEqual(['Needs you', 'All', 'Progress', 'Costs', 'OpenSpec', 'Activity', 'Memory', 'Gas City', 'Code flows'])
     await click(find('button', 'proposal'))
     expect(text()).toContain('Clerks need fixed berths.')
     expect(nav()).toContain('Documents')

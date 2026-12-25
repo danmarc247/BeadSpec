@@ -116,7 +116,7 @@ describe('ViewSwitcher modular visibility', () => {
     await renderSwitcher(client)
 
     await vi.waitFor(() => {
-      expect(navLabels()).toEqual(['Needs you', 'All', 'Progress', 'OpenSpec', 'Activity', 'Memory', 'Gas City', 'Code flows'])
+      expect(navLabels()).toEqual(['Needs you', 'All', 'Progress', 'Costs', 'OpenSpec', 'Activity', 'Memory', 'Gas City', 'Code flows'])
       expect(document.querySelector('[data-testid="active-view"]')?.textContent).toBe('changes')
     })
   })

@@ -1,6 +1,6 @@
 /** Every tab that can be switched off, and the rules for doing so. The views are in the order of the navigation. */
 export const VIEW_IDS = [
-  'needs-you', 'all', 'focus', 'ready', 'board', 'progress', 'health', 'activity', 'processes', 'memory', 'changes', 'gascity', 'tracker', 'past-sessions',
+  'needs-you', 'all', 'focus', 'ready', 'board', 'progress', 'costs', 'health', 'activity', 'processes', 'memory', 'changes', 'gascity', 'tracker', 'past-sessions',
 ] as const
 export type TopLevelView = (typeof VIEW_IDS)[number]
 

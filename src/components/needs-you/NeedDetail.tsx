@@ -1,6 +1,8 @@
 import type { ReactNode, Ref } from 'react'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
+import { useWorkCosts } from '../../hooks/useWorkCosts'
+import { formatWorkCostBadge, formatWorkCostDetail } from '../../lib/workCosts'
 import type { NeedItem } from '../../lib/needs-you/items'
 import { ACTION_LABELS, holdsText, reasonOf, sinceText } from '../../lib/needs-you/words'
 import { formatAbsolute } from '../../lib/format/date'
@@ -30,6 +32,8 @@ export function NeedDetail({ item, project, actions, isGone, headingRef }: Detai
   const holds = holdsText(item.holds)
   const issue = 'issue' in item ? item.issue : item.kind === 'reply' ? item.reply : null
   const assignee = 'issue' in item ? item.issue.assignee : null
+  const workCosts = useWorkCosts(project)
+  const itemCost = item.issueId ? workCosts.byIssue.get(item.issueId) : undefined
 
   return (
     <article aria-labelledby="needs-you-title" data-tour="needs-you-detail" data-tour-item={item.issueId ?? item.key} className="flex h-full min-h-0 flex-col">
@@ -48,6 +52,15 @@ export function NeedDetail({ item, project, actions, isGone, headingRef }: Detai
           {waited && item.since && <time dateTime={item.since} title={formatAbsolute(item.since, { includeTime: true })}>{waited}</time>}
           {'issue' in item && item.kind !== 'overdue' && <DueNote status={item.issue.status} dueAt={item.issue.due_at} />}
           {holds && <span className="font-medium text-(--color-fg)">{holds}</span>}
+          {itemCost && (
+            <span
+              title={formatWorkCostDetail(itemCost)}
+              className="inline-flex items-center gap-1 rounded-sm border border-(--color-border) bg-(--color-surface-hi) px-2 py-0.5 font-mono text-2xs text-(--color-fg-muted) tabular-nums"
+            >
+              <Icon name="Gauge" size="sm" />
+              <span>{formatWorkCostBadge(itemCost)} invested</span>
+            </span>
+          )}
         </div>
       </header>
       {isGone ? <Gone item={item} project={project} /> : <Actions key={item.key} item={item} project={project} actions={actions} />}

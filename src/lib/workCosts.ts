@@ -109,7 +109,7 @@ function extractChangeSlugs(labels: readonly string[]): string[] {
   for (const label of labels) {
     if (label.startsWith('openspec:')) {
       const slug = label.slice('openspec:'.length).trim()
-      if (slug) slugs.push(slug)
+      if (slug && slug !== 'paused') slugs.push(slug)
     }
   }
   return slugs

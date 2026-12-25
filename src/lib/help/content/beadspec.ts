@@ -217,6 +217,17 @@ Sessions can contain private texts and secrets. BeadSpec+ does not store them, d
       source: { label: 'Ruflo (ruvnet/ruflo) on GitHub', url: 'https://github.com/ruvnet/ruflo' },
     },
     {
+      id: 'beadspec.costs',
+      kind: 'explain',
+      title: 'Cost analysis: spend and token efficiency',
+      text: {
+        manager: 'Cost analysis combines recorded AI spend across plans and work items so you can spot expensive stalled plans, quick wins that cost very little, and open work with spend already invested.',
+        developer: 'Cost analysis combines Gas City run costs (`gc costs`) and BeadSpec+ Explore, Draft, and Build agent runs. Use the question lenses to find pricey abandoned or stalled OpenSpec changes, token-efficient closed quick wins, open or blocked items with high burn, and prompt cache reuse.',
+      },
+      keywords: ['cost', 'tokens', 'spend', 'budget', 'efficiency', 'cache', 'quick wins', 'abandoned'],
+      related: ['beadspec.modules', 'gas-city.what'],
+    },
+    {
       id: 'beadspec.live',
       kind: 'explain',
       title: 'Live mode',

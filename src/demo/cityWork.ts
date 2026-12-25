@@ -82,6 +82,10 @@ export function createCityWork({ info, bead, isLive, runs, spent }: {
         { run_id: 'harbor-9k2.2', usage: spent(0.14) },
         { run_id: 'harbor-9k2.5', usage: spent(0.08) },
         { run_id: 'harbor-4fd', usage: spent(0.06) },
+        { run_id: 'harbor-c0e', usage: spent(0.17) },
+        { run_id: 'harbor-p5y', usage: spent(0.008) },
+        { run_id: 'harbor-w8e', usage: spent(0.012) },
+        { run_id: 'harbor-t3c', usage: spent(0.006) },
       ],
     }),
     listCityFormulas: path => {

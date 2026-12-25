@@ -27,7 +27,7 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
       ...tabs('view', ['Code flows']),
       ...tabs('issue', ['Code changes', 'Impact']),
       { label: 'Ruflo integration', words: 'memory' },
-      ...tabs('view', ['Memory', 'Needs you', 'All', 'Focus', 'Ready', 'Board', 'Progress', 'Health', 'Activity']),
+      ...tabs('view', ['Memory', 'Needs you', 'All', 'Focus', 'Ready', 'Board', 'Progress', 'Costs', 'Health', 'Activity']),
       ...tabs('issue', ['Dependencies', 'Activity']),
       ...tabs('health', HEALTH_TABS.map(({ label }) => label)),
       { label: 'Your name', words: 'actor identity username me who' },

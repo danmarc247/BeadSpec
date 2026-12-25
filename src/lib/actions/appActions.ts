@@ -15,6 +15,7 @@ const VIEW_ACTIONS: Record<TopLevelView, { label: string | Record<Audience, stri
   ready: { label: 'Ready to start: issues nothing blocks', icon: 'CirclePlay', keywords: 'next unblocked' },
   board: { label: 'Board: issues in columns', icon: 'Columns3', keywords: 'kanban cards columns status swimlane' },
   progress: { label: 'Progress: plans, finished work and active work', icon: 'ChartNoAxesColumn', keywords: 'burndown status report' },
+  costs: { label: 'Cost analysis: spend, token efficiency and quick wins', icon: 'BarChart3', keywords: 'cost tokens budget spend cache abandoned specs' },
   health: { label: 'Health: checks, formulas, sessions and reviews', icon: 'HeartPulse', keywords: 'doctor' },
   activity: { label: 'Activity: what happened', icon: 'Activity', keywords: 'feed events history' },
   processes: { label: 'Code flows: how the code runs', icon: 'Workflow', keywords: 'gitnexus processes' },

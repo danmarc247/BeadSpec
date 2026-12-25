@@ -9,6 +9,7 @@ import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useActiveProject } from '../../hooks/useProject'
 import { useTasks } from '../../hooks/useTasks'
+import { useWorkCosts } from '../../hooks/useWorkCosts'
 import { useUnseenIssues } from '../../hooks/useUnseen'
 import { boardColumns, columnCards, moveInto, nextColumn, type BoardBy, type BoardCard } from '../../lib/board'
 import type { ActiveFilters } from '../../lib/filterParser'
@@ -60,6 +61,7 @@ export function Board({ tasks, by, filters, runs, isSearching, showsPanel, panel
   const project = useActiveProject()
   const density = useDensity()
   const { allTasks } = useTasks()
+  const workCosts = useWorkCosts(project, allTasks)
   const { byId: unseen } = useUnseenIssues()
   const { openTask } = useOpenTask()
   const { apply } = useIssueChanges()
@@ -388,6 +390,7 @@ export function Board({ tasks, by, filters, runs, isSearching, showsPanel, panel
                   movingIds={movingIds}
                   refusal={move?.kind === 'none' && column.key !== dragged?.from ? move.reason : null}
                   unseen={unseen}
+                  costByIssue={workCosts.byIssue}
                   actions={actions}
                 />
               </div>

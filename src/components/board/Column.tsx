@@ -5,6 +5,7 @@ import type { BoardBy, BoardCard, BoardColumn } from '../../lib/board'
 import { cn } from '../../lib/cn'
 import { countIssues } from '../../lib/issueChanges'
 import type { IssueNews } from '../../lib/unseen'
+import type { WorkCost } from '../../lib/workCosts'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
@@ -30,6 +31,7 @@ interface ColumnProps {
   /** Why the dragged cards cannot be dropped here. */
   refusal: string | null
   unseen: ReadonlyMap<string, IssueNews>
+  costByIssue?: ReadonlyMap<string, WorkCost>
   actions: CardActions
 }
 
@@ -80,7 +82,7 @@ export const Column = memo(function Column(props: ColumnProps) {
   )
 })
 
-function Cards({ by, column, cards, cardHeight, activeId, focusedKey, selectedIds, movingIds, unseen, actions }: ColumnProps) {
+function Cards({ by, column, cards, cardHeight, activeId, focusedKey, selectedIds, movingIds, unseen, costByIssue, actions }: ColumnProps) {
   const scroller = useRef<HTMLDivElement>(null)
   // A card that is dragged stays mounted, also when the column scrolls away from it.
   const movingRow = movingIds.size > 0 ? cards.findIndex(({ tasks }) => movingIds.has(tasks[0].id)) : -1
@@ -127,7 +129,7 @@ function Cards({ by, column, cards, cardHeight, activeId, focusedKey, selectedId
                   changed={card.isOpen ? 0 : count(card, unseen)}
                 />
               ) : (
-                <Card {...shared} by={by} news={unseen.get(task.id)} isActive={activeId === task.id} isSelected={selectedIds.has(task.id)} />
+                <Card {...shared} by={by} news={unseen.get(task.id)} cost={costByIssue?.get(task.id)} isActive={activeId === task.id} isSelected={selectedIds.has(task.id)} />
               )}
             </div>
           )

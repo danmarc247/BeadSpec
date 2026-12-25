@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useActiveProject } from '../../hooks/useProject'
+import { useWorkCosts } from '../../hooks/useWorkCosts'
+import { formatWorkCostBadge, formatWorkCostDetail } from '../../lib/workCosts'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { useOpenTask } from '../../hooks/useOpenTask'
@@ -45,6 +47,8 @@ export function EpicDashboard({ change, epicId }: { change: string; epicId: stri
   })
   const taskFiles = useTaskFiles(project, change)
   const children = useMemo(() => (childQuery.data ?? []).filter(t => t.id !== epicId), [childQuery.data, epicId])
+  const workCosts = useWorkCosts(project, childQuery.data ?? [])
+  const epicCost = workCosts.byChange.get(change) ?? workCosts.byIssue.get(epicId)
   const grouped = groupChildren(children, snapshot.data?.ready ?? [])
 
   if (!project) return (
@@ -66,8 +70,17 @@ export function EpicDashboard({ change, epicId }: { change: string; epicId: stri
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="text-sm font-semibold text-(--color-fg)">Epic: {epicId}</div>
-            <div className="mt-1 text-xs text-(--color-fg-subtle)">
-              {(snapshot.data?.ready.length ?? 0)} ready · {snapshot.data?.total_in_progress ?? 0} in progress · via {snapshot.data?.source ?? 'loading'}
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-(--color-fg-subtle)">
+              <span>{(snapshot.data?.ready.length ?? 0)} ready · {snapshot.data?.total_in_progress ?? 0} in progress · via {snapshot.data?.source ?? 'loading'}</span>
+              {epicCost && (
+                <span
+                  title={formatWorkCostDetail(epicCost)}
+                  className="inline-flex items-center gap-1 rounded-sm border border-(--color-border) bg-(--color-surface-hi) px-2 py-0.5 font-mono text-2xs text-(--color-fg-muted) tabular-nums"
+                >
+                  <Icon name="Gauge" size="sm" />
+                  <span>{formatWorkCostBadge(epicCost)}</span>
+                </span>
+              )}
             </div>
           </div>
           <Button variant="secondary" size="xs" onClick={() => snapshot.refetch()}>Refresh</Button>

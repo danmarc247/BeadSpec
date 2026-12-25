@@ -29,6 +29,7 @@ export const VIEW_ICON: Record<TopLevelView, IconName> = {
   ready: 'CircleCheck',
   board: 'Columns3',
   progress: 'Gauge',
+  costs: 'BarChart3',
   health: 'Activity',
   activity: 'Clock',
   processes: 'GitBranch',
@@ -55,6 +56,7 @@ export const ALL_VIEWS: ViewItem[] = [
   { id: 'ready', label: 'Ready', description: 'Tasks with no blockers', group: 'work', sidebarGroup: 'work' },
   { id: 'board', label: 'Board', description: 'Issues as cards in columns, by status, assignee, priority or plan', group: 'work', sidebarGroup: 'work' },
   { id: 'progress', label: 'Progress', description: 'How far open plans and items are, and what is active now', group: 'insights', sidebarGroup: 'planning' },
+  { id: 'costs', label: 'Costs', description: 'Spend, token efficiency, abandoned specs, and quick wins', group: 'insights', sidebarGroup: 'planning' },
   { id: 'health', label: 'Health', description: 'Checks, formulas, sessions and reviews', group: 'insights', sidebarGroup: 'automation' },
   { id: 'activity', label: 'Activity', description: 'What happened, newest first', group: 'insights', sidebarGroup: 'automation' },
   { id: 'processes', label: 'Code flows', description: 'How your code runs, step by step (GitNexus)', group: 'modules', sidebarGroup: 'code', feature: 'git' },
@@ -120,6 +122,7 @@ export function getAvailableViews(ctx: ViewContext): AvailableView[] {
         // One tab is enough to say that the project has no Beads.
         return [{ ...view, unlisted: withoutBeads }]
       case 'progress':
+      case 'costs':
         return withoutBeads && !(capabilities.has_openspec && ctx.openspecEnabled) ? [] : [view]
       case 'tracker':
         return withoutBeads ? [] : [{ ...view, label: ctx.trackerName ?? view.label }]

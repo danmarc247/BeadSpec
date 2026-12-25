@@ -11,6 +11,7 @@ export const VIEW_TOPICS: Record<TopLevelView, TopicId> = {
   ready: 'beads.ready',
   board: 'beadspec.board',
   progress: 'beadspec.progress',
+  costs: 'beadspec.costs',
   health: 'beadspec.health',
   changes: 'openspec.what',
   activity: 'beadspec.activity',

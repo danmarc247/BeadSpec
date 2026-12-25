@@ -56,7 +56,7 @@ describe('hiding a tab of the navigation', () => {
   })
 
   it('keeps the last tab and says why', async () => {
-    const hidden = ['needs-you', 'focus', 'ready', 'board', 'progress', 'health', 'activity', 'processes', 'memory', 'changes', 'gascity'].map(id => `view.${id}`)
+    const hidden = ['needs-you', 'focus', 'ready', 'board', 'progress', 'costs', 'health', 'activity', 'processes', 'memory', 'changes', 'gascity'].map(id => `view.${id}`)
     await renderApp({ modules: hiddenModules(hidden) })
     expect(nav()).toEqual(['All'])
     await act(async () => { tab('view.all').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })) })
@@ -201,7 +201,7 @@ describe('the switches in Settings', () => {
   })
 
   it('keep the last tab, also when it belongs to a part', async () => {
-    const hidden = ['needs-you', 'all', 'focus', 'ready', 'board', 'progress', 'health', 'activity', 'processes', 'memory', 'changes'].map(id => `view.${id}`)
+    const hidden = ['needs-you', 'all', 'focus', 'ready', 'board', 'progress', 'costs', 'health', 'activity', 'processes', 'memory', 'changes'].map(id => `view.${id}`)
     await renderApp({ modules: hiddenModules(hidden) })
     await openSettings()
     for (const name of ['Gas City', 'Gas City tab']) {

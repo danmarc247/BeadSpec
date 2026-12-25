@@ -56,7 +56,7 @@ const ids = (views: ReadonlyArray<{ id: string }>) => views.map(view => view.id)
 describe('the views on offer', () => {
   it('leaves out the views of a part that is off, also for links', () => {
     const off = { openspecEnabled: false, gasCityEnabled: false, gitCodeViewsEnabled: false, rufloEnabled: false }
-    expect(ids(getAvailableViews(context(off)))).toEqual(['needs-you', 'all', 'focus', 'ready', 'board', 'progress', 'health', 'activity'])
+    expect(ids(getAvailableViews(context(off)))).toEqual(['needs-you', 'all', 'focus', 'ready', 'board', 'progress', 'costs', 'health', 'activity'])
     expect(choose(off, 'changes').activeView).toBe('all')
   })
 
@@ -84,7 +84,7 @@ describe('the views on offer', () => {
   })
 
   it('lands on what a project without Beads has', () => {
-    expect(ids(choose({ capabilities: OPENSPEC_ONLY }).views)).toEqual(['needs-you', 'all', 'progress', 'activity', 'processes', 'memory', 'changes', 'gascity'])
+    expect(ids(choose({ capabilities: OPENSPEC_ONLY }).views)).toEqual(['needs-you', 'all', 'progress', 'costs', 'activity', 'processes', 'memory', 'changes', 'gascity'])
     expect(choose({ capabilities: OPENSPEC_ONLY }).activeView).toBe('changes')
     expect(choose({ capabilities: GASCITY_ONLY }).activeView).toBe('gascity')
     expect(choose({ capabilities: { ...OPENSPEC_ONLY, has_openspec: false } }).activeView).toBe('all')

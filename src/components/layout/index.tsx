@@ -44,6 +44,7 @@ const PAGES: Partial<Record<TopLevelView, ComponentType>> = {
   'needs-you': onDemand(async () => (await import('../needs-you/NeedsYouView')).NeedsYouView),
   board: onDemand(async () => (await import('../board/BoardView')).BoardView),
   progress: onDemand(async () => (await import('../progress/ProgressView')).ProgressView),
+  costs: onDemand(async () => (await import('../cost-analysis/CostAnalysisView')).CostAnalysisView),
   health: onDemand(async () => (await import('../health/HealthPanel')).HealthPanel),
   changes: onDemand(async () => (await import('../openspec/OpenSpecView')).OpenSpecView),
   activity: onDemand(async () => (await import('../activity-feed/ActivityFeed')).ActivityFeed),
