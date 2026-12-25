@@ -14,7 +14,7 @@ Press `F1` anywhere, or `?` when no input is focused, to open the [help](./featu
 | `↓` / `↑` | Navigate list, opens preview tab |
 | `←` / `→` | Board: go to the column on the left or right |
 | `Enter` | Pin focused task as a tab |
-| `Backspace` | Navigate back (dependency graph) |
+| `Backspace` or `⌥←` / `Alt+←` | Back to the issue you came from, or to the list in a narrow window |
 
 ## Task Actions
 
@@ -32,6 +32,7 @@ Press `F1` anywhere, or `?` when no input is focused, to open the [help](./featu
 | `X` | Select or deselect the highlighted issue |
 | `⌘A` / `Ctrl+A` | Select every issue in the list (when the list has the focus) |
 | `⌘Z` / `Ctrl+Z` | Undo the last change to issues |
+| `Escape` | Close status menu or clear selection |
 | `/` | Focus filter input |
 
 These keys do nothing while you type in a field. In a field, `⌘Z` / `Ctrl+Z` undoes your typing. With several issues selected, `P`, `A` and `L` are about all of them and show a preview first.

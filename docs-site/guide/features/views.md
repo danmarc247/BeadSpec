@@ -12,7 +12,7 @@ The navigation bar at the top of the window lists the views. Which ones appear d
 | **Progress** | How far open plans and items are | With Beads or OpenSpec |
 | **Health** | Checks, worker findings, formulas, sessions and reviews | With Beads |
 | **Activity** | Recent events in the project | Always |
-| **Code flows** | How the code runs, from a GitNexus index | When **Git & PR / Code views** is on |
+| **Code flows** | How the code runs, from a GitNexus index. See [GitNexus](./gitnexus.md#code-flows) | When **Git & PR / Code views** is on |
 | **Memory** | Notes that agents saved with Ruflo. See [Ruflo Memory](./ruflo-memory.md) | When Ruflo is installed and switched on |
 | **OpenSpec** | Changes and specs. See [OpenSpec Browser](./openspec-browser.md) | When OpenSpec is switched on |
 | **Gas City** | Teams of coding agents and their work. See [Gas City](./gas-city.md) | When Gas City is switched on |

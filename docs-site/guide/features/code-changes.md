@@ -67,4 +67,4 @@ BeadSpec+ opens only files inside the project, its Git repository and its folder
 
 ## From a change to its impact
 
-If the project has a [GitNexus](https://www.npmjs.com/package/gitnexus) index, changed functions and classes are listed above the lines. **Impact** shows what uses them, and **Code flows** shows where they are called. Without an index these links are hidden.
+If the project has a [GitNexus](./gitnexus.md) index, changed functions and classes are listed above the lines. **Impact** shows what uses them, and **Code flows** shows where they are called. Without an index these links are hidden.

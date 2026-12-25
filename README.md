@@ -102,7 +102,7 @@ Shows the agents, rigs, convoys, orders and mail of a city. If an agent does not
 
 ### Code changes
 
-Shows the commits and pull requests that belong to an issue or a change, and their diffs. If the project has a GitNexus index, changed functions link to the code that uses them. Pull requests are read with the GitHub CLI.
+Shows the commits and pull requests that belong to an issue or a change, and their diffs. If the project has a [GitNexus](docs-site/guide/features/gitnexus.md) index, changed functions link to the code that uses them. Pull requests are read with the GitHub CLI.
 
 ![Diff of a commit linked to an issue](docs-site/public/screenshots/code-changes.webp)
 
@@ -195,6 +195,8 @@ Error messages are explained in [Projects and environments](docs-site/guide/feat
 - [What each tool does and how they work together](docs-site/guide/how-the-tools-fit.md)
 - [Projects and environments](docs-site/guide/features/projects.md)
 - [Gas City](docs-site/guide/features/gas-city.md)
+- [GitNexus](docs-site/guide/features/gitnexus.md)
+- [Large projects](docs-site/guide/large-projects.md)
 - [Keyboard shortcuts](docs-site/guide/keyboard-shortcuts.md)
 - [Troubleshooting](docs-site/guide/troubleshooting.md)
 - [All guides](docs-site/guide)

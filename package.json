@@ -42,6 +42,7 @@
     "test-data": "node scripts/test-data/cli.ts",
     "visual:windows": "node scripts/visual-windows/cli.mjs",
     "lint": "eslint --max-warnings 0 src/",
+    "docs:check-links": "node scripts/check-docs-links.mjs",
     "version:check": "node scripts/version.mjs check",
     "version:set": "node scripts/version.mjs set"
   },

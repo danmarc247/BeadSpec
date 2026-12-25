@@ -77,3 +77,7 @@ Type in the comment box at the bottom of the **Details** tab and press `⌘Enter
 ## Code changes tab
 
 Shows the commits and pull requests that belong to the issue, with their changed lines. See [Code Changes](./code-changes.md).
+
+## Impact tab
+
+Shows upstream callers, downstream calls, affected flows, and a risk level for functions changed in the issue or entered by name. Requires a local or WSL GitNexus index. See [GitNexus](./gitnexus.md#impact).

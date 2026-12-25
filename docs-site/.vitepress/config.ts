@@ -64,6 +64,7 @@ export default defineConfig({
           { text: 'Gas City Packs', link: '/guide/features/packs' },
           { text: 'Chat from Slack and Discord', link: '/guide/features/gas-city-chat' },
           { text: 'OpenSpec Browser', link: '/guide/features/openspec-browser' },
+          { text: 'GitNexus', link: '/guide/features/gitnexus' },
           { text: 'Ruflo Memory', link: '/guide/features/ruflo-memory' },
           { text: 'Coding Agents', link: '/guide/coding-agents' },
           { text: 'MCP Server', link: '/guide/mcp-server' },
@@ -73,6 +74,7 @@ export default defineConfig({
       {
         text: 'Reference',
         items: [
+          { text: 'Large Projects', link: '/guide/large-projects' },
           { text: 'Keyboard Shortcuts', link: '/guide/keyboard-shortcuts' },
           { text: 'Troubleshooting', link: '/guide/troubleshooting' },
         ],

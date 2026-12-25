@@ -41,6 +41,7 @@ A project can use HTTP reads and CLI writes when hooks or maintenance policies r
 - Journal updates should appear promptly. Full refreshes run every 30 seconds, including changes from pull, merge and direct database edits that may not create journal events.
 - Return focus to BeadSpec+ or press `⌘R` / `Ctrl+R` to refresh immediately.
 - If the connection reports an error, reopen the project and inspect the connection reason.
+- For large issue stores, refresh intervals, and safe compaction (`bd gc --skip-decay`), see [Large Projects](./large-projects.md).
 
 ## Activity history is incomplete
 

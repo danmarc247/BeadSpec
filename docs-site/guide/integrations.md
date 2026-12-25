@@ -41,6 +41,16 @@ If a program is not on your `PATH`, enter its full path in **Settings → Binary
 
 Changes can be read without the `openspec` program. It is needed to validate, create and archive them.
 
+## GitNexus
+
+[GitNexus](https://www.npmjs.com/package/gitnexus) builds a local call-graph index of a Git repository. BeadSpec+ adds:
+
+- **Code flows**: step-by-step execution paths and symbol pages.
+- **Impact**: upstream callers, downstream calls, affected flows, and risk levels in the **Impact** tab of an issue.
+- **Code links**: changed symbols above diffs in **Code changes** and symbol popovers in issue descriptions.
+
+GitNexus is licensed for noncommercial use only and is not available in SSH projects. See [GitNexus](./features/gitnexus.md).
+
 ## Ruflo
 
 [Ruflo](https://github.com/ruvnet/ruflo) is a command-line tool that stores notes of coding agents. BeadSpec+ adds:
