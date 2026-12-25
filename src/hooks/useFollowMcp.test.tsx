@@ -103,7 +103,8 @@ describe('Follow MCP context', () => {
 
   it('leaves a copy of the module switches for programs without a window', async () => {
     const app = await renderApp({ modules: { enableGasCity: false } })
-    expect(app.stored.modules).toEqual({ enableOpenSpec: true, enableGasCity: false, enableGitCodeViews: true })
+    // Startup avoids redundant writes until a module switch is mutated.
+    expect(app.stored.modules).toBeUndefined()
     await click(find('button', 'Settings'))
     await click(find('[role=switch]', 'OpenSpec'))
     expect(app.stored.modules).toEqual({ enableOpenSpec: false, enableGasCity: false, enableGitCodeViews: true })

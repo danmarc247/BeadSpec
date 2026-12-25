@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../..', import.meta.url))
 
 /** Kilobytes of JavaScript that every start loads. Load what a start does not show on demand before raising this. */
-const FIRST_LOAD_LIMIT = 1_075
+const FIRST_LOAD_LIMIT = 990
 
 // Runs the real production config (vite.config.ts) without writing dist/.
 describe('production build', () => {
@@ -43,7 +43,12 @@ describe('production build', () => {
     add(chunks.find(chunk => chunk.moduleIds.some(id => id.endsWith('/src/main.tsx')))!)
 
     const kilobytes = [...first].reduce((sum, chunk) => sum + chunk.code.length, 0) / 1000
+    expect(first.size).toBeLessThanOrEqual(3)
     expect(kilobytes).toBeGreaterThan(300)
     expect(kilobytes).toBeLessThan(FIRST_LOAD_LIMIT)
+
+    // Help prose and toolFacts must stay out of the startup bundle (loaded on demand with HelpSheet).
+    const firstModules = [...first].flatMap(chunk => chunk.moduleIds)
+    expect(firstModules.filter(id => /\/src\/lib\/(help\/content|toolFacts)\//.test(id))).toEqual([])
   })
 })

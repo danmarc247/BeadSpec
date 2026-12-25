@@ -8,7 +8,7 @@ import { guideLink } from '../guideLink'
 import { SHORTCUTS } from '../shortcuts'
 import { commandsIn, problemWith, recordedCli } from './__fixtures__/recordedCli'
 import { CITY_TAB_TOPICS, VIEW_TOPICS } from './context'
-import { HELP_PRODUCTS, findTopic, productsFor, termsFor, wordingFor, type HelpCommand, type HelpTopic } from './index'
+import { HELP_PRODUCTS, HELP_TOPICS_META, findTopic, findTopicMeta, productsFor, termsFor, wordingFor, type HelpCommand, type HelpTopic } from './index'
 
 const TOOL: Partial<Record<string, string>> = { beads: 'bd', openspec: 'openspec', 'gas-city': 'gc', gitnexus: 'gitnexus' }
 const AUDIENCES = ['manager', 'developer'] as const
@@ -101,6 +101,24 @@ describe('help content', () => {
   it('has a topic for every view and every Gas City tab', () => {
     for (const view of ALL_VIEWS) expect(findTopic(VIEW_TOPICS[view.id], 'developer'), view.id).toBeDefined()
     for (const tab of CITY_TABS) expect(findTopic(CITY_TAB_TOPICS[tab.id] ?? '', 'manager'), tab.id).toBeDefined()
+  })
+
+  it('keeps lightweight topic metadata in exact sync with help prose', () => {
+    const expected = topics.map(({ product, topic }) => ({
+      id: topic.id,
+      title: topic.title,
+      product: product.id,
+      developerOnly: Boolean(product.developerOnly),
+    }))
+    const actual = HELP_TOPICS_META.map(meta => ({
+      id: meta.id,
+      title: meta.title,
+      product: meta.product,
+      developerOnly: Boolean('developerOnly' in meta && meta.developerOnly),
+    }))
+    expect(actual).toEqual(expected)
+    expect(findTopicMeta('gitnexus.what', 'manager')).toBeUndefined()
+    expect(findTopicMeta('gitnexus.what', 'developer')?.title).toBe('What is GitNexus?')
   })
 
   it('uses only plain Markdown that needs no network', () => {

@@ -1,5 +1,5 @@
 import { emit } from '@tauri-apps/api/event'
-import { load } from '@tauri-apps/plugin-store'
+import { getStore } from '../lib/storeCache'
 import { readEnvironmentIds } from '../lib/agentEnvironments/open'
 import type { EnvironmentId } from '../lib/agentEnvironments/types'
 import { readEditorChoice } from '../lib/editorChoice'
@@ -84,13 +84,13 @@ export function readNotificationPrefs(raw: unknown): NotificationPrefs {
   }
 }
 
-async function getStore() {
-  return load(STORE_FILE, { defaults: {}, autoSave: false })
+function getSettingsStore() {
+  return getStore(STORE_FILE)
 }
 
 export async function loadSettings(): Promise<AppSettings> {
   try {
-    const store = await getStore()
+    const store = await getSettingsStore()
     const raw = await store.get<Partial<AppSettings>>(STORE_KEY)
     if (!raw) return DEFAULT_SETTINGS
     return {
@@ -111,7 +111,7 @@ export async function loadSettings(): Promise<AppSettings> {
 
 export async function saveSettings(settings: AppSettings): Promise<void> {
   try {
-    const store = await getStore()
+    const store = await getSettingsStore()
     await store.set(STORE_KEY, settings)
     await store.save()
     // The backend reads the file again, for example to use a new tool path.
@@ -126,7 +126,7 @@ export type ModuleSwitches = Pick<PersistedModuleSettings, 'enableOpenSpec' | 'e
 /** Keeps a copy of the module switches where programs without a window find it, such as beadspec-mcp. */
 export async function saveModuleSwitches(switches: ModuleSwitches): Promise<void> {
   try {
-    const store = await getStore()
+    const store = await getSettingsStore()
     const saved = await store.get<ModuleSwitches>(MODULES_KEY)
     if (JSON.stringify(saved ?? null) === JSON.stringify(switches)) return
     await store.set(MODULES_KEY, switches)

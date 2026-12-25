@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { emitTo, listen } from '@tauri-apps/api/event'
-import { load } from '@tauri-apps/plugin-store'
+import { getStore } from './lib/storeCache'
 import { commands, unwrap } from './ipc'
 import { contextLabels, describeSaveProblem, useIssueForm } from './hooks/useIssueForm'
 import { ACTIVE_PROJECT_EVENT } from './hooks/useProject'
@@ -42,7 +42,7 @@ export default function QuickCaptureApp() {
   useEffect(() => {
     let cancelled = false
 
-    load('settings.json', { defaults: {}, autoSave: false })
+    getStore('settings.json')
       .then(store => store.get<Partial<AppSettings>>('settings'))
       .then(settings => {
         if (!cancelled) setTheme(settings?.theme ?? DEFAULT_SETTINGS.theme)
@@ -59,7 +59,7 @@ export default function QuickCaptureApp() {
     try {
       let path = pathOverride
       if (path === undefined) {
-        const store = await load('app.json')
+        const store = await getStore('app.json')
         path = await store.get<string>('last-active-project') ?? null
       }
       if (seq !== loadSeqRef.current) return

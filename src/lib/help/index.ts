@@ -6,11 +6,15 @@ import { OPENSPEC_HELP } from './content/openspec'
 import type { HelpAudience, HelpTerm, HelpTopic, ProductHelp } from './types'
 
 export * from './types'
+export * from './meta'
 
 const PRODUCTS = [BEADSPEC_HELP, BEADS_HELP, OPENSPEC_HELP, GAS_CITY_HELP, GITNEXUS_HELP] as const
 
-/** Every topic by name, so that a link in the code to a missing topic does not compile. */
-export type TopicId = (typeof PRODUCTS)[number]['topics'][number]['id']
+type ContentTopicId = (typeof PRODUCTS)[number]['topics'][number]['id']
+// Compile-time check that meta.ts and content/* stay in lockstep on TopicId.
+type AssertEqual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never
+const _checkTopicIds: AssertEqual<import('./meta').TopicId, ContentTopicId> = true
+void _checkTopicIds
 
 export interface TopicEntry { readonly topic: HelpTopic; readonly product: ProductHelp }
 export interface TermEntry { readonly term: HelpTerm; readonly product: ProductHelp }

@@ -1,5 +1,5 @@
 import { memo, useState, useRef, useEffect, type ComponentType, type KeyboardEvent } from 'react'
-import { load } from '@tauri-apps/plugin-store'
+import { getStore } from '../../lib/storeCache'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { ViewSwitcher } from './ViewSwitcher'
 import { WorkspaceRoot } from '../workspace/WorkspacePane'
@@ -67,7 +67,7 @@ export function AppLayout() {
   useEffect(() => {
     // Task 8.1 — init workspace persistence on mount (loads from layout.json + seeds from hash).
     initWorkspacePersistence()
-    load('layout.json')
+    getStore('layout.json')
       .then(store => store.get<number>('pane-left-width'))
       .then(val => { if (val != null) setListWidth(val) })
       .catch(() => { /* intentionally silent: default layout width is acceptable */ })
@@ -256,7 +256,7 @@ const DetailPanel = memo(function DetailPanel() {
 })
 
 function saveListWidth(width: number) {
-  load('layout.json')
+  getStore('layout.json')
     .then(async store => {
       await store.set('pane-left-width', width)
       await store.save()

@@ -4,6 +4,7 @@ import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { vi } from 'vitest'
 import { loadAllParts } from '../components/onDemand'
 import { TooltipConfigContext } from '../components/ui/tooltipConfig'
+import { resetStoreCache } from '../lib/storeCache'
 
 // Helpers for component tests. Use them with `// @vitest-environment jsdom`.
 
@@ -60,6 +61,7 @@ export async function unmount() {
 
 export async function cleanUp() {
   await unmount()
+  resetStoreCache()
   clearMocks()
   vi.unstubAllGlobals()
   vi.useRealTimers()

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { load } from '@tauri-apps/plugin-store'
+import { getStore } from '../lib/storeCache'
 import { emitTo } from '@tauri-apps/api/event'
 import { commands, unwrap } from '../ipc'
 import type { ProjectCapabilities, ProjectMeta, WorkspaceContext } from '../bindings'
@@ -15,7 +15,7 @@ export interface ActiveProjectChangedPayload {
 
 async function saveActiveProject(path: string | null) {
   try {
-    const store = await load(STORE_FILE)
+    const store = await getStore(STORE_FILE)
     await store.set(STORE_KEY, path)
     await store.save()
   } catch { /* ignore if store not available */ }
@@ -45,7 +45,7 @@ interface ProjectState {
   failure: ConnectionFailure | null
   /** Whether the project menu in the top bar is open. */
   switcherOpen: boolean
-  setActiveProject: (path: string | null, projectId?: string | null) => void
+  setActiveProject: (path: string | null, projectId?: string | null, options?: { persist?: boolean }) => void
   setWorkspaceContext: (ctx: WorkspaceContext | null) => void
   setCapabilities: (caps: ProjectCapabilities | null) => void
   setConnecting: (state: ConnectingState | null) => void
@@ -60,11 +60,11 @@ export const useProjectStore = create<ProjectState>((set) => ({
   connecting: null,
   failure: null,
   switcherOpen: false,
-  setActiveProject: (path, projectId = null) => {
+  setActiveProject: (path, projectId = null, options) => {
     set(path === null
       ? { activeProject: null, activeProjectId: null, capabilities: null, workspaceContext: null }
       : { activeProject: path, activeProjectId: projectId, failure: null })
-    saveActiveProject(path)
+    if (options?.persist !== false) void saveActiveProject(path)
     emitTo('quick-capture', ACTIVE_PROJECT_EVENT, { path, projectId } satisfies ActiveProjectChangedPayload).catch(() => {})
   },
   setWorkspaceContext: (ctx) => set({ workspaceContext: ctx }),
@@ -93,7 +93,7 @@ export function useHasBeads(): boolean {
 /** Call once on app init to restore last project */
 export async function restoreLastProject(): Promise<string | null> {
   try {
-    const store = await load(STORE_FILE)
+    const store = await getStore(STORE_FILE)
     return await store.get<string>(STORE_KEY) ?? null
   } catch {
     return null
@@ -104,7 +104,10 @@ export async function restoreLastProject(): Promise<string | null> {
  * Connect to a project: call connect_project, fetch workspace context,
  * and populate the store synchronously before any render sees "connected".
  */
-export async function connectProjectWithContext(path: string): Promise<ProjectMeta> {
+export async function connectProjectWithContext(
+  path: string,
+  options?: { restoredFrom?: string },
+): Promise<ProjectMeta> {
   const store = useProjectStore.getState()
   store.setConnecting({
     path,
@@ -120,7 +123,9 @@ export async function connectProjectWithContext(path: string): Promise<ProjectMe
     ])
     useProjectStore.getState().setWorkspaceContext(ctx)
     useProjectStore.getState().setCapabilities(caps)
-    useProjectStore.getState().setActiveProject(meta.project_path, meta.project_id)
+    useProjectStore.getState().setActiveProject(meta.project_path, meta.project_id, {
+      persist: meta.project_path !== options?.restoredFrom,
+    })
     return meta
   } finally {
     useProjectStore.getState().setConnecting(null)
@@ -131,7 +136,7 @@ export async function connectProjectWithContext(path: string): Promise<ProjectMe
 export async function openLastProject(path: string): Promise<void> {
   const before = useProjectStore.getState().failure
   try {
-    await connectProjectWithContext(path)
+    await connectProjectWithContext(path, { restoredFrom: path })
   } catch (reason) {
     const error = reason instanceof Error ? reason.message : String(reason)
     useProjectStore.getState().setActiveProject(null)

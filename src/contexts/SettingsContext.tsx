@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react'
 import { loadSettings, readNotificationPrefs, saveModuleSwitches, saveSettings, AppSettings, DEFAULT_SETTINGS } from '../stores/settingsStore'
 import type { FeatureFlags } from '../stores/settingsStore'
 import { useModuleSettingsStore } from '../stores/moduleSettings'
@@ -75,8 +75,19 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const enableOpenSpec = useModuleSettingsStore(s => s.enableOpenSpec)
   const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const persistedSwitchesRef = useRef({ enableOpenSpec, enableGasCity, enableGitCodeViews })
   useEffect(() => {
-    if (loadedSettings) void saveModuleSwitches({ enableOpenSpec, enableGasCity, enableGitCodeViews })
+    if (!loadedSettings) return
+    const prev = persistedSwitchesRef.current
+    if (
+      prev.enableOpenSpec === enableOpenSpec &&
+      prev.enableGasCity === enableGasCity &&
+      prev.enableGitCodeViews === enableGitCodeViews
+    ) {
+      return
+    }
+    persistedSwitchesRef.current = { enableOpenSpec, enableGasCity, enableGitCodeViews }
+    void saveModuleSwitches({ enableOpenSpec, enableGasCity, enableGitCodeViews })
   }, [loadedSettings, enableOpenSpec, enableGasCity, enableGitCodeViews])
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
@@ -90,8 +101,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const contextValue = useMemo(() => ({ settings, updateSettings }), [settings, updateSettings])
+
   return (
-    <SettingsContext.Provider value={{ settings, updateSettings }}>
+    <SettingsContext.Provider value={contextValue}>
       {children}
     </SettingsContext.Provider>
   )

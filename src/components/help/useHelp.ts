@@ -1,6 +1,7 @@
 import { useAppStateValue } from '../../contexts/HashStateContext'
 import { useModules } from '../../hooks/useModules'
-import type { HelpAudience, HelpModule, TopicId } from '../../lib/help'
+import type { TopicId } from '../../lib/help/meta'
+import type { HelpAudience, HelpModule } from '../../lib/help/types'
 import { topicForView } from '../../lib/help/context'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useViews } from '../layout/useViews'

@@ -1,6 +1,7 @@
 import type { TopLevelView } from '../../components/layout/viewSelection'
 import type { AppHashState } from '../hashState'
-import { findTopic, type HelpAudience, type TopicId } from './index'
+import { findTopicMeta, type TopicId } from './meta'
+import type { HelpAudience } from './types'
 
 /** The topic each view opens the help with. A new view does not compile without one. */
 export const VIEW_TOPICS: Record<TopLevelView, TopicId> = {
@@ -59,5 +60,5 @@ function topicOf(view: TopLevelView, state: AppHashState): TopicId {
 /** What the reader is looking at right now. */
 export function topicForView(view: TopLevelView, state: AppHashState, audience: HelpAudience): TopicId {
   const topic = topicOf(view, state)
-  return findTopic(topic, audience) ? topic : 'beadspec.what'
+  return findTopicMeta(topic, audience) ? topic : 'beadspec.what'
 }

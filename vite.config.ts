@@ -14,9 +14,12 @@ export default defineConfig(async () => ({
   // Loading the app takes seconds on a busy machine. The limit is there to end a test that hangs.
   test: { testTimeout: 60_000, hookTimeout: 60_000 },
 
-  // Multi-page app: main window + quick-capture window
+  // Multi-page app: main window + quick-capture window.
+  // Rely on Rolldown's default chunk consolidation (2 startup chunks for `main`, guarded by
+  // src/demo/productionBuild.test.ts) rather than custom codeSplitting groups, which split startup
+  // across dozens of small files.
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         main: resolve(import.meta.dirname, "index.html"),
         "quick-capture": resolve(import.meta.dirname, "quick-capture.html"),

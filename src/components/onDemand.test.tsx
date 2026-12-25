@@ -61,11 +61,17 @@ it('says when a part cannot be loaded, and tries again on request', async () => 
   quiet.mockRestore()
 })
 
-it('loads the parts ahead of time', async () => {
+it('loads the parts ahead of time after startup settles', async () => {
+  vi.useFakeTimers()
   mockBackend()
   const load = vi.fn(async () => Counter)
   onDemand(load)
   const stop = loadPartsWhenIdle()
-  await vi.waitFor(() => expect(load).toHaveBeenCalled())
+  // Does not fire aggressively at 50ms on WebKit (no requestIdleCallback).
+  await vi.advanceTimersByTimeAsync(100)
+  expect(load).not.toHaveBeenCalled()
+  // Fires once the deferred idle fallback window and subsequent chunk pacing elapse.
+  await vi.advanceTimersByTimeAsync(2500)
+  expect(load).toHaveBeenCalled()
   stop()
 })

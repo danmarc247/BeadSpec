@@ -6,7 +6,7 @@ import { useOnboarding } from '../../stores/onboarding'
 import { onDemand } from '../onDemand'
 import { useViewTopic } from './useHelp'
 
-const HelpSheet = onDemand(async () => (await import('./HelpSheet')).HelpSheet)
+const HelpSheet = onDemand(async () => (await import('./HelpSheet')).HelpSheet, { prefetch: false })
 
 /** The app with the help next to it. In a narrow window the help lies over the right side. */
 export function HelpDock({ children }: { children: ReactNode }) {

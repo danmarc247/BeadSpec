@@ -2,7 +2,7 @@
  * Filters per project and view, kept in layout.json. Components use hooks/useViewFilters.
  */
 import { create } from 'zustand'
-import { load } from '@tauri-apps/plugin-store'
+import { getStore } from '../lib/storeCache'
 import { isRecord } from '../lib/isRecord'
 import type { SavedFilterState } from '../lib/view-filters'
 
@@ -16,7 +16,7 @@ type SavedProjects = Record<string, SavedViews>
 
 export const useViewFilterStore = create<{ projects: SavedProjects }>(() => ({ projects: {} }))
 
-const openFile = () => load(STORE_FILE, { defaults: {}, autoSave: false })
+const openFile = () => getStore(STORE_FILE)
 
 let loading: Promise<void> | null = null
 let saveTimer: ReturnType<typeof setTimeout> | null = null

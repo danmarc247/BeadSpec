@@ -2,19 +2,19 @@
  * Persistence for layout preferences in layout.json via @tauri-apps/plugin-store.
  * Handles groupBy (serialized GroupConfig) and any future layout keys.
  */
-import { load } from '@tauri-apps/plugin-store'
+import { getStore } from '../lib/storeCache'
 
 const STORE_FILE = 'layout.json'
 const GROUP_BY_KEY = 'groupBy'
 
-async function getStore() {
-  return load(STORE_FILE, { defaults: {}, autoSave: false })
+function getLayoutStore() {
+  return getStore(STORE_FILE)
 }
 
 /** Read the persisted groupBy value. Returns null if not set or on error. */
 export async function readGroupBy(): Promise<string | null> {
   try {
-    const store = await getStore()
+    const store = await getLayoutStore()
     const value = await store.get<string | null>(GROUP_BY_KEY)
     return value ?? null
   } catch (e) {
@@ -26,7 +26,7 @@ export async function readGroupBy(): Promise<string | null> {
 /** Persist the groupBy value. null removes it. Fire-and-forget safe. */
 export async function writeGroupBy(value: string | null): Promise<void> {
   try {
-    const store = await getStore()
+    const store = await getLayoutStore()
     if (value === null) {
       await store.delete(GROUP_BY_KEY)
     } else {

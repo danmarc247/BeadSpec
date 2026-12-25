@@ -1,6 +1,6 @@
 // Debounced persistence for the workspace store → Tauri plugin-store layout.json.
 // Implements tasks 3.4 (persistence adapter) and 3.5 (boot-seed from hash).
-import { load } from '@tauri-apps/plugin-store'
+import { getStore } from '../lib/storeCache'
 import { useWorkspaceStore } from './workspace'
 import type { WorkspaceState } from './workspace'
 import { parseDocTabId } from '../utils/paneTree'
@@ -30,7 +30,7 @@ export function schedulePersist(): void {
 
 async function persistNow(): Promise<void> {
   try {
-    const store = await load(STORE_FILE, { defaults: {}, autoSave: false })
+    const store = await getStore(STORE_FILE)
     const { root, activePaneId, recentlyClosed } = useWorkspaceStore.getState()
     await store.set(WORKSPACE_KEY, { root, activePaneId, recentlyClosed })
     await store.save()
@@ -64,7 +64,7 @@ function migrateTabIds(node: PaneNode): PaneNode {
 
 export async function loadWorkspace(): Promise<void> {
   try {
-    const store = await load(STORE_FILE, { defaults: {}, autoSave: false })
+    const store = await getStore(STORE_FILE)
     const persisted = await store.get<Partial<WorkspaceState>>(WORKSPACE_KEY)
     if (persisted && persisted.root && persisted.activePaneId) {
       useWorkspaceStore.setState({

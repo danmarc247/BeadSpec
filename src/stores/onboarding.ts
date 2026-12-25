@@ -1,4 +1,4 @@
-import { load } from '@tauri-apps/plugin-store'
+import { getStore } from '../lib/storeCache'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { draftStorage } from '../lib/draftStorage'
@@ -55,7 +55,7 @@ function hasModuleSettings(): boolean {
 async function wasUsedBefore(): Promise<boolean> {
   if (hasModuleSettings()) return true
   try {
-    const store = await load('app.json')
+    const store = await getStore('app.json')
     const values = await Promise.all(['last-active-project', 'saved-projects', 'ssh-projects'].map(key => store.get(key)))
     return values.some(value => value !== undefined)
   } catch {

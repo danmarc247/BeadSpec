@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { load } from '@tauri-apps/plugin-store'
+import { getStore } from '../lib/storeCache'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ProjectMeta } from '../bindings'
 import { commands, unwrap } from '../ipc'
@@ -9,7 +9,7 @@ import { useSwitchProject } from './useSwitchProject'
 const PROJECTS_KEY = ['project-list']
 
 async function readSaved(): Promise<ProjectMeta[]> {
-  const store = await load('app.json')
+  const store = await getStore('app.json')
   const saved = await store.get<ProjectMeta[]>('saved-projects') ?? []
   const legacySsh = await store.get<ProjectMeta[]>('ssh-projects') ?? []
   return mergeProjects(saved, legacySsh)
@@ -33,7 +33,7 @@ export function useProjectList(): ProjectMeta[] {
 }
 
 async function save(meta: ProjectMeta) {
-  const store = await load('app.json')
+  const store = await getStore('app.json')
   const keep = async (key: string) => {
     const saved = await store.get<ProjectMeta[]>(key) ?? []
     await store.set(key, [...saved.filter(project => project.project_path !== meta.project_path), meta])
