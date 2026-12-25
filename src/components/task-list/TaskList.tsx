@@ -4,7 +4,9 @@ import type { Task } from '../../bindings'
 import { useActiveProject } from '../../hooks/useProject'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useTasks } from '../../hooks/useTasks'
+import { useWorkCosts } from '../../hooks/useWorkCosts'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
+import type { WorkCost } from '../../lib/workCosts'
 import { useUnseenIssues } from '../../hooks/useUnseen'
 import type { IssueNews } from '../../lib/unseen'
 import { statusChange } from '../../lib/actions/issueActions'
@@ -249,6 +251,7 @@ interface TaskRowProps {
   /** Under the row of its workflow run. */
   isStep: boolean
   note?: ReadyNote
+  cost?: WorkCost
   news?: IssueNews
   isActive: boolean
   isFocused: boolean
@@ -265,7 +268,7 @@ function menuPoint(event: React.MouseEvent) {
   return event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : { x: left + 24, y: bottom }
 }
 
-const TaskRow = memo(function TaskRow({ task, itemKey, flatIndex, height, isStep, note, news, isActive, isFocused, isSelected, hasStatusMenu, actions }: TaskRowProps) {
+const TaskRow = memo(function TaskRow({ task, itemKey, flatIndex, height, isStep, note, cost, news, isActive, isFocused, isSelected, hasStatusMenu, actions }: TaskRowProps) {
   const highlight = () => actions.highlight({ key: itemKey, index: flatIndex })
   return (
     <div
@@ -281,6 +284,7 @@ const TaskRow = memo(function TaskRow({ task, itemKey, flatIndex, height, isStep
           provenance={task.worker_provenance
             ? { worker: task.worker_provenance.worker, firstLine: task.worker_provenance.notes_first_line }
             : null}
+          cost={cost}
           news={news}
           isActive={isActive}
           isFocused={isFocused}
@@ -328,6 +332,7 @@ export function TaskList({ tasks, runs, isSearching, readyNotes }: TaskListProps
 
   const [sortField, setSortField] = useState<SortField>('priority')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
+  const workCosts = useWorkCosts(project, tasks)
   // Rows are remembered by key, because a refresh can move them while they are in use.
   const [lastClickedKey, setLastClickedKey] = useState<string | null>(null)
   const [focusedRow, setFocusedRow] = useState<{ key: string; index: number } | null>(null)
@@ -725,6 +730,7 @@ export function TaskList({ tasks, runs, isSearching, readyNotes }: TaskListProps
                     height={DENSITY_ROW_HEIGHT[density] - ROW_BORDER}
                     isStep={item.isStep}
                     note={readyNotes?.get(item.task.id)}
+                    cost={workCosts.byIssue.get(item.task.id)}
                     news={unseen.get(item.task.id)}
                     isActive={activeTaskId === item.task.id}
                     isFocused={focusedFlatIdx === item.flatIndex}

@@ -28,6 +28,7 @@ import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { ErrorState } from '../ui/ErrorState'
+import { TextInput } from '../ui/Field'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { TaskRowSkeleton } from '../ui/Skeleton'
@@ -190,9 +191,9 @@ function PlaceChoice({ place, onChange }: { place: NotesPlace; onChange: (place:
 }
 
 function NoteList({ rows, onSelect }: { rows: NoteRow[]; onSelect: (note: NoteRow) => void }) {
-  const items = useMemo(() => groupNotes(rows).flatMap(({ notes }): Array<{ heading: NoteRow } | { note: NoteRow; isLast: boolean }> => [
+  const items = useMemo(() => groupNotes(rows).flatMap(({ notes }): Array<{ heading: NoteRow } | { note: NoteRow; isFirst: boolean; isLast: boolean }> => [
     { heading: notes[0] },
-    ...notes.map((note, index) => ({ note, isLast: index === notes.length - 1 })),
+    ...notes.map((note, index) => ({ note, isFirst: index === 0, isLast: index === notes.length - 1 })),
   ]), [rows])
   return (
     <VirtualList
@@ -200,7 +201,7 @@ function NoteList({ rows, onSelect }: { rows: NoteRow[]; onSelect: (note: NoteRo
       label="Notes"
       className="h-full"
       itemClassName="px-5"
-      estimate={index => 'heading' in items[index] ? 52 : 40}
+      estimate={index => 'heading' in items[index] ? 48 : 44}
       itemKey={index => {
         const item = items[index]
         return 'heading' in item ? `about ${item.heading.about}` : noteId(item.note.entry)
@@ -209,7 +210,7 @@ function NoteList({ rows, onSelect }: { rows: NoteRow[]; onSelect: (note: NoteRo
         const item = items[index]
         return 'heading' in item
           ? <GroupHeading note={item.heading} />
-          : <NoteButton note={item.note} isLast={item.isLast} onSelect={onSelect} />
+          : <NoteButton note={item.note} isFirst={item.isFirst} isLast={item.isLast} onSelect={onSelect} />
       }}
     />
   )
@@ -217,31 +218,47 @@ function NoteList({ rows, onSelect }: { rows: NoteRow[]; onSelect: (note: NoteRo
 
 function GroupHeading({ note }: { note: NoteRow }) {
   return (
-    <div className="mx-auto flex max-w-3xl items-baseline gap-3 px-3 pt-4 pb-2">
-      <h3 className="min-w-0 truncate text-sm font-medium text-(--color-fg)">{note.subject ?? 'Other notes'}</h3>
+    <div className="mx-auto flex max-w-3xl items-baseline gap-2.5 px-1 pt-5 pb-2">
+      <h3 className="min-w-0 truncate text-sm font-semibold text-(--color-fg)">{note.subject ?? 'Other notes'}</h3>
       {note.issue && note.issue !== note.subject && <span className="shrink-0 font-mono text-xs text-(--color-fg-subtle)">{note.issue}</span>}
-      {!note.issue && note.plan && <span className="shrink-0 text-xs text-(--color-fg-subtle)">Plan</span>}
+      {!note.issue && note.plan && <span className="shrink-0 rounded-sm bg-(--color-surface-hi) px-1.5 py-0.5 text-2xs text-(--color-fg-subtle)">Plan</span>}
     </div>
   )
 }
 
-function NoteButton({ note, isLast, onSelect }: { note: NoteRow; isLast: boolean; onSelect: (note: NoteRow) => void }) {
+function NoteButton({ note, isFirst, isLast, onSelect }: { note: NoteRow; isFirst: boolean; isLast: boolean; onSelect: (note: NoteRow) => void }) {
   const where = [note.project, note.branch].filter(Boolean).join(' / ')
   return (
-    <div className={cn('mx-auto max-w-3xl', !isLast && 'border-b border-(--color-border)')}>
-      <Button variant="ghost" onClick={() => onSelect(note)} className="h-auto min-h-10 w-full justify-start gap-3 border-0 px-3 py-2 text-left font-normal">
+    <div
+      className={cn(
+        'mx-auto max-w-3xl border-x border-(--color-border) bg-(--color-surface)',
+        isFirst && 'rounded-t-lg border-t',
+        isLast ? 'rounded-b-lg border-b shadow-(--shadow-panel)' : 'border-b border-b-(--color-border)',
+      )}
+    >
+      <Button
+        variant="ghost"
+        onClick={() => onSelect(note)}
+        className={cn(
+          'group h-auto min-h-11 w-full justify-start gap-3 border-0 px-3.5 py-2 text-left font-normal hover:bg-(--color-surface-hi)/60',
+          isFirst && 'rounded-t-lg',
+          isLast && 'rounded-b-lg',
+          !isFirst && !isLast && 'rounded-none',
+        )}
+      >
         {note.line === undefined
           ? <span className="min-w-0 truncate text-sm text-(--color-fg)">{note.title}</span>
           : (
             <>
-              <span className="max-w-40 shrink-0 truncate text-xs text-(--color-fg-muted)">{note.title}</span>
+              <span className="max-w-40 shrink-0 truncate rounded-sm bg-(--color-surface-hi) px-1.5 py-0.5 text-2xs font-medium text-(--color-fg-muted)">{note.title}</span>
               <span className="min-w-0 truncate text-sm text-(--color-fg)">{note.line}</span>
             </>
           )}
         {note.outcome && <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-2xs', outcomeChipClass(note.outcome))}>{note.outcome}</span>}
-        <span className="ml-auto flex min-w-0 shrink-0 gap-4 text-xs text-(--color-fg-muted)">
+        <span className="ml-auto flex min-w-0 shrink-0 items-center gap-3 text-xs text-(--color-fg-subtle)">
           {where && <span className="max-w-48 truncate">{where}</span>}
           <span className="tabular-nums">{note.at === null ? 'No date' : formatDayOrTime(note.at)}</span>
+          <Icon name="ChevronRight" size="sm" className="text-(--color-fg-faint) transition-colors group-hover:text-(--color-fg-muted)" />
         </span>
       </Button>
     </div>
@@ -339,15 +356,34 @@ function StoreDialog({ project, namespace, onClose }: { project: string; namespa
   })
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose() }}>
-      <Dialog.Content className="w-[520px] rounded-lg bg-(--color-bg) p-4">
-        <Dialog.Header className="border-0 px-0 py-0 mb-3 text-sm">Store memory</Dialog.Header>
-        <label className="sr-only" htmlFor="memory-key">Key</label>
-        <input id="memory-key" value={key} onChange={e => setKey(e.target.value)} className="mb-1 w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 font-mono text-xs" placeholder="type:decision,issue:harbor-1" aria-describedby="memory-key-hint" />
-        <p id="memory-key-hint" className="mb-2 text-xs text-(--color-fg-subtle)">Separate the parts of the key with commas.</p>
-        <label className="sr-only" htmlFor="memory-value">Value</label>
-        <textarea id="memory-value" value={value} onChange={e => setValue(e.target.value)} className="h-40 w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 text-sm" placeholder="Text of the note" />
+      <Dialog.Content className="w-[520px] rounded-lg bg-(--color-bg) p-5">
+        <Dialog.Header className="mb-3 border-0 px-0 py-0 text-sm">Store memory</Dialog.Header>
+        <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-(--color-fg)" htmlFor="memory-key">Key</label>
+            <TextInput
+              id="memory-key"
+              value={key}
+              onChange={e => setKey(e.target.value)}
+              className="w-full font-mono text-xs"
+              placeholder="type:decision,issue:harbor-1"
+              aria-describedby="memory-key-hint"
+            />
+            <p id="memory-key-hint" className="mt-1 text-xs text-(--color-fg-subtle)">Separate the parts of the key with commas.</p>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-(--color-fg)" htmlFor="memory-value">Value</label>
+            <textarea
+              id="memory-value"
+              value={value}
+              onChange={e => setValue(e.target.value)}
+              className="h-40 w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle) focus:border-(--color-accent) focus:outline-none focus:ring-2 focus:ring-(--color-accent)/20"
+              placeholder="Text of the note"
+            />
+          </div>
+        </div>
         {store.error && <p role="alert" className="mt-2 text-xs text-(--color-danger-fg)">{failureText('Not stored.', errorMessage(store.error, ''))}</p>}
-        <div className="mt-3 flex justify-end gap-2">
+        <div className="mt-4 flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
           <Button variant="primary" size="sm" onClick={() => store.mutate()} disabled={!key || !value || store.isPending}>Store</Button>
         </div>

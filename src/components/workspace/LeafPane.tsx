@@ -4,7 +4,7 @@ import { commands, unwrap } from '../../ipc'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { useTasksValue } from '../../hooks/useTasks'
 import { useActiveProject } from '../../hooks/useProject'
-import { StartHere } from './StartHere'
+const StartHere = onDemand(async () => (await import('./StartHere')).StartHere)
 import { TabBar } from './TabBar'
 import { onDemand } from '../onDemand'
 import { useFeatureFlag } from '../../contexts/SettingsContext'

@@ -75,7 +75,15 @@ export function createCityWork({ info, bead, isLive, runs, spent }: {
       const issues = isLive() ? [{ issue: bead('harbor-4fd'), convoy: bead('harbor-cv3') }] : []
       return { info: info(path), issues, total: issues.length, truncated: false }
     },
-    listRunCosts: path => ({ info: info(path), runs: runs().map(run => ({ run_id: run.bead.id, usage: spent(0.05) })) }),
+    listRunCosts: path => ({
+      info: info(path),
+      runs: [
+        ...runs().map(run => ({ run_id: run.bead.id, usage: spent(0.05) })),
+        { run_id: 'harbor-9k2.2', usage: spent(0.14) },
+        { run_id: 'harbor-9k2.5', usage: spent(0.08) },
+        { run_id: 'harbor-4fd', usage: spent(0.06) },
+      ],
+    }),
     listCityFormulas: path => {
       const formulas = [...sources.keys()].map(known)
       return { info: info(path), total: formulas.length, formulas }

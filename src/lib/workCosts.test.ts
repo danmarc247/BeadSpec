@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest'
+import type { AgentRunSummary, CityUsage, RunCost, Task } from '../bindings'
+import { aggregateWorkCosts, formatWorkCostBadge, formatWorkCostDetail, totalTokens } from './workCosts'
+
+const runCost = (run_id: string, cost_usd: number, input_tokens: number, output_tokens: number, cache_tokens = 0): RunCost => ({
+  run_id,
+  usage: {
+    model_calls: 2,
+    input_tokens,
+    output_tokens,
+    cache_tokens,
+    compute_seconds: 15,
+    cost_usd,
+    unpriced: 0,
+  },
+})
+
+const agentRun = (change_name: string, cost_usd_estimate: number, input_tokens: number, output_tokens: number): AgentRunSummary => ({
+  run_id: `run-${change_name}`,
+  project_path: '/repo/harbor',
+  change_name,
+  mode: 'build',
+  driver: 'fake',
+  permission_mode: 'workspace_write',
+  limits: { max_duration_secs: 900, max_cost_usd_estimate: 5, max_turns: 16 },
+  status: 'completed',
+  worktree_path: null,
+  started_at_ms: 1_000,
+  ended_at_ms: 2_000,
+  turns: 3,
+  input_tokens,
+  output_tokens,
+  cost_usd_estimate,
+  pending_requests: 0,
+  last_message: null,
+  stop_reason: null,
+})
+
+describe('workCosts', () => {
+  it('aggregates Gas City run costs and agent runs by issue, change, and project total', () => {
+    const tasks: Pick<Task, 'id' | 'labels'>[] = [
+      { id: 'harbor-9k2.2', labels: ['openspec:add-berth-reservations'] },
+      { id: 'harbor-4fd', labels: [] },
+    ]
+    const result = aggregateWorkCosts(
+      [runCost('harbor-9k2.2', 0.42, 12_000, 3_000, 5_000), runCost('harbor-4fd', 0.18, 4_000, 1_000)],
+      [agentRun('add-berth-reservations', 0.25, 8_000, 2_000)],
+      tasks,
+    )
+
+    expect(result.hasAny).toBe(true)
+    expect(result.byIssue.get('harbor-9k2.2')?.costUsd).toBeCloseTo(0.42)
+    expect(result.byIssue.get('harbor-4fd')?.costUsd).toBeCloseTo(0.18)
+
+    const changeCost = result.byChange.get('add-berth-reservations')
+    expect(changeCost?.costUsd).toBeCloseTo(0.67)
+    expect(totalTokens(changeCost!)).toBe(25_000)
+    expect(changeCost?.sources).toEqual(['gas-city', 'agent-runs'])
+
+    expect(result.total.costUsd).toBeCloseTo(0.85)
+    expect(totalTokens(result.total)).toBe(30_000)
+  })
+
+  it('ignores zero-usage runs and still reports city usage when present', () => {
+    const cityUsage: CityUsage = {
+      info: { city_name: 'harbor', city_path: '/city', state: 'running', source: 'cli', partial: false, problems: [], needs_details: false },
+      available: true,
+      today: { model_calls: 4, input_tokens: 10_000, output_tokens: 2_500, cache_tokens: 0, compute_seconds: 30, cost_usd: 0.35, unpriced: 0 },
+      last_24h: null,
+    }
+    const result = aggregateWorkCosts(
+      [{ run_id: 'empty', usage: { model_calls: 0, input_tokens: 0, output_tokens: 0, cache_tokens: 0, compute_seconds: 10, cost_usd: 0, unpriced: 0 } }],
+      [],
+      [],
+      cityUsage,
+    )
+    expect(result.byIssue.size).toBe(0)
+    expect(result.hasAny).toBe(true)
+    expect(result.today?.cost_usd).toBe(0.35)
+  })
+
+  it('formats badges and detail strings cleanly', () => {
+    const cost = {
+      costUsd: 0.42,
+      inputTokens: 12_000,
+      outputTokens: 3_000,
+      cacheTokens: 5_000,
+      modelCalls: 2,
+      unpriced: 1,
+      sources: ['gas-city' as const],
+    }
+    expect(formatWorkCostBadge(cost)).toContain('$0.42')
+    expect(formatWorkCostBadge(cost)).toContain('15K tok')
+    expect(formatWorkCostDetail(cost)).toContain('+1 unpriced')
+    expect(formatWorkCostDetail(cost)).toContain('5K cache')
+  })
+})

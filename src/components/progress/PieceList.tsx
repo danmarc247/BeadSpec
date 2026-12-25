@@ -4,6 +4,7 @@ import { Icon } from '../ui/Icon'
 import { TrendLine } from './TrendLine'
 import { formatPct, type PieceFigures } from '../../lib/progress/measures'
 import { PERIODS, quietFor, type ProgressWindow } from '../../lib/progress/time'
+import { formatWorkCostBadge, formatWorkCostDetail, type WorkCost } from '../../lib/workCosts'
 
 interface PieceListProps {
   pieces: readonly PieceFigures[]
@@ -12,6 +13,8 @@ interface PieceListProps {
   noBeads: boolean
   beadsFailed: boolean
   noOpenSpec: boolean
+  costsByChange?: ReadonlyMap<string, WorkCost>
+  costsByIssue?: ReadonlyMap<string, WorkCost>
   headingRef: RefObject<HTMLHeadingElement | null>
   onOpenPiece: (fig: PieceFigures) => void
   onOpenOpenSpecChange: (slug: string) => void
@@ -94,6 +97,8 @@ export const PieceList = memo(function PieceList({
   noBeads,
   beadsFailed,
   noOpenSpec,
+  costsByChange,
+  costsByIssue,
   headingRef,
   onOpenPiece,
   onOpenOpenSpecChange,
@@ -123,6 +128,8 @@ export const PieceList = memo(function PieceList({
         {visible.map((fig) => {
           const note = buildRowStatusParts(fig, period, beadsFailed)
           const pctLabel = fig.basis !== null ? formatPct(fig.unit.done, fig.unit.total) : ''
+          const pieceCost = (fig.piece.slug ? costsByChange?.get(fig.piece.slug) : undefined)
+            ?? (fig.piece.epic_id ? costsByIssue?.get(fig.piece.epic_id) : undefined)
 
           return (
             <li
@@ -148,6 +155,14 @@ export const PieceList = memo(function PieceList({
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-(--color-accent) px-1.5 py-0.5 text-2xs font-semibold text-(--color-accent-fg)">
                       <Icon name="Play" size="sm" />
                       <span>{fig.counts.active} active</span>
+                    </span>
+                  )}
+                  {pieceCost && (
+                    <span
+                      title={formatWorkCostDetail(pieceCost)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-(--color-border) bg-(--color-surface-hi) px-1.5 py-0.5 font-mono text-2xs text-(--color-fg-muted) tabular-nums"
+                    >
+                      {formatWorkCostBadge(pieceCost)}
                     </span>
                   )}
                 </span>

@@ -3,6 +3,9 @@ import { useIsFetching } from '@tanstack/react-query'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useProgress } from '../../hooks/useProgress'
+import { useTasksValue } from '../../hooks/useTasks'
+import { useWorkCosts } from '../../hooks/useWorkCosts'
+import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
 import { useViewFilters } from '../../hooks/useViewFilters'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { useActiveProject, useHasBeads } from '../../hooks/useProject'
@@ -15,6 +18,7 @@ import { Skeleton } from '../ui/Skeleton'
 import { ActiveWorkSpotlight } from './ActiveWorkSpotlight'
 import { Attention } from './Attention'
 import { PieceList } from './PieceList'
+import { onDemand } from '../onDemand'
 import { ProgressDetails } from './ProgressDetails'
 import { ProgressFilters } from './ProgressFilters'
 import { ReportButton } from './ReportButton'
@@ -48,6 +52,7 @@ function readSavedPeriod(project: string | null): ProgressPeriod {
 }
 
 const NO_FIGURES: PieceFigures[] = []
+const CostSummaryCard = onDemand(async () => (await import('./CostSummaryCard')).CostSummaryCard)
 
 function formatTimeHHMM(date: Date): string {
   return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -80,6 +85,10 @@ export function ProgressView() {
   const { openTask, openEpic, openDoc } = useOpenTask()
   const hasBeads = useHasBeads()
   const openspecEnabled = useFeatureFlag('openspec')
+  const { gascity: gasCityEnabled } = useProjectIntegrations(projectPath)
+  const allTasks = useTasksValue(tasks => tasks)
+  const taskTitles = useMemo(() => new Map(allTasks.map(task => [task.id, task.title])), [allTasks])
+  const workCosts = useWorkCosts(projectPath, allTasks)
   const { data: overview, isLoading, error, lastGoodAt, now, refetch } =
     useProgress(projectPath)
 
@@ -436,6 +445,8 @@ export function ProgressView() {
                 noBeads={noBeads}
                 beadsFailed={Boolean(overview.items_error)}
                 noOpenSpec={noOpenSpec}
+                costsByChange={workCosts.byChange}
+                costsByIssue={workCosts.byIssue}
                 headingRef={listHeadingRef}
                 onOpenPiece={handleOpenPiece}
                 onOpenOpenSpecChange={handleOpenOpenSpecChange}
@@ -450,6 +461,18 @@ export function ProgressView() {
               />
             </div>
           </>
+        )}
+
+        {workCosts.hasAny && (
+          <CostSummaryCard
+            costs={workCosts}
+            pieces={overview.pieces}
+            taskTitles={taskTitles}
+            gasCityEnabled={gasCityEnabled}
+            onOpenTask={handleOpenTask}
+            onOpenChange={handleOpenOpenSpecChange}
+            onOpenGasCity={() => setState({ view: 'gascity' })}
+          />
         )}
 
         {hasBeads && <TrackerWidget />}

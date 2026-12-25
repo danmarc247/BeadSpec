@@ -2,6 +2,7 @@ import type { Task } from '../../bindings'
 import type { WorkerProvenance } from '../../lib/worker-findings'
 import { parsePausedNote } from '../../lib/parsePausedNote'
 import { LABEL_CHIP_CLASS, resolveStatus } from '../../lib/palettes'
+import { formatWorkCostBadge, formatWorkCostDetail, type WorkCost } from '../../lib/workCosts'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import { issueNewsParts, issueNewsSentence, type IssueNews } from '../../lib/unseen'
 import { NewsMark } from '../unseen/News'
@@ -34,6 +35,8 @@ interface TaskListItemProps {
     task_type?: string
   }
   provenance?: WorkerProvenance | null
+  /** Recorded cost and token usage for this issue, when available. */
+  cost?: WorkCost
   /** What changed since the user last looked at it. */
   news?: IssueNews
   isActive?: boolean
@@ -44,7 +47,7 @@ interface TaskListItemProps {
   onFocus?: () => void
 }
 
-export function TaskListItem({ task, provenance, news, isActive, isFocused, isSelected, onClick, onDoubleClick, onFocus }: TaskListItemProps) {
+export function TaskListItem({ task, provenance, cost, news, isActive, isFocused, isSelected, onClick, onDoubleClick, onFocus }: TaskListItemProps) {
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
   // The worker that filed the issue has a chip of its own.
   const filteredLabels = task.labels.filter(l =>
@@ -145,6 +148,14 @@ export function TaskListItem({ task, provenance, news, isActive, isFocused, isSe
           ))}
           {filteredLabels.length > 2 && (
             <span className="text-2xs text-(--color-fg-subtle)">+{filteredLabels.length - 2}</span>
+          )}
+          {cost && (
+            <span
+              title={formatWorkCostDetail(cost)}
+              className="flex-shrink-0 rounded-sm border border-(--color-border) bg-(--color-surface-hi) px-1 py-0 font-mono text-2xs leading-4 text-(--color-fg-muted) tabular-nums"
+            >
+              {formatWorkCostBadge(cost)}
+            </span>
           )}
         </div>
       </div>

@@ -61,14 +61,14 @@ export function ActivityFeed() {
     <div className="h-full flex flex-col overflow-hidden">
       <PanelHeader title="Activity Feed" description="Recent workflow events" help="beadspec.activity" />
       <ViewFilterBar view={view} />
-      <p className="px-5 py-2 text-xs text-(--color-fg-muted)">
+      <p className="border-b border-(--color-border) bg-(--color-surface)/40 px-5 py-1.5 text-xs text-(--color-fg-subtle)">
         {(query.data?.length ?? 0) >= ACTIVITY_LIMIT && `Only the newest ${countText(ACTIVITY_LIMIT, activityFilters.noun)} are listed. `}
         Recent activity may exclude events from before live updates were enabled or outside retained history.
       </p>
       <div
         ref={scrollRef}
         onScroll={onScroll}
-        className="relative flex-1 overflow-auto p-4"
+        className="relative flex-1 overflow-auto px-5 py-4"
       >
         {query.error ? (
           <ErrorState
@@ -91,7 +91,7 @@ export function ActivityFeed() {
         ) : filtered.length === 0 ? (
           <NoMatches view={view} />
         ) : (
-          <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+          <div className="mx-auto max-w-5xl" style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
             {virtualizer.getVirtualItems().map(item => (
               <div
                 key={filtered[item.index].id}

@@ -43,6 +43,8 @@ import { useIsViewOnly } from "../../hooks/useProjectPermission";
 import { VIEW_ONLY_EXPLANATION } from "../../lib/projectGovernance";
 import { useModuleSettingsStore } from "../../stores/moduleSettings";
 import { useTasksValue } from "../../hooks/useTasks";
+import { useWorkCosts } from "../../hooks/useWorkCosts";
+import { formatWorkCostBadge, formatWorkCostDetail } from "../../lib/workCosts";
 import { findScopeChangeChild } from "../../lib/findScopeChangeChild";
 import { errorMessage } from "../../lib/errorMessage";
 import { Button } from "../ui/Button";
@@ -107,6 +109,8 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   });
 
   const { available: rufloAvailable } = useRufloAvailable();
+  const workCosts = useWorkCosts(project);
+  const issueCost = workCosts.byIssue.get(taskId);
   const news = useOpenIssueNews(taskId);
 
   // Git refs — pre-fetched so the branch badge shows before activity tab is opened
@@ -194,6 +198,19 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
             </>
           )}
           <HumanQueueToggle task={task} project={project ?? ""} />
+          {issueCost && (
+            <>
+              <span aria-hidden="true" className="text-(--color-fg-subtle) text-xs">·</span>
+              <span
+                data-testid="issue-cost-badge"
+                title={formatWorkCostDetail(issueCost)}
+                className="inline-flex items-center gap-1 rounded-sm border border-(--color-border) bg-(--color-surface-hi) px-2 py-0.5 font-mono text-xs text-(--color-fg-muted) tabular-nums"
+              >
+                <Icon name="Gauge" size="sm" className="text-(--color-fg-subtle)" />
+                <span>{formatWorkCostBadge(issueCost)}</span>
+              </span>
+            </>
+          )}
         </div>
 
         {/* Label chips with inline management */}

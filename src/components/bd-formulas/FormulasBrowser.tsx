@@ -4,31 +4,62 @@ import { useActiveProject } from '../../hooks/useProject'
 import { useViewFilters } from '../../hooks/useViewFilters'
 import { NoMatches } from '../filters/NoMatches'
 import { ViewFilterBar } from '../filters/ViewFilterBar'
+import { PanelHeader } from '../shared/PanelHeader'
 import { canStart, formulaFacts, formulaFilters } from './formulaFilters'
 import { parseFormulaList } from './types'
 import type { Formula } from './types'
 import { Button } from '../ui/Button'
+import { EmptyState } from '../ui/EmptyState'
+import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
+import { TaskRowSkeleton } from '../ui/Skeleton'
 import { StartFormulaDialog } from './StartFormulaDialog'
-import { HelpLink } from '../help/HelpLink'
 import { WorkflowPickerButton } from '../workflows/WorkflowPickerButton'
+
+const DESCRIPTION = 'Templates for repeated work. Starting one creates its issues.'
 
 // ── Formula Card ──────────────────────────────────────────────────────────────
 
 function FormulaCard({ formula, onStart }: { formula: Formula; onStart: (name: string) => void }) {
+  const startable = canStart(formula)
   return (
-    <div data-formula={formula.name} className="border border-(--color-border) rounded-lg bg-(--color-surface) px-4 py-3 flex items-start gap-3">
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-(--color-fg) font-mono break-words">{formula.name}</p>
+    <article
+      data-formula={formula.name}
+      className="flex items-start gap-3.5 rounded-lg border border-(--color-border) bg-(--color-surface) px-4 py-3.5 shadow-(--shadow-panel) transition-colors hover:border-(--color-border-strong)"
+    >
+      <span
+        aria-hidden
+        className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-(--color-surface-hi) text-(--color-fg-muted)"
+      >
+        <Icon name={startable ? 'Workflow' : 'FlaskConical'} size="sm" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="font-mono text-sm font-medium text-(--color-fg) break-words">{formula.name}</p>
+          {!startable && (
+            <span className="rounded-sm bg-(--color-surface-hi) px-1.5 py-0.5 text-2xs font-medium text-(--color-fg-subtle)">
+              Used by other formulas
+            </span>
+          )}
+        </div>
         {formula.description && (
-          <p className="text-xs text-(--color-fg-muted) mt-0.5 leading-4">{formula.description}</p>
+          <p className="mt-0.5 text-xs leading-5 text-(--color-fg-muted)">{formula.description}</p>
         )}
-        <p className="text-xs text-(--color-fg-muted) mt-1.5">{formulaFacts(formula)}</p>
+        <p className="mt-1.5 text-xs text-(--color-fg-subtle)">{formulaFacts(formula)}</p>
       </div>
-      {canStart(formula)
-        ? <Button size="sm" aria-label={`Start ${formula.name}`} onClick={() => onStart(formula.name)}>Start</Button>
-        : <span className="shrink-0 text-xs text-(--color-fg-subtle)">Used by other formulas</span>}
-    </div>
+      {startable && (
+        <Button
+          variant="primary"
+          size="sm"
+          leadingIcon={<Icon name="Play" size="sm" />}
+          aria-label={`Start ${formula.name}`}
+          onClick={() => onStart(formula.name)}
+          className="shrink-0"
+        >
+          Start
+        </Button>
+      )}
+    </article>
   )
 }
 
@@ -38,8 +69,13 @@ export function FormulasBrowser() {
   const project = useActiveProject()
   if (!project) {
     return (
-      <div className="h-full flex items-center justify-center">
-        <p className="text-(--color-fg-muted) text-sm">No project connected. Open a project first.</p>
+      <div className="flex h-full flex-col overflow-hidden">
+        <PanelHeader title="Formulas" description={DESCRIPTION} help="beads.formulas" />
+        <EmptyState
+          icon={<Icon name="FolderOpen" size="lg" />}
+          title="No project connected"
+          description="Open a project first to browse its formulas."
+        />
       </div>
     )
   }
@@ -90,83 +126,69 @@ function ProjectFormulas({ project }: { project: string }) {
   }, [hasLoaded, loadFormulas])
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden">
       {starting && <StartFormulaDialog project={project} name={starting} onClose={() => setStarting(null)} />}
 
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-(--color-border) flex-shrink-0">
-        <div>
-          <div className="flex items-center gap-1">
-            <h2 className="text-base font-semibold text-(--color-fg)">Formulas</h2>
-            <HelpLink topic="beads.formulas" />
+      <PanelHeader
+        title="Formulas"
+        description={DESCRIPTION}
+        help="beads.formulas"
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            <WorkflowPickerButton project={project} initialScope="issue" size="xs" />
+            <Button
+              variant="secondary"
+              size="xs"
+              loading={isLoading}
+              leadingIcon={<Icon name="RefreshCw" size="sm" />}
+              onClick={() => { setHasLoaded(false) }}
+            >
+              {isLoading ? 'Loading…' : 'Refresh'}
+            </Button>
           </div>
-          <p className="text-xs text-(--color-fg-muted) mt-0.5">Templates for repeated work. Starting one creates its issues.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <WorkflowPickerButton project={project} initialScope="issue" size="xs" />
-          <Button
-            variant="secondary"
-            size="xs"
-            onClick={() => { setHasLoaded(false) }}
-            disabled={isLoading}
-            className={[
-              'px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors',
-              isLoading
-                ? 'bg-(--color-surface-hi) text-(--color-fg-subtle) border-(--color-border-strong) cursor-not-allowed'
-                : 'bg-(--color-surface-hi) text-(--color-fg-muted) border-(--color-border-strong) hover:bg-(--color-surface-hi) hover:text-(--color-fg)',
-            ].join(' ')}
-          >
-            {isLoading ? 'Loading…' : 'Refresh'}
-          </Button>
-        </div>
-      </div>
+        )}
+      />
 
       <ViewFilterBar view={view} />
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto px-5 py-4">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <span className="w-5 h-5 rounded-full border-2 border-(--color-accent) border-t-transparent animate-spin block" />
-          </div>
-        ) : bdNotFound ? (
-          <div className="flex flex-col items-center justify-center py-16 gap-3">
-            <div className="w-12 h-12 rounded-full bg-(--color-warning-subtle) border border-(--color-warning)/40 flex items-center justify-center">
-              <Icon name="TriangleAlert" size="lg" className="text-(--color-warning)" />
+        <div className="mx-auto max-w-4xl">
+          {isLoading ? (
+            <div role="status" aria-label="Loading formulas" className="divide-y divide-(--color-border) overflow-hidden rounded-lg border border-(--color-border) bg-(--color-surface)">
+              <TaskRowSkeleton />
+              <TaskRowSkeleton />
+              <TaskRowSkeleton />
             </div>
-            <div className="text-center">
-              <p className="text-sm font-medium text-(--color-fg)">bd CLI not configured</p>
-              <p className="text-xs text-(--color-fg-subtle) mt-1 max-w-xs">
-                The <code className="font-mono bg-(--color-surface-hi) px-1 rounded">bd</code> command was not found on PATH.
-              </p>
+          ) : bdNotFound ? (
+            <ErrorState
+              title="bd CLI not configured"
+              description="The bd command was not found on PATH."
+              retry={() => { setHasLoaded(false) }}
+            />
+          ) : rawErrorOutput ? (
+            <ErrorState
+              title="Formula list unavailable"
+              description="BeadSpec+ could not read the formulas for this project."
+              details={rawErrorOutput}
+              retry={() => { setHasLoaded(false) }}
+            />
+          ) : formulas.length === 0 ? (
+            <EmptyState
+              icon={<Icon name="Workflow" size="lg" />}
+              title="No formulas available"
+              description="Formulas will appear here when your project has any configured."
+            />
+          ) : view.rows.length === 0 ? (
+            <NoMatches view={view} />
+          ) : (
+            <div className="space-y-2.5">
+              {view.rows.map(formula => (
+                <FormulaCard key={formula.name} formula={formula} onStart={setStarting} />
+              ))}
             </div>
-          </div>
-        ) : rawErrorOutput ? (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 px-4 py-3 bg-(--color-danger-subtle) border border-(--color-danger)/40 rounded-lg">
-              <Icon name="X" size="md" className="flex-shrink-0 text-(--color-danger-fg)" />
-              <span className="text-xs text-(--color-danger-fg) font-medium">Formula list unavailable</span>
-            </div>
-            <pre className="text-xs text-(--color-fg-muted) whitespace-pre-wrap font-mono bg-(--color-surface) border border-(--color-border) rounded-lg p-4 max-h-48 overflow-y-auto">
-              {rawErrorOutput}
-            </pre>
-          </div>
-        ) : formulas.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 gap-2">
-            <p className="text-sm text-(--color-fg-muted)">No formulas available</p>
-            <p className="text-xs text-(--color-fg-subtle)">
-              Formulas will appear here when your project has any configured.
-            </p>
-          </div>
-        ) : view.rows.length === 0 ? (
-          <NoMatches view={view} />
-        ) : (
-          <div className="space-y-2">
-            {view.rows.map(formula => (
-              <FormulaCard key={formula.name} formula={formula} onStart={setStarting} />
-            ))}
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   )

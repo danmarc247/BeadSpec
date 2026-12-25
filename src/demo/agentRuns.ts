@@ -38,6 +38,32 @@ export function createAgentRunHandlers(repoName: string): Pick<
   const runs = new Map<string, DemoRunRecord>()
   let runCounter = 1
 
+  // Pre-seed one completed build run on add-berth-reservations so cost/token views have data.
+  runs.set('demo-run-0', {
+    summary: {
+      run_id: 'demo-run-0',
+      project_path: `/home/dev/${repoName}`,
+      change_name: 'add-berth-reservations',
+      mode: 'build',
+      driver: 'fake',
+      permission_mode: 'workspace_write',
+      limits: { max_duration_secs: 900, max_cost_usd_estimate: 5, max_turns: 16 },
+      status: 'completed',
+      worktree_path: null,
+      started_at_ms: Date.now() - 35 * 60_000,
+      ended_at_ms: Date.now() - 28 * 60_000,
+      turns: 6,
+      input_tokens: 18_400,
+      output_tokens: 4_600,
+      cost_usd_estimate: 0.31,
+      pending_requests: 0,
+      last_message: 'Added overlap exclusion constraint and 409 regression test.',
+      stop_reason: null,
+    },
+    events: [],
+    nextSeq: 1,
+  })
+
   // Pre-seed one dirty worktree on rotate-webhook-keys for safety-confirmation demos.
   worktrees.set('rotate-webhook-keys', {
     worktree: {

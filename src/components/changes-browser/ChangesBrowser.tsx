@@ -3,6 +3,8 @@ import { useIsFetching, useQuery } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { listChangeSummaries } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
+import { useTasksValue } from '../../hooks/useTasks'
+import { useWorkCosts } from '../../hooks/useWorkCosts'
 import { useMarkAllSeen, useUnseenPlans } from '../../hooks/useUnseen'
 import { useViewFilters, type ViewFiltersHandle } from '../../hooks/useViewFilters'
 import type { ChangeInfo, ChangeSummary } from '../../bindings'
@@ -53,6 +55,8 @@ function RefreshState({ project, refetch }: { project: string; refetch: () => vo
 
 export function ChangesBrowser() {
   const project = useActiveProject()
+  const allTasks = useTasksValue(tasks => tasks)
+  const workCosts = useWorkCosts(project, allTasks)
   const unseen = useUnseenPlans()
   const markAllSeen = useMarkAllSeen()
   const [tab, setTab] = useState<ChangesTab>('active')
@@ -264,6 +268,7 @@ export function ChangesBrowser() {
                     summary={summary}
                     isReadOnly={tab === 'archived'}
                     changesBySlug={changesBySlug}
+                    cost={workCosts.byChange.get(summary.info.slug)}
                     news={unseen.get(summary.info.slug)}
                   />
                 </div>

@@ -3,7 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import { useChangePlan, useTaskFiles, type ChangeReview, type ChangeValidation } from '../../hooks/useSpecReview'
 import { useHasBeads } from '../../hooks/useProject'
+import { useTasksValue } from '../../hooks/useTasks'
+import { useWorkCosts } from '../../hooks/useWorkCosts'
 import { getChangeBeadsProgress } from '../../ipc'
+import { compact } from '../gas-city/overview/usageText'
+import { formatCostShort, totalTokens } from '../../lib/workCosts'
 import { cn } from '../../lib/cn'
 import { errorMessage } from '../../lib/errorMessage'
 import { isSample } from '../../lib/learn/sample'
@@ -41,6 +45,9 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
   const openDocTab = useWorkspaceStore(state => state.openDocTab)
   const openEpicTab = useWorkspaceStore(state => state.openEpicTab)
   const hasBeads = useHasBeads()
+  const allTasks = useTasksValue(tasks => tasks)
+  const workCosts = useWorkCosts(project, allTasks)
+  const changeCost = workCosts.byChange.get(slug)
   const { gascity: hasGasCity } = useProjectIntegrations(project)
   const [importing, setImporting] = useState(false)
   const name = source!.change
@@ -184,6 +191,29 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
                 </div>
               )}
           </Section>}
+          {changeCost && (
+            <Section title="Cost and tokens">
+              <div data-testid="change-cost-summary" className="rounded-lg border border-(--color-border) bg-(--color-surface) px-3.5 py-2.5 text-sm">
+                <p className="font-semibold text-(--color-fg) tabular-nums">
+                  {formatCostShort(changeCost.costUsd)}
+                  {totalTokens(changeCost) > 0 && (
+                    <span className="ml-1.5 font-mono text-xs font-normal text-(--color-fg-muted)">
+                      {compact(totalTokens(changeCost))} tok
+                    </span>
+                  )}
+                </p>
+                <p className="mt-0.5 text-xs text-(--color-fg-muted) tabular-nums">
+                  {[
+                    changeCost.inputTokens > 0 || changeCost.outputTokens > 0
+                      ? `${compact(changeCost.inputTokens)} in / ${compact(changeCost.outputTokens)} out`
+                      : null,
+                    changeCost.cacheTokens > 0 ? `${compact(changeCost.cacheTokens)} cache` : null,
+                    changeCost.modelCalls > 0 ? `${compact(changeCost.modelCalls)} ${changeCost.modelCalls === 1 ? 'call' : 'calls'}` : null,
+                  ].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+            </Section>
+          )}
           {!isArchived && !isSample() && (
             <WorktreePanel project={project} change={name} canWrite={canWrite} />
           )}

@@ -10,6 +10,7 @@ import { NewsMark } from '../unseen/News'
 import { ImportDialog } from '../openspec/ImportDialog'
 import type { ChangeDepLink, ChangeInfo, ChangeSummary } from '../../bindings'
 import { Button } from '../ui/Button'
+import { formatWorkCostBadge, formatWorkCostDetail, type WorkCost } from '../../lib/workCosts'
 
 export type ChangeStatus = 'draft' | 'not_started' | 'in_progress' | 'complete' | 'archived'
 
@@ -41,6 +42,8 @@ interface ChangeCardProps {
   summary: ChangeSummary
   isReadOnly?: boolean
   changesBySlug: Map<string, ChangeInfo>
+  /** Recorded cost and token usage for this change, when available. */
+  cost?: WorkCost
   /** What changed since the user last looked at it. */
   news?: PlanNews
 }
@@ -115,7 +118,7 @@ function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
   )
 }
 
-export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }: ChangeCardProps) {
+export function ChangeCard({ summary, isReadOnly = false, changesBySlug, cost, news }: ChangeCardProps) {
   const setState = useSetAppState()
   const { openTask, openEpic, openDoc } = useOpenTask()
   const project = useActiveProject()
@@ -192,6 +195,14 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
           ) : hasBeads && (
             <span className="flex-shrink-0 rounded-sm bg-(--color-surface-hi)/60 px-2 py-0.5 text-2xs text-(--color-fg-subtle)">
               not imported
+            </span>
+          )}
+          {cost && (
+            <span
+              title={formatWorkCostDetail(cost)}
+              className="flex-shrink-0 rounded-sm border border-(--color-border) bg-(--color-surface-hi) px-2 py-0.5 font-mono text-2xs text-(--color-fg-muted) tabular-nums"
+            >
+              {formatWorkCostBadge(cost)}
             </span>
           )}
         </div>
