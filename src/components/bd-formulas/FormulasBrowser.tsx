@@ -11,6 +11,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { StartFormulaDialog } from './StartFormulaDialog'
 import { HelpLink } from '../help/HelpLink'
+import { WorkflowPickerButton } from '../workflows/WorkflowPickerButton'
 
 // ── Formula Card ──────────────────────────────────────────────────────────────
 
@@ -101,20 +102,23 @@ function ProjectFormulas({ project }: { project: string }) {
           </div>
           <p className="text-xs text-(--color-fg-muted) mt-0.5">Templates for repeated work. Starting one creates its issues.</p>
         </div>
-        <Button
-          variant="secondary"
-          size="xs"
-          onClick={() => { setHasLoaded(false) }}
-          disabled={isLoading}
-          className={[
-            'px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors',
-            isLoading
-              ? 'bg-(--color-surface-hi) text-(--color-fg-subtle) border-(--color-border-strong) cursor-not-allowed'
-              : 'bg-(--color-surface-hi) text-(--color-fg-muted) border-(--color-border-strong) hover:bg-(--color-surface-hi) hover:text-(--color-fg)',
-          ].join(' ')}
-        >
-          {isLoading ? 'Loading…' : 'Refresh'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <WorkflowPickerButton project={project} initialScope="issue" size="xs" />
+          <Button
+            variant="secondary"
+            size="xs"
+            onClick={() => { setHasLoaded(false) }}
+            disabled={isLoading}
+            className={[
+              'px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors',
+              isLoading
+                ? 'bg-(--color-surface-hi) text-(--color-fg-subtle) border-(--color-border-strong) cursor-not-allowed'
+                : 'bg-(--color-surface-hi) text-(--color-fg-muted) border-(--color-border-strong) hover:bg-(--color-surface-hi) hover:text-(--color-fg)',
+            ].join(' ')}
+          >
+            {isLoading ? 'Loading…' : 'Refresh'}
+          </Button>
+        </div>
       </div>
 
       <ViewFilterBar view={view} />

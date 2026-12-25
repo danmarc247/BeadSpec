@@ -2,7 +2,8 @@
 use crate::actions::undo_store::{UndoInfo, UndoStore};
 use crate::actions::{ActionOutcome, ActionRequest, ActionUndoOutcome, Actions};
 use crate::db::pool::ProjectRegistry;
-use std::sync::Arc;
+use crate::settings::AppSettings;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 
 #[tauri::command]
@@ -11,12 +12,13 @@ pub async fn run_action(
     request: ActionRequest,
     token: Option<String>,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
     actions: State<'_, Actions>,
 ) -> Result<ActionOutcome, String> {
     let source = registry.get(&project_path).await?;
     let store = UndoStore::in_app_data()?;
     actions
-        .run(&source, &store, &request, token.as_deref())
+        .run_with_settings(&source, &store, Some(&settings), &request, token.as_deref())
         .await
 }
 

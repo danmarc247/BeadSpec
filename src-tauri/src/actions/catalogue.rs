@@ -11,6 +11,8 @@ use specta::Type;
 #[serde(rename_all = "snake_case")]
 pub enum Tool {
     Beads,
+    Gitnexus,
+    Ruflo,
 }
 
 /// A text for project managers and one for developers.
@@ -60,6 +62,10 @@ pub enum Condition {
     OneIssue,
     /// Greyed out with a reason while the issue is closed.
     NotClosed,
+    /// Shown only for an open gate issue.
+    OpenGate,
+    /// Operates on the project or tool rather than selected issues.
+    ProjectWide,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -67,6 +73,8 @@ pub enum Condition {
 pub enum ParameterKind {
     /// Another issue of the project.
     Issue,
+    /// Single-line text such as a label, key, namespace, or reason.
+    Text,
     /// Text of any length.
     LongText,
 }
@@ -95,6 +103,8 @@ pub enum Undo {
     /// The issues that it can change are saved first and put back.
     /// `except` is what does not come back, if anything.
     Rows { except: Option<&'static str> },
+    /// Cannot be undone, or does not change tracked project data.
+    None { reason: &'static str },
 }
 
 /// One part of a command line.
@@ -290,6 +300,178 @@ pub const ALL: &[ActionInfo] = &[
         command: &[Arg::Text("delete"), Arg::Issues, Arg::Text("--force")],
         input: None,
     },
+    ActionInfo {
+        id: "beads.rename_label",
+        tool: Tool::Beads,
+        label: same("Rename label…"),
+        help: Wording {
+            manager: "Renames a label on every issue that has it.",
+            developer: "Renames a label across all issues in the project with bd label rename.",
+        },
+        icon: "Tag",
+        keywords: "label rename merge tag",
+        risk: Risk::Reversible,
+        section: Section::Change,
+        conditions: &[Condition::ProjectWide],
+        parameters: &[
+            Parameter {
+                name: "old_label",
+                kind: ParameterKind::Text,
+                label: "Current label",
+            },
+            Parameter {
+                name: "new_label",
+                kind: ParameterKind::Text,
+                label: "New label",
+            },
+        ],
+        question: Question {
+            one: "Rename label {old_label} to {new_label}?",
+            many: "",
+            confirm: "Rename label",
+        },
+        done: ("Renamed label {old_label} to {new_label}.", ""),
+        undo: EXACT,
+        command: &[
+            Arg::Text("label"),
+            Arg::Text("rename"),
+            Arg::Value("old_label"),
+            Arg::Value("new_label"),
+        ],
+        input: None,
+    },
+    ActionInfo {
+        id: "beads.resolve_gate",
+        tool: Tool::Beads,
+        label: same("Resolve gate…"),
+        help: Wording {
+            manager: "Closes a waiting gate so blocked work can continue.",
+            developer: "Runs bd gate resolve to close the gate and unblock waiters.",
+        },
+        icon: "CheckCircle2",
+        keywords: "gate resolve unblock close",
+        risk: Risk::Consequences,
+        section: Section::Change,
+        conditions: &[Condition::OneIssue, Condition::OpenGate],
+        parameters: &[Parameter {
+            name: "reason",
+            kind: ParameterKind::Text,
+            label: "Reason",
+        }],
+        question: Question {
+            one: "Resolve gate {issue}?",
+            many: "",
+            confirm: "Resolve gate",
+        },
+        done: ("Gate {issue} resolved.", ""),
+        undo: Undo::Rows {
+            except: Some("Work that started after the gate opened continues."),
+        },
+        command: &[
+            Arg::Text("gate"),
+            Arg::Text("resolve"),
+            Arg::Issues,
+            Arg::Text("--reason"),
+            Arg::Value("reason"),
+        ],
+        input: None,
+    },
+    ActionInfo {
+        id: "beads.prune_ephemeral",
+        tool: Tool::Beads,
+        label: same("Prune ephemeral steps…"),
+        help: Wording {
+            manager: "Removes closed temporary workflow steps from the project database.",
+            developer: "Runs bd prune --force after showing a dry-run preview.",
+        },
+        icon: "Trash2",
+        keywords: "prune ephemeral wisp cleanup workflow steps",
+        risk: Risk::Consequences,
+        section: Section::Remove,
+        conditions: &[Condition::ProjectWide],
+        parameters: &[],
+        question: Question {
+            one: "Prune closed ephemeral steps?",
+            many: "",
+            confirm: "Prune steps",
+        },
+        done: ("Pruned closed ephemeral steps.", ""),
+        undo: Undo::Rows {
+            except: Some("Entries of the audit log do not come back."),
+        },
+        command: &[Arg::Text("prune"), Arg::Text("--force")],
+        input: None,
+    },
+    ActionInfo {
+        id: "gitnexus.reindex",
+        tool: Tool::Gitnexus,
+        label: same("Re-index code map"),
+        help: Wording {
+            manager: "Refreshes the GitNexus code map for this project. Tracked project files are unchanged.",
+            developer: "Runs gitnexus analyze --index-only without modifying tracked project files.",
+        },
+        icon: "RefreshCw",
+        keywords: "gitnexus index analyze reindex code map flows",
+        risk: Risk::Reads,
+        section: Section::Change,
+        conditions: &[Condition::ProjectWide],
+        parameters: &[],
+        question: Question {
+            one: "Re-index this project with GitNexus?",
+            many: "",
+            confirm: "Re-index",
+        },
+        done: ("GitNexus index updated.", ""),
+        undo: Undo::None {
+            reason: "Only the local GitNexus index is refreshed; tracked project files are unchanged.",
+        },
+        command: &[Arg::Text("analyze"), Arg::Text("--index-only")],
+        input: None,
+    },
+    ActionInfo {
+        id: "ruflo.delete_memory",
+        tool: Tool::Ruflo,
+        label: same("Delete memory note…"),
+        help: Wording {
+            manager: "Deletes a saved memory note from Ruflo for this project.",
+            developer: "Runs ruflo memory delete for the given key and namespace.",
+        },
+        icon: "Trash2",
+        keywords: "ruflo memory note delete remove forget",
+        risk: Risk::Consequences,
+        section: Section::Remove,
+        conditions: &[Condition::ProjectWide],
+        parameters: &[
+            Parameter {
+                name: "key",
+                kind: ParameterKind::Text,
+                label: "Key",
+            },
+            Parameter {
+                name: "namespace",
+                kind: ParameterKind::Text,
+                label: "Namespace",
+            },
+        ],
+        question: Question {
+            one: "Delete memory note {key}?",
+            many: "",
+            confirm: "Delete note",
+        },
+        done: ("Deleted memory note {key}.", ""),
+        undo: Undo::None {
+            reason: "Deleted Ruflo memory notes are not automatically restored here.",
+        },
+        command: &[
+            Arg::Text("memory"),
+            Arg::Text("delete"),
+            Arg::Text("--key"),
+            Arg::Value("key"),
+            Arg::Text("--namespace"),
+            Arg::Value("namespace"),
+        ],
+        input: None,
+    },
 ];
 
 pub fn find(id: &str) -> Result<&'static ActionInfo, String> {
@@ -307,10 +489,22 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for action in ALL {
             assert!(ids.insert(action.id), "{} is there twice", action.id);
-            let one = action.conditions.contains(&Condition::OneIssue);
-            assert_eq!(action.question.many.is_empty(), one, "{}", action.id);
-            assert_eq!(action.done.1.is_empty(), one, "{}", action.id);
-            assert!(action.command.contains(&Arg::Issues), "{}", action.id);
+            let single_form = action.conditions.contains(&Condition::OneIssue)
+                || action.conditions.contains(&Condition::ProjectWide);
+            assert_eq!(
+                action.question.many.is_empty(),
+                single_form,
+                "{}",
+                action.id
+            );
+            assert_eq!(action.done.1.is_empty(), single_form, "{}", action.id);
+            let project_wide = action.conditions.contains(&Condition::ProjectWide);
+            assert_eq!(
+                action.command.contains(&Arg::Issues),
+                !project_wide,
+                "{}",
+                action.id
+            );
             // Every value is used once: in the command or as its input.
             for parameter in action.parameters {
                 let used = action.command.contains(&Arg::Value(parameter.name));

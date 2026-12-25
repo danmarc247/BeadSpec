@@ -26,23 +26,51 @@ export function createToolActionHandlers(project: DemoProject): Pick<CommandHand
       const info = toolAction(request.action)
       const { issues, values } = request
       const [id] = issues
-      const fill = ([one, many]: readonly [string, string]) => (issues.length === 1 ? one : many)
-        .replace('{issue}', id).replace('{count}', String(issues.length)).replace('{other}', values.other ?? '')
+      const fill = ([one, many]: readonly [string, string]) => {
+        let out = (issues.length <= 1 ? one : many)
+          .replace('{issue}', id ?? '')
+          .replace('{count}', String(issues.length))
+          .replace('{other}', values.other ?? '')
+        for (const [name, value] of Object.entries(values)) out = out.replace(`{${name}}`, value)
+        return out
+      }
       const tasks = issues.map(issue => project.get(issue))
       if (values.other && project.linksOf(tasks[0]).some(link => link.id === values.other)) {
         fail(`${id} and ${values.other} are already linked. Remove that link first.`)
       }
 
       const about = JSON.stringify(request)
-      if (issues.length > 1 && !(token && questions.get(token) === about)) {
+      const needsConfirm = issues.length > 1 || info.risk === 'consequences' || info.risk === 'destroys'
+      if (needsConfirm && !(token && questions.get(token) === about)) {
+        const undoInfo = info.undo
+        const hasUndo = undoInfo.kind === 'rows'
+        const details: string[] = undoInfo.kind === 'rows'
+          ? ['You can undo this until one of these issues changes again.', ...(undoInfo.except ? [undoInfo.except] : [])]
+          : [undoInfo.reason]
+        const command = request.action === 'beads.delete'
+          ? `bd delete ${issues.join(' ')} --force`
+          : request.action === 'beads.prune_ephemeral'
+            ? 'bd prune --force'
+            : request.action === 'beads.resolve_gate'
+              ? `bd gate resolve ${id} --reason "${values.reason ?? ''}"`
+              : request.action === 'ruflo.delete_memory'
+                ? `ruflo memory delete --key ${values.key ?? ''} --namespace ${values.namespace ?? ''}`
+                : null
         const question: ActionQuestion = {
-          token: String(next++), title: fill([info.question.one, info.question.many]), confirm: info.question.confirm, has_undo: true,
+          token: String(next++),
+          title: fill([info.question.one, info.question.many]),
+          confirm: info.question.confirm,
+          has_undo: hasUndo,
           issues: tasks.map(task => [task.id, task.title]),
-          details: ['You can undo this until one of these issues changes again.', ...(info.undo.except ? [info.undo.except] : [])],
-          command: `bd delete ${issues.join(' ')} --force`,
+          details,
+          command,
         }
         questions.set(question.token, about)
         return { kind: 'asks', question }
+      }
+
+      if (request.action === 'gitnexus.reindex' || request.action === 'ruflo.delete_memory') {
+        return { kind: 'done', message: fill(info.done), undo: null, error: null }
       }
 
       const before = project.save()
@@ -50,6 +78,17 @@ export function createToolActionHandlers(project: DemoProject): Pick<CommandHand
         case 'beads.note': project.addNote(id, values.text); break
         case 'beads.relate': project.addLink(id, values.other, 'relates-to'); break
         case 'beads.delete': for (const issue of issues) project.remove(issue); break
+        case 'beads.resolve_gate': project.setField(id, 'status', 'closed'); break
+        case 'beads.rename_label':
+          for (const task of project.tasks.values()) {
+            if (task.labels.includes(values.old_label)) {
+              project.removeLabel(task.id, values.old_label)
+              project.addLabel(task.id, values.new_label)
+            }
+          }
+          break
+        case 'beads.prune_ephemeral':
+          break
         default:
           project.addLink(id, values.other, request.action === 'beads.duplicate' ? 'duplicates' : 'supersedes')
           project.setField(id, 'status', 'closed')
@@ -57,8 +96,8 @@ export function createToolActionHandlers(project: DemoProject): Pick<CommandHand
       const after = project.save()
       const changed = [...before.values()].map(task => ({ before: task, after: after.get(task.id) })).filter(task => !isSame(task.before, task.after))
       const entry = { id: String(next++), title: fill(info.done), made_at: Date.now(), changed }
-      entries.unshift(entry)
-      return { kind: 'done', message: entry.title, undo: entry.id, error: null }
+      if (changed.length > 0) entries.unshift(entry)
+      return { kind: 'done', message: entry.title, undo: changed.length > 0 ? entry.id : null, error: null }
     },
     undoAction: (_path, id) => {
       const entry = entries.find(candidate => candidate.id === id)

@@ -85,7 +85,11 @@ function createToolActions(client: QueryClient): ToolActions {
   const run: ToolActions['run'] = async (project, request, token) => {
     const { show, hide } = message()
     const { label } = toolAction(request.action)
-    const what = request.issues.length === 1 ? request.issues[0] : countIssues(request.issues.length)
+    const what = request.issues.length === 0
+      ? project.name
+      : request.issues.length === 1
+        ? request.issues[0]
+        : countIssues(request.issues.length)
     show(`${what}: ${label.developer.replace(/…$/, '')}…`, { duration: WORKING_MS })
     try {
       const outcome = await inTurn(project.path, () => unwrap(commands.runAction(project.path, request, token ?? null)))

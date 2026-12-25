@@ -118,6 +118,7 @@ impl App {
         let info = catalogue::find(action).unwrap();
         let value = |kind| match kind {
             catalogue::ParameterKind::Issue => self.free.clone(),
+            catalogue::ParameterKind::Text => "sample".into(),
             catalogue::ParameterKind::LongText => "--force $(touch pwned)\n\n\"x\" ß".into(),
         };
         ActionRequest {
@@ -299,6 +300,12 @@ async fn every_action_and_its_undo(mode: Mode) {
     let seen = Seen::new(Some(app.folder.path()));
     assert!(app.news(&seen).await.is_empty());
     for info in catalogue::ALL {
+        if info.tool != catalogue::Tool::Beads
+            || info.conditions.contains(&catalogue::Condition::ProjectWide)
+            || info.conditions.contains(&catalogue::Condition::OpenGate)
+        {
+            continue;
+        }
         let request = app.request(info.id, &[&app.a]);
         let (message, undo) = app.done(&request, None).await;
         assert!(message.contains(&app.a), "{message}");

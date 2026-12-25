@@ -64,6 +64,26 @@ impl WithoutStatistics for tokio::process::Command {
     }
 }
 
+impl WithoutStatistics for std::process::Command {
+    fn without_statistics(&mut self) -> &mut Self {
+        self.envs(OPT_OUT)
+    }
+
+    fn keep_user_env(&mut self, names: &[&str]) -> &mut Self {
+        for name in names {
+            match std::env::var_os(name) {
+                Some(value) => {
+                    self.env(name, value);
+                }
+                None => {
+                    self.env_remove(name);
+                }
+            }
+        }
+        self
+    }
+}
+
 /// `NAME=value` for `env`, which starts a program on another computer or in WSL. Those do not
 /// get the variables of this process.
 pub(crate) fn assignments() -> impl Iterator<Item = String> {

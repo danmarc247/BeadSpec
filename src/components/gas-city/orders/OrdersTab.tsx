@@ -1,8 +1,12 @@
 import { Inspect } from '../operations/Operations'
 import { useState } from 'react'
 import type { CityOrders, OrderRow } from '../../../bindings'
+import { useViewFilters } from '../../../hooks/useViewFilters'
+import type { ViewFilters } from '../../../lib/view-filters'
 import { formatAbsolute, formatRelative } from '../../../lib/format/date'
 import { CommandAction } from '../../cli/CommandAction'
+import { NoMatches } from '../../filters/NoMatches'
+import { ViewFilterBar } from '../../filters/ViewFilterBar'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { ActionMenu } from '../control/ActionButtons'
@@ -11,9 +15,7 @@ import { useCityControls } from '../control/controls'
 import { CitySection, Truncated } from '../shared/CitySection'
 import { CopyCommand } from '../shared/CopyCommand'
 import { gcCommand } from '../shared/commands'
-import { matches } from '../shared/matches'
 import { Fold, Nothing, Panel } from '../shared/Panel'
-import { SearchField } from '../shared/SearchField'
 import { Pill } from '../shared/StatePill'
 import { Term } from '../shared/Term'
 import { useCity, useCityPlace } from '../shared/cityContext'
@@ -23,41 +25,76 @@ import { RunOrder } from './RunOrder'
 import { nextRun } from './schedule'
 import { Timetable, useNow } from './Timetable'
 
+const OUTCOME_LABELS: Record<string, string> = {
+  worked: 'Worked',
+  failed: 'Failed',
+  never: 'Never ran',
+  off: 'Off',
+}
+
+const orderFilters: ViewFilters<OrderRow> = {
+  noun: ['order', 'orders'],
+  text: order => [order.name, order.description ?? '', order.formula ?? '', order.rig ?? 'City', whenText(order)],
+  filters: [
+    {
+      id: 'enabled',
+      label: 'State',
+      kind: 'yes-no',
+      yes: 'On',
+      no: 'Off',
+      value: order => order.enabled,
+    },
+    {
+      id: 'outcome',
+      label: 'Last run',
+      kind: 'choice',
+      value: order => (!order.enabled ? 'off' : didFail(order) ? 'failed' : order.last_run ? 'worked' : 'never'),
+      optionLabel: value => OUTCOME_LABELS[value] ?? value,
+    },
+    {
+      id: 'rig',
+      label: 'Place',
+      kind: 'choice',
+      value: order => order.rig ?? 'City',
+    },
+  ],
+}
+
 export function OrdersTab() {
-  const [search, setSearch] = useState('')
   const { query, loadingResults } = useOrders()
   return (
     <CitySection query={query} what="orders">
-      {data => <OrderList data={data} loadingResults={loadingResults} search={search} onSearch={setSearch} />}
+      {data => <OrderList data={data} loadingResults={loadingResults} />}
     </CitySection>
   )
 }
 
-function OrderList({ data, loadingResults, search, onSearch }: { data: CityOrders; loadingResults: boolean; search: string; onSearch: (value: string) => void }) {
-  const found = data.orders.filter(order => matches(search, order.name, order.description, order.formula, order.rig, whenText(order)))
+function OrderList({ data, loadingResults }: { data: CityOrders; loadingResults: boolean }) {
+  const view = useViewFilters('gas-city-orders', orderFilters, data.orders)
+  const found = view.rows
   const own = found.filter(order => !order.from_pack)
   const builtIn = found.filter(order => order.from_pack)
   const failing = builtIn.filter(didFail).length
   const { canChange } = useCityControls()
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-(--color-fg-muted)">
-          An <Term id="order">order</Term> starts work automatically: a script, or a <Term id="formula">formula</Term> for an agent.
-          {' '}The condition of an order can be a script too, also in an installed pack. While the city runs, this view and Overview run those scripts with your rights to see what is due. For a city that is off, none of them run.
-        </p>
-        <SearchField label="Search orders" value={search} onChange={onSearch} />
-      </div>
+      <p className="text-sm text-(--color-fg-muted)">
+        An <Term id="order">order</Term> starts work automatically: a script, or a <Term id="formula">formula</Term> for an agent.
+        {' '}The condition of an order can be a script too, also in an installed pack. While the city runs, this view and Overview run those scripts with your rights to see what is due. For a city that is off, none of them run.
+      </p>
+      <ViewFilterBar view={view} className="rounded-md border border-(--color-border) bg-(--color-surface) px-3 py-2" />
       {loadingResults && <p role="status" className="text-xs text-(--color-fg-muted)">Asking Gas City for the last results. This can take some seconds.</p>}
       <Truncated shown={data.orders.length} total={data.total} what="orders" />
       <Timetable orders={own} />
       <Panel title="Your orders" icon="CalendarClock">
         {own.length === 0
-          ? <Nothing icon="CalendarClock">{search ? 'None of your orders matches your search.' : 'You have no orders yet. Put them in the orders folder of the city.'}</Nothing>
+          ? view.isFiltered && builtIn.length === 0
+            ? <NoMatches view={view} />
+            : <Nothing icon="CalendarClock">{view.isFiltered ? 'None of your orders matches these filters.' : 'You have no orders yet. Put them in the orders folder of the city.'}</Nothing>
           : <OrderRows orders={own} />}
       </Panel>
       {builtIn.length > 0 && (
-        <Fold open={search !== ''} summary={(
+        <Fold open={view.isFiltered} summary={(
           <span>
             {builtIn.length} orders from packs, mostly housekeeping
             {failing > 0 && <span className="text-(--color-danger-fg)">, {failing} did not succeed last time</span>}

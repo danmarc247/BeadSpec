@@ -598,7 +598,7 @@ export const DUE_SOON_DAYS = 7 as const;
 
 export const QUIET_MINUTES = 240 as const;
 
-export const TOOL_ACTIONS = [{"conditions":["one_issue"],"done":["Note added to {issue}.",""],"help":{"developer":"Appends to the notes field of the issue.","manager":"Adds a paragraph to the notes of the issue. They are shown below the description."},"icon":"StickyNote","id":"beads.note","keywords":"notes append write","label":{"developer":"Add a note…","manager":"Add a note…"},"parameters":[{"kind":"long_text","label":"Note","name":"text"}],"question":{"confirm":"Add note","many":"","one":"Add this note to {issue}?"},"risk":"reversible","section":"change","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue"],"done":["{issue} and {other} are related.",""],"help":{"developer":"Adds a relates-to link in both directions. It does not block.","manager":"Links two issues that belong together. Neither has to wait for the other."},"icon":"Link2","id":"beads.relate","keywords":"relate link see also connect","label":{"developer":"Related to…","manager":"Related to…"},"parameters":[{"kind":"issue","label":"Related issue","name":"other"}],"question":{"confirm":"Link","many":"","one":"Link {issue} and {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","not_closed"],"done":["{issue} closed as a duplicate of {other}.",""],"help":{"developer":"Closes this issue with a duplicates link to the other one.","manager":"Closes this issue and links it to the one that describes the same work."},"icon":"Copy","id":"beads.duplicate","keywords":"duplicate same double close","label":{"developer":"Duplicate of…","manager":"Duplicate of…"},"parameters":[{"kind":"issue","label":"Issue to keep","name":"other"}],"question":{"confirm":"Close as duplicate","many":"","one":"Close {issue} as a duplicate of {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","not_closed"],"done":["{issue} closed. {other} replaces it.",""],"help":{"developer":"Closes this issue with a supersedes link to its replacement.","manager":"Closes this issue and links it to the one that takes its place."},"icon":"Replace","id":"beads.supersede","keywords":"supersede replace replaced obsolete close","label":{"developer":"Replaced by…","manager":"Replaced by…"},"parameters":[{"kind":"issue","label":"Replacement","name":"other"}],"question":{"confirm":"Close as replaced","many":"","one":"Close {issue}, replaced by {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":[],"done":["{issue} deleted.","{count} issues deleted."],"help":{"developer":"Deletes the issue and its links. In the texts of linked issues, its ID becomes [deleted:ID].","manager":"Deletes the issue with its comments and removes its links to other issues."},"icon":"Trash2","id":"beads.delete","keywords":"remove erase","label":{"developer":"Delete","manager":"Delete"},"parameters":[],"question":{"confirm":"Delete","many":"Delete {count} issues?","one":"Delete {issue}?"},"risk":"reversible","section":"remove","tool":"beads","undo":{"except":"Entries of the audit log do not come back.","kind":"rows"}}] as const;
+export const TOOL_ACTIONS = [{"conditions":["one_issue"],"done":["Note added to {issue}.",""],"help":{"developer":"Appends to the notes field of the issue.","manager":"Adds a paragraph to the notes of the issue. They are shown below the description."},"icon":"StickyNote","id":"beads.note","keywords":"notes append write","label":{"developer":"Add a note…","manager":"Add a note…"},"parameters":[{"kind":"long_text","label":"Note","name":"text"}],"question":{"confirm":"Add note","many":"","one":"Add this note to {issue}?"},"risk":"reversible","section":"change","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue"],"done":["{issue} and {other} are related.",""],"help":{"developer":"Adds a relates-to link in both directions. It does not block.","manager":"Links two issues that belong together. Neither has to wait for the other."},"icon":"Link2","id":"beads.relate","keywords":"relate link see also connect","label":{"developer":"Related to…","manager":"Related to…"},"parameters":[{"kind":"issue","label":"Related issue","name":"other"}],"question":{"confirm":"Link","many":"","one":"Link {issue} and {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","not_closed"],"done":["{issue} closed as a duplicate of {other}.",""],"help":{"developer":"Closes this issue with a duplicates link to the other one.","manager":"Closes this issue and links it to the one that describes the same work."},"icon":"Copy","id":"beads.duplicate","keywords":"duplicate same double close","label":{"developer":"Duplicate of…","manager":"Duplicate of…"},"parameters":[{"kind":"issue","label":"Issue to keep","name":"other"}],"question":{"confirm":"Close as duplicate","many":"","one":"Close {issue} as a duplicate of {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","not_closed"],"done":["{issue} closed. {other} replaces it.",""],"help":{"developer":"Closes this issue with a supersedes link to its replacement.","manager":"Closes this issue and links it to the one that takes its place."},"icon":"Replace","id":"beads.supersede","keywords":"supersede replace replaced obsolete close","label":{"developer":"Replaced by…","manager":"Replaced by…"},"parameters":[{"kind":"issue","label":"Replacement","name":"other"}],"question":{"confirm":"Close as replaced","many":"","one":"Close {issue}, replaced by {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":[],"done":["{issue} deleted.","{count} issues deleted."],"help":{"developer":"Deletes the issue and its links. In the texts of linked issues, its ID becomes [deleted:ID].","manager":"Deletes the issue with its comments and removes its links to other issues."},"icon":"Trash2","id":"beads.delete","keywords":"remove erase","label":{"developer":"Delete","manager":"Delete"},"parameters":[],"question":{"confirm":"Delete","many":"Delete {count} issues?","one":"Delete {issue}?"},"risk":"reversible","section":"remove","tool":"beads","undo":{"except":"Entries of the audit log do not come back.","kind":"rows"}},{"conditions":["project_wide"],"done":["Renamed label {old_label} to {new_label}.",""],"help":{"developer":"Renames a label across all issues in the project with bd label rename.","manager":"Renames a label on every issue that has it."},"icon":"Tag","id":"beads.rename_label","keywords":"label rename merge tag","label":{"developer":"Rename label…","manager":"Rename label…"},"parameters":[{"kind":"text","label":"Current label","name":"old_label"},{"kind":"text","label":"New label","name":"new_label"}],"question":{"confirm":"Rename label","many":"","one":"Rename label {old_label} to {new_label}?"},"risk":"reversible","section":"change","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","open_gate"],"done":["Gate {issue} resolved.",""],"help":{"developer":"Runs bd gate resolve to close the gate and unblock waiters.","manager":"Closes a waiting gate so blocked work can continue."},"icon":"CheckCircle2","id":"beads.resolve_gate","keywords":"gate resolve unblock close","label":{"developer":"Resolve gate…","manager":"Resolve gate…"},"parameters":[{"kind":"text","label":"Reason","name":"reason"}],"question":{"confirm":"Resolve gate","many":"","one":"Resolve gate {issue}?"},"risk":"consequences","section":"change","tool":"beads","undo":{"except":"Work that started after the gate opened continues.","kind":"rows"}},{"conditions":["project_wide"],"done":["Pruned closed ephemeral steps.",""],"help":{"developer":"Runs bd prune --force after showing a dry-run preview.","manager":"Removes closed temporary workflow steps from the project database."},"icon":"Trash2","id":"beads.prune_ephemeral","keywords":"prune ephemeral wisp cleanup workflow steps","label":{"developer":"Prune ephemeral steps…","manager":"Prune ephemeral steps…"},"parameters":[],"question":{"confirm":"Prune steps","many":"","one":"Prune closed ephemeral steps?"},"risk":"consequences","section":"remove","tool":"beads","undo":{"except":"Entries of the audit log do not come back.","kind":"rows"}},{"conditions":["project_wide"],"done":["GitNexus index updated.",""],"help":{"developer":"Runs gitnexus analyze --index-only without modifying tracked project files.","manager":"Refreshes the GitNexus code map for this project. Tracked project files are unchanged."},"icon":"RefreshCw","id":"gitnexus.reindex","keywords":"gitnexus index analyze reindex code map flows","label":{"developer":"Re-index code map","manager":"Re-index code map"},"parameters":[],"question":{"confirm":"Re-index","many":"","one":"Re-index this project with GitNexus?"},"risk":"reads","section":"change","tool":"gitnexus","undo":{"kind":"none","reason":"Only the local GitNexus index is refreshed; tracked project files are unchanged."}},{"conditions":["project_wide"],"done":["Deleted memory note {key}.",""],"help":{"developer":"Runs ruflo memory delete for the given key and namespace.","manager":"Deletes a saved memory note from Ruflo for this project."},"icon":"Trash2","id":"ruflo.delete_memory","keywords":"ruflo memory note delete remove forget","label":{"developer":"Delete memory note…","manager":"Delete memory note…"},"parameters":[{"kind":"text","label":"Key","name":"key"},{"kind":"text","label":"Namespace","name":"namespace"}],"question":{"confirm":"Delete note","many":"","one":"Delete memory note {key}?"},"risk":"consequences","section":"remove","tool":"ruflo","undo":{"kind":"none","reason":"Deleted Ruflo memory notes are not automatically restored here."}}] as const;
 
 /* Types */
 /**  The text of a requirement at the moment someone accepted it. */
@@ -2868,7 +2868,11 @@ export type Condition =
 /**  Shown for one issue only. */
 "one_issue" | 
 /**  Greyed out with a reason while the issue is closed. */
-"not_closed";
+"not_closed" | 
+/**  Shown only for an open gate issue. */
+"open_gate" | 
+/**  Operates on the project or tool rather than selected issues. */
+"project_wide";
 
 /**  What the user agreed to. */
 export type ConfirmedAction = {
@@ -5499,6 +5503,8 @@ export type Parameter = {
 export type ParameterKind = 
 /**  Another issue of the project. */
 "issue" | 
+/**  Single-line text such as a label, key, namespace, or reason. */
+"text" | 
 /**  Text of any length. */
 "long_text";
 
@@ -7551,7 +7557,7 @@ export type TasksResponse = {
 	revision: number,
 };
 
-export type Tool = "beads";
+export type Tool = "beads" | "gitnexus" | "ruflo";
 
 export type ToolActionKind = "install" | "update" | "uninstall" | 
 /**  Install the version that was there before the last update. */
@@ -7967,14 +7973,18 @@ export type Undo_Deserialize =
  *  The issues that it can change are saved first and put back.
  *  `except` is what does not come back, if anything.
  */
-{ kind: "rows"; except?: string | null };
+{ kind: "rows"; except?: string | null } | 
+/**  Cannot be undone, or does not change tracked project data. */
+{ kind: "none"; reason: string };
 
 export type Undo = 
 /**
  *  The issues that it can change are saved first and put back.
  *  `except` is what does not come back, if anything.
  */
-{ kind: "rows"; except: string | null };
+{ kind: "rows"; except: string | null } | 
+/**  Cannot be undone, or does not change tracked project data. */
+{ kind: "none"; reason: string };
 
 /**  What is new about an issue. */
 export type UnseenIssue_Deserialize = {

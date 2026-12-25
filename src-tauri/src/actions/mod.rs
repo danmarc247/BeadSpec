@@ -9,17 +9,21 @@ pub mod undo_store;
 
 use crate::bd::api::BeadsDataSource;
 use crate::commands::external::is_valid_issue_id;
-use catalogue::{ActionInfo, Arg, Condition, ParameterKind, Risk, Undo};
+use crate::settings::AppSettings;
+use catalogue::{ActionInfo, Arg, Condition, ParameterKind, Risk, Tool, Undo};
 use rows::{Memento, Rows};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex as StdMutex};
 use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
 use undo_store::{new_id, Entry, UndoStore};
 
 /// The longest text that can be entered.
 const MAX_TEXT: usize = 100_000;
+/// The longest single-line value that can be entered.
+const MAX_LINE: usize = 500;
 /// How long a question can stay open.
 const TOKEN_AGE: Duration = Duration::from_secs(15 * 60);
 /// The first version of bd that the undo was tested with.
@@ -119,16 +123,23 @@ struct Prepared<'a> {
 impl<'a> Prepared<'a> {
     fn new(request: &'a ActionRequest) -> Result<Self, String> {
         let info = catalogue::find(&request.action)?;
-        if request.issues.is_empty() {
-            return Err("Choose an issue first".into());
-        }
-        if request.issues.len() > 1 && info.conditions.contains(&Condition::OneIssue) {
-            return Err("This works with one issue at a time".into());
-        }
-        for (at, id) in request.issues.iter().enumerate() {
-            check_id(id)?;
-            if request.issues[..at].contains(id) {
-                return Err(format!("{id} is there twice"));
+        let project_wide = info.conditions.contains(&Condition::ProjectWide);
+        if project_wide {
+            if !request.issues.is_empty() {
+                return Err("This action applies to the whole project, not selected issues".into());
+            }
+        } else {
+            if request.issues.is_empty() {
+                return Err("Choose an issue first".into());
+            }
+            if request.issues.len() > 1 && info.conditions.contains(&Condition::OneIssue) {
+                return Err("This works with one issue at a time".into());
+            }
+            for (at, id) in request.issues.iter().enumerate() {
+                check_id(id)?;
+                if request.issues[..at].contains(id) {
+                    return Err(format!("{id} is there twice"));
+                }
             }
         }
         for parameter in info.parameters {
@@ -146,6 +157,21 @@ impl<'a> Prepared<'a> {
                         return Err("Choose another issue than this one".into());
                     }
                 }
+                ParameterKind::Text if value.trim().is_empty() => {
+                    return Err(format!("Enter {}", parameter.label.to_lowercase()));
+                }
+                ParameterKind::Text
+                    if value.len() > MAX_LINE
+                        || value.contains('\0')
+                        || value.contains('\n')
+                        || value.contains('\r') =>
+                {
+                    return Err(format!("{} must be one short line", parameter.label));
+                }
+                ParameterKind::Text if value.trim_start().starts_with('-') => {
+                    return Err(format!("{} cannot start with '-'", parameter.label));
+                }
+                ParameterKind::Text => {}
                 ParameterKind::LongText if value.trim().is_empty() => {
                     return Err("Enter a text".into());
                 }
@@ -154,6 +180,11 @@ impl<'a> Prepared<'a> {
                 }
                 ParameterKind::LongText => {}
             }
+        }
+        if info.id == "beads.rename_label"
+            && request.values.get("old_label") == request.values.get("new_label")
+        {
+            return Err("Choose a different new label".into());
         }
         let known = |name: &String| info.parameters.iter().any(|known| known.name == name);
         if let Some(name) = request.values.keys().find(|name| !known(name)) {
@@ -180,13 +211,18 @@ impl<'a> Prepared<'a> {
         self.request.values.get(parameter.name).map(String::as_str)
     }
 
-    /// The text for one or for several issues, with their names in it.
+    /// The text for one or for several issues, with their names and parameter values in it.
     fn fill(&self, one: &str, many: &str) -> String {
         let issues = &self.request.issues;
-        let text = if issues.len() == 1 { one } else { many };
-        text.replace("{issue}", &issues[0])
+        let text = if issues.len() <= 1 { one } else { many };
+        let mut out = text
+            .replace("{issue}", issues.first().map_or("", String::as_str))
             .replace("{count}", &issues.len().to_string())
-            .replace("{other}", self.other().unwrap_or(""))
+            .replace("{other}", self.other().unwrap_or(""));
+        for (name, value) in &self.request.values {
+            out = out.replace(&format!("{{{name}}}"), value);
+        }
+        out
     }
 
     fn check_rows(&self, rows: &Rows) -> Result<(), String> {
@@ -199,6 +235,12 @@ impl<'a> Prepared<'a> {
             let must_be_open = self.info.conditions.contains(&Condition::NotClosed);
             if is_subject && must_be_open && row["status"] == "closed" {
                 return Err(format!("{id} is already closed"));
+            }
+            if is_subject
+                && self.info.conditions.contains(&Condition::OpenGate)
+                && !is_open_gate(row)
+            {
+                return Err(format!("{id} is not an open gate"));
             }
         }
         if let Some(other) = self.other() {
@@ -213,8 +255,13 @@ impl<'a> Prepared<'a> {
     }
 
     fn command_line(&self) -> String {
+        let program = match self.info.tool {
+            Tool::Beads => "bd",
+            Tool::Gitnexus => "gitnexus",
+            Tool::Ruflo => "ruflo",
+        };
         let args = self.args.iter().map(|arg| shown(arg));
-        std::iter::once("bd".to_owned())
+        std::iter::once(program.to_owned())
             .chain(args)
             .collect::<Vec<_>>()
             .join(" ")
@@ -281,11 +328,24 @@ fn is_tested(version: &str) -> bool {
 }
 
 impl Actions {
-    /// Run an action, or ask first. `token` is the answer to the question of an earlier call.
+    /// Run a Beads action, or ask first. `token` is the answer to the question of an earlier call.
     pub async fn run(
         &self,
         source: &BeadsDataSource,
         store: &UndoStore,
+        request: &ActionRequest,
+        token: Option<&str>,
+    ) -> Result<ActionOutcome, String> {
+        self.run_with_settings(source, store, None, request, token)
+            .await
+    }
+
+    /// Run any catalogue action, or ask first. Non-Beads actions use `settings` for tool paths.
+    pub async fn run_with_settings(
+        &self,
+        source: &BeadsDataSource,
+        store: &UndoStore,
+        settings: Option<&Arc<StdMutex<AppSettings>>>,
         request: &ActionRequest,
         token: Option<&str>,
     ) -> Result<ActionOutcome, String> {
@@ -296,19 +356,101 @@ impl Actions {
         let mut questions = self.questions.lock().await;
         let is_confirmed = questions.is_answer(token, &about);
 
+        match action.info.tool {
+            Tool::Gitnexus => {
+                let Some(settings) = settings else {
+                    return Err("GitNexus settings are unavailable".into());
+                };
+                let binary = settings
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .binary_paths
+                    .gitnexus
+                    .clone();
+                let run = crate::gitnexus::analyze::AnalyzeRun::claim(project, &binary, false)
+                    .await
+                    .map_err(|err| err.message)?;
+                run.execute().await.map_err(|err| err.message)?;
+                return Ok(ActionOutcome::Done {
+                    message: action.fill(action.info.done.0, action.info.done.1),
+                    undo: None,
+                    error: None,
+                });
+            }
+            Tool::Ruflo => {
+                if matches!(action.info.risk, Risk::Consequences | Risk::Destroys) && !is_confirmed
+                {
+                    let mut details = vec![format!(
+                        "Namespace: {}",
+                        request.values.get("namespace").map_or("", String::as_str)
+                    )];
+                    if let Undo::None { reason } = action.info.undo {
+                        details.push(reason.to_owned());
+                    }
+                    let question = ActionQuestion {
+                        token: questions.ask(about),
+                        title: action.fill(action.info.question.one, action.info.question.many),
+                        details,
+                        issues: Vec::new(),
+                        command: Some(action.command_line()),
+                        confirm: action.info.question.confirm.into(),
+                        has_undo: false,
+                    };
+                    return Ok(ActionOutcome::Asks { question });
+                }
+                let Some(settings) = settings else {
+                    return Err("Ruflo settings are unavailable".into());
+                };
+                let ruflo = crate::ruflo::Ruflo::for_project(project, settings)?;
+                let key = request.values.get("key").map_or("", String::as_str);
+                let namespace = request.values.get("namespace").map_or("", String::as_str);
+                ruflo.delete(key, namespace).await?;
+                return Ok(ActionOutcome::Done {
+                    message: action.fill(action.info.done.0, action.info.done.1),
+                    undo: None,
+                    error: None,
+                });
+            }
+            Tool::Beads => {}
+        }
+
         let before = rows::read(source).await?;
         action.check_rows(&before)?;
-        let ids: Vec<&str> = request
-            .issues
-            .iter()
-            .map(String::as_str)
-            .chain(action.other())
-            .collect();
+        let before_rows = if action.info.id == "beads.rename_label" {
+            let old_label = request.values.get("old_label").map_or("", String::as_str);
+            let new_label = request.values.get("new_label").map_or("", String::as_str);
+            let matching: Vec<&str> = before
+                .iter()
+                .filter_map(|(id, row)| {
+                    let labels = row["labels"].as_array()?;
+                    let has = labels
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .any(|label| label == old_label || label == new_label);
+                    has.then_some(id.as_str())
+                })
+                .collect();
+            if matching.is_empty() {
+                return Err(format!("No issue has label '{old_label}'"));
+            }
+            rows::around(&before, &matching)
+        } else if action.info.id == "beads.prune_ephemeral" {
+            before.clone()
+        } else {
+            let ids: Vec<&str> = request
+                .issues
+                .iter()
+                .map(String::as_str)
+                .chain(action.other())
+                .collect();
+            rows::around(&before, &ids)
+        };
+        let ids_len = request.issues.len() + usize::from(action.other().is_some());
         let mut memento = Memento {
-            before: rows::around(&before, &ids),
+            before: before_rows,
             after: None,
         };
-        let linked = memento.before.len() - ids.len();
+        let linked = memento.before.len().saturating_sub(ids_len);
         let mut entry = Entry {
             id: new_id(),
             project: project.to_owned(),
@@ -317,14 +459,29 @@ impl Actions {
             memento: memento.clone(),
         };
 
-        let Undo::Rows { except } = action.info.undo;
-        let mut has_undo = true;
+        let except = match action.info.undo {
+            Undo::Rows { except } => except,
+            Undo::None { .. } => None,
+        };
+        let mut has_undo = matches!(action.info.undo, Undo::Rows { .. });
         let mut details = Vec::new();
         if action.info.id == "beads.delete" && linked > 0 {
             details.push(match linked {
                 1 => "1 linked issue loses its link.".to_owned(),
                 _ => format!("{linked} linked issues lose their links."),
             });
+        }
+        if action.info.id == "beads.prune_ephemeral" && !is_confirmed {
+            if let Ok(preview) = source
+                .run_cli_with(&["prune", "--dry-run"], None, Duration::from_secs(30))
+                .await
+            {
+                let summary = preview.trim();
+                if !summary.is_empty() {
+                    let first_line = summary.lines().next().unwrap_or(summary);
+                    details.push(format!("Dry run: {first_line}"));
+                }
+            }
         }
         let gates = |id: &&str| before.get(*id).is_some_and(is_open_gate);
         let releases = !matches!(action.info.id, "beads.note" | "beads.relate")
@@ -338,26 +495,28 @@ impl Actions {
         let mut must_ask = releases
             || request.issues.len() > 1
             || matches!(action.info.risk, Risk::Consequences | Risk::Destroys);
-        if memento.largest_size() > store.entry_limit() {
-            has_undo = false;
-            details.push(format!(
-                "You cannot undo this: the issues are larger than the {} MB that BeadSpec+ keeps for one undo.",
-                store.entry_limit() / (1024 * 1024)
-            ));
-        } else if let Err(error) = store.save(&entry) {
-            // Tried before the question, so that the question can say it.
-            has_undo = false;
-            details.push(format!(
-                "You cannot undo this: the present state could not be saved ({error})."
-            ));
-        } else if let Some(reason) = untested(source) {
-            must_ask = true;
-            details.push(format!(
-                "BeadSpec+ saves the issues first, but {reason}. It may not work."
-            ));
-        } else {
-            details.push("You can undo this until one of these issues changes again.".into());
-            details.extend(except.map(str::to_owned));
+        if has_undo {
+            if memento.largest_size() > store.entry_limit() {
+                has_undo = false;
+                details.push(format!(
+                    "You cannot undo this: the issues are larger than the {} MB that BeadSpec+ keeps for one undo.",
+                    store.entry_limit() / (1024 * 1024)
+                ));
+            } else if let Err(error) = store.save(&entry) {
+                // Tried before the question, so that the question can say it.
+                has_undo = false;
+                details.push(format!(
+                    "You cannot undo this: the present state could not be saved ({error})."
+                ));
+            } else if let Some(reason) = untested(source) {
+                must_ask = true;
+                details.push(format!(
+                    "BeadSpec+ saves the issues first, but {reason}. It may not work."
+                ));
+            } else {
+                details.push("You can undo this until one of these issues changes again.".into());
+                details.extend(except.map(str::to_owned));
+            }
         }
 
         if (must_ask || !has_undo) && !is_confirmed {
@@ -475,12 +634,60 @@ mod tests {
 
     #[test]
     fn builds_the_command_from_the_catalogue() {
-        let request = request("beads.duplicate", &["T-1"], &[("other", "T-2")]);
-        let action = Prepared::new(&request).unwrap();
+        let dup = request("beads.duplicate", &["T-1"], &[("other", "T-2")]);
+        let action = Prepared::new(&dup).unwrap();
         assert_eq!(action.args, ["duplicate", "T-1", "--of", "T-2"]);
         assert_eq!(action.command_line(), "bd duplicate T-1 --of T-2");
         let done = action.fill(action.info.done.0, action.info.done.1);
         assert_eq!(done, "T-1 closed as a duplicate of T-2.");
+
+        let rename = request(
+            "beads.rename_label",
+            &[],
+            &[("old_label", "wip"), ("new_label", "in-review")],
+        );
+        let rename_action = Prepared::new(&rename).unwrap();
+        assert_eq!(
+            rename_action.command_line(),
+            "bd label rename wip in-review"
+        );
+        assert_eq!(
+            rename_action.fill(rename_action.info.done.0, rename_action.info.done.1),
+            "Renamed label wip to in-review."
+        );
+
+        let gate = request(
+            "beads.resolve_gate",
+            &["T-9"],
+            &[("reason", "Checks passed")],
+        );
+        let gate_action = Prepared::new(&gate).unwrap();
+        assert_eq!(
+            gate_action.command_line(),
+            "bd gate resolve T-9 --reason \"Checks passed\""
+        );
+
+        let prune = request("beads.prune_ephemeral", &[], &[]);
+        assert_eq!(
+            Prepared::new(&prune).unwrap().command_line(),
+            "bd prune --force"
+        );
+
+        let reindex = request("gitnexus.reindex", &[], &[]);
+        assert_eq!(
+            Prepared::new(&reindex).unwrap().command_line(),
+            "gitnexus analyze --index-only"
+        );
+
+        let del_mem = request(
+            "ruflo.delete_memory",
+            &[],
+            &[("key", "note-1"), ("namespace", "default")],
+        );
+        assert_eq!(
+            Prepared::new(&del_mem).unwrap().command_line(),
+            "ruflo memory delete --key note-1 --namespace default"
+        );
     }
 
     #[test]
@@ -497,6 +704,28 @@ mod tests {
             request("beads.duplicate", &["T-1", "T-2"], &[("other", "T-3")]),
             request("beads.note", &["T-1"], &[("text", " \n")]),
             request("beads.note", &["T-1"], &[("text", "a\0b")]),
+            request(
+                "beads.rename_label",
+                &["T-1"],
+                &[("old_label", "a"), ("new_label", "b")],
+            ),
+            request(
+                "beads.rename_label",
+                &[],
+                &[("old_label", "a"), ("new_label", "a")],
+            ),
+            request(
+                "beads.rename_label",
+                &[],
+                &[("old_label", "--force"), ("new_label", "b")],
+            ),
+            request("beads.resolve_gate", &["T-1"], &[("reason", "")]),
+            request("gitnexus.reindex", &["T-1"], &[]),
+            request(
+                "ruflo.delete_memory",
+                &[],
+                &[("key", "-x"), ("namespace", "default")],
+            ),
         ] {
             assert!(Prepared::new(&bad).is_err(), "{bad:?}");
         }

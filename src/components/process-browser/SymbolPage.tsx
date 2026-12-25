@@ -1,8 +1,12 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { GitnexusStatus, SymbolRef } from '../../bindings'
 import { useSetAppState } from '../../contexts/HashStateContext'
+import { useViewFilters } from '../../hooks/useViewFilters'
 import { getGitnexusSymbol } from '../../ipc'
+import type { ViewFilters } from '../../lib/view-filters'
+import { NoMatches } from '../filters/NoMatches'
+import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { GitnexusProblem } from '../gitnexus/GitnexusSetup'
 import { PathActions, sourceLocation } from '../gitnexus/PathActions'
 import { SymbolRow } from '../gitnexus/SymbolRow'
@@ -11,6 +15,31 @@ import { Icon } from '../ui/Icon'
 import { TaskRowSkeleton } from '../ui/Skeleton'
 
 const INCOMPLETE = 'GitNexus lists at most 30 references here, so some may be missing.'
+
+interface SymbolRefEntry {
+  direction: 'caller' | 'callee'
+  symbol: SymbolRef
+}
+
+const symbolRefFilters: ViewFilters<SymbolRefEntry> = {
+  noun: ['reference', 'references'],
+  text: ({ symbol }) => [symbol.name, symbol.file, symbol.kind],
+  filters: [
+    {
+      id: 'direction',
+      label: 'Direction',
+      kind: 'choice',
+      value: entry => entry.direction,
+      optionLabel: value => (value === 'caller' ? 'Callers' : 'Calls'),
+    },
+    {
+      id: 'kind',
+      label: 'Kind',
+      kind: 'choice',
+      value: ({ symbol }) => symbol.kind,
+    },
+  ],
+}
 
 /** One symbol with its callers, callees and the flows it is part of. */
 export function SymbolPage({ project, status, symbolId }: {
@@ -25,6 +54,16 @@ export function SymbolPage({ project, status, symbolId }: {
     retry: false,
   })
   const open = (symbol: SymbolRef) => setState({ symbolId: symbol.id })
+  const allRefs = useMemo<SymbolRefEntry[]>(() => {
+    if (!query.data) return []
+    return [
+      ...query.data.callers.map(symbol => ({ direction: 'caller' as const, symbol })),
+      ...query.data.callees.map(symbol => ({ direction: 'callee' as const, symbol })),
+    ]
+  }, [query.data])
+  const view = useViewFilters('gitnexus-symbol-refs', symbolRefFilters, allRefs)
+  const visibleCallers = view.rows.filter(entry => entry.direction === 'caller').map(entry => entry.symbol)
+  const visibleCallees = view.rows.filter(entry => entry.direction === 'callee').map(entry => entry.symbol)
 
   return (
     <main className="flex min-h-0 flex-col">
@@ -56,14 +95,24 @@ export function SymbolPage({ project, status, symbolId }: {
             )}
           </header>
 
-          <Section title="Callers" count={query.data.callers.length} incomplete={query.data.callers_incomplete}
-            empty="No callers found in the index. The symbol may still be used: dynamic calls and calls from other languages can be missing.">
-            {query.data.callers.map(symbol => <SymbolRow key={symbol.id} symbol={symbol} onSelect={open} />)}
-          </Section>
-          <Section title="Calls" count={query.data.callees.length} incomplete={query.data.callees_incomplete}
-            empty="No calls to other indexed code found.">
-            {query.data.callees.map(symbol => <SymbolRow key={symbol.id} symbol={symbol} onSelect={open} />)}
-          </Section>
+          {allRefs.length > 0 && (
+            <ViewFilterBar view={view} className="rounded-md border border-(--color-border) bg-(--color-surface) px-3 py-2" />
+          )}
+
+          {view.isFiltered && view.rows.length === 0 ? (
+            <NoMatches view={view} />
+          ) : (
+            <>
+              <Section title="Callers" count={visibleCallers.length} incomplete={query.data.callers_incomplete}
+                empty={view.isFiltered ? 'No callers match these filters.' : 'No callers found in the index. The symbol may still be used: dynamic calls and calls from other languages can be missing.'}>
+                {visibleCallers.map(symbol => <SymbolRow key={symbol.id} symbol={symbol} onSelect={open} />)}
+              </Section>
+              <Section title="Calls" count={visibleCallees.length} incomplete={query.data.callees_incomplete}
+                empty={view.isFiltered ? 'No calls match these filters.' : 'No calls to other indexed code found.'}>
+                {visibleCallees.map(symbol => <SymbolRow key={symbol.id} symbol={symbol} onSelect={open} />)}
+              </Section>
+            </>
+          )}
           <Section title="Flows" count={query.data.flows.length} empty="Not part of an indexed flow.">
             {query.data.flows.map(flow => (
               <Button

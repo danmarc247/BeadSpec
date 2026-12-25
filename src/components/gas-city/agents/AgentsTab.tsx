@@ -1,8 +1,12 @@
+import { useMemo } from 'react'
 import { StartLoop } from '../operations/StartLoop'
 import { Inspect, Operations } from '../operations/Operations'
-import { useState } from 'react'
 import type { AgentRow, CityAgents, SessionRow } from '../../../bindings'
+import { useViewFilters } from '../../../hooks/useViewFilters'
+import type { ViewFilters } from '../../../lib/view-filters'
 import { formatRelative } from '../../../lib/format/date'
+import { NoMatches } from '../../filters/NoMatches'
+import { ViewFilterBar } from '../../filters/ViewFilterBar'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { ActionMenu } from '../control/ActionButtons'
@@ -13,9 +17,7 @@ import { BeadButton } from '../shared/BeadButton'
 import { CitySection, Truncated } from '../shared/CitySection'
 import { CopyCommand } from '../shared/CopyCommand'
 import { gcCommand } from '../shared/commands'
-import { matches } from '../shared/matches'
 import { Fold, Nothing, Panel } from '../shared/Panel'
-import { SearchField } from '../shared/SearchField'
 import { CommandAction } from '../../cli/CommandAction'
 import { SessionTerminal } from '../session/SessionTerminal'
 import { AgentStatePill, Pill } from '../shared/StatePill'
@@ -30,26 +32,57 @@ import { Reminders } from './Reminders'
 import { remindersByAgent } from './reminderText'
 
 export function AgentsTab() {
-  const [search, setSearch] = useState('')
   const query = useAgents()
   const overview = useOverview()
   const stuck = stuckBeads(overview.data?.stuck ?? [])
   return (
     <CitySection query={query} needs="city" what="agents">
-      {data => <AgentList data={data} search={search} stuck={stuck} onSearch={setSearch} />}
+      {data => <AgentList data={data} stuck={stuck} />}
     </CitySection>
   )
 }
 
 interface AgentListProps {
   data: CityAgents
-  search: string
   stuck: ReadonlySet<string>
-  onSearch: (value: string) => void
 }
 
-function AgentList({ data, search, stuck, onSearch }: AgentListProps) {
-  const found = data.agents.filter(agent => matches(search, agent.name, agent.provider, agent.description, agent.session?.active_bead?.title, agent.session?.active_bead?.id))
+function AgentList({ data, stuck }: AgentListProps) {
+  const definition = useMemo<ViewFilters<AgentRow>>(() => ({
+    noun: ['agent', 'agents'],
+    text: agent => [
+      agent.name,
+      agent.provider ?? '',
+      agent.description ?? '',
+      agent.rig ?? 'HQ',
+      agent.session?.active_bead?.title ?? '',
+      agent.session?.active_bead?.id ?? '',
+    ],
+    filters: [
+      {
+        id: 'state',
+        label: 'State',
+        kind: 'choice',
+        value: agent => shownState(agent, stuck),
+        optionLabel: value => value.replace(/[-_]/g, ' ').replace(/^\w/, c => c.toUpperCase()),
+      },
+      {
+        id: 'rig',
+        label: 'Place',
+        kind: 'choice',
+        value: agent => agent.rig ?? 'HQ',
+      },
+      {
+        id: 'provider',
+        label: 'Provider',
+        kind: 'choice',
+        value: agent => agent.provider ?? null,
+      },
+    ],
+  }), [stuck])
+
+  const view = useViewFilters('gas-city-agents', definition, data.agents)
+  const found = view.rows
   const own = found.filter(agent => !agent.housekeeping)
   const helpers = found.filter(agent => agent.housekeeping)
   const places = [...new Set(own.map(agent => agent.rig))].sort((a, b) => (a ?? '').localeCompare(b ?? ''))
@@ -57,20 +90,20 @@ function AgentList({ data, search, stuck, onSearch }: AgentListProps) {
   const reminders = remindersByAgent(useReminders().data?.reminders ?? [], data.agents)
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-(--color-fg-muted)">
-          An <Term id="agent">agent</Term> is a worker you set up. While it works, it has a <Term id="session">session</Term>.
-        </p>
-        <SearchField label="Search agents" value={search} onChange={onSearch} />
-      </div>
+      <p className="text-sm text-(--color-fg-muted)">
+        An <Term id="agent">agent</Term> is a worker you set up. While it works, it has a <Term id="session">session</Term>.
+      </p>
       <div className="flex flex-wrap items-start gap-2">
         <NewSession />
         <NewAgent />
       </div>
+      <ViewFilterBar view={view} className="rounded-md border border-(--color-border) bg-(--color-surface) px-3 py-2" />
       <Truncated shown={data.agents.length} total={data.total} what="agents" />
       {own.length === 0 && (
         <Panel title="Agents">
-          <Nothing icon="Bot">{search ? 'No agent matches your search.' : 'This city has no agents of its own yet. Add one in its agents folder, or with a pack.'}</Nothing>
+          {view.isFiltered && helpers.length === 0
+            ? <NoMatches view={view} />
+            : <Nothing icon="Bot">{view.isFiltered ? 'No agent matches these filters.' : 'This city has no agents of its own yet. Add one in its agents folder, or with a pack.'}</Nothing>}
         </Panel>
       )}
       {places.map(rig => (
@@ -96,7 +129,7 @@ function AgentList({ data, search, stuck, onSearch }: AgentListProps) {
         </Panel>
       )}
       {helpers.length > 0 && (
-        <Fold open={search !== ''} summary={`${helpers.length} built-in helpers that keep the city healthy`}>
+        <Fold open={view.isFiltered} summary={`${helpers.length} built-in helpers that keep the city healthy`}>
           <AgentRows agents={helpers} stuck={stuck} known={known} reminders={reminders} />
         </Fold>
       )}

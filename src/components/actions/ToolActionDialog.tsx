@@ -78,9 +78,10 @@ function FormDialog({ request }: { request: Step<'form'> }) {
     if (!problem && useToolActionDialog.getState().request === request) close()
   }
 
+  const subject = issues[0]
   return (
     <Shell
-      title={`${issues[0].id}: ${info.label[audience].replace(/…$/, '')}`}
+      title={subject ? `${subject.id}: ${info.label[audience].replace(/…$/, '')}` : info.label[audience].replace(/…$/, '')}
       busy={busy}
       focus={firstField}
       footer={(
@@ -91,16 +92,18 @@ function FormDialog({ request }: { request: Step<'form'> }) {
       )}
     >
       <div ref={content}>
-        <p className="truncate text-(--color-fg)" title={issues[0].title}>{issues[0].title}</p>
-        <p className="mt-1 mb-4">{info.help[audience]}</p>
-        {info.parameters.map(({ name, kind, label }) => (
-          <Value
-            key={name}
-            kind={kind} label={label} value={values[name] ?? ''} busy={busy} project={project.path} not={issues[0].id} confirm={info.question.confirm}
-            onChange={value => { setError(null); setValues(current => ({ ...current, [name]: value })) }}
-            onSend={() => void start()}
-          />
-        ))}
+        {subject && <p className="truncate text-(--color-fg)" title={subject.title}>{subject.title}</p>}
+        <p className={cn(subject && 'mt-1', 'mb-4')}>{info.help[audience]}</p>
+        <div className="space-y-3">
+          {info.parameters.map(({ name, kind, label }) => (
+            <Value
+              key={name}
+              kind={kind} label={label} value={values[name] ?? ''} busy={busy} project={project.path} not={subject?.id ?? ''} confirm={info.question.confirm}
+              onChange={value => { setError(null); setValues(current => ({ ...current, [name]: value })) }}
+              onSend={() => void start()}
+            />
+          ))}
+        </div>
         {error && <p role="alert" className="mt-3 break-words text-(--color-danger-fg)">{error}</p>}
       </div>
     </Shell>
@@ -123,8 +126,30 @@ interface ValueProps {
 function Value({ kind, ...props }: ValueProps) {
   switch (kind) {
     case 'issue': return <IssueField {...props} />
+    case 'text': return <SingleLineField label={props.label} value={props.value} busy={props.busy} onChange={props.onChange} onSend={props.onSend} />
     case 'long_text': return <TextBox label={props.label} value={props.value} readOnly={props.busy} onChange={props.onChange} onSend={props.onSend} sends={props.confirm} />
   }
+}
+
+function SingleLineField({ label, value, busy, onChange, onSend }: Pick<ValueProps, 'label' | 'value' | 'busy' | 'onChange' | 'onSend'>) {
+  const id = useId()
+  return (
+    <Field id={id} label={label}>
+      <TextInput
+        id={id}
+        autoComplete="off"
+        value={value}
+        readOnly={busy}
+        onChange={event => onChange(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            onSend()
+          }
+        }}
+      />
+    </Field>
+  )
 }
 
 /** Search for an issue by ID or title. Enter chooses, and a second Enter confirms the form. */
@@ -217,17 +242,21 @@ function QuestionDialog({ request }: { request: Step<'question'> }) {
         </>
       )}
     >
-      {/* Without a tab stop the keyboard could not scroll it. */}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <ul className="max-h-56 divide-y divide-(--color-border) overflow-y-auto rounded-md border border-(--color-border)" tabIndex={0} aria-label="Issues">
-        {question.issues.slice(0, MAX_ROWS).map(([id, title]) => (
-          <li key={id} className="flex items-baseline gap-2 px-3 py-1.5">
-            <span className="shrink-0 font-mono text-xs text-(--color-fg-subtle)">{id}</span>
-            <span className="min-w-0 flex-1 truncate text-(--color-fg)" title={title}>{title}</span>
-          </li>
-        ))}
-      </ul>
-      {question.issues.length > MAX_ROWS && <p className="mt-1.5 text-xs">and {(question.issues.length - MAX_ROWS).toLocaleString()} more</p>}
+      {question.issues.length > 0 && (
+        <>
+          {/* Without a tab stop the keyboard could not scroll it. */}
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+          <ul className="max-h-56 divide-y divide-(--color-border) overflow-y-auto rounded-md border border-(--color-border)" tabIndex={0} aria-label="Issues">
+            {question.issues.slice(0, MAX_ROWS).map(([id, title]) => (
+              <li key={id} className="flex items-baseline gap-2 px-3 py-1.5">
+                <span className="shrink-0 font-mono text-xs text-(--color-fg-subtle)">{id}</span>
+                <span className="min-w-0 flex-1 truncate text-(--color-fg)" title={title}>{title}</span>
+              </li>
+            ))}
+          </ul>
+          {question.issues.length > MAX_ROWS && <p className="mt-1.5 text-xs">and {(question.issues.length - MAX_ROWS).toLocaleString()} more</p>}
+        </>
+      )}
       <div className="mt-3 space-y-1.5">{question.details.map(detail => <p key={detail}>{detail}</p>)}</div>
       {question.command && (
         <details className="mt-3 text-xs">

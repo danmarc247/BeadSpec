@@ -4,6 +4,7 @@ import {
   activeFilters, clearFilter, toggleChoice, withDateRange, withSearch, withSort, withYesNo,
   type DateFilter, type Filter,
 } from '../../lib/view-filters'
+import { loadSavedFilterViews } from '../../stores/viewFilterStore'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -46,6 +47,7 @@ export function ViewFilterBar<T>({ view, className }: { view: ViewFiltersHandle<
         </div>
         {filters.map(filter => <FilterControl key={filter.id} view={view} filter={filter} />)}
         {sorts.length > 1 && <SortMenu view={view} />}
+        <SavedViewsMenu view={view} />
       </div>
       <div className="flex min-h-6 flex-wrap items-center gap-1.5">
         <ResultCount view={view} />
@@ -172,6 +174,84 @@ function SortMenu<T>({ view }: { view: ViewFiltersHandle<T> }) {
         />
       )}
     </FilterMenu>
+  )
+}
+
+function SavedViewsMenu<T>({ view }: { view: ViewFiltersHandle<T> }) {
+  const { savedViews, saveView, applyView, deleteView } = view
+  const [name, setName] = useState('')
+
+  const handleSave = (close: () => void) => {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    saveView(trimmed)
+    setName('')
+    close()
+  }
+
+  return (
+    <FilterMenu label="Saved views" icon="Bookmark" selected={savedViews.length}>
+      {close => <SavedViewsContent savedViews={savedViews} name={name} setName={setName} applyView={applyView} deleteView={deleteView} onSave={() => handleSave(close)} close={close} />}
+    </FilterMenu>
+  )
+}
+
+function SavedViewsContent({
+  savedViews, name, setName, applyView, deleteView, onSave, close,
+}: {
+  savedViews: ViewFiltersHandle<unknown>['savedViews']
+  name: string
+  setName: (value: string) => void
+  applyView: (id: string) => void
+  deleteView: (id: string) => void
+  onSave: () => void
+  close: () => void
+}) {
+  useEffect(() => { void loadSavedFilterViews() }, [])
+  return (
+    <div className="w-60 space-y-2 p-2 text-xs text-(--color-fg)">
+      {savedViews.length > 0 ? (
+        <ul aria-label="Saved filter views" className="max-h-48 space-y-0.5 overflow-y-auto">
+          {savedViews.map(saved => (
+            <li key={saved.id} className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => { applyView(saved.id); close() }}
+                className="h-7 min-w-0 flex-1 justify-start truncate px-2 font-normal text-(--color-fg)"
+              >
+                <span className="truncate">{saved.name}</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-label={`Delete saved view ${saved.name}`}
+                onClick={() => deleteView(saved.id)}
+                className="h-7 w-7 shrink-0 p-0 text-(--color-fg-muted) hover:text-(--color-danger-fg)"
+              >
+                <Icon name="Trash2" size="sm" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="px-1 text-(--color-fg-muted)">No saved views yet.</p>
+      )}
+      <form
+        className="flex items-center gap-1 border-t border-(--color-border) pt-2"
+        onSubmit={event => { event.preventDefault(); onSave() }}
+      >
+        <input
+          type="text"
+          aria-label="Filter view name"
+          placeholder="Save current view…"
+          value={name}
+          onChange={event => setName(event.target.value)}
+          className={cn(fieldClass, 'min-w-0 flex-1')}
+        />
+        <Button type="submit" variant="primary" size="xs" disabled={!name.trim()}>Save</Button>
+      </form>
+    </div>
   )
 }
 

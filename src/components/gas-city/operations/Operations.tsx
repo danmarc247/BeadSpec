@@ -1,10 +1,14 @@
 import { Providers } from '../providers/Providers'
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CityOperation, CityReport, CityReportRow } from '../../../bindings'
+import { useViewFilters } from '../../../hooks/useViewFilters'
 import { commands, unwrap } from '../../../ipc'
+import type { ViewFilters } from '../../../lib/view-filters'
 import { CommandAction } from '../../cli/CommandAction'
+import { NoMatches } from '../../filters/NoMatches'
+import { ViewFilterBar } from '../../filters/ViewFilterBar'
 import { Button } from '../../ui/Button'
 import { Field, TextInput } from '../../ui/Field'
 import { Icon } from '../../ui/Icon'
@@ -12,9 +16,7 @@ import { Doctor } from '../health/Doctor'
 import { Tracing } from '../health/Tracing'
 import { CitySection } from '../shared/CitySection'
 import { useCity, useCityPlace } from '../shared/cityContext'
-import { matches } from '../shared/matches'
 import { Nothing, Panel } from '../shared/Panel'
-import { SearchField } from '../shared/SearchField'
 import { Pill } from '../shared/StatePill'
 import { GAS_CITY_KEY } from '../useGasCity'
 
@@ -127,42 +129,70 @@ function Service({ name, address }: { name: string; address: string | undefined 
 
 function Report({ report, subject }: { report: CityReport; subject: string }) {
   const { city } = useCity()
-  const place = useCityPlace()
-  const [search, setSearch] = useState('')
   const query = useQuery({
     queryKey: [GAS_CITY_KEY, 'report', city.path, report, subject],
     queryFn: () => unwrap(commands.readCityReport(city.path, report, subject)),
     retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
     refetchInterval: ['health', 'services', 'readiness'].includes(report) ? 60_000 : false,
   })
-  return <CitySection query={query} what={reports[report]}>
-    {data => {
-      const shown = data.rows.filter(row => matches(search, ...row.cells.map(([, value]) => value)))
-      return <Panel title={reports[report]} aside={<Button variant="ghost" size="sm" loading={query.isFetching} onClick={() => void query.refetch()}>Refresh</Button>}>
-        {(data.rows.length > 5 || search) && <div className="px-4 pt-3"><SearchField label={`Search ${reports[report]}`} value={search} onChange={setSearch} /></div>}
-        {shown.length === 0 ? <Nothing>{search ? 'No matching results.' : data.info.partial ? 'No results in the available data.' : 'No entries.'}</Nothing>
-          : <ul className="divide-y divide-(--color-border)">{shown.map((row, i) => <Row key={i} row={row} report={report} />)}</ul>}
-        {data.truncated && <p className="p-3 text-xs">Only part of this report is shown.</p>}
-        {report === 'github' && <div className="space-y-2 p-4">
-          {[...new Set(data.rows.flatMap(row => row.cells.some(([k, v]) => k === 'actionable' && v === 'Yes')
-            ? row.cells.filter(([k]) => k === 'monitor').map(([, v]) => v) : []))].map(monitor =>
-            <div className="flex flex-wrap items-center gap-2" key={monitor}><strong>{monitor}</strong>
-              <Operations id={monitor} options={['repair_monitor']} /></div>)}
-        </div>}
-        {report === 'maintenance' && (
-          <div className="flex flex-wrap items-start gap-2 p-4">
-            <Operations options={['maintain']} />
-            <CommandAction
-              program="gc" command="dolt-cleanup" place={place}
-              next={[{ label: 'Delete leftovers…', preset: { flags: { force: 'true' } }, intro: <p>The databases and processes that were found are removed for good. Gas City looks at all Dolt servers on this computer, also those of other cities.</p> }]}
-            >
-              Find leftover databases…
-            </CommandAction>
-          </div>
-        )}
-      </Panel>
-    }}
-  </CitySection>
+  return (
+    <CitySection query={query} what={reports[report]}>
+      {data => <ReportRows report={report} rows={data.rows} partial={data.info.partial} truncated={data.truncated} isFetching={query.isFetching} onRefresh={() => void query.refetch()} />}
+    </CitySection>
+  )
+}
+
+function ReportRows({ report, rows, partial, truncated, isFetching, onRefresh }: {
+  report: CityReport
+  rows: CityReportRow[]
+  partial: boolean
+  truncated: boolean
+  isFetching: boolean
+  onRefresh: () => void
+}) {
+  const place = useCityPlace()
+  const definition = useMemo<ViewFilters<CityReportRow>>(() => ({
+    noun: ['entry', 'entries'],
+    text: row => row.cells.map(([, value]) => value),
+    filters: [
+      {
+        id: 'status',
+        label: 'Status',
+        kind: 'choice',
+        value: row => row.cells.find(([key]) => key === 'state' || key === 'status')?.[1] ?? null,
+      },
+    ],
+  }), [])
+  const view = useViewFilters(`gas-city-report-${report}`, definition, rows)
+  const shown = view.rows
+  return (
+    <Panel title={reports[report]} aside={<Button variant="ghost" size="sm" loading={isFetching} onClick={onRefresh}>Refresh</Button>}>
+      {(rows.length > 5 || view.isFiltered) && <ViewFilterBar view={view} className="px-4 py-2" />}
+      {shown.length === 0
+        ? view.isFiltered
+          ? <NoMatches view={view} />
+          : <Nothing>{partial ? 'No results in the available data.' : 'No entries.'}</Nothing>
+        : <ul className="divide-y divide-(--color-border)">{shown.map((row, i) => <Row key={i} row={row} report={report} />)}</ul>}
+      {truncated && <p className="p-3 text-xs">Only part of this report is shown.</p>}
+      {report === 'github' && <div className="space-y-2 p-4">
+        {[...new Set(rows.flatMap(row => row.cells.some(([k, v]) => k === 'actionable' && v === 'Yes')
+          ? row.cells.filter(([k]) => k === 'monitor').map(([, v]) => v) : []))].map(monitor =>
+          <div className="flex flex-wrap items-center gap-2" key={monitor}><strong>{monitor}</strong>
+            <Operations id={monitor} options={['repair_monitor']} /></div>)}
+      </div>}
+      {report === 'maintenance' && (
+        <div className="flex flex-wrap items-start gap-2 p-4">
+          <Operations options={['maintain']} />
+          <CommandAction
+            program="gc" command="dolt-cleanup" place={place}
+            next={[{ label: 'Delete leftovers…', preset: { flags: { force: 'true' } }, intro: <p>The databases and processes that were found are removed for good. Gas City looks at all Dolt servers on this computer, also those of other cities.</p> }]}
+          >
+            Find leftover databases…
+          </CommandAction>
+        </div>
+      )}
+    </Panel>
+  )
 }
 
 export function Inspect({ report, subject = '' }: { report: CityReport; subject?: string }) {

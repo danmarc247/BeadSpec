@@ -16,6 +16,7 @@ export {
   BarChart3,
   Bell,
   BellOff,
+  Bookmark,
   BookOpen,
   Bot,
   Brain,

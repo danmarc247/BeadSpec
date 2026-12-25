@@ -1,19 +1,21 @@
 import { Inspect, Operations } from '../operations/Operations'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { CityMail, MailRow } from '../../../bindings'
+import { useViewFilters } from '../../../hooks/useViewFilters'
+import type { ViewFilters } from '../../../lib/view-filters'
 import { cn } from '../../../lib/cn'
 import { formatAbsolute, formatRelative } from '../../../lib/format/date'
 import { groupRepeated, timesText, type Repeated } from '../../../lib/gas-city/repeated'
+import { NoMatches } from '../../filters/NoMatches'
+import { ViewFilterBar } from '../../filters/ViewFilterBar'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { Icon } from '../../ui/Icon'
 import { BeadButton } from '../shared/BeadButton'
 import { CitySection, Truncated } from '../shared/CitySection'
 import { useCityControls } from '../control/controls'
-import { matches } from '../shared/matches'
 import { Nothing } from '../shared/Panel'
-import { SearchField } from '../shared/SearchField'
 import { Term } from '../shared/Term'
 import { GAS_CITY_KEY, useMail } from '../useGasCity'
 import { PlainButton } from '../shared/PlainButton'
@@ -33,17 +35,38 @@ export function MailTab() {
 
 const person = (name: string) => name === 'human' ? 'you' : name
 
+const mailFilters: ViewFilters<MailRow> = {
+  noun: ['message', 'messages'],
+  text: message => [message.subject, message.body, message.from, message.to],
+  filters: [
+    {
+      id: 'unread',
+      label: 'Read status',
+      kind: 'yes-no',
+      yes: 'Unread',
+      no: 'Read',
+      value: message => !message.read,
+    },
+    {
+      id: 'from',
+      label: 'From',
+      kind: 'choice',
+      value: message => person(message.from),
+    },
+  ],
+}
+
 function Mailbox({ data }: { data: CityMail }) {
   const { canChange } = useCityControls()
   const place = useCityPlace()
   const client = useQueryClient()
   const [isWriting, setWriting] = useState(false)
   const [box, setBox] = useState<'yours' | 'agents'>('yours')
-  const [search, setSearch] = useState('')
   const [selectedKey, select] = useState<string | null>(null)
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null)
-  const inBox = data.messages.filter(message => message.for_you === (box === 'yours'))
-  const found = inBox.filter(message => matches(search, message.subject, message.body, message.from, message.to))
+  const inBox = useMemo(() => data.messages.filter(message => message.for_you === (box === 'yours')), [data.messages, box])
+  const view = useViewFilters('gas-city-mail', mailFilters, inBox)
+  const found = view.rows
   const groups = groupRepeated(found, ({ from, to, subject, created_at, bead }) => ({ between: [from, to], subject, at: created_at, id: bead.id }))
   const selected: Repeated<MailRow> | undefined = groups.find(group => group.key === selectedKey) ?? groups[0]
   const canArchive = canChange && box === 'yours'
@@ -67,12 +90,12 @@ function Mailbox({ data }: { data: CityMail }) {
             <Button key={id} size="sm" variant={box === id ? 'secondary' : 'ghost'} aria-pressed={box === id} onClick={() => { setBox(id); select(null); setPicked(null) }}>{label}</Button>
           ))}
         </div>
-        <div className="flex min-w-0 flex-1 basis-80 items-center justify-end gap-2">
-          <SearchField label="Search mail" value={search} onChange={setSearch} />
+        <div className="flex items-center justify-end gap-2">
           {canArchive && groups.length > 0 && <Button size="sm" className="shrink-0" aria-pressed={picked !== null} onClick={() => setPicked(picked ? null : new Set())}>Select</Button>}
           {canChange && <Button size="sm" className="shrink-0" leadingIcon={<Icon name="Pencil" size="sm" />} onClick={() => setWriting(true)}>Write a message</Button>}
         </div>
       </div>
+      <ViewFilterBar view={view} className="rounded-md border border-(--color-border) bg-(--color-surface) px-3 py-2" />
       {picked && canArchive && (
         <div role="group" aria-label="Selected messages" className="flex flex-wrap items-center gap-2 text-sm">
           <span role="status">{ids.length === 1 ? '1 message selected' : `${ids.length} messages selected`}</span>
@@ -92,7 +115,9 @@ function Mailbox({ data }: { data: CityMail }) {
       {!selected
         ? !data.info.needs_details && (
           <Card>
-            <Nothing icon="Mail">{search ? 'No mail matches your search.' : box === 'yours' ? 'No mail for you. Agents write here when they need a decision.' : 'Agents have not written to each other yet.'}</Nothing>
+            {view.isFiltered
+              ? <NoMatches view={view} />
+              : <Nothing icon="Mail">{box === 'yours' ? 'No mail for you. Agents write here when they need a decision.' : 'Agents have not written to each other yet.'}</Nothing>}
           </Card>
         )
         : (
