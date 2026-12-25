@@ -10,6 +10,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Privacy** in the help and the guide lists every connection of BeadSpec+, what is sent and what switches it on. Automated tests fail on unreviewed hosts, network libraries or spawned commands
 - **Credits** in Settings and Help lists earlier authors, bundled frontend packages and Rust crates, and integrated external tools with their licences and source links
 - Automated licence check (`bun run licences:check`) and generated `THIRD-PARTY-NOTICES` validate bundled dependencies against `docs/developers/licences.md`
+- **Past sessions:** searches earlier sessions of coding agents with CASS, a separate program that BeadSpec+ does not install. A guide explains what CASS reads and its licence, which excludes OpenAI and Anthropic. Off by default, and tested only with a simulated CASS
 
 ### Changed
 - The **Gas City overview** starts with what needs you, then shows a map with one street per project and one house per agent, beads closed in the last hours, and an estimated per-session usage breakdown

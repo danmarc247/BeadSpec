@@ -10,6 +10,7 @@ pub struct BinaryPaths {
     pub openspec: String,
     pub ruflo: String,
     pub gitnexus: String,
+    pub cass: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

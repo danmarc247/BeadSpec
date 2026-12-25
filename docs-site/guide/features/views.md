@@ -17,6 +17,7 @@ The navigation bar at the top of the window lists the views. Which ones appear d
 | **OpenSpec** | Changes and specs. See [OpenSpec Browser](./openspec-browser.md) | When OpenSpec is switched on |
 | **Gas City** | Teams of coding agents and their work. See [Gas City](./gas-city.md) | When Gas City is switched on |
 | Name of your tracker | Which bead belongs to which outside issue. See [Issue Trackers](./issue-trackers.md) | When **Settings → Task source → Issue tracker** is on |
+| Past sessions | Search in earlier sessions of coding agents. See [Past Sessions](./past-sessions.md) | When **Settings → Coding agents → Search past sessions** is on |
 
 In a project without Beads, the views OpenSpec, Gas City and Code flows appear only if the project has the data for them.
 

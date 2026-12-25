@@ -1,5 +1,7 @@
 //! Finds the commits of an issue or change in the local history.
-use super::matching::{branch_mentions, external_ref, is_branch_name, mentions, ExternalRef};
+use super::matching::{
+    branch_mentions, external_ref, is_branch_name, is_short_hash, mentions, ExternalRef,
+};
 use super::pulls::{own_owners, own_repository};
 use super::{ChangeTarget, LinkReason, LinkedCommit, LinkedCommits, MentionPlace};
 use super::{Target, TraceError, Workspace};
@@ -34,6 +36,21 @@ struct Commit {
     time: i64,
     date: String,
     message: String,
+}
+
+impl Commit {
+    fn linked(self, reasons: Vec<LinkReason>) -> LinkedCommit {
+        let (subject, body) = self.message.split_once('\n').unwrap_or((&self.message, ""));
+        LinkedCommit {
+            subject: subject.trim().to_owned(),
+            body: body.trim().chars().take(MAX_BODY_CHARS).collect(),
+            hash: self.hash,
+            author: self.author,
+            date: self.date,
+            is_merge: self.is_merge,
+            reasons,
+        }
+    }
 }
 
 struct Scan {
@@ -477,21 +494,7 @@ pub(crate) async fn linked_commits(
         .into_iter()
         .skip(offset as usize)
         .take(limit.clamp(1, MAX_PAGE) as usize)
-        .map(|(commit, reasons)| {
-            let (subject, body) = commit
-                .message
-                .split_once('\n')
-                .unwrap_or((&commit.message, ""));
-            LinkedCommit {
-                subject: subject.trim().to_owned(),
-                body: body.trim().chars().take(MAX_BODY_CHARS).collect(),
-                hash: commit.hash,
-                author: commit.author,
-                date: commit.date,
-                is_merge: commit.is_merge,
-                reasons,
-            }
-        })
+        .map(|(commit, reasons)| commit.linked(reasons))
         .collect();
     Ok(LinkedCommits {
         commits,
@@ -500,6 +503,32 @@ pub(crate) async fn linked_commits(
         beads_error: None,
         other_pull_request: other_pull_request(workspace, target).await,
     })
+}
+
+/// The commits that `hashes` name, in this order. A text can contain other hexadecimal numbers,
+/// so the ones that are no commit here are left out.
+pub(crate) async fn find_commits(
+    workspace: &Workspace,
+    hashes: &[String],
+) -> Result<Vec<LinkedCommit>, TraceError> {
+    let names: Vec<String> = hashes
+        .iter()
+        .filter(|hash| is_short_hash(hash))
+        .take(MAX_PATTERNS)
+        .map(|hash| format!("{hash}^{{commit}}"))
+        .collect();
+    if names.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut args = vec!["--ignore-missing", "--no-walk=unsorted"];
+    args.extend(names.iter().map(String::as_str));
+    args.push("--");
+    let scan = log(workspace, &args).await?;
+    Ok(scan
+        .commits
+        .into_iter()
+        .map(|commit| commit.linked(Vec::new()))
+        .collect())
 }
 
 /// Commits, branches and a combined diff for one issue id, as the issue header and the

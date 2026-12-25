@@ -138,6 +138,32 @@ async fn an_issue_gets_only_the_commits_that_name_it_exactly() {
 }
 
 #[tokio::test]
+async fn hashes_from_a_text_find_the_commits_among_them() {
+    let repo = Repo::new();
+    let first = repo.commit("First\n\nWith a reason.");
+    let second = repo.commit("Second");
+    let hashes = [
+        "deadbeef".to_owned(),
+        second[..7].to_owned(),
+        "d".repeat(40),
+        "--all".to_owned(),
+        first.clone(),
+        "HEAD".to_owned(),
+    ];
+    let found = find_commits(&repo.workspace(), &hashes).await.unwrap();
+    let found: Vec<_> = found
+        .iter()
+        .map(|commit| (&commit.hash, commit.subject.as_str(), commit.body.as_str()))
+        .collect();
+    assert_eq!(
+        found,
+        [(&second, "Second", ""), (&first, "First", "With a reason.")]
+    );
+    let none = find_commits(&repo.workspace(), &["deadbeef".to_owned()]).await;
+    assert!(none.unwrap().is_empty());
+}
+
+#[tokio::test]
 async fn stashes_are_not_history() {
     let repo = Repo::new();
     repo.write("a", "1");

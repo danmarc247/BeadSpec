@@ -141,7 +141,7 @@ const COMMITS: DemoCommit[] = [
 COMMITS[0].files = COMMITS[1].files
 
 /** Looks like a real hash and is the same on every run. */
-function hashOf(id: string): string {
+export function hashOf(id: string): string {
   let seed = 7
   for (const char of id) seed = (seed * 31 + char.charCodeAt(0)) >>> 0
   return Array.from({ length: 40 }, () => (seed = (seed * 1103515245 + 12345) >>> 0, (seed >>> 16) % 16).toString(16)).join('')
@@ -228,7 +228,7 @@ const GH_PROBLEMS: Record<Exclude<DemoOptions['gh'], 'on'>, [TraceErrorKind, str
 }
 
 type TraceHandlers = Pick<CommandHandlers,
-  | 'getGitRefsForIssue' | 'listLinkedCommits' | 'listLinkedPullRequests' | 'getCommitFiles' | 'getCommitFilePatch' | 'getPullRequestDiff'>
+  | 'getGitRefsForIssue' | 'listLinkedCommits' | 'listLinkedPullRequests' | 'getCommitFiles' | 'findCommits' | 'getCommitFilePatch' | 'getPullRequestDiff'>
 
 export function createTraceHandlers({ git, gh, commits: extra }: Pick<DemoOptions, 'git' | 'gh' | 'commits'>, project: DemoProject): TraceHandlers {
   const all = [...COMMITS, ...generated(extra)].sort((a, b) => a.hours - b.hours)
@@ -281,6 +281,13 @@ export function createTraceHandlers({ git, gh, commits: extra }: Pick<DemoOption
         repository: REPOSITORY, fork_of: null, capped: false,
         pull_requests: PULLS.filter(entry => entry.issues.some(id => ids.includes(id))).map(entry => entry.pull),
       }
+    },
+    findCommits: (_path, hashes) => {
+      needsGit()
+      return hashes.flatMap(hash => all.find(commit => hashOf(commit.id).startsWith(hash)) ?? []).map(commit => ({
+        hash: hashOf(commit.id), subject: commit.subject, body: commit.body ?? '', author: commit.author,
+        date: hoursAgo(commit.hours), is_merge: commit.isMerge ?? false, reasons: [],
+      }))
     },
     getCommitFiles: (_path, hash) => {
       const { files } = find(hash)

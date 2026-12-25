@@ -28,7 +28,7 @@ const sentences = (text: string) => text.split(/(?<=[.!?”])\s+(?=[A-Z“`*])/)
 
 describe('the facts about the tools', () => {
   it('have every tool once', () => {
-    expect(tools.map(tool => tool.id)).toEqual(['beads', 'openspec', 'agents', 'gas-city', 'gitnexus', 'ruflo', 'trackers', 'environments', 'beadspec', 'mcp'])
+    expect(tools.map(tool => tool.id)).toEqual(['beads', 'openspec', 'agents', 'gas-city', 'gitnexus', 'ruflo', 'cass', 'trackers', 'environments', 'beadspec', 'mcp'])
     expect(toolFacts('beads')).toBe(TOOLS[0])
   })
 

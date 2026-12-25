@@ -22,6 +22,7 @@ export interface BinaryPaths {
   openspec: string
   ruflo: string
   gitnexus: string
+  cass: string
 }
 
 export interface FeatureFlags {
@@ -58,7 +59,7 @@ export interface AppSettings {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   features: { openspec: true, ruflo: true },
-  binaryPaths: { bd: '', openspec: '', ruflo: '', gitnexus: '' },
+  binaryPaths: { bd: '', openspec: '', ruflo: '', gitnexus: '', cass: '' },
   actor: 'me',
   quickCaptureShortcut: 'CmdOrCtrl+Shift+N',
   theme: 'dark',

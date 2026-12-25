@@ -10,7 +10,7 @@ import { useLiveModeStore } from '../../stores/liveModeStore'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { unreadCount, useNotificationStore } from '../../stores/notificationStore'
 import { openSettingsDialog, openSettingsPage } from '../settings/SettingsDialog'
-import { HelpLink } from '../help/HelpLink'
+import { onDemand } from '../onDemand'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
@@ -20,6 +20,7 @@ import { useHasPlans } from './useHasPlans'
 import { useOpenNoteItem } from './useOpenNoteItem'
 
 const NO_NOTES: AnyNote[] = []
+const HelpLink = onDemand(async () => (await import('../help/HelpLink')).HelpLink)
 
 /** The bell in the top bar and the list of finished work and new tool versions under it. */
 export function NotificationBell() {

@@ -2,6 +2,7 @@ pub mod actions;
 pub mod agent_env;
 pub mod agents;
 pub mod bd;
+pub mod cass;
 pub mod cli;
 pub mod code_scan;
 pub mod commands;
@@ -160,6 +161,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::external::get_dolt_history_for_issue,
         commands::traceability::list_linked_commits,
         commands::traceability::list_linked_pull_requests,
+        commands::traceability::find_commits,
         commands::traceability::get_commit_files,
         commands::traceability::get_commit_file_patch,
         commands::traceability::get_pull_request_diff,
@@ -169,6 +171,10 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::trackers::list_tracker_beads,
         commands::trackers::read_tracker_issues,
         commands::trackers::stop_tracker_reading,
+        commands::cass::get_cass_status,
+        commands::cass::search_sessions,
+        commands::cass::read_session_messages,
+        commands::cass::build_session_index,
         commands::gitnexus::get_gitnexus_status,
         commands::gitnexus::run_gitnexus_analyze,
         commands::gitnexus::list_gitnexus_processes,

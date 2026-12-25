@@ -29,6 +29,7 @@ import { useLearnStore } from './stores/learn'
 import { useNewIssue } from './stores/newIssue'
 import { useOnboarding } from './stores/onboarding'
 import { useSampleProject } from './stores/sampleProject'
+import { useSessionSearchStore } from './stores/sessionSearch'
 import { useToolActionDialog } from './stores/toolActionDialog'
 
 const CommandPalette = onDemand(async () => (await import('./components/CommandPalette')).CommandPalette,
@@ -62,6 +63,8 @@ const TrackerSetup = onDemand(async () => (await import('./components/trackers/T
   { useWanted: () => useTrackerSetup(state => state.open) })
 const TrackerGuide = onDemand(async () => (await import('./components/trackers/TrackerGuide')).TrackerGuide,
   { useWanted: () => useTrackerGuide(state => state.start !== null) })
+const SessionSearchWizard = onDemand(async () => (await import('./components/past-sessions/SessionSearchWizard')).SessionSearchWizard,
+  { useWanted: () => useSessionSearchStore(state => state.wizard) })
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -108,6 +111,7 @@ export default function App() {
               <TrackerSetup />
               <TrackerGuide />
               <SampleProject />
+              <SessionSearchWizard />
             </ErrorBoundary>
             <TestDataBadge />
           </DensityProvider>

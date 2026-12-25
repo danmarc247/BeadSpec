@@ -31,7 +31,7 @@ function usePathProblem(tool: keyof BinaryPaths, path: string): string | null {
   return settled === path ? data ?? null : null
 }
 
-function PathRow({ id, text }: { id: keyof BinaryPaths; text: string }) {
+export function PathRow({ id, text }: { id: keyof BinaryPaths; text: string }) {
   const { settings: { binaryPaths }, updateSettings } = useSettings()
   const path = binaryPaths[id]
   const problem = usePathProblem(id, path)

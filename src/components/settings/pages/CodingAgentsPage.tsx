@@ -1,5 +1,6 @@
 import { useSettings } from '../../../contexts/SettingsContext'
 import { AgentsPage } from '../../agents/AgentsPage'
+import { SessionSearchSettings } from '../../past-sessions/SessionSearchSettings'
 import { SettingsGroup, SwitchRow } from '../parts'
 
 export function CodingAgentsPage() {
@@ -15,6 +16,7 @@ export function CodingAgentsPage() {
           onChange={followMcp => updateSettings({ followMcp })}
         />
       </SettingsGroup>
+      <SessionSearchSettings />
     </>
   )
 }

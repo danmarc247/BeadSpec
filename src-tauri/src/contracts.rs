@@ -608,6 +608,91 @@ fn contracts() -> Vec<Contract> {
             ],
         ),
         contract(
+            vec![Other("cass")],
+            vec![
+                (
+                    &[Missing],
+                    Proof::Tests(&[
+                        "src/cass/tests.rs::a_program_that_is_gone_counts_as_not_installed",
+                        "src/components/past-sessions/pastSessions.test.tsx::finds CASS after it was installed",
+                    ]),
+                ),
+                (
+                    &[TooOld],
+                    Proof::Tests(&[
+                        "src/cass/tests.rs::an_older_cass_without_capabilities_still_has_a_status",
+                        "src/cass/tests.rs::failures_are_told_apart",
+                    ]),
+                ),
+                (
+                    &[Broken],
+                    Proof::Tests(&[
+                        "src/cass/tests.rs::an_answer_in_another_form_is_an_error",
+                        "src/cass/tests.rs::an_index_can_be_old_missing_or_unknown",
+                    ]),
+                ),
+                (
+                    // Tested with fake-cass.sh written from public docs; the real program is never executed.
+                    &[Works],
+                    Proof::Tests(&[
+                        "src/cass/tests.rs::the_status_reads_only_what_cass_noted_about_itself",
+                        "src/cass/tests.rs::a_search_returns_hits_and_how_exact_the_count_is",
+                        "src/cass/tests.rs::the_messages_around_a_hit_are_read_in_every_likely_form",
+                    ]),
+                ),
+                (
+                    &[Off],
+                    Proof::Tests(&[
+                        PARTS_OFF,
+                        "tests/ui/pastSessions.ui.ts::nothing is shown or asked while it is off",
+                        "src/components/past-sessions/pastSessions.test.tsx::has no tab, no section and no call",
+                    ]),
+                ),
+                (
+                    &[Failure],
+                    Proof::Tests(&[
+                        "src/cass/tests.rs::failures_are_told_apart",
+                        "src/cass/tests.rs::long_messages_are_cut_and_huge_answers_refused",
+                    ]),
+                ),
+                (
+                    &[Timeout],
+                    Proof::Tests(&[
+                        "src/cass/tests.rs::a_call_that_takes_too_long_is_ended_and_its_output_is_not_repeated",
+                        "src/cass/tests.rs::an_empty_answer_after_a_timeout_is_marked",
+                        "src/cass/runner.rs::a_timeout_elsewhere_does_not_repeat_what_cass_printed",
+                    ]),
+                ),
+                (
+                    &[Install, Update, Remove],
+                    Proof::None("BeadSpec+ does not download, install, update or remove CASS because of its restricted licence."),
+                ),
+                (
+                    &[Interface],
+                    Proof::Tests(&[
+                        "tests/ui/pastSessions.ui.ts::the guide leads from the switch to the first result",
+                        "tests/ui/pastSessions.ui.ts::a session leads to its commit and its issue",
+                        "tests/ui/pastSessions.ui.ts::an issue leads to the sessions that name it",
+                    ]),
+                ),
+                (
+                    &[Windows],
+                    Proof::Tests(&[
+                        "src/cass/runner.rs::the_program_comes_from_settings_then_path_then_the_home_folder",
+                        "src/lib/sessions/cass.test.ts::names the system on which CASS has to be installed",
+                    ]),
+                ),
+                (
+                    &[Wsl],
+                    Proof::Tests(&[
+                        "src/cass/runner.rs::projects_run_where_they_are",
+                        "src/cass/runner.rs::a_remote_call_finds_the_usual_folders_and_keeps_the_words_apart",
+                        WSL_ARGUMENTS,
+                    ]),
+                ),
+            ],
+        ),
+        contract(
             vec![Other("package registries and GitHub releases")],
             vec![
                 (&[Missing, Failure, Timeout], Proof::Tests(&["src/tools/latest.rs::without_a_connection_the_last_answer_stays_and_only_a_request_reports_it", "src/tools/release.rs::only_a_check_on_request_reports_a_failure"])),

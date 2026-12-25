@@ -102,7 +102,7 @@ The last column names the report with the details. The reports are working notes
 | Split the Health view: checks, formulas, sessions and reviews are different things. | Not tracked (fits `.16`) | ux/report.md |
 | Memory view as a tree of names. | Not tracked | ux/report.md |
 | Read Beads' own memories, as an alternative to Ruflo. | Not tracked | landscape/report.md |
-| Search in past agent sessions, linked to issues and changes. | Not tracked, needs a decision (section 15) | cass/REPORT.md |
+| Test the search in past agent sessions with the real CASS. | Needs a decision about its licence (section 15) | BEADSPEC-oy5ed.92 |
 
 ## 3. OpenSpec
 
@@ -386,7 +386,7 @@ None of these has its own issue in the overhaul epic, unless a number is given. 
 | Question | Recommendation |
 |---|---|
 | May BeadSpec+ start the user's own Claude Code? Check the terms first. | Build the parts of `.12` that need no agent first |
-| Search in past sessions: own small search, an optional outside tool, or none? | Own small search on a library with a plain MIT licence |
+| May CASS be run for tests, given its licence? The search in past sessions was built from its public documentation only. | Read the licence first; test with the real program only after a decision |
 | May "Add tools" link to programs with a restricted licence? | Not until the owner decides |
 | Where are screenshots on issues stored: in the project or only on this computer? | None yet |
 | Offer to convert a project's Beads database for Gas City? | Only with a backup and a clear yes |

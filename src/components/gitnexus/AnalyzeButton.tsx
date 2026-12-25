@@ -1,5 +1,6 @@
 import type { GitnexusError, GitnexusStatus } from '../../bindings'
-import { HelpLink } from '../help/HelpLink'
+import { openHelp, topicPage } from '../../stores/help'
+import { useHelpAudience } from '../help/useHelp'
 import { Button } from '../ui/Button'
 import { useGitnexusAnalyze } from './useGitnexus'
 
@@ -26,11 +27,16 @@ const ADVICE: Partial<Record<GitnexusError['kind'], string>> = {
 }
 
 export function AnalyzeFailure({ error }: { error: GitnexusError | null | undefined }) {
+  const audience = useHelpAudience()
   if (!error) return null
   return (
     <div className="space-y-1 text-xs">
       <p role="alert" className="text-(--color-danger)">Indexing failed: {error.message} {ADVICE[error.kind]}</p>
-      <HelpLink topic="gitnexus.failed" text="What to do when indexing fails" />
+      {audience === 'developer' && (
+        <Button variant="link" className="border-0 text-sm font-normal" onClick={() => openHelp(topicPage('gitnexus.failed'))}>
+          What to do when indexing fails
+        </Button>
+      )}
     </div>
   )
 }

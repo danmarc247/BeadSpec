@@ -3,9 +3,9 @@ use super::external::is_valid_issue_id;
 use crate::bd::snapshot::IssueSnapshot;
 use crate::db::pool::ProjectRegistry;
 use crate::traceability::{
-    commit_file_patch, commit_files, linked_commits, linked_pull_requests, pull_request_diff,
-    ChangeTarget, CommitFiles, FilePatch, LinkedCommits, LinkedPullRequests, PullRequestDiff,
-    Target, TraceError, Workspace,
+    commit_file_patch, commit_files, find_commits as commits_named, linked_commits,
+    linked_pull_requests, pull_request_diff, ChangeTarget, CommitFiles, FilePatch, LinkedCommit,
+    LinkedCommits, LinkedPullRequests, PullRequestDiff, Target, TraceError, Workspace,
 };
 use serde::Deserialize;
 use specta::Type;
@@ -116,6 +116,15 @@ pub async fn list_linked_pull_requests(
 ) -> Result<LinkedPullRequests, TraceError> {
     let (target, _) = target_of(&subject, &project_path, &registry).await?;
     linked_pull_requests(&Workspace::open(&project_path)?, &target, &commits).await
+}
+
+/// The commits among `hashes`, which can be shortened. Unknown ones are left out.
+#[tauri::command]
+pub async fn find_commits(
+    project_path: String,
+    hashes: Vec<String>,
+) -> Result<Vec<LinkedCommit>, TraceError> {
+    commits_named(&Workspace::open(&project_path)?, &hashes).await
 }
 
 #[tauri::command]

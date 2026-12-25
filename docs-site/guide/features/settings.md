@@ -33,7 +33,7 @@ Every tab has a switch of its own:
 | Tabs | Where the switch is |
 |---|---|
 | OpenSpec, Gas City, Code flows, Memory; **Code changes** and **Impact** in issues | Below the part they belong to |
-| Needs you, All, Focus, Ready, Progress, Health, Activity, and your issue tracker | **Tabs for the work** |
+| Needs you, All, Focus, Ready, Progress, Health, Activity, your issue tracker, and Past sessions | **Tabs for the work** |
 | **Dependencies** and **Activity** in an issue | **Tabs in an issue** |
 | The tabs of Health | **Tabs in Health** |
 
@@ -103,6 +103,7 @@ Sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with
 | Setting | Description |
 |---|---|
 | Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off at first. See [MCP server](../mcp-server.md) |
+| Search past sessions | Searches earlier sessions of coding agents with CASS. Off at first, and a guide explains its licence before it is switched on. See [Past Sessions](./past-sessions.md) |
 
 ## Agent environments
 

@@ -158,6 +158,7 @@ export {
   Tag,
   Tags,
   Terminal,
+  TextSearch,
   Ticket,
   Trash2,
   TriangleAlert,

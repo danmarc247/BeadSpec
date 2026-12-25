@@ -64,6 +64,10 @@ If the `ruflo` program is not found, Memory shows [how to install it](#the-setup
 
 BeadSpec+ can show the Linear, Jira, GitHub or GitLab issues that belong to your beads. It only reads them, and it is off at first. See [Issue Trackers](./features/issue-trackers.md).
 
+## Past sessions
+
+BeadSpec+ can search the earlier sessions of coding agents with CASS, a separate program with a restricted licence. It is off at first, and BeadSpec+ does not install CASS. See [Past Sessions](./features/past-sessions.md).
+
 ## Coding agents
 
 BeadSpec+ comes with an [MCP server](./mcp-server.md) through which coding agents can work with the same issues and changes. It can set up Claude Code, Codex, OpenCode, Antigravity and Pi: see [Coding agents](./coding-agents.md).

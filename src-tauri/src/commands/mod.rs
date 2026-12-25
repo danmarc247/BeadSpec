@@ -3,6 +3,7 @@ pub mod agent_env;
 pub mod agents;
 pub mod app;
 pub mod bd_mol;
+pub mod cass;
 pub mod chat;
 pub mod city_contexts;
 pub mod city_external_chat;

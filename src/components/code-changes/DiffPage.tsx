@@ -18,14 +18,17 @@ import { asTraceError, useCommitFiles, useCommitPatch, usePullRequestDiff } from
 
 interface DiffPageProps {
   project: string
-  subject: TraceSubject
+  /** The issue or change the diff was opened from. Without one, the links to Impact are left out. */
+  subject?: TraceSubject
   diff: OpenDiff
   onSelect: (path: string) => void
   onBack: () => void
+  /** The page that Back leads to. */
+  backLabel?: string
 }
 
 /** Files and changed lines of one commit or pull request. */
-export function DiffPage({ project, subject, diff: { target, path }, onSelect, onBack }: DiffPageProps) {
+export function DiffPage({ project, subject, diff: { target, path }, onSelect, onBack, backLabel = 'Code changes' }: DiffPageProps) {
   const commit = target.kind === 'commit' ? target.commit : null
   const pull = target.kind === 'pull' ? target.pull : null
   const commitFiles = useCommitFiles(project, commit?.hash ?? null)
@@ -70,7 +73,7 @@ export function DiffPage({ project, subject, diff: { target, path }, onSelect, o
     // The keys work on whatever has the focus inside.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div className="flex h-full flex-col" onKeyDown={onKeyDown}>
-      <Header target={target} onBack={onBack} />
+      <Header target={target} onBack={onBack} backLabel={backLabel} />
       {source.error ? (
         <div className="px-(--gutter) py-2" data-patch tabIndex={-1}>
           <Problem error={asTraceError(source.error)} retry={() => void source.refetch()} />
@@ -104,7 +107,7 @@ export function DiffPage({ project, subject, diff: { target, path }, onSelect, o
             {file && (
               <>
                 <FileHeader project={project} file={file} patch={patch} onMove={moveHunk} />
-                {patch && <SymbolLinks project={project} subject={subject} target={target} file={file} patch={patch} />}
+                {patch && subject && <SymbolLinks project={project} subject={subject} target={target} file={file} patch={patch} />}
                 <FileChanges
                   file={file} patch={patch} error={commit ? commitPatch.error : null} retry={() => void commitPatch.refetch()}
                   command={commit ? showCommand(commit, file.path) : `gh pr diff ${shellWord(pull!.url)}`}
@@ -118,12 +121,12 @@ export function DiffPage({ project, subject, diff: { target, path }, onSelect, o
   )
 }
 
-function Header({ target, onBack }: { target: DiffTarget; onBack: () => void }) {
+function Header({ target, onBack, backLabel }: { target: DiffTarget; onBack: () => void; backLabel: string }) {
   const body = target.kind === 'commit' ? visibleText(target.commit.body) : ''
   return (
     <div className="shrink-0 border-b border-(--color-border) px-(--gutter) py-2">
       <Button variant="ghost" size="xs" className="-ml-2" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={onBack}>
-        Code changes
+        {backLabel}
       </Button>
       <h3 className="mt-1 text-sm font-semibold text-(--color-fg) [overflow-wrap:anywhere]">
         {visibleText(target.kind === 'commit' ? target.commit.subject : target.pull.title)}

@@ -35,6 +35,7 @@ export function YourViewPage() {
   const { available: rufloAvailable } = useRufloAvailable()
   const ruflo = settings.features.ruflo
   const tracker = reachable.find(view => view.id === 'tracker')
+  const sessions = reachable.find(view => view.id === 'past-sessions')
   const work = ALL_VIEWS.filter(view => !view.feature)
   /** The last tabs of the navigation cannot go away with their part. */
   const part = (on: boolean, feature: string, description: string) => {
@@ -104,6 +105,7 @@ export function YourViewPage() {
           />
         ))}
         {tracker && <TabSwitch place="view" tab={tabKey('view', 'tracker')} label={tracker.label} description={tracker.description} />}
+        {sessions && <TabSwitch place="view" tab={tabKey('view', 'past-sessions')} label={sessions.label} description={sessions.description} />}
       </SettingsGroup>
 
       <SettingsGroup title="Tabs in an issue" note="Details always stay.">

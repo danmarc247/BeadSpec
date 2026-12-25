@@ -53,6 +53,11 @@ pub(super) fn is_commit_hash(hash: &str) -> bool {
     matches!(hash.len(), 40 | 64) && is_hex(hash)
 }
 
+/// A commit hash as people and programs write it, with 7 characters or more.
+pub(super) fn is_short_hash(hash: &str) -> bool {
+    (7..=64).contains(&hash.len()) && is_hex(hash)
+}
+
 fn is_hex(text: &str) -> bool {
     text.bytes().all(|c| c.is_ascii_hexdigit())
 }

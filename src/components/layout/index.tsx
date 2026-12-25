@@ -44,6 +44,7 @@ const PAGES: Partial<Record<TopLevelView, ComponentType>> = {
   memory: onDemand(async () => (await import('../memory-browser/MemoryBrowser')).MemoryBrowser),
   gascity: onDemand(async () => (await import('../gas-city/GasCityView')).GasCityView),
   tracker: onDemand(async () => (await import('../trackers/TrackerView')).TrackerView),
+  'past-sessions': onDemand(async () => (await import('../past-sessions/PastSessionsView')).PastSessionsView),
 }
 
 const BeadsSetup = onDemand(async () => (await import('../setup/BeadsSetup')).BeadsSetup)

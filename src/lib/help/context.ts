@@ -18,6 +18,7 @@ export const VIEW_TOPICS: Record<TopLevelView, TopicId> = {
   memory: 'beadspec.memory',
   gascity: 'gas-city.what',
   tracker: 'beadspec.tracker',
+  'past-sessions': 'beadspec.past-sessions',
 }
 
 /** By the id of the tab in gas-city/tabs.ts. */

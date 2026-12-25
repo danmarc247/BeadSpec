@@ -219,6 +219,31 @@ export const TOOLS = [
     },
   },
   {
+    id: 'cass',
+    name: 'CASS',
+    needed: false,
+    summary: 'A search in the past sessions of all coding agents on a computer.',
+    stores: {
+      manager: 'An index of the sessions, on the same computer. The sessions themselves stay with the agents.',
+      developer: 'An index of the sessions, in its own folder on the same computer. The sessions themselves stay with the agents.',
+    },
+    changes: 'It reads the sessions of all supported agents, from every project, and builds an index that can become large. Sessions can contain private texts and secrets. It does not change projects or sessions.',
+    site: { label: 'cass-tool.com', url: 'https://cass-tool.com/' },
+    details: {
+      use: {
+        manager: 'You search for words, for example to find out why something was decided. Issues and plans show the sessions that name them.',
+        developer: 'You search for an error message, a file or an issue ID, and read the part of the session around it. Issues and plans show the sessions that name them.',
+      },
+      example: 'The harbour office asks why two reservations may touch. The session in which an agent tried the stricter rule has the answer.',
+      limits: 'It finds only sessions that are on the same computer and that it has already read. Its licence gives OpenAI, Anthropic and those acting for them no right to use it.',
+      need: 'No. It helps when several agents are used, or when their history is long.',
+      missing: {
+        manager: 'You do not have to do anything: everything else works. The search is off at first. If you want it, a guide in Settings, under Coding agents, explains it.',
+        developer: 'You do not have to do anything: everything else works. If you want it, switch on **Search past sessions** in Settings > Coding agents. A guide explains the licence first.',
+      },
+    },
+  },
+  {
     id: 'trackers',
     name: 'Linear, Jira, GitHub and GitLab',
     needed: false,

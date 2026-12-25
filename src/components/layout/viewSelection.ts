@@ -18,7 +18,7 @@ export interface ViewItem {
   label: string
   description: string
   group: ViewGroup
-  feature?: 'openspec' | 'ruflo' | 'gascity' | 'git' | 'tracker'
+  feature?: 'openspec' | 'ruflo' | 'gascity' | 'git' | 'tracker' | 'sessions'
 }
 
 export const ALL_VIEWS: ViewItem[] = [
@@ -35,6 +35,7 @@ export const ALL_VIEWS: ViewItem[] = [
   { id: 'changes', label: 'OpenSpec', description: 'Written plans and what they change', group: 'modules', feature: 'openspec' },
   { id: 'gascity', label: 'Gas City', description: 'Teams of coding agents and what they are doing', group: 'modules', feature: 'gascity' },
   { id: 'tracker', label: 'Issue tracker', description: 'Which bead belongs to which outside issue', group: 'modules', feature: 'tracker' },
+  { id: 'past-sessions', label: 'Past sessions', description: 'Search in earlier sessions of coding agents (CASS)', group: 'modules', feature: 'sessions' },
 ]
 
 export interface ViewContext {
@@ -48,6 +49,8 @@ export interface ViewContext {
   role: WorkspaceRole
   /** Name of the project's issue tracker. Null without one, and while that module is off. */
   trackerName?: string | null
+  /** Whether the search in past sessions is switched on. */
+  sessionSearchEnabled?: boolean
   /** Whether plan documents are open in tabs. */
   hasOpenDocuments?: boolean
   capabilities: ViewCapabilities | null
@@ -65,7 +68,7 @@ const DOCUMENTS_VIEW: ViewItem = { id: 'all', label: 'Documents', description: '
 export function getAvailableViews(ctx: ViewContext): AvailableView[] {
   const { hasProject, capabilities } = ctx
   const withoutBeads = capabilities !== null && !capabilities.has_beads
-  const isOn = { openspec: ctx.openspecEnabled, gascity: ctx.gasCityEnabled, git: ctx.gitCodeViewsEnabled, ruflo: ctx.rufloEnabled, tracker: Boolean(ctx.trackerName) }
+  const isOn = { openspec: ctx.openspecEnabled, gascity: ctx.gasCityEnabled, git: ctx.gitCodeViewsEnabled, ruflo: ctx.rufloEnabled, tracker: Boolean(ctx.trackerName), sessions: Boolean(ctx.sessionSearchEnabled) }
 
   return ALL_VIEWS.flatMap((view): AvailableView[] => {
     if (view.feature && !isOn[view.feature]) return []
@@ -73,6 +76,7 @@ export function getAvailableViews(ctx: ViewContext): AvailableView[] {
       case 'needs-you':
       case 'activity':
       case 'processes':
+      case 'past-sessions':
         return hasProject ? [view] : []
       case 'memory':
         // Notes of agents are rarely what a manager looks for, so without Ruflo it is not advertised there.

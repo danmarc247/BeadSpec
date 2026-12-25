@@ -15,6 +15,7 @@ import { openSettingsPage } from '../settings/SettingsDialog'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
 import { MarkdownView } from '../markdown/MarkdownView'
 import { GuideButton } from '../trackers/GuideButton'
+import { GuideButton as SessionsGuideButton } from '../past-sessions/GuideButton'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -90,7 +91,8 @@ export function TopicPage({ entry: { topic, product }, audience }: { entry: Topi
       <MarkdownView source={wordingFor(topic.text, audience)} project={null} />
 
       {topic.opens === 'tracker-guide' && <GuideButton variant="primary" />}
-      {topic.opens && topic.opens !== 'tracker-guide' && <Button variant="primary" onClick={OPENS[topic.opens].run}>{OPENS[topic.opens].label}</Button>}
+      {topic.opens === 'session-search' && <SessionsGuideButton variant="primary" />}
+      {topic.opens && topic.opens !== 'tracker-guide' && topic.opens !== 'session-search' && <Button variant="primary" onClick={OPENS[topic.opens].run}>{OPENS[topic.opens].label}</Button>}
 
       {topic.shortcuts && topic.shortcuts.length > 0 && (
         <dl className="space-y-1 text-sm">

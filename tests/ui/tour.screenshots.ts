@@ -1578,6 +1578,69 @@ const DIALOGS: Stop[] = [
       await expect(page.getByRole('region', { name: 'This project' })).toBeVisible()
     },
   },
+  ...(['1-what', '2-use', '3-reads', '4-licence', '5-install', '6-index', '7-try'] as const).map((name, steps): Stop => ({
+    name: `sessions-guide-${name}`,
+    prepare: async page => {
+      await openSettings(page, 'Coding agents')
+      await dialog(page).getByRole('switch', { name: 'Search past sessions' }).click()
+      const guide = page.locator('[data-tour="sessions-wizard"]')
+      for (let step = 0; step < steps; step++) {
+        if (step === 3) await guide.getByRole('checkbox').check()
+        if (step === 4) await guide.getByRole('button', { name: 'Look again' }).click()
+        if (step === 5) await guide.getByRole('button', { name: 'Read all sessions' }).click()
+        await guide.locator('[data-variant=primary]').last().click()
+      }
+      await expect(guide).toContainText(`Step ${steps + 1} of 7`)
+      if (steps === 4) await expect(guide).toContainText('CASS was not found')
+    },
+  })),
+  {
+    name: 'sessions-results',
+    query: { sessions: 'old' },
+    prepare: async page => {
+      await openView(page, 'Past sessions')
+      await page.getByRole('searchbox', { name: 'Search past sessions' }).fill('reservations')
+      await page.keyboard.press('Enter')
+      await page.getByRole('list', { name: 'Results' }).getByRole('button', { name: /All tests pass|touching/ }).last().click()
+      await expect(page.getByRole('region', { name: 'Named in this part' })).toBeVisible()
+    },
+  },
+  {
+    name: 'sessions-not-installed',
+    query: { sessions: 'not-installed' },
+    prepare: async page => {
+      await openView(page, 'Past sessions')
+      await expect(page.getByText('CASS was not found on this computer')).toBeVisible()
+    },
+  },
+  {
+    name: 'sessions-no-index',
+    query: { sessions: 'no-index' },
+    prepare: async page => {
+      await openView(page, 'Past sessions')
+      await expect(page.getByRole('button', { name: 'Read all sessions' })).toBeVisible()
+    },
+  },
+  {
+    name: 'sessions-issue',
+    query: { sessions: 'ready' },
+    prepare: async page => {
+      await openIssue(page)
+      const section = page.getByRole('region', { name: 'Past sessions' })
+      await section.getByRole('button', { name: 'Past sessions' }).click()
+      await expect(section.getByRole('button', { name: 'Show all in Past sessions' })).toBeVisible()
+      await section.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    },
+  },
+  {
+    name: 'sessions-settings',
+    query: { sessions: 'ready' },
+    prepare: async page => {
+      await openSettings(page, 'Coding agents')
+      await dialog(page).locator('[data-setting="CASS"]').evaluate(element => element.scrollIntoView({ block: 'center' }))
+      await expect(dialog(page)).toContainText('Version 0.12.0 was found')
+    },
+  },
   {
     name: 'tracker-progress',
     query: { tracker: 'jira' },

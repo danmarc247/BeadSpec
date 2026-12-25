@@ -26,6 +26,7 @@ import { buildDemoProgressOverview } from './progress'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { toTask, type DemoProject } from './project'
+import { createSessionHandlers } from './sessions'
 import { createTraceHandlers } from './traceability'
 import { similarTitles } from './similarTitles'
 import { createTrackerHandlers } from './trackers'
@@ -370,6 +371,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     listPlanDifferences: (_path, change) => (scenario === 'loading' ? never : project.imports.differences(change)),
 
     ...createTrackerHandlers(options, project),
+    ...createSessionHandlers(options),
 
     // OpenSpec reviews
     readChangeSource: (_path, change) => (scenario === 'loading' ? never : project.specs.source(change)),

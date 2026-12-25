@@ -4,6 +4,7 @@ import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { useActiveProject, useProjectCapabilities } from '../../hooks/useProject'
 import { useTracker } from '../../hooks/useTracker'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
+import { useSessionSearchStore } from '../../stores/sessionSearch'
 import { hasDocumentTab, useWorkspaceStore } from '../../stores/workspace'
 import { useRufloAvailable } from '../memory-browser/useRufloAvailable'
 import { chooseViews, getAvailableViews, type ChosenViews, type ViewContext } from './viewSelection'
@@ -22,11 +23,12 @@ export function useViews(): ChosenViews {
   const hasOpenDocuments = useWorkspaceStore(hasDocumentTab)
   const { available: rufloAvailable } = useRufloAvailable()
   const trackerName = useTracker().facts?.name ?? null
+  const sessionSearchEnabled = useSessionSearchStore(s => s.enabled)
 
   return useMemo(() => {
     const context: ViewContext = {
       hasProject: Boolean(project), openspecEnabled, gasCityEnabled, gitCodeViewsEnabled, rufloEnabled, rufloAvailable,
-      role, trackerName, hasOpenDocuments, capabilities,
+      role, trackerName, sessionSearchEnabled, hasOpenDocuments, capabilities,
     }
     const chosen = chooseViews(context, { requested, hidden })
     // A project that is still connecting must not lose the requested view.
@@ -34,6 +36,6 @@ export function useViews(): ChosenViews {
     return waits ? { ...chosen, activeView: requested } : chosen
   }, [
     project, openspecEnabled, gasCityEnabled, gitCodeViewsEnabled, rufloEnabled, rufloAvailable,
-    trackerName, hasOpenDocuments, capabilities, role, hidden, requested,
+    trackerName, sessionSearchEnabled, hasOpenDocuments, capabilities, role, hidden, requested,
   ])
 }

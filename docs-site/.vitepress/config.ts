@@ -66,6 +66,7 @@ export default defineConfig({
           { text: 'OpenSpec Browser', link: '/guide/features/openspec-browser' },
           { text: 'GitNexus', link: '/guide/features/gitnexus' },
           { text: 'Ruflo Memory', link: '/guide/features/ruflo-memory' },
+          { text: 'Past Sessions', link: '/guide/features/past-sessions' },
           { text: 'Coding Agents', link: '/guide/coding-agents' },
           { text: 'MCP Server', link: '/guide/mcp-server' },
           { text: 'Agent Environments', link: '/guide/agent-environments' },

@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test'
 import { commandsOf, type Part } from '../../src/test/commandParts'
 import { ISSUE, expect, issueRow, openView, test } from './demo'
 
-/** The issue tracker and the agent environments start switched off. The others are switched off here. */
-const ALWAYS_OFF: readonly Part[] = ['tracker', 'environments']
+/** The issue tracker, agent environments and past sessions start switched off. The others are switched off here. */
+const ALWAYS_OFF: readonly Part[] = ['tracker', 'environments', 'sessions']
 
 /** What the interface says of a part, in places where nobody wrote it into an issue. */
 const TRACES: Partial<Record<Part, readonly string[]>> = {

@@ -16,6 +16,7 @@ The same page is in BeadSpec+ under **Learn**, where project managers get their 
 | Gas City | Starts several coding agents, gives them beads, and starts them again when they fail. | Its configuration, in a folder of its own called a city. Messages, sessions and groups of issues (convoys) are entries in Beads. Each project in the city, called a rig, keeps its own list of issues. |
 | GitNexus | Reads the code and maps what calls what, so that you can see what a change may affect. | An index, the map of your code, in the project’s `.gitnexus` folder. It also holds copies of your source text, and Git ignores it. It describes one commit and is out of date after new ones, until you update it. |
 | Ruflo | Keeps notes that agents save for later sessions. | A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec+’s Memory view shows the notes of the open project. |
+| CASS | A search in the past sessions of all coding agents on a computer. | An index of the sessions, in its own folder on the same computer. The sessions themselves stay with the agents. |
 | Linear, Jira, GitHub and GitLab | The team tracks its issues there, outside Beads. | Their own servers. `bd` can copy issues in both directions. Each copy in Beads names its original in the field `external_ref`. |
 | T3 Code, Paseo, Herdr, Rex, Paradev, OpenChamber and Orca | A place to run and watch coding agents. | Their own sessions. Issues and plans stay in the project. |
 | BeadSpec+ | This app. It shows the data of all these tools in one window, and lets you edit issues. | Mainly its settings, unsaved text, and the marks and comments you make when you review a change. They stay on your computer. The work itself stays in the other tools. |
@@ -79,6 +80,16 @@ Agents save a note at the end of a session and search the notes in the next one.
 - **What it changes:** On the computer: the program `ruflo`. In the project: the folder `.swarm`, once a note is saved. Only `ruflo init` adds many more files, among them `CLAUDE.md`. BeadSpec+ does not need it.
 - **Do you need it?** No. It is useful only if your agents already work with it. BeadSpec+ uses only its notes, saved sessions and reviews.
 - **If it is missing:** You do not have to do anything: everything else works. If you want it, the Memory view shows the steps. You can also hide that view.
+
+### CASS
+
+You search for an error message, a file or an issue ID, and read the part of the session around it. Issues and plans show the sessions that name them.
+
+- **Example:** The harbour office asks why two reservations may touch. The session in which an agent tried the stricter rule has the answer.
+- **What it does not do:** It finds only sessions that are on the same computer and that it has already read. Its licence gives OpenAI, Anthropic and those acting for them no right to use it.
+- **What it changes:** It reads the sessions of all supported agents, from every project, and builds an index that can become large. Sessions can contain private texts and secrets. It does not change projects or sessions.
+- **Do you need it?** No. It helps when several agents are used, or when their history is long.
+- **If it is missing:** You do not have to do anything: everything else works. If you want it, switch on **Search past sessions** in Settings > Coding agents. A guide explains the licence first.
 
 ### Linear, Jira, GitHub and GitLab
 

@@ -126,6 +126,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `agents` | `mixed`, `no-server` (Settings > Coding agents without BeadSpec+'s MCP server) |
 | `tracker` | `off`, `none` (switched on without a tracker), `unfinished` (no address yet), `linear`, `jira`, `github`, `gitlab` |
 | `trackerState` | `ready`, `no-token`, `wrong-token`, `offline`, `rate-limited` |
+| `sessions` | Past sessions: `off`, `ready`, `old` (index is old), `no-index`, `not-installed` (found at the second look), `slow` (the search is not finished), `failing` |
 | `findings` | Number of extra generated findings in a code scan, such as `5000` |
 | `trackerIssues` | Number of extra generated issues in the tracker, such as `5000` |
 | `environments` | `off`, `on` (all agent environments are switched on, so issues have **Open in**) |
@@ -154,6 +155,7 @@ The code is in `src/demo/`:
 | `gascity.ts`, `cityScenes.ts`, `gitnexus.ts`, `traceability.ts` | The invented Gas City, code index, and commits with their pull requests |
 | `locations.ts` | Folders, hosts and WSL distributions for adding a project |
 | `chat.ts` | Slack and Discord for the invented city |
+| `sessions.ts` | Invented past sessions of coding agents |
 | `trackers.ts` | The issue tracker, from the same data as the mock servers |
 | `plugins.ts` | Tauri plugin calls (settings store, window, opener) |
 | `design/` | The page with all tokens and shared parts |

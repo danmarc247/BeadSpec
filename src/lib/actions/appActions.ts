@@ -22,6 +22,7 @@ const VIEW_ACTIONS: Record<TopLevelView, { label: string | Record<Audience, stri
   changes: { label: { manager: 'Plans in OpenSpec', developer: 'OpenSpec: changes and specs' }, icon: 'FileText', keywords: 'openspec proposal spec' },
   gascity: { label: 'Gas City: teams of agents', icon: 'Building2', keywords: 'rigs agents' },
   tracker: { label: 'Issue tracker: which outside issue belongs to which bead', icon: 'Link', keywords: 'linear jira github gitlab mapping' },
+  'past-sessions': { label: 'Past sessions: what agents said and tried', icon: 'TextSearch', keywords: 'cass history chat transcript conversation claude codex' },
 }
 
 const VIEWS: SimpleAction[] = ALL_VIEWS.map(({ id, feature }) => ({

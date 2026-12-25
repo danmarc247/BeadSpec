@@ -6,6 +6,7 @@ import { createDispatcher, type RawHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { createPluginHandlers } from './plugins'
 import { DemoProject } from './project'
+import { seedSessionSearch } from './sessions'
 import { seedTrackerSettings } from './trackers'
 
 /** Test hooks, available in the page as `window.__DEMO__`. */
@@ -28,6 +29,7 @@ export function installDemo(options: DemoOptions, plugins: RawHandlers = {}) {
   prepareFinishedWork(options)
   seedTrackerSettings(options)
   seedChatSettings(options)
+  seedSessionSearch(options)
 
   const dispatch = createDispatcher(
     createHandlers(options, demo.project),

@@ -108,6 +108,8 @@ export const commands = {
 	listLinkedCommits: (projectPath: string, subject: TraceSubject, offset: number, limit: number, options?: InvokeOptions) => typedError<LinkedCommits, TraceError>(__TAURI_INVOKE("list_linked_commits", { projectPath, subject, offset, limit }, options)),
 	/** `commits` are hashes from `list_linked_commits`: pull requests with one of them are linked. */
 	listLinkedPullRequests: (projectPath: string, subject: TraceSubject, commits: string[], options?: InvokeOptions) => typedError<LinkedPullRequests, TraceError>(__TAURI_INVOKE("list_linked_pull_requests", { projectPath, subject, commits }, options)),
+	/** The commits among `hashes`, which can be shortened. Unknown ones are left out. */
+	findCommits: (projectPath: string, hashes: string[], options?: InvokeOptions) => typedError<LinkedCommit[], TraceError>(__TAURI_INVOKE("find_commits", { projectPath, hashes }, options)),
 	getCommitFiles: (projectPath: string, commit: string, options?: InvokeOptions) => typedError<CommitFiles, TraceError>(__TAURI_INVOKE("get_commit_files", { projectPath, commit }, options)),
 	getCommitFilePatch: (projectPath: string, commit: string, path: string, oldPath: string | null, options?: InvokeOptions) => typedError<FilePatch, TraceError>(__TAURI_INVOKE("get_commit_file_patch", { projectPath, commit, path, oldPath }, options)),
 	getPullRequestDiff: (projectPath: string, number: number, options?: InvokeOptions) => typedError<PullRequestDiff, TraceError>(__TAURI_INVOKE("get_pull_request_diff", { projectPath, number }, options)),
@@ -121,6 +123,12 @@ export const commands = {
 	readTrackerIssues: (connection: TrackerConnection, options?: InvokeOptions) => typedError<TrackerReading, TrackerError>(__TAURI_INVOKE("read_tracker_issues", { connection }, options)),
 	/** Ends a reading of these issues, if there is one. */
 	stopTrackerReading: (connection: TrackerConnection, options?: InvokeOptions) => typedError<null, TrackerError>(__TAURI_INVOKE("stop_tracker_reading", { connection }, options)),
+	getCassStatus: (projectPath: string, options?: InvokeOptions) => typedError<CassStatus, CassError>(__TAURI_INVOKE("get_cass_status", { projectPath }, options)),
+	searchSessions: (projectPath: string, query: SessionQuery_Deserialize, options?: InvokeOptions) => typedError<SessionHits, CassError>(__TAURI_INVOKE("search_sessions", { projectPath, query }, options)),
+	/** The messages around a hit of `search_sessions`. */
+	readSessionMessages: (projectPath: string, place: SessionPlace_Deserialize, options?: InvokeOptions) => typedError<SessionMessage[], CassError>(__TAURI_INVOKE("read_session_messages", { projectPath, place }, options)),
+	/** Returns when CASS has read all sessions, which can take long. */
+	buildSessionIndex: (projectPath: string, options?: InvokeOptions) => typedError<null, CassError>(__TAURI_INVOKE("build_session_index", { projectPath }, options)),
 	getGitnexusStatus: (projectPath: string, options?: InvokeOptions) => typedError<GitnexusStatus, GitnexusError>(__TAURI_INVOKE("get_gitnexus_status", { projectPath }, options)),
 	/**
 	 * Start indexing in the background. `gitnexus_analyze_progress` events report
@@ -1144,6 +1152,66 @@ export type CapabilitySource = {
 	delta: SpecFile,
 	/**  The main spec. `None` for a new capability. */
 	main: SpecFile | null,
+};
+
+export type CassErrorKind = "not_installed" | 
+/**  CASS has not read any session yet. */
+"no_index" | 
+/**  CASS or BeadSpec+ is building the index. */
+"busy" | "timeout" | 
+/**  This CASS lacks an option BeadSpec+ uses, or answers in an unknown form. */
+"unsupported" | 
+/**  The index has to be repaired or built again. */
+"maintenance" | 
+/**  The search text cannot be used. */
+"query" | 
+/**  The session is no longer there. */
+"not_found" | "other";
+
+export type CassError_Deserialize = {
+	kind: CassErrorKind,
+	message: string,
+	/**  What CASS itself recommends. */
+	hint?: string | null,
+};
+
+export type CassError = {
+	kind: CassErrorKind,
+	message: string,
+	/**  What CASS itself recommends. */
+	hint: string | null,
+};
+
+export type CassIndexState = "ready" | 
+/**  Sessions may have been added since CASS last read them. */
+"old" | "missing" | 
+/**  CASS did not say. */
+"unknown";
+
+export type CassStatus_Deserialize = {
+	version?: string | null,
+	index: CassIndexState,
+	/**  Milliseconds since 1970. */
+	indexed_at?: number | null,
+	/**  The names CASS uses for the coding agents it can read. */
+	agents: string[],
+	/**  What CASS recommends to do. */
+	advice?: string | null,
+	/**  For how many seconds BeadSpec+ has been building the index. */
+	building_for?: number | null,
+};
+
+export type CassStatus = {
+	version: string | null,
+	index: CassIndexState,
+	/**  Milliseconds since 1970. */
+	indexed_at: number | null,
+	/**  The names CASS uses for the coding agents it can read. */
+	agents: string[],
+	/**  What CASS recommends to do. */
+	advice: string | null,
+	/**  For how many seconds BeadSpec+ has been building the index. */
+	building_for: number | null,
 };
 
 export type CataloguePack_Deserialize = {
@@ -6280,6 +6348,74 @@ export type SessionAnswer =
 /**  The question is gone, or another one took its place. Nothing was sent. */
 "not_waiting";
 
+/**  One message that contains the searched words. */
+export type SessionHit_Deserialize = {
+	/**  The file with the session. */
+	source_path: string,
+	/**  The computer the session came from, as CASS names it. */
+	source_id?: string | null,
+	conversation_id?: string | null,
+	/**  The position of the message in the session. */
+	message_index?: number | null,
+	agent?: string | null,
+	title?: string | null,
+	/**  The words around the match, which is marked with `**`. */
+	snippet: string,
+	text: string,
+	/**  The folder the agent worked in. */
+	workspace?: string | null,
+	/**  Milliseconds since 1970. */
+	created_at?: number | null,
+	/**  Copied from another computer. */
+	is_remote: boolean,
+};
+
+/**  One message that contains the searched words. */
+export type SessionHit = {
+	/**  The file with the session. */
+	source_path: string,
+	/**  The computer the session came from, as CASS names it. */
+	source_id: string | null,
+	conversation_id: string | null,
+	/**  The position of the message in the session. */
+	message_index: number | null,
+	agent: string | null,
+	title: string | null,
+	/**  The words around the match, which is marked with `**`. */
+	snippet: string,
+	text: string,
+	/**  The folder the agent worked in. */
+	workspace: string | null,
+	/**  Milliseconds since 1970. */
+	created_at: number | null,
+	/**  Copied from another computer. */
+	is_remote: boolean,
+};
+
+export type SessionHits_Deserialize = {
+	hits: SessionHit_Deserialize[],
+	total?: number | null,
+	/**  There can be more than `total`. */
+	total_is_minimum: boolean,
+	next_cursor?: string | null,
+	/**  CASS stopped early, so an empty list does not mean that there is nothing. */
+	timed_out: boolean,
+	/**  CASS found nothing for the whole words and looked for parts of them. */
+	is_loose: boolean,
+};
+
+export type SessionHits = {
+	hits: SessionHit[],
+	total: number | null,
+	/**  There can be more than `total`. */
+	total_is_minimum: boolean,
+	next_cursor: string | null,
+	/**  CASS stopped early, so an empty list does not mean that there is nothing. */
+	timed_out: boolean,
+	/**  CASS found nothing for the whole words and looked for parts of them. */
+	is_loose: boolean,
+};
+
 /**  A session as it is right now. Reading it does not disturb the agent. */
 export type SessionLook_Deserialize = {
 	session: SessionRow_Deserialize,
@@ -6310,6 +6446,62 @@ export type SessionLook = {
 	/**  There are earlier turns. More pages show them. */
 	truncated: boolean,
 	problems: string[],
+};
+
+export type SessionMessage_Deserialize = {
+	index?: number | null,
+	/**  Such as `user` or `assistant`. */
+	role?: string | null,
+	text: string,
+	is_hit: boolean,
+};
+
+export type SessionMessage = {
+	index: number | null,
+	/**  Such as `user` or `assistant`. */
+	role: string | null,
+	text: string,
+	is_hit: boolean,
+};
+
+/**  Where a hit is in its session. */
+export type SessionPlace_Deserialize = {
+	source_path: string,
+	source_id?: string | null,
+	conversation_id?: string | null,
+	message_index: number,
+};
+
+/**  Where a hit is in its session. */
+export type SessionPlace = {
+	source_path: string,
+	source_id: string | null,
+	conversation_id: string | null,
+	message_index: number,
+};
+
+export type SessionQuery_Deserialize = {
+	text: string,
+	agent?: string | null,
+	/**  Only sessions of the last days. */
+	days?: number | null,
+	/**  Only sessions that ran in the project folder. */
+	this_project: boolean,
+	limit: number,
+	/**  `next_cursor` of the page before. */
+	cursor?: string | null,
+};
+
+export type SessionQuery = {
+	text: string,
+	agent: string | null,
+	/**  Only sessions of the last days. */
+	days: number | null,
+	/**  Only sessions that ran in the project folder. */
+	this_project: boolean,
+	limit: number,
+	/**  `next_cursor` of the page before. */
+	cursor: string | null,
 };
 
 export type SessionQuestion_Deserialize = {

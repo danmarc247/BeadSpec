@@ -121,6 +121,7 @@ BeadSpec+ includes an [MCP server](docs-site/guide/mcp-server.md) through which 
 ### Other features
 
 - [Issue trackers](docs-site/guide/features/issue-trackers.md): compares Beads issues with Linear, Jira, GitHub or GitLab. Read-only.
+- [Past sessions](docs-site/guide/features/past-sessions.md): searches earlier sessions of coding agents with CASS, a separate program. Off by default.
 - [Agent environments](docs-site/guide/agent-environments.md): compatibility notes for Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca, and buttons to open a project in them.
 - [Notifications](docs-site/guide/features/notifications.md) in the app when issues or plans are finished.
 - [Quick Capture](docs-site/guide/features/quick-capture.md): a global shortcut for creating an issue.

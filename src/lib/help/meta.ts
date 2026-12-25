@@ -24,6 +24,7 @@ export const HELP_TOPICS_META = [
   { id: 'beadspec.health', title: 'Health: checks and connection', product: 'beadspec' },
   { id: 'beadspec.activity', title: 'Activity: what happened lately', product: 'beadspec' },
   { id: 'beadspec.tracker', title: 'Issues in Linear, Jira, GitHub or GitLab', product: 'beadspec' },
+  { id: 'beadspec.past-sessions', title: 'Past sessions: what agents said and tried', product: 'beadspec' },
   { id: 'beadspec.memory', title: 'Memory: notes that agents keep', product: 'beadspec' },
   { id: 'beadspec.live', title: 'Live mode', product: 'beadspec' },
   { id: 'beadspec.notifications', title: 'Messages about finished work', product: 'beadspec' },

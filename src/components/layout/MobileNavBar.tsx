@@ -28,6 +28,7 @@ const VIEW_ICON: Record<TopLevelView, IconName> = {
   changes: 'FileText',
   gascity: 'Bot',
   tracker: 'Link2',
+  'past-sessions': 'TextSearch',
 }
 
 /**

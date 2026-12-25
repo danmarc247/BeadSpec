@@ -12,6 +12,15 @@ export interface OpenSpecState {
   requirement?: string  // key of the requirement to show first
 }
 
+/** What the view of past sessions looks for. Never holds text of a session. */
+export interface SessionSearchState {
+  text?: string
+  agent?: string
+  days?: number
+  everywhere?: true  // omit to search only in sessions of this project
+  hit?: number  // position of the open result
+}
+
 /**
  * View state kept in the URL hash.
  *
@@ -32,6 +41,7 @@ export interface AppHashState {
   gasCityTab?: string // tab id from gas-city/tabs.ts
   gasCityPack?: string // open pack, by its name in the registry
   trackerRow?: string // selected entry of the issue tracker view: `bead:<id>` or `issue:<key>`
+  sessions?: SessionSearchState
   workspaceScope?: 'off'  // omit from hash when 'on' (default); include as 'off' when disabled
   systemItems?: 'on'      // omit from hash when hidden (default)
   workflowSteps?: 'separate'  // omit from hash when each workflow run is one row (default)
@@ -55,6 +65,7 @@ export const NEW_PROJECT_STATE = {
   gasCityTab: undefined,
   gasCityPack: undefined,
   trackerRow: undefined,
+  sessions: undefined,
   workspaceScope: undefined,
   systemItems: undefined,
   workflowSteps: undefined,

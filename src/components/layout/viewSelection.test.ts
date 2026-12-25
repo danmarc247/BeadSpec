@@ -76,6 +76,13 @@ describe('the views on offer', () => {
     expect(ids(choose().reachable)).not.toContain('tracker')
   })
 
+  it('offers the past sessions only while their search is on', () => {
+    expect(ids(choose().reachable)).not.toContain('past-sessions')
+    expect(choose({}, 'past-sessions').activeView).toBe('all')
+    expect(choose({ sessionSearchEnabled: true }, 'past-sessions')).toMatchObject({ activeView: 'past-sessions' })
+    expect(ids(getAvailableViews(context({ sessionSearchEnabled: true, hasProject: false })))).not.toContain('past-sessions')
+  })
+
   it('lands on what a project without Beads has', () => {
     expect(ids(choose({ capabilities: OPENSPEC_ONLY }).views)).toEqual(['needs-you', 'all', 'progress', 'activity', 'processes', 'memory', 'changes', 'gascity'])
     expect(choose({ capabilities: OPENSPEC_ONLY }).activeView).toBe('changes')

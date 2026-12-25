@@ -20,7 +20,7 @@ const openAs = async (page: Page, role: 'manager' | 'developer', openDemo: (quer
   await page.addInitScript(settings => localStorage.setItem('beadspec:module-settings', JSON.stringify(settings)), {
     preset: 'custom', role, hidden: [], tabs: TABS_VERSION, // so that no tab is hidden for a manager
   })
-  await openDemo({ theme: 'system', tracker: 'linear' })
+  await openDemo({ theme: 'system', tracker: 'linear', sessions: 'ready' })
   await expect(issueRow(page, ISSUE.title)).toBeVisible()
 }
 

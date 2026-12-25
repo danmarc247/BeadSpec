@@ -14,6 +14,7 @@ import { openCityDispatch } from '../../stores/cityDispatch'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { OpenInEditor } from '../editor/OpenInEditor'
+import { RelatedSessions } from '../past-sessions/RelatedSessions'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
@@ -139,6 +140,8 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
             </Section>
           )}
           {!isArchived && !isSample() && <ChangeActions project={project} change={name} />}
+
+          <RelatedSessions project={project} name={slug} what="plan" framed />
         </div>
 
         <aside className="space-y-8">

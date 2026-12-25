@@ -6,7 +6,7 @@ import type { ViewItem } from '../../components/layout/viewSelection'
 import type { IssueChange } from '../../bindings'
 import type { ProjectRef } from '../../stores/changeHistory'
 
-export type ModuleId = 'openspec' | 'gascity' | 'git' | 'ruflo' | 'tracker'
+export type ModuleId = 'openspec' | 'gascity' | 'git' | 'ruflo' | 'tracker' | 'sessions'
 export type Audience = 'manager' | 'developer'
 
 /**

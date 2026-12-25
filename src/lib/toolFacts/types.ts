@@ -1,7 +1,7 @@
 import type { Wording } from '../help/types'
 
 export type ToolId =
-  | 'beads' | 'openspec' | 'agents' | 'gas-city' | 'gitnexus' | 'ruflo' | 'trackers' | 'environments' | 'beadspec' | 'mcp'
+  | 'beads' | 'openspec' | 'agents' | 'gas-city' | 'gitnexus' | 'ruflo' | 'cass' | 'trackers' | 'environments' | 'beadspec' | 'mcp'
 
 /** Markdown with bold and code only. Managers never see backticks. */
 export interface ToolFacts {

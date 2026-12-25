@@ -1,7 +1,7 @@
 import type { commands } from '../bindings'
 
 /** A part of the app that can be switched off. */
-export type Part = 'openspec' | 'gascity' | 'git' | 'ruflo' | 'tracker' | 'environments'
+export type Part = 'openspec' | 'gascity' | 'git' | 'ruflo' | 'tracker' | 'environments' | 'sessions'
 
 const all = <Name extends keyof typeof commands>(parts: readonly Part[], names: readonly Name[]) =>
   Object.fromEntries(names.map(name => [name, parts])) as Record<Name, readonly Part[]>
@@ -70,6 +70,8 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
     'stopTrackerReading',
   ]),
   ...all(['environments'], ['findAgentApps', 'openInAgentApp']),
+  ...all(['sessions'], ['getCassStatus', 'searchSessions', 'readSessionMessages', 'buildSessionIndex']),
+  ...all(['git', 'sessions'], ['findCommits']),
 }
 
 const wireName = (name: string) => name.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`)

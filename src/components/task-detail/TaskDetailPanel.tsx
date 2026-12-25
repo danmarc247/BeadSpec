@@ -34,6 +34,7 @@ import { CodeChanges } from "../code-changes/CodeChanges";
 import { MismatchChips } from "./MismatchChips";
 import { OpenInMenu } from "../agent-environments/OpenInMenu";
 import { OutsideIssueCard } from "../trackers/OutsideIssueCard";
+import { RelatedSessions } from "../past-sessions/RelatedSessions";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { useFeatureFlag } from "../../contexts/SettingsContext";
 import { useAppStateValue, useSetAppState } from "../../contexts/HashStateContext";
@@ -413,6 +414,8 @@ function DetailsTab({
           labels={task.labels ?? []}
         />
       )}
+
+      <RelatedSessions key={`sessions:${task.id}`} project={project} name={task.id} what="issue" />
 
       {/* Comments section */}
       <div data-tour="issue-comments" className="p-5">

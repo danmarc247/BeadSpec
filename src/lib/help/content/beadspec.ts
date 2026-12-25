@@ -184,6 +184,27 @@ The guide has the steps for each: creating the token, the address to enter, keep
       source: { label: 'Connect an issue tracker', url: guideLink('features/connect-issue-tracker') },
     },
     {
+      id: 'beadspec.past-sessions',
+      kind: 'explain',
+      title: 'Past sessions: what agents said and tried',
+      text: {
+        manager: `Searches the earlier sessions of coding agents, for example to find out why something was decided. It is optional and off at first. The switch is in Settings > Coding agents.
+
+It uses CASS, a separate program. A guide explains what CASS reads and which licence it has. The licence excludes some companies, among them OpenAI and Anthropic. A developer usually does the setup.
+
+Sessions can contain private texts and passwords. BeadSpec+ shows them only after a search and does not store them.`,
+        developer: `Searches the earlier sessions of coding agents with CASS, a separate program. It is optional and off at first: switch on **Search past sessions** in Settings > Coding agents. A guide explains what CASS reads, its licence and how to install it. The licence excludes some companies, among them OpenAI and Anthropic.
+
+The search uses the index of CASS as it is, and never updates it unless you choose **Read all sessions**. Issues and plans have a section **Past sessions**, which searches for their name when you open it. A result links to the issues and commits it names.
+
+Sessions can contain private texts and secrets. BeadSpec+ does not store them, does not log them and does not offer them over MCP.`,
+      },
+      keywords: ['cass', 'session', 'transcript', 'conversation', 'chat', 'history', 'claude', 'codex', 'search', 'index', 'secret', 'licence'],
+      related: ['beadspec.memory', 'beadspec.modules'],
+      opens: 'session-search',
+      source: { label: 'Past sessions', url: guideLink('features/past-sessions') },
+    },
+    {
       id: 'beadspec.memory',
       kind: 'explain',
       title: 'Memory: notes that agents keep',
