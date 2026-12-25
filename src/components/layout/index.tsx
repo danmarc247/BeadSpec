@@ -57,6 +57,7 @@ const PAGES: Partial<Record<TopLevelView, ComponentType>> = {
 
 const BeadsSetup = onDemand(async () => (await import('../setup/BeadsSetup')).BeadsSetup)
 const ConnectionFailed = onDemand(async () => (await import('../projects/ConnectionFailed')).ConnectionFailed)
+const DoltSyncIndicator = onDemand(async () => (await import('./DoltSyncIndicator')).DoltSyncIndicator)
 /** Views that need the issues of the project. */
 const ISSUE_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'focus', 'ready', 'board', 'health'])
 
@@ -284,6 +285,7 @@ const TopBar = memo(function TopBar({ onOpenDrawer, drawerOpen }: { onOpenDrawer
         {/* Live mode + notifications + refresh + settings */}
         <div className="ml-auto flex flex-shrink-0 flex-wrap items-center gap-1 max-w-full">
           {!isMobile && <OutdatedToolsIndicator />}
+          {!isMobile && hasBeads && <DoltSyncIndicator />}
           {showGitnexusBadge && <GitnexusBadge />}
           {!isMobile && <LiveModeToggle />}
           <div className="flex items-center">

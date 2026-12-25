@@ -249,6 +249,32 @@ export function createHandlers(
         issue_id: id, title, status, latest_commit: '4c1f0aa', latest_commit_message: `Read wind data from the harbor office (${id})`,
       })))
     },
+    getDoltSyncStatus: () => ({
+      has_remote: false,
+      remote_name: null,
+      summary: 'No Dolt remote configured.',
+      raw_output: '',
+    }),
+    runDoltSync: (path, action) => {
+      requireWritable(path)
+      needsBd()
+      return {
+        action,
+        succeeded: true,
+        summary: action === 'pull' ? 'Already up to date.' : 'Everything up-to-date.',
+        raw_output: action === 'pull' ? 'Already up to date.' : 'Everything up-to-date.',
+      }
+    },
+    listMergedOrphans: () => {
+      needsOwnDatabase()
+      const mentioned = [...project.tasks.values()].filter(task => needs !== 'none' && task.id === 'harbor-k4p' && task.status === 'open')
+      return mentioned.map(({ id, title }) => ({
+        id,
+        title,
+        commit_ref: '4c1f0aa',
+        detail: `Read wind data from the harbor office (${id})`,
+      }))
+    },
     bdFormulaList: () => {
       needsBd()
       return JSON.stringify(scenario === 'empty' ? [] : FORMULAS)

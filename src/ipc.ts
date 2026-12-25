@@ -14,6 +14,9 @@ import type {
   ChangeInfo,
   ChangeProgress,
   ChangeSummariesResponse,
+  DoltSyncAction,
+  DoltSyncResult,
+  DoltSyncStatus,
   EnvironmentEntry,
   EnvironmentHealth,
   EpicReadySnapshot,
@@ -23,6 +26,7 @@ import type {
   IssueMatch,
   MemoryEntry,
   MemoryLine,
+  MergedOrphan,
   NotesPlace,
   ProcessDetail,
   ProcessSummary,
@@ -48,6 +52,7 @@ import type {
   ValidationResult,
   WebCompanionStatus,
   WorkerFinding,
+  WriteResult,
 } from './bindings'
 
 /** The generated commands. Those that close something note it, so it is not reported as news. */
@@ -89,6 +94,7 @@ export const commands: typeof generated = countRunning(noted, {
   savePlanningFile: PLAN, saveProjectSettings: PLAN, saveChangeDetails: PLAN,
   createChangeWorktree: PLAN, removeChangeWorktree: PLAN, startAgentRun: PLAN, stopAgentRun: PLAN,
   runBeadsSetup: 'Beads is being set up.', enableProjectJournal: 'Beads is being set up.',
+  runDoltSync: 'Dolt is syncing with its remote.',
   applyCodingAgentChange: 'The settings of a coding agent are being changed.',
   answerCitySession: CITY, replyToCityMail: CITY, sendCityMail: CITY, writeToSession: CITY, changeCity: CITY, powerCity: CITY,
   pauseRemoteCity: CITY, changePackRegistry: CITY, changeCityBinding: CITY, sendCityFormula: CITY, startCityLoop: CITY, configureCityProvider: CITY, submitPackPublish: CITY, accessRemoteCity: CITY, saveCityFormula: CITY, runCityOperation: CITY,
@@ -316,4 +322,20 @@ export function stopWebCompanion(): Promise<WebCompanionStatus> {
 
 export function webCompanionStatus(): Promise<WebCompanionStatus> {
   return unwrap(commands.webCompanionStatus())
+}
+
+export function getDoltSyncStatus(projectPath: string): Promise<DoltSyncStatus> {
+  return unwrap(commands.getDoltSyncStatus(projectPath))
+}
+
+export function runDoltSync(projectPath: string, action: DoltSyncAction): Promise<DoltSyncResult> {
+  return unwrap(commands.runDoltSync(projectPath, action))
+}
+
+export function listMergedOrphans(projectPath: string): Promise<MergedOrphan[]> {
+  return unwrap(commands.listMergedOrphans(projectPath))
+}
+
+export function closeTask(projectPath: string, issueId: string): Promise<WriteResult> {
+  return unwrap(commands.updateTaskField(projectPath, issueId, 'status', 'closed'))
 }

@@ -155,6 +155,8 @@ export async function renderApp(options: AppOptions = {}) {
       }
     })(),
     bd_orphans: () => '[]',
+    get_dolt_sync_status: () => ({ has_remote: false, remote_name: null, summary: 'No Dolt remote configured.', raw_output: '' }),
+    list_merged_orphans: () => [],
     get_gas_city_context: () => ({ project_path: PROJECT, remote: false, role: 'none', matches: [], problems: [] }),
     get_shortcut_status: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: true }),
     get_diagnostics_report: () => ({ app_version: '0.5.0', os: 'linux', arch: 'x86_64', log_lines: [] }),

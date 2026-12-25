@@ -87,6 +87,18 @@ export const commands = {
 	bdStale: (projectId: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("bd_stale", { projectId }, options)),
 	/** Run `bd orphans --json` in the given project. Read op — 30s timeout. */
 	bdOrphans: (projectId: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("bd_orphans", { projectId }, options)),
+	/**
+	 * Inspect Dolt remote configuration and status for a connected project.
+	 * Gracefully returns `has_remote: false` when no Dolt remote is configured or `bd` does not support Dolt.
+	 */
+	getDoltSyncStatus: (projectPath: string, options?: InvokeOptions) => typedError<DoltSyncStatus, string>(__TAURI_INVOKE("get_dolt_sync_status", { projectPath }, options)),
+	/**
+	 * Run `bd dolt pull` or `bd dolt push` for a connected project.
+	 * Enforces project write permission (`require_write_state` and joined-server check).
+	 */
+	runDoltSync: (projectPath: string, action: DoltSyncAction, options?: InvokeOptions) => typedError<DoltSyncResult, string>(__TAURI_INVOKE("run_dolt_sync", { projectPath, action }, options)),
+	/** List open Beads issues mentioned in git commits (`bd orphans --json`, falling back to text `bd orphans`). */
+	listMergedOrphans: (projectPath: string, options?: InvokeOptions) => typedError<MergedOrphan[], string>(__TAURI_INVOKE("list_merged_orphans", { projectPath }, options)),
 	/** Run `bd formula list --json` in the given project. Read op — 10s timeout. */
 	bdFormulaList: (projectId: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("bd_formula_list", { projectId }, options)),
 	readFormula: (projectPath: string, name: string, options?: InvokeOptions) => typedError<FormulaForm, string>(__TAURI_INVOKE("read_formula", { projectPath, name }, options)),
@@ -3343,6 +3355,33 @@ export type DoltRevision = {
 	to_status: string | null,
 };
 
+/**  Supported Dolt remote sync directions. */
+export type DoltSyncAction = "pull" | "push";
+
+/**  Outcome of running `bd dolt pull` or `bd dolt push`. */
+export type DoltSyncResult = {
+	action: DoltSyncAction,
+	succeeded: boolean,
+	summary: string,
+	raw_output: string,
+};
+
+/**  Current Dolt remote configuration and sync status for a connected Beads project. */
+export type DoltSyncStatus_Deserialize = {
+	has_remote: boolean,
+	remote_name?: string | null,
+	summary: string,
+	raw_output: string,
+};
+
+/**  Current Dolt remote configuration and sync status for a connected Beads project. */
+export type DoltSyncStatus = {
+	has_remote: boolean,
+	remote_name: string | null,
+	summary: string,
+	raw_output: string,
+};
+
 /**  One proposed file inside a Draft preview. */
 export type DraftFilePreview = {
 	/**  Path relative to the change folder (e.g. `proposal.md`, `specs/berths/spec.md`). */
@@ -4748,6 +4787,22 @@ export type MemoryLine = {
 
 /**  Where a name was found. */
 export type MentionPlace = "message" | "title" | "description" | "branch_name";
+
+/**  An open Beads issue referenced by a git commit (candidate merged orphan). */
+export type MergedOrphan_Deserialize = {
+	id: string,
+	title: string,
+	commit_ref?: string | null,
+	detail: string,
+};
+
+/**  An open Beads issue referenced by a git commit (candidate merged orphan). */
+export type MergedOrphan = {
+	id: string,
+	title: string,
+	commit_ref: string | null,
+	detail: string,
+};
 
 export type NeedKind = 
 /**  Carries the `human` label. */

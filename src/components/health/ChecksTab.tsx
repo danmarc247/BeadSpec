@@ -12,6 +12,7 @@ import { TextWithIssues } from '../shared/TextWithIssues'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon, type IconName } from '../ui/Icon'
+import { OrphansPanel } from './OrphansPanel'
 import { ProjectBackendPanel } from './ProjectBackendPanel'
 import { RawOutput } from './RawOutput'
 
@@ -81,7 +82,8 @@ function useChecks(project: string, checks: readonly Check[]) {
 }
 
 export function ChecksTab({ project }: { project: string }) {
-  const checks = useGitViews() ? CHECKS : WITHOUT_GIT
+  const showGitViews = useGitViews()
+  const checks = showGitViews ? CHECKS : WITHOUT_GIT
   const { answers, stopped, running, again } = useChecks(project, checks)
   const states = checks.flatMap(({ id }) => {
     const answer = answers[id]
@@ -113,6 +115,7 @@ export function ChecksTab({ project }: { project: string }) {
             </ul>
           </section>
         )}
+        {showGitViews && <OrphansPanel project={project} />}
         <StoreSize project={project} />
         <ProjectBackendPanel project={project} />
       </div>

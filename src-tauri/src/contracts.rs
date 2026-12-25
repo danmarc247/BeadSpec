@@ -169,6 +169,8 @@ fn contracts() -> Vec<Contract> {
                         "tests/issue_changes.rs::joined_undo",
                         "tests/shared_server.rs::a_joined_project_is_read_and_written",
                         "tests/shared_server.rs::a_change_by_someone_else_reaches_a_joined_project",
+                        "src/commands/dolt_orphans.rs::parses_orphans_json_shapes",
+                        "src/commands/dolt_orphans.rs::parses_orphans_text_fallback",
                     ]),
                 ),
                 (
@@ -416,7 +418,14 @@ fn contracts() -> Vec<Contract> {
         managed_contract(
             vec![Tool("dolt")],
             vec![
-                (&[Missing, Broken, Works], Proof::Tests(&[EVERY_TOOL])),
+                (
+                    &[Missing, Broken, Works],
+                    Proof::Tests(&[
+                        EVERY_TOOL,
+                        "src/commands/dolt_orphans.rs::parses_dolt_remote_list_formats_and_empty_states",
+                        "src/commands/dolt_orphans.rs::parses_dolt_status_summary",
+                    ]),
+                ),
                 (&[TooOld], Proof::None("Only Beads and Gas City start Dolt, and they check its version.")),
                 (&[Off], Proof::None("BeadSpec+ shows only its version. Beads decides whether it is used.")),
                 (

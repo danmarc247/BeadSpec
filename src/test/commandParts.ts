@@ -19,7 +19,7 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
     'checkEnvironmentHealth', 'startWebCompanion', 'stopWebCompanion', 'webCompanionStatus', 'previewBeadsSetup',
     'runBeadsSetup', 'listTasks', 'listReadyIssues', 'getTask', 'getTaskSummaries', 'getIssueRevision',
     'getTaskHistory', 'searchTasks', 'listWorkerFindings', 'getStoreHealth', 'bdDoctor', 'bdLint', 'bdStale',
-    'bdFormulaList', 'getDoltHistoryForIssue', 'listRecentEvents', 'getNeedsYou', 'listWaitingWork',
+    'bdFormulaList', 'getDoltSyncStatus', 'runDoltSync', 'getDoltHistoryForIssue', 'listRecentEvents', 'getNeedsYou', 'listWaitingWork',
     'listReplies', 'answerQuestion', 'closeQuestion', 'sendComment', 'getProgressOverview', 'getEpicReadySnapshot',
     'claimTask', 'getShortcutStatus', 'registerQuickCaptureShortcut', 'validateBinaryPath', 'getDiagnosticsReport',
     'openLogFolder', 'inspectCodingAgents',
@@ -58,7 +58,7 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
     'previewCityFormula', 'listCityFormulaRuns', 'inspectGasCityMachine', 'checkCity', 'readCityTrace',
   ]),
   ...all(['git'], [
-    'bdPreflight', 'bdOrphans', 'getGitRefsForIssue', 'listLinkedCommits', 'listLinkedPullRequests', 'getCommitFiles',
+    'bdPreflight', 'bdOrphans', 'listMergedOrphans', 'getGitRefsForIssue', 'listLinkedCommits', 'listLinkedPullRequests', 'getCommitFiles',
     'getCommitFilePatch', 'getPullRequestDiff', 'getGithubRepository', 'getGitnexusStatus', 'runGitnexusAnalyze',
     'listGitnexusProcesses', 'getGitnexusProcess', 'findIssuesTouchingProcess', 'getGitnexusSymbol',
     'runGitnexusImpact', 'lookupSymbols',

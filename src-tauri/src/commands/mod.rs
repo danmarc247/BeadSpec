@@ -14,6 +14,7 @@ pub mod city_registry;
 pub mod city_stream;
 pub mod cli;
 pub mod code_scan;
+pub mod dolt_orphans;
 pub mod editors;
 pub mod environments;
 pub mod extensions;
