@@ -5,35 +5,66 @@ import { describe, expect, it } from 'vitest'
 import { findFiles } from './release-files.mjs'
 
 const workflow = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+const auditWorkflow = readFileSync(new URL('../.github/workflows/security-audit.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 /** The text of each job, by its id. */
-const jobs = Object.fromEntries(workflow.slice(workflow.indexOf('\njobs:\n') + 7).split(/^ {2}(?=[\w-]+:$)/m).slice(1)
+const jobsOf = text => Object.fromEntries(text.slice(text.indexOf('\njobs:\n') + 7).split(/^ {2}(?=[\w-]+:$)/m).slice(1)
   .map(job => [job.slice(0, job.indexOf(':')), job]))
+const jobs = jobsOf(workflow)
+const auditJobs = jobsOf(auditWorkflow)
 const actionsOf = text => [...text.matchAll(/uses:\s*(.+)/g)].map(match => match[1])
+const permissionsOf = job => /permissions:\n((?: {6}.+\n)+)/.exec(job)?.[1].trim().split('\n').map(line => line.trim()).join(', ')
 
 // A tag or branch of an action can be moved to other code. A commit cannot.
 it('uses only actions that are pinned to a commit', () => {
-  const actions = actionsOf(workflow)
-  expect(actions.length).toBeGreaterThan(0)
-  expect(actions.filter(action => !/^[\w./-]+@[0-9a-f]{40} # \S+$/.test(action))).toEqual([])
+  for (const text of [workflow, auditWorkflow]) {
+    const actions = actionsOf(text)
+    expect(actions.length).toBeGreaterThan(0)
+    expect(actions.filter(action => !/^[\w./-]+@[0-9a-f]{40} # \S+$/.test(action))).toEqual([])
+  }
 })
 
 // The build runs code of every package. Whoever controls one could sign updates with the key.
 it('gives the signing key only to a job that installs nothing', () => {
   const [outside] = workflow.split('\njobs:\n')
   expect(outside).not.toContain('secrets.')
-  expect(Object.keys(jobs)).toEqual(['draft', 'build', 'sign', 'upload'])
+  expect(Object.keys(jobs)).toEqual(['verify-checks', 'draft', 'build', 'sign', 'upload'])
   expect(Object.keys(jobs).filter(name => jobs[name].includes('TAURI_SIGNING_PRIVATE_KEY'))).toEqual(['sign'])
   expect(actionsOf(jobs.sign).filter(action => !action.startsWith('actions/'))).toEqual([])
   expect(jobs.sign).not.toMatch(/\b(bun|npm|npx|bunx|cargo|pip|apt-get|curl|wget)\b/)
 })
 
+it('gates draft and build behind CI and Integration check verification', () => {
+  expect(jobs['verify-checks']).toContain('ci.yml:CI')
+  expect(jobs['verify-checks']).toContain('integration.yml:Integration')
+  expect(jobs['verify-checks']).not.toContain('secrets.')
+  expect(jobs.draft).toMatch(/^\s+needs: verify-checks$/m)
+  expect(jobs.build).toMatch(/^\s+needs: draft$/m)
+})
+
 it('lets only the jobs without foreign code change the release', () => {
-  const rights = Object.fromEntries(Object.entries(jobs).map(([name, job]) => [name, /permissions:\n((?: {6}.+\n)+)/.exec(job)?.[1].trim()]))
-  expect(rights).toEqual({ draft: 'contents: write', build: 'contents: read', sign: 'contents: read', upload: 'contents: write' })
+  const rights = Object.fromEntries(Object.entries(jobs).map(([name, job]) => [name, permissionsOf(job)]))
+  expect(rights).toEqual({
+    'verify-checks': 'actions: read, checks: read',
+    draft: 'contents: write',
+    build: 'contents: read',
+    sign: 'contents: read',
+    upload: 'contents: write',
+  })
   expect(workflow).toMatch(/^permissions: \{\}$/m)
   expect(jobs.build).not.toContain('secrets.')
   const checkouts = workflow.match(/actions\/checkout@/g).length
   expect(workflow.match(/persist-credentials: false/g)).toHaveLength(checkouts)
+})
+
+it('runs security-audit with read-only permissions on schedule and lockfile PRs', () => {
+  expect(auditWorkflow).toMatch(/^permissions: \{\}$/m)
+  expect(auditWorkflow).toContain('schedule:')
+  expect(auditWorkflow).toContain('bun.lock')
+  expect(auditWorkflow).toContain('src-tauri/Cargo.lock')
+  const rights = Object.fromEntries(Object.entries(auditJobs).map(([name, job]) => [name, permissionsOf(job)]))
+  expect(rights).toEqual({ 'js-audit': 'contents: read', 'rust-audit': 'contents: read' })
+  const checkouts = auditWorkflow.match(/actions\/checkout@/g).length
+  expect(auditWorkflow.match(/persist-credentials: false/g)).toHaveLength(checkouts)
 })
 
 // Other workflows can write to a shared cache.

@@ -11,6 +11,10 @@ on:
         description: Only a test. Makes a draft without a tag, which has to be deleted afterwards
         type: boolean
         default: false
+      skip_checks:
+        description: Skip the CI and Integration check gate (manual recovery only; ignored on tag pushes)
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -19,10 +23,55 @@ env:
   RELEASE_TAG: ${{ inputs.test && format('release-test-{0}', github.run_id) || github.ref_name }}
 
 jobs:
+  # Blocks a release unless both CI and Integration succeeded for the exact commit.
+  # Manual workflow_dispatch runs with test=true (dry-run draft) or skip_checks=true
+  # (documented emergency recovery) bypass this gate with a warning; tag pushes never do.
+  verify-checks:
+    name: Verify CI and Integration checks
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: read
+    steps:
+      - name: Verify CI and Integration succeeded for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TEST: ${{ inputs.test }}
+          INPUT_SKIP_CHECKS: ${{ inputs.skip_checks }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && { [ "$INPUT_TEST" = "true" ] || [ "$INPUT_SKIP_CHECKS" = "true" ]; }; then
+            echo "::warning::Skipping CI and Integration check gate (workflow_dispatch with test=${INPUT_TEST}, skip_checks=${INPUT_SKIP_CHECKS})."
+            exit 0
+          fi
+
+          missing=()
+          for entry in "ci.yml:CI" "integration.yml:Integration"; do
+            file="${entry%%:*}"
+            label="${entry#*:}"
+            runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${file}/runs?head_sha=${COMMIT_SHA}&per_page=100")
+            passed=$(jq '[.workflow_runs[] | select(.status == "completed" and .conclusion == "success")] | length' <<< "$runs")
+            if [ "$passed" -eq 0 ]; then
+              latest=$(jq -r '.workflow_runs[0] | if . then "\(.status)/\(.conclusion // "pending") (\(.html_url))" else "no runs found" end' <<< "$runs")
+              echo "::error::Workflow '${label}' (${file}) has not succeeded for commit ${COMMIT_SHA}: ${latest}"
+              missing+=("${label}")
+            else
+              echo "Verified: workflow '${label}' succeeded for commit ${COMMIT_SHA}."
+            fi
+          done
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Release blocked because required workflow(s) did not succeed for ${COMMIT_SHA}: ${missing[*]}. Wait for them to pass before tagging, or use workflow_dispatch with skip_checks=true only for documented manual recovery."
+            exit 1
+          fi
+
   # Stops a wrong tag before anything is built, and makes one draft for all systems.
   # If the builds made it themselves, they could create several drafts at once.
   draft:
     name: Draft release
+    needs: verify-checks
     runs-on: ubuntu-latest
     permissions:
       contents: write

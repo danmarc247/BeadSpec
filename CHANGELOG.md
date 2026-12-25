@@ -13,6 +13,9 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Past sessions:** searches earlier sessions of coding agents with CASS, a separate program that BeadSpec+ does not install. A guide explains what CASS reads and its licence, which excludes OpenAI and Anthropic. Off by default, and tested only with a simulated CASS
 - **Set up all** in **Tools & Updates** installs missing tools and their prerequisites (Node.js, Git, Homebrew) in dependency order after showing every command, locally, in WSL and over SSH
 - The top bar shows a quiet amber indicator when a required tool is outdated and opens **Tools & Updates** on click; a non-intrusive notification appears only when a tool is far behind or unsupported
+- **Error log & diagnostics** in Settings > Binary Paths: writes warnings, errors and crashes to a rotating log file with personal paths and tokens removed, copies a sanitized diagnostics report, and opens the log folder
+- **Checked task ticking over SSH:** closed Beads issues tick tasks in OpenSpec task files on SSH hosts with conflict checks, without removing existing ticks or overwriting concurrent edits
+- Release workflow checks that `CI` and `Integration` succeeded for the commit before drafting or building, weekly and lockfile-PR security audit workflow, and `bun run deps:check`
 
 ### Changed
 - The **Gas City overview** starts with what needs you, then shows a map with one street per project and one house per agent, beads closed in the last hours, and an estimated per-session usage breakdown
@@ -20,6 +23,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - Usage statistics and update checks for spawned tools (Beads, Dolt, OpenSpec, Gas City, GitNexus, Ruflo, GitHub CLI, Homebrew and npm) are switched off per command locally, in WSL and over SSH without changing your own settings
 - Deduplicated Tauri plugin-store loads on startup, removed redundant initial writes, deferred idle chunk prefetching on WebKit, and lazy-loaded help prose so startup loads ~105 kB less JavaScript
 - Eliminated no-op background refresh re-renders on the Progress view, single-passed core filter facet counts, deferred search updates with debounced URL replacement, lazily mounted Radix tooltips and closed issue menus, isolated the Needs-you badge, lazily rendered Learn detail panels, and virtualized large checklists and long lists
+- Backend reads overlap OpenSpec file I/O with Beads snapshots, hash snapshot fields without intermediate strings, move response arrays without cloning, run store flushes off async workers, evict closed projects from activity caches, and limit `tokio` to the features used
 
 ### Fixed
 - French AZERTY `Ctrl+-` no longer triggers `Ctrl+6` tab switching alongside zoom out
@@ -29,6 +33,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - Dragging a tab now targets the pane, slot or edge directly under the pointer, handles Escape cancellation, and reorders forward without off-by-one jumps
 - Undo history cleanup now breaks ties by entry ID when multiple entries are recorded in the same millisecond
 - Bulk archive and memory dialogs no longer label timed-out or unknown-outcome writes as failed
+- Mutex poisoning and missing store parent paths no longer panic in backend commands, and `env_fix` PATH repair tests run without spawning an interactive shell
 
 ## [0.5.0] - 2026-12-24
 
