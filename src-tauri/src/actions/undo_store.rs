@@ -165,7 +165,13 @@ impl UndoStore {
             // Only works while it is empty.
             let _ = std::fs::remove_dir(&folder);
         }
-        left.sort_by_key(|file| std::cmp::Reverse((file.path == keep, file.made_at)));
+        // By ID, not only by time: several entries can be made in the same millisecond.
+        left.sort_by_cached_key(|file| {
+            std::cmp::Reverse((
+                file.path == keep,
+                file.path.file_name().map(ToOwned::to_owned),
+            ))
+        });
         let mut total = 0;
         for file in left {
             total += file.bytes;
@@ -315,6 +321,26 @@ mod tests {
         store.save(&entry("/c", new_id(), "small")).unwrap();
         let folders = std::fs::read_dir(dir.path().join("undo")).unwrap().count();
         assert_eq!(folders, 2);
+    }
+
+    #[test]
+    fn the_older_of_two_entries_from_the_same_millisecond_goes_first() {
+        // Whatever order the folders are read in, one of these two directions would fail.
+        for (older, newer) in [("/a", "/b"), ("/b", "/a")] {
+            let (_dir, store) = store(Limits {
+                entry_bytes: 2000,
+                total_bytes: 2500,
+                ..Limits::default()
+            });
+            let at = id_at(Duration::ZERO, 0);
+            let id = |n: u32| at.replace("-000000-", &format!("-{n:06}-"));
+            for (project, n) in [(older, 1), (newer, 2), ("/c", 3)] {
+                let entry = entry(project, id(n), &"x".repeat(1000));
+                store.save(&entry).unwrap();
+            }
+            assert!(store.list(older).is_empty());
+            assert_eq!(store.list(newer).len(), 1);
+        }
     }
 
     #[cfg(unix)]

@@ -8,7 +8,7 @@ import { useViewFilters } from '../../hooks/useViewFilters'
 import { rufloMemoryDelete, rufloMemoryFirstLines, rufloMemoryList, rufloMemoryStore } from '../../ipc'
 import type { MemoryEntry, NotesPlace } from '../../bindings'
 import { formatAbsolute, formatDayOrTime } from '../../lib/format/date'
-import { errorMessage } from '../../lib/errorMessage'
+import { errorMessage, failureText } from '../../lib/errorMessage'
 import { isSshProject } from '../../lib/projectPath'
 import { cn } from '../../lib/cn'
 import { outcomeChipClass } from '../../lib/palettes'
@@ -269,7 +269,7 @@ function MemoryDrawer({ project, place, note, onClose }: { project: string; plac
     },
     onError: (error, _variables, context) => {
       if (context?.previous) queryClient.setQueryData(list, context.previous)
-      toast(`Delete failed: ${errorMessage(error, 'Could not delete memory entry.')}`)
+      toast(failureText('Not deleted.', errorMessage(error, 'Ruflo gave no reason.')))
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['ruflo-memory'] })
@@ -330,9 +330,11 @@ function StoreDialog({ project, namespace, onClose }: { project: string; namespa
     mutationFn: () => rufloMemoryStore(project, key, value),
     onSuccess: () => {
       setValue('')
-      queryClient.invalidateQueries({ queryKey: ['ruflo-memory'] })
       toast('Entry stored')
       onClose()
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['ruflo-memory'] })
     },
   })
   return (
@@ -344,7 +346,7 @@ function StoreDialog({ project, namespace, onClose }: { project: string; namespa
         <p id="memory-key-hint" className="mb-2 text-xs text-(--color-fg-subtle)">Separate the parts of the key with commas.</p>
         <label className="sr-only" htmlFor="memory-value">Value</label>
         <textarea id="memory-value" value={value} onChange={e => setValue(e.target.value)} className="h-40 w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 text-sm" placeholder="Text of the note" />
-        {store.error && <p role="alert" className="mt-2 text-xs text-(--color-danger-fg)">Not stored. {errorMessage(store.error, '')}</p>}
+        {store.error && <p role="alert" className="mt-2 text-xs text-(--color-danger-fg)">{failureText('Not stored.', errorMessage(store.error, ''))}</p>}
         <div className="mt-3 flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
           <Button variant="primary" size="sm" onClick={() => store.mutate()} disabled={!key || !value || store.isPending}>Store</Button>

@@ -4,6 +4,11 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Fixed
+- Dragging a tab now targets the pane, slot or edge directly under the pointer, handles Escape cancellation, and reorders forward without off-by-one jumps
+- Undo history cleanup now breaks ties by entry ID when multiple entries are recorded in the same millisecond
+- Bulk archive and memory dialogs no longer label timed-out or unknown-outcome writes as failed
+
 ## [0.5.0] - 2026-12-24
 
 ### Added

@@ -5,6 +5,7 @@ import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { invalidateSpecs } from '../../hooks/useSpecReview'
 import { statusChange } from '../../lib/actions/issueActions'
+import { failureText } from '../../lib/errorMessage'
 import { archiveChanges, describeEffect, previewChanges, type ArchiveResult, type ChangePreview } from '../../lib/openspec/archiveRun'
 import type { FinishedChange } from '../../lib/openspec/cleanup'
 import { openProjectPrompt } from '../../stores/changePrompt'
@@ -194,7 +195,7 @@ function ResultRow({ result: { name, outcome } }: { result: ArchiveResult }) {
       <div className="min-w-0">
         <Name>{name}</Name>
         <p className="text-xs break-words whitespace-pre-wrap">
-          {outcome.kind === 'archived' ? `Archived as ${outcome.as}` : outcome.kind === 'failed' ? `Not archived. ${outcome.error}` : 'Not started'}
+          {outcome.kind === 'archived' ? `Archived as ${outcome.as}` : outcome.kind === 'failed' ? failureText('Not archived.', outcome.error) : 'Not started'}
         </p>
       </div>
     </li>

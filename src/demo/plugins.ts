@@ -17,11 +17,30 @@ export function createPluginHandlers(options: DemoOptions): RawHandlers {
   /** A resource id is the position of the file in this list, plus one. */
   const open: string[] = []
   const store = (args: Record<string, unknown>) => files[open[Number(args.rid) - 1]]
+  const sessionKey = (file: string) => (file === 'layout.json' && typeof window !== 'undefined' ? `beadspec-demo:${window.location.search}:${file}` : null)
+  const loadSession = (file: string) => {
+    const key = sessionKey(file)
+    if (!key) return
+    try {
+      const saved = window.sessionStorage.getItem(key)
+      if (saved) files[file] = JSON.parse(saved) as Record<string, unknown>
+    } catch { /* ignore storage errors in restricted contexts */ }
+  }
+  const saveSession = (file: string) => {
+    const key = sessionKey(file)
+    if (!key) return
+    try {
+      window.sessionStorage.setItem(key, JSON.stringify(files[file] ?? {}))
+    } catch { /* ignore storage errors in restricted contexts */ }
+  }
 
   return {
     'plugin:store|load': ({ path }) => {
       const file = String(path)
-      files[file] ??= {}
+      if (!(file in files)) {
+        files[file] = {}
+        loadSession(file)
+      }
       return open.push(file)
     },
     'plugin:store|get': args => {
@@ -31,7 +50,11 @@ export function createPluginHandlers(options: DemoOptions): RawHandlers {
     },
     'plugin:store|set': args => { store(args)[String(args.key)] = args.value },
     'plugin:store|delete': args => delete store(args)[String(args.key)],
-    'plugin:store|save': () => null,
+    'plugin:store|save': args => {
+      const file = open[Number(args.rid) - 1]
+      if (file) saveSession(file)
+      return null
+    },
 
     'plugin:path|resolve_directory': () => '/home/dev',
     'plugin:opener|open_url': ({ url }) => { window.open(String(url), '_blank', 'noopener') },
