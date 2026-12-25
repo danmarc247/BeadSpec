@@ -8,6 +8,7 @@ import { useActiveProject } from '../../hooks/useProject'
 import { useChatSettings } from '../../stores/chatSettings'
 import { CommandDialog } from '../cli/CommandAction'
 import { LearnButton } from '../learn/LearnButton'
+import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
@@ -134,7 +135,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
     <CityContext.Provider value={{ city, gc: list.gc, dashboardUrl, project, consent, allow, openTab }}>
       <CityControls>
         <Tabs.Root value={active.id} onValueChange={openTab} data-tour="gas-city" className="@container flex h-full flex-col overflow-hidden">
-          <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 pt-4">
+          <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-(--space-page-x) pt-(--space-page-y)">
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-2.5">
                 <CityName city={city} cities={list.cities} more={list.truncated} onChoose={path => setState({ gasCity: path })} />
@@ -156,7 +157,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
               )}
             </div>
           </header>
-          <Tabs.List aria-label="Gas City" className="mt-2 shrink-0 gap-1 px-4">
+          <Tabs.List aria-label="Gas City" className="mt-2 shrink-0 gap-1 px-[calc(var(--space-page-x)-0.625rem)]">
             {tabs.map(tab => (
               <Tabs.Trigger key={tab.id} value={tab.id} data-tour="gas-city-tab" data-tour-item={tab.id} className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-2 -outline-offset-2">
                 <Icon name={tab.icon} size="sm" />
@@ -166,7 +167,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
           </Tabs.List>
           {tabs.map(({ id, Component }) => (
             <Tabs.Content key={id} value={id} data-tour={`gas-city-${id}`} className="min-h-0 flex-1 overflow-y-auto">
-              <div className="mx-auto max-w-6xl space-y-4 p-5">
+              <div className={cn('space-y-4 px-(--space-page-x) py-(--space-page-y)', id === 'overview' ? 'max-w-(--container-ultra)' : 'max-w-6xl')}>
                 {!FOR_ALL_CITIES.includes(id) && <CityBanner />}
                 {(city.state !== 'missing' || FOR_ALL_CITIES.includes(id)) && <Component />}
               </div>

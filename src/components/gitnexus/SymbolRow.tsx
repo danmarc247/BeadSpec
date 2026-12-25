@@ -14,7 +14,7 @@ export function SymbolRow({ symbol, line = null, note, onSelect }: {
       variant="ghost"
       size="xs"
       onClick={() => onSelect(symbol)}
-      className="h-auto w-full justify-start gap-3 rounded px-2 py-1 text-left font-normal"
+      className="h-auto w-full justify-start gap-3 rounded-sm px-2 py-1 text-left font-normal"
     >
       <span className="shrink-0 text-(--color-fg)">{symbol.name}</span>
       <span className="shrink-0 text-(--color-fg-subtle)">{symbol.kind.toLowerCase()}</span>

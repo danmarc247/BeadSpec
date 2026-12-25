@@ -19,7 +19,7 @@ export function Run({ run }: { run: RunRow }) {
   const costs = useRunCosts()
   const { label, tone } = runStatus(run.status)
   return (
-    <li className="px-4 py-2.5 text-sm">
+    <li className="px-(--space-panel) py-2 text-sm">
       <div className="flex items-center justify-between gap-3">
         <BeadButton bead={run.bead} />
         <Pill tone={tone}>{label}</Pill>
@@ -31,7 +31,7 @@ export function Run({ run }: { run: RunRow }) {
         <p className="mt-0.5 text-xs text-(--color-fg-muted)" title="Estimated by Gas City from list prices">{runCostText(costs.data?.runs.find(other => other.run_id === run.bead.id)?.usage)}</p>
       )}
       {canChange && (
-        <PlainButton aria-expanded={isOpen} aria-label={`Steps of ${run.bead.title ?? run.bead.id}`} onClick={() => setOpen(!isOpen)} className="mt-1 gap-1.5 text-xs text-(--color-fg-muted) hover:text-(--color-fg)">
+        <PlainButton aria-expanded={isOpen} aria-label={`Steps of ${run.bead.title ?? run.bead.id}`} onClick={() => setOpen(!isOpen)} className="mt-1 gap-2 text-xs text-(--color-fg-muted) hover:text-(--color-fg)">
           <Icon name="ChevronRight" size="sm" className={cn('transition-transform motion-reduce:transition-none', isOpen && 'rotate-90')} />
           Steps
         </PlainButton>

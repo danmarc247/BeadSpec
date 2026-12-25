@@ -6,13 +6,13 @@ import { isNew, useNeedsYouMemory } from '../../stores/needsYouMemory'
 import { useTextDrafts } from '../../stores/textDrafts'
 import { NoMatches } from '../filters/NoMatches'
 import { ViewFilterBar } from '../filters/ViewFilterBar'
-import { PanelHeader } from '../shared/PanelHeader'
 import { useShortcut } from '../shortcuts/useShortcut'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
 import { TaskRowSkeleton } from '../ui/Skeleton'
+import { ViewHeader } from '../ui/ViewHeader'
 import { needFilters, type NeedRow } from './filters'
 import { NeedDetail } from './NeedDetail'
 import { NeedList, type UnsentText } from './NeedList'
@@ -25,8 +25,8 @@ export function NeedsYouView() {
   const needs = useNeedsYou()
   if (needs.project === null) {
     return (
-      <div className="h-full">
-        <PanelHeader title="Needs you" />
+      <div className="flex h-full flex-col">
+        <ViewHeader title="Needs you" />
         <EmptyState icon={<Icon name="FolderOpen" size="lg" />} title="No project connected" description="Connect a project to see what waits for you." />
       </div>
     )
@@ -128,8 +128,8 @@ function ProjectNeeds({ needs, project }: { needs: NeedsYouList; project: string
 
   return (
     <div data-tour="needs-you" className="flex h-full flex-col overflow-hidden">
-      <PanelHeader title="Needs you" description="What cannot go on, or cannot be finished, without a person" actions={isWide ? steps : undefined} />
-      <ViewFilterBar view={view} />
+      <ViewHeader title="Needs you" description="What cannot go on, or cannot be finished, without a person" actions={isWide ? steps : undefined} />
+      <ViewFilterBar view={view} className="px-(--space-page-x) py-2" />
       <Sources needs={needs} />
       <div ref={bodyRef} className="flex min-h-0 flex-1">
         <section aria-label="Items that need you" className={isWide && (shown || items.length > 0) ? 'w-2/5 max-w-lg shrink-0 border-r border-(--color-border)' : 'min-w-0 flex-1'}>
@@ -159,7 +159,7 @@ function ProjectNeeds({ needs, project }: { needs: NeedsYouList; project: string
               }}
               className="inset-y-0 left-auto right-0 h-full max-h-none w-full max-w-xl translate-x-0 translate-y-0 rounded-none border-y-0 border-r-0"
             >
-              <Dialog.Header className="flex items-center justify-between gap-2 px-5 py-2 text-sm">
+              <Dialog.Header className="flex items-center justify-between gap-2 px-(--space-dialog) py-2 text-sm">
                 Needs you
                 <span className="flex items-center gap-1">
                   {steps}
@@ -244,7 +244,7 @@ function Sources({ needs }: { needs: NeedsYouList }) {
   const partial = sources.filter(source => source.error === null && source.problems.length > 0)
   if (failed.length + partial.length + elsewhere + uncheckedReplies === 0) return null
   return (
-    <div className="shrink-0 space-y-1.5 border-b border-(--color-border) px-5 py-2 text-xs text-(--color-fg-muted)">
+    <div className="flex shrink-0 flex-col gap-(--space-stack-tight) border-b border-(--color-border) px-(--space-page-x) py-2 text-xs text-(--color-fg-muted)">
       {failed.map(source => (
         <div key={source.id} role="alert" className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Icon name="CircleX" size="sm" className="shrink-0 text-(--color-danger)" />

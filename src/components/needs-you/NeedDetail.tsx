@@ -33,12 +33,12 @@ export function NeedDetail({ item, project, actions, isGone, headingRef }: Detai
 
   return (
     <article aria-labelledby="needs-you-title" data-tour="needs-you-detail" data-tour-item={item.issueId ?? item.key} className="flex h-full min-h-0 flex-col">
-      <header className="shrink-0 border-b border-(--color-border) px-5 py-4">
-        <p className="flex items-center gap-1.5 text-xs text-(--color-fg-muted)">
+      <header className="shrink-0 border-b border-(--color-border) px-(--space-page-x) py-(--space-page-y)">
+        <p className="flex items-center gap-(--space-inline) text-xs text-(--color-fg-muted)">
           <Icon name={icon} size="sm" className={`shrink-0 ${color}`} />
           <span><span className="font-medium text-(--color-fg)">{ACTION_LABELS[item.action].title}</span> · {reasonOf(item)}</span>
         </p>
-        <h2 id="needs-you-title" ref={headingRef} tabIndex={-1} className="mt-1.5 text-lg font-semibold text-(--color-fg) [overflow-wrap:anywhere] outline-none">
+        <h2 id="needs-you-title" ref={headingRef} tabIndex={-1} className="mt-2 text-lg font-semibold text-(--color-fg) [overflow-wrap:anywhere] outline-none">
           {item.title}
         </h2>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-(--color-fg-muted)">
@@ -73,8 +73,8 @@ export function DetailLayout({ children, footer }: { children: ReactNode; footer
     <>
       {/* It can hold text only, and must scroll with the keyboard too. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <div tabIndex={0} role="region" aria-label="Details" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 text-sm text-(--color-fg) -outline-offset-2">{children}</div>
-      <footer data-tour="needs-you-actions" className="max-h-[65%] shrink-0 space-y-3 overflow-y-auto border-t border-(--color-border) px-5 py-3">{footer}</footer>
+      <div tabIndex={0} role="region" aria-label="Details" className="flex min-h-0 flex-1 flex-col gap-(--space-section) overflow-y-auto px-(--space-page-x) py-(--space-page-y) text-sm text-(--color-fg) -outline-offset-2">{children}</div>
+      <footer data-tour="needs-you-actions" className="max-h-[65%] shrink-0 space-y-3 overflow-y-auto border-t border-(--color-border) px-(--space-page-x) py-3">{footer}</footer>
     </>
   )
 }
@@ -83,7 +83,7 @@ export function ActionError({ actions, itemKey }: { actions: NeedActions; itemKe
   const error = actions.errorOf(itemKey)
   if (!error) return null
   return (
-    <p role="alert" className="flex items-start gap-1.5 text-xs text-(--color-danger-fg)">
+    <p role="alert" className="flex items-start gap-(--space-inline) text-xs text-(--color-danger-fg)">
       <Icon name="CircleX" size="sm" className="mt-0.5 shrink-0 text-(--color-danger)" />
       <span className="min-w-0 [overflow-wrap:anywhere]">{error}</span>
     </p>

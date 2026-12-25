@@ -20,8 +20,11 @@ import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
+import { Panel } from '../ui/Panel'
 import { Popover } from '../ui/Popover'
+import { Section } from '../ui/Section'
 import { TaskRowSkeleton } from '../ui/Skeleton'
+import { Stack } from '../ui/Stack'
 import { flowFilters, NO_CLUSTER } from './flowFilters'
 import { SymbolPage } from './SymbolPage'
 
@@ -77,7 +80,7 @@ function FlowBrowser({ project, status, justIndexed }: { project: string; status
   return (
     <>
       <StaleIndexBanner project={project} status={status} />
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(240px,360px)_1fr]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(13rem,21rem)_minmax(0,1fr)]">
         <FlowList
           flows={flows.data ?? NO_FLOWS}
           selected={state.processId ?? null}
@@ -112,7 +115,7 @@ function FlowList({ flows, selected, onSelect, loading }: {
 
   return (
     <aside aria-label="Flows" className="flex min-h-0 flex-col border-r border-(--color-border)">
-      <ViewFilterBar view={view} />
+      <ViewFilterBar view={view} className="px-3 py-2" />
       <div ref={setScroller} className="flex-1 overflow-auto">
         {loading ? (
           <div role="status" aria-label="Loading flows">
@@ -167,22 +170,41 @@ function FirstSteps({ status, first, justIndexed }: { status: GitnexusStatus; fi
   const setState = useSetAppState()
   const count = (value: number | null) => value?.toLocaleString('en') ?? 'some'
   return (
-    <section data-tour="gitnexus-first-steps" className="@container overflow-y-auto p-6">
-      <div className="max-w-xl space-y-5 text-sm">
-        <div>
+    <section data-tour="gitnexus-first-steps" className="@container overflow-y-auto px-(--space-page-x) py-(--space-page-y)">
+      <Stack gap="section" className="max-w-(--width-text) text-sm">
+        <Stack gap="tight">
           <h3 className="text-base font-semibold text-(--color-fg)">{justIndexed ? 'Your map is ready' : 'Select a flow'}</h3>
-          <p className="mt-1 text-(--color-fg-muted)">
+          <p className="text-(--color-fg-muted)">
             {justIndexed && `It holds ${count(status.symbols)} functions, files and other parts, and ${count(status.flows)} flows. `}
             A flow is one path through your code, from the first function called to the last.
           </p>
-        </div>
-        {first && (
-          <Button variant="primary" leadingIcon={<Icon name="Route" size="sm" />} onClick={() => setState({ processId: first.id, symbolId: undefined })}>
-            <span className="truncate">Open {first.name}</span>
-          </Button>
+        </Stack>
+        {(status.symbols !== null || status.flows !== null) && (
+          <Panel title="Code index">
+            <dl className="grid grid-cols-2 gap-(--space-panel)">
+              {status.flows !== null && (
+                <div>
+                  <dt className="text-xs text-(--color-fg-muted)">Flows</dt>
+                  <dd className="text-xl font-semibold text-(--color-fg) tabular-nums">{status.flows.toLocaleString('en')}</dd>
+                </div>
+              )}
+              {status.symbols !== null && (
+                <div>
+                  <dt className="text-xs text-(--color-fg-muted)">Symbols</dt>
+                  <dd className="text-xl font-semibold text-(--color-fg) tabular-nums">{status.symbols.toLocaleString('en')}</dd>
+                </div>
+              )}
+            </dl>
+          </Panel>
         )}
-        <div>
-          <h4 className="mb-1 font-semibold text-(--color-fg)">Then try this</h4>
+        {first && (
+          <div>
+            <Button variant="primary" leadingIcon={<Icon name="Route" size="sm" />} onClick={() => setState({ processId: first.id, symbolId: undefined })}>
+              <span className="truncate">Open {first.name}</span>
+            </Button>
+          </div>
+        )}
+        <Section title="Then try this">
           <ul className="divide-y divide-(--color-border) text-(--color-fg-muted)">
             <li className="py-2">Choose a step of a flow to see what calls it and what it calls.</li>
             <li className="py-2">
@@ -194,8 +216,8 @@ function FirstSteps({ status, first, justIndexed }: { status: GitnexusStatus; fi
               <HelpLink topic="gitnexus.index" text="More about the index" />
             </li>
           </ul>
-        </div>
-      </div>
+        </Section>
+      </Stack>
     </section>
   )
 }
@@ -218,7 +240,7 @@ function FlowDetail({ project, status, id }: { project: string; status: Gitnexus
 function FlowSteps({ project, root, detail }: { project: string; root: string | null; detail: ProcessDetail }) {
   return (
     <main className="flex min-h-0 flex-col">
-      <div className="flex items-start justify-between gap-4 border-b border-(--color-border) px-5 py-4">
+      <div className="flex items-start justify-between gap-4 border-b border-(--color-border) px-(--space-page-x) py-(--space-page-y)">
         <div className="min-w-0">
           <h3 className="break-words text-base font-semibold text-(--color-fg)">{detail.name}</h3>
           <p className="mt-1 text-xs text-(--color-fg-muted)">
@@ -238,13 +260,13 @@ function FlowSteps({ project, root, detail }: { project: string; root: string | 
 function FlowStep({ root, step }: { root: string | null; step: ProcessStep }) {
   const setState = useSetAppState()
   return (
-    <li className="flex items-center gap-3 px-5 py-1">
+    <li className="flex items-center gap-3 px-(--space-page-x) py-1">
       <span className="w-6 shrink-0 text-right text-xs tabular-nums text-(--color-fg-subtle)">{step.step}</span>
       <Button
         variant="ghost"
         size="md"
         onClick={() => setState({ symbolId: step.symbol_id })}
-        className="h-auto min-w-0 flex-1 flex-col items-start gap-0 px-3 py-1.5 text-left font-normal"
+        className="h-auto min-w-0 flex-1 flex-col items-start gap-0 px-3 py-2 text-left font-normal"
       >
         <span className="max-w-full truncate text-sm text-(--color-fg)">{step.symbol}</span>
         <span className="max-w-full truncate font-mono text-xs text-(--color-fg-subtle)">
@@ -293,10 +315,10 @@ function IssueMatchesPopover({ project, processId }: { project: string; processI
             variant="ghost"
             size="xs"
             onClick={() => { openTask(match.id); setOpen(false) }}
-            className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left hover:bg-(--color-surface)"
+            className="h-auto w-full justify-between gap-2 rounded-sm px-2 py-2 text-left hover:bg-(--color-surface)"
           >
             <span className="truncate text-(--color-fg-muted)">{match.title}</span>
-            <span className="rounded bg-(--color-surface-hi) px-1.5 text-(--color-fg-muted)">{match.overlap_count}</span>
+            <span className="rounded-sm bg-(--color-surface-hi) px-2 text-(--color-fg-muted)">{match.overlap_count}</span>
           </Button>
         ))}
       </Popover.Content>

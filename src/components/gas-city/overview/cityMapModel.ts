@@ -1,7 +1,5 @@
 import { formatDuration } from '../../../lib/format/duration'
 import type { AgentRow, CityRig } from '../../../bindings'
-import type { SkylineBuilding } from '../shared/CitySkyline'
-import { shownState } from '../shared/tone'
 
 export interface District {
   /** `null` is the city's own place, HQ. */
@@ -29,14 +27,6 @@ export function districts(agents: AgentRow[], rigs: CityRig[]): District[] {
       return { ...place, agents: own, helpers: here.length - own.length }
     })
     .filter(district => district.rig !== null || district.agents.length > 0)
-}
-
-export function skyline(places: District[], stuck: ReadonlySet<string>): SkylineBuilding[] {
-  return places.map(place => ({
-    name: place.rig ?? 'HQ',
-    gone: !place.exists,
-    agents: place.agents.map(agent => shownState(agent, stuck)),
-  }))
 }
 
 /** "alpha/worker-1" inside the rig alpha is just "worker-1". */

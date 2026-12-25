@@ -1,91 +1,134 @@
-import type { AttentionItem, AttentionKind, CityOverview, CityState, OrderRow, WorkingItem } from '../../../bindings'
+import type { ReactNode } from 'react'
+import type { AttentionItem, CityOverview, CityState, OrderRow, WorkingItem } from '../../../bindings'
 import { cn } from '../../../lib/cn'
-import { formatRelative } from '../../../lib/format/date'
-import { Card } from '../../ui/Card'
-import { Icon, type IconName } from '../../ui/Icon'
+import { Skeleton } from '../../ui/Skeleton'
+import { Stack } from '../../ui/Stack'
+import { didFail } from '../orders/orderText'
 import { BeadButton } from '../shared/BeadButton'
 import { CitySection } from '../shared/CitySection'
-import { CitySkyline } from '../shared/CitySkyline'
-import { CopyCommand } from '../shared/CopyCommand'
-import { gcCommand } from '../shared/commands'
-import { Nothing, Panel } from '../shared/Panel'
-import { Term } from '../shared/Term'
-import { TONE_TEXT, shownState, stuckBeads, type Tone } from '../shared/tone'
 import { useCity } from '../shared/cityContext'
-import { didFail } from '../orders/orderText'
-import { useAgents, useOrderResults, useOverview } from '../useGasCity'
+import { Panel } from '../shared/Panel'
+import { PlainButton } from '../shared/PlainButton'
+import { Term } from '../shared/Term'
+import { stuckBeads } from '../shared/tone'
+import { useActivity, useAgents, useOrderResults, useOverview } from '../useGasCity'
+import { Attention } from './Attention'
 import { CityMap } from './CityMap'
-import { districts, skyline, uptimeText, type District } from './cityMapModel'
+import { districts, uptimeText, type District } from './cityMapModel'
+import { finishedLately, lastHours, perHour, type Finished } from './finished'
+import { FinishedPanel } from './FinishedPanel'
+import { HourBars } from './HourBars'
 import { RunsPanel } from './RunsPanel'
 import { UsagePanel } from './UsagePanel'
-import { PlainButton } from '../shared/PlainButton'
-import { WorkerCauses } from '../shared/WorkerCauses'
 
+/** Three answers, always in this order: what needs you, what runs now, and what was finished in the last hours. */
 export function OverviewTab() {
   const { city } = useCity()
+  const live = city.state === 'running'
   const overview = useOverview()
   const agents = useAgents()
   const orders = useOrderResults()
+  const activity = useActivity(false, false, live)
   const failedOrders = (orders.data?.orders ?? []).filter(didFail).map(orderProblem)
   const places = districts(agents.data?.agents ?? [], city.rigs)
-  const live = city.state === 'running'
+  const now = activity.dataUpdatedAt
+  const isRead = live && activity.data && !(activity.data.info.partial && activity.data.events.length === 0)
+  const finished = isRead ? finishedLately(activity.data.events, now) : null
 
   return (
-    <CitySection query={overview} needs="city" what="the overview">
+    <CitySection query={overview} needs="city" what="the overview" skeleton={<OverviewSkeleton />}>
       {data => {
         const known = !data.info.needs_details
         const stuck = stuckBeads(data.stuck)
-        return <>
-          <Summary data={data} places={places} stuck={stuck} listed={agents.data?.total ?? 0} />
-          <div className={cn('grid gap-4', known && '@lg:grid-cols-2')}>
-            {known && (
-              <Attention tour="gas-city-needs-you" title="Needs you" icon="Hand" items={data.needs_you} total={data.needs_you_total} nothing={live ? data.info.partial ? NOT_ALL_READ : 'Nothing is waiting for you.' : data.unread_mail === 0 ? 'No unread mail for you.' : 'Not known.'} />
+        return (
+          <Stack gap="section">
+            <Lead data={data} places={places} stuck={stuck} listed={agents.data?.total ?? 0} finished={finished} readsFinished={activity.isLoading} now={now} />
+            <Attention
+              needsYou={known ? {
+                items: data.needs_you, total: data.needs_you_total,
+                nothing: live ? data.info.partial ? NOT_ALL_READ : 'Nothing is waiting for you.' : data.unread_mail === 0 ? 'No unread mail for you.' : 'Not known.',
+              } : null}
+              stuck={known || data.stuck_total > 0 ? {
+                items: [...data.stuck, ...failedOrders], total: data.stuck_total + failedOrders.length,
+                nothing: nothingStuck(city.state, data.info.partial, orders.isLoading),
+              } : null}
+            />
+            <CityMap places={places} stuck={stuck} loading={agents.isPending} known={live || !agents.data?.info.needs_details} finished={finished} now={now} />
+            <Others items={data.working} />
+            {live && (
+              <div className="grid gap-(--space-section) @2xl:grid-cols-2 @5xl:grid-cols-[minmax(0,4fr)_minmax(0,3fr)_minmax(0,3fr)]">
+                <FinishedPanel finished={finished} loading={activity.isLoading} />
+                <RunsPanel />
+                <UsagePanel />
+              </div>
             )}
-            {(known || data.stuck_total > 0) && (
-              <Attention tour="gas-city-stuck" title="Stuck or failing" icon="TriangleAlert" items={[...data.stuck, ...failedOrders]} total={data.stuck_total + failedOrders.length} nothing={nothingStuck(city.state, data.info.partial, orders.isLoading)} />
-            )}
-          </div>
-          <CityMap places={places} stuck={stuck} loading={agents.isPending} known={live || !agents.data?.info.needs_details} />
-          <Others items={data.working} />
-          {live && (
-            <div className="grid gap-4 @lg:grid-cols-2">
-              <RunsPanel />
-              <UsagePanel />
-            </div>
-          )}
-        </>
+          </Stack>
+        )
       }}
     </CitySection>
   )
 }
 
-function Summary({ data, places, stuck, listed }: { data: CityOverview; places: District[]; stuck: ReadonlySet<string>; listed: number }) {
+function OverviewSkeleton() {
+  return (
+    <Stack gap="section">
+      <Stack><Skeleton className="h-8 w-96 max-w-full" /><Skeleton className="h-20 w-full" /></Stack>
+      <Skeleton className="h-6 w-96 max-w-full" />
+      <Skeleton className="h-80 w-full" />
+    </Stack>
+  )
+}
+
+function Lead({ data, places, stuck, listed, finished, readsFinished, now }: {
+  data: CityOverview; places: District[]; stuck: ReadonlySet<string>; listed: number; finished: Finished | null; readsFinished: boolean; now: number
+}) {
   const { openTab } = useCity()
   const { agents, work } = data
-  const unknown = 'Unknown'
   // The city's own count leaves out agents that start on demand.
   const total = Math.max(agents?.total ?? 0, listed)
+  const counts = finished && perHour(finished.beads, now, finished.hours)
   return (
-    <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-5 pt-4">
-        <div className="min-w-0 pb-4">
-          <p className="text-lg font-semibold text-(--color-fg)">{headline(data, places, stuck)}</p>
-          <p className="mt-1 text-sm text-(--color-fg-muted)">
-            {data.uptime_seconds !== null && `Up for ${uptimeText(data.uptime_seconds)}. `}
-            {data.suspended && 'The city is paused: agents take no new work. '}
-            {agents && agents.running > 0 && 'A blue window is an agent at work, one with a mark is paused or in trouble.'}
-          </p>
+    <Stack>
+      <Stack gap="tight">
+        <p className="text-xl font-semibold text-(--color-fg)">{headline(data, places, stuck)}</p>
+        <p className="text-sm text-(--color-fg-muted)">
+          {data.uptime_seconds !== null && `Up for ${uptimeText(data.uptime_seconds)}. `}
+          {data.suspended && 'The city is paused: agents take no new work.'}
+        </p>
+      </Stack>
+      {!data.info.needs_details && (
+        <div className="grid grid-cols-2 gap-(--space-panel) @xl:grid-cols-4">
+          <Fact label="Agents running" value={agents?.running} detail={agents ? `of ${total}, with built-in helpers` : undefined} onClick={() => openTab('agents')} />
+          <Fact label="Beads in progress" value={work?.in_progress} detail={work ? `${work.ready} ready to start` : undefined} />
+          {data.info.state === 'running' && (readsFinished
+            ? <div role="status" aria-label="Loading what was finished"><Skeleton className="h-16 w-32" /></div>
+            : <Fact label="Beads finished" value={finished?.beads.length} detail={finished ? lastHours(finished.hours) : undefined} onClick={() => openTab('activity')}>
+                {counts && <HourBars counts={counts} max={Math.max(1, ...counts)} className="h-8" />}
+              </Fact>)}
+          <Fact label="Unread mail for you" value={data.unread_mail} onClick={() => openTab('mail')} />
         </div>
-        <CitySkyline buildings={skyline(places, stuck)} label={skylineLabel(places, stuck)} />
-      </div>
-      {!data.info.needs_details && <div className="grid grid-cols-2 border-t border-(--color-border) @md:grid-cols-4">
-        <Stat icon="Bot" label="Agents running" value={agents ? `${agents.running}` : unknown} detail={agents ? `of ${total}, with built-in helpers` : undefined} onClick={() => openTab('agents')} />
-        <Stat icon="CircleDot" label="Beads in progress" value={work ? `${work.in_progress}` : unknown} detail={work ? `${work.ready} ready to start` : undefined} />
-        <Stat icon="Mail" label="Unread mail for you" value={data.unread_mail === null ? unknown : `${data.unread_mail}`} onClick={() => openTab('mail')} />
-        <Stat icon="FolderGit2" label="Rigs" value={`${data.rig_count}`} detail="projects in this city" onClick={() => openTab('rigs')} />
-      </div>}
-    </Card>
+      )}
+    </Stack>
   )
+}
+
+function Fact({ label, value, detail, onClick, children }: { label: string; value: number | null | undefined; detail?: string; onClick?: () => void; children?: ReactNode }) {
+  const content = (
+    <>
+      <span className="text-xs text-(--color-fg-muted)">{label}</span>
+      <span className="flex items-end gap-(--space-stack)">
+        {value == null
+          ? <span className="text-sm leading-9 text-(--color-fg-muted)">Unknown</span>
+          : <span className="text-2xl font-semibold tabular-nums">{value}</span>}
+        {children}
+      </span>
+      {detail && <span className="text-xs text-(--color-fg-muted)">{detail}</span>}
+    </>
+  )
+  const shape = 'flex w-full min-w-0 flex-col items-start justify-start whitespace-normal text-left'
+  return onClick
+    ? <PlainButton onClick={onClick} className={cn(shape, 'hover:text-(--color-accent-text)')}>{content}</PlainButton>
+    : <div className={shape}>{content}</div>
 }
 
 const NOT_ALL_READ = 'Nothing found, but not everything could be read.'
@@ -120,33 +163,6 @@ function headline({ info, agents, needs_you_total, working, stuck: problems }: C
   return info.partial || held > 0 ? work : `All quiet: ${work}`
 }
 
-function skylineLabel(places: District[], stuck: ReadonlySet<string>): string {
-  const rigs = places.map(place => {
-    const count = (state: string) => place.agents.filter(agent => shownState(agent, stuck) === state).length
-    const [busy, held] = [count('working'), count('stuck')]
-    return `${place.rig ?? 'HQ'}: ${place.agents.length} agents, ${busy} working${held > 0 ? `, ${held} stuck` : ''}`
-  })
-  return `Drawing of the city. ${rigs.join('. ')}`
-}
-
-function Stat({ icon, label, value, detail, onClick }: { icon: IconName; label: string; value: string; detail?: string; onClick?: () => void }) {
-  const content = (
-    <>
-      <span className="flex items-center gap-1.5 text-xs text-(--color-fg-muted)"><Icon name={icon} size="sm" />{label}</span>
-      <span className={cn('mt-1 tabular-nums', value === 'Unknown' ? 'text-sm leading-8 text-(--color-fg-muted)' : 'text-2xl font-semibold text-(--color-fg)')}>{value}</span>
-      {detail && <span className="text-xs text-(--color-fg-muted)">{detail}</span>}
-    </>
-  )
-  const shape = 'flex h-full w-full flex-col items-start px-5 py-3'
-  return (
-    <div className="border-(--color-border) @max-md:[&:nth-child(n+3)]:border-t @md:[&+&]:border-l @max-md:even:border-l">
-      {onClick
-        ? <PlainButton onClick={onClick} className={cn(shape, 'rounded-none -outline-offset-2 hover:bg-(--color-surface-hi)')}>{content}</PlainButton>
-        : <div className={shape}>{content}</div>}
-    </div>
-  )
-}
-
 function orderProblem(order: OrderRow): AttentionItem {
   return {
     kind: 'order',
@@ -159,79 +175,15 @@ function orderProblem(order: OrderRow): AttentionItem {
   }
 }
 
-const KINDS: Record<AttentionKind, { icon: IconName; tone: Tone }> = {
-  mail: { icon: 'Mail', tone: 'info' },
-  question: { icon: 'MessageCircleQuestion', tone: 'warning' },
-  claim: { icon: 'Unplug', tone: 'warning' },
-  order: { icon: 'CalendarX', tone: 'danger' },
-  run: { icon: 'CircleX', tone: 'danger' },
-  agent: { icon: 'Bot', tone: 'danger' },
-  rig: { icon: 'FolderX', tone: 'warning' },
-  health: { icon: 'HeartPulse', tone: 'warning' },
-  worker: { icon: 'Unplug', tone: 'warning' },
-}
-
-function Attention({ tour, title, icon, items, total, nothing }: {
-  tour: string
-  title: string
-  icon: IconName
-  items: AttentionItem[]
-  total: number
-  nothing: string
-}) {
-  return (
-    <Panel tour={tour} title={title} icon={icon} aside={total > 0 ? total : undefined}>
-      {items.length === 0
-        ? <Nothing>{nothing}</Nothing>
-        : (
-          <ul className="max-h-80 divide-y divide-(--color-border) overflow-y-auto">
-            {items.map((item, index) => <AttentionRow key={`${item.kind}-${(item.kind === 'worker' ? item.bead?.id : item.target ?? item.bead?.id) ?? index}`} item={item} />)}
-          </ul>
-        )}
-      {total > items.length && <p className="border-t border-(--color-border) px-4 py-2 text-xs text-(--color-fg-muted)">And {total - items.length} more.</p>}
-    </Panel>
-  )
-}
-
-function AttentionRow({ item }: { item: AttentionItem }) {
-  const { city, openTab } = useCity()
-  const { icon, tone } = KINDS[item.kind]
-  const tab = ({ mail: 'mail', order: 'orders', rig: 'rigs', agent: 'agents' } as Partial<Record<AttentionKind, string>>)[item.kind]
-  return (
-    <li className="flex gap-3 px-4 py-3">
-      <Icon name={icon} className={cn('mt-0.5 shrink-0', TONE_TEXT[tone])} />
-      <div className="min-w-0 flex-1 text-sm">
-        <div className="flex items-baseline justify-between gap-3">
-          {tab
-            ? <PlainButton onClick={() => openTab(tab)} className="min-w-0 truncate rounded-sm text-left font-medium hover:text-(--color-accent) hover:underline">{item.title}</PlainButton>
-            : <p className="min-w-0 truncate font-medium" title={item.title}>{item.title}</p>}
-          {item.at && <time dateTime={item.at} className="shrink-0 text-xs text-(--color-fg-muted)">{formatRelative(item.at)}</time>}
-        </div>
-        {item.detail && <p className="mt-0.5 break-words text-(--color-fg-muted)">{item.detail}</p>}
-        {item.bead && item.kind !== 'mail' && <BeadButton bead={item.bead} className="mt-1" />}
-        {item.kind === 'question' && item.target && (
-          <CopyCommand className="mt-2" label="Answer in its terminal" command={gcCommand(city.path, 'session', 'attach', item.target)} />
-        )}
-        {item.worker && (
-          <details className="mt-1.5">
-            <summary className="cursor-pointer text-xs text-(--color-fg-muted) hover:text-(--color-fg)">Likely causes and what to do</summary>
-            <div className="mt-2"><WorkerCauses worker={item.worker} cityPath={city.path} session={item.target} /></div>
-          </details>
-        )}
-      </div>
-    </li>
-  )
-}
-
 /** Work held by people, or by names the city does not know. */
 function Others({ items }: { items: WorkingItem[] }) {
   const others = items.filter(item => !item.agent_name)
   if (others.length === 0) return null
   return (
     <Panel title="In progress by others" icon="UserRound" aside={<Term id="claim">Claimed</Term>}>
-      <ul className="divide-y divide-(--color-border)">
+      <ul className="pb-2">
         {others.map(item => (
-          <li key={item.bead.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
+          <li key={item.bead.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-(--space-panel) py-2 text-sm">
             <BeadButton bead={item.bead} />
             <span className="text-(--color-fg-muted)">{item.assignee}, not an agent of this city</span>
           </li>

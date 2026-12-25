@@ -143,7 +143,7 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
       data-tour-item={change.name}
       className={[
         // The name of an imported change opens its dashboard and reaches over the whole card. The other buttons lie above it.
-        'relative border rounded-lg px-4 py-3 flex flex-col gap-2.5 transition-colors [&_button:not([data-card])]:relative',
+        'relative flex flex-col gap-(--space-stack) rounded-lg border p-(--space-panel) transition-colors [&_button:not([data-card])]:relative',
         change.is_archived
           ? 'border-(--color-border) bg-(--color-surface)/40 opacity-75'
           : 'border-(--color-border) bg-(--color-surface)/70 hover:border-(--color-border-strong)',
@@ -167,7 +167,7 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
               {change.name}
             </span>
           )}
-          <span className={`flex-shrink-0 rounded border px-1.5 py-0.5 text-2xs ${changeStatusClass(changeStatus)}`}>
+          <span className={`flex-shrink-0 rounded-sm border px-2 py-0.5 text-2xs ${changeStatusClass(changeStatus)}`}>
             {CHANGE_STATUS_LABELS[changeStatus]}
           </span>
           {beads.state === 'imported' && importedEpicId ? (
@@ -175,22 +175,22 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
               variant="ghost"
               size="xs"
               onClick={(e) => { e.stopPropagation(); openTask(importedEpicId) }}
-              className="px-1.5 text-2xs bg-(--color-accent-subtle) text-(--color-accent-text) border-(--color-accent-border) flex-shrink-0 hover:bg-(--color-accent-subtle)/80"
+              className="flex-shrink-0 border-(--color-accent-border) bg-(--color-accent-subtle) px-2 text-2xs text-(--color-accent-text) hover:bg-(--color-accent-subtle)/80"
             >
               imported → {importedEpicId}
             </Button>
           ) : beads.state === 'imported' ? (
-            <span className="text-2xs px-1.5 py-0.5 rounded bg-(--color-accent-subtle) text-(--color-accent-text) border border-(--color-accent-border) flex-shrink-0">
+            <span className="flex-shrink-0 rounded-sm border border-(--color-accent-border) bg-(--color-accent-subtle) px-2 py-0.5 text-2xs text-(--color-accent-text)">
               imported ({beadsTotal})
             </span>
           ) : beads.state === 'unknown' ? (
             <Tooltip label={beads.error}>
-              <span className="text-2xs px-1.5 py-0.5 rounded bg-(--color-warning-subtle) text-(--color-warning-fg) border border-(--color-warning)/40 flex-shrink-0">
+              <span className="flex-shrink-0 rounded-sm border border-(--color-warning)/40 bg-(--color-warning-subtle) px-2 py-0.5 text-2xs text-(--color-warning-fg)">
                 beads unknown
               </span>
             </Tooltip>
           ) : hasBeads && (
-            <span className="text-2xs px-1.5 py-0.5 rounded bg-(--color-surface-hi)/60 text-(--color-fg-subtle) flex-shrink-0">
+            <span className="flex-shrink-0 rounded-sm bg-(--color-surface-hi)/60 px-2 py-0.5 text-2xs text-(--color-fg-subtle)">
               not imported
             </span>
           )}
@@ -202,7 +202,7 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
       </div>
 
       {/* Progress bars */}
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-(--space-stack-tight)">
         {taskState.state === 'counted' ? (
           <ProgressBar done={taskState.done} total={taskState.total} label={beadsTotal > 0 ? 'spec' : undefined} />
         ) : taskState.state === 'unreadable' ? (
@@ -218,8 +218,8 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
       </div>
 
       {/* Artifact links + action row */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-(--space-inline)">
           <ArtifactLink
             label="proposal"
             present={change.has_proposal}
@@ -248,7 +248,7 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-(--space-inline)">
           {hasBeads && !isReadOnly && changeStatus !== 'complete' && beads.state !== 'unknown' && (
             <Button
               variant="ghost"
@@ -327,7 +327,7 @@ function DependencyChipRow({ label, links, direction, changesBySlug, onOpenEpic 
               onClick={(e) => { e.stopPropagation(); onOpenEpic(link.epic_id) }}
               aria-label={`${label} ${link.slug}, open epic ${link.epic_id}`}
               className={[
-                'px-1.5 text-2xs font-mono',
+                'px-2 text-2xs font-mono',
                 chipPalette,
                 archived ? 'opacity-60' : '',
               ].join(' ')}

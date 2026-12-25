@@ -96,7 +96,7 @@ function RebuildCard({ project }: { project: string }) {
 export function StaleIndexBanner({ project, status }: { project: string; status: GitnexusStatus }) {
   if (status.state !== 'stale') return null
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-(--color-warning)/40 bg-(--color-warning)/10 px-4 py-2 text-xs text-(--color-fg)">
+    <div className="flex items-center justify-between gap-3 border-b border-(--color-warning)/40 bg-(--color-warning)/10 px-(--space-page-x) py-2 text-xs text-(--color-fg)">
       <div>
         {describeStaleness(status)} Results may miss recent changes.
         <AnalyzeFailure error={status.analyze_error} />

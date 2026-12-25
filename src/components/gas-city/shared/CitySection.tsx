@@ -10,11 +10,13 @@ import { covers, needsMissingGc, useCity, type Consent } from './cityContext'
 import { Problems } from './Problems'
 
 /** Loading, error, incomplete and "would start something" states around one answer. */
-export function CitySection<T extends { info: SectionInfo }>({ query, needs = 'none', what, children }: {
+export function CitySection<T extends { info: SectionInfo }>({ query, needs = 'none', what, skeleton, children }: {
   query: UseQueryResult<T>
   needs?: Consent
   /** What this part shows, as in "Load agents". */
   what: string
+  /** Keeps the places of what comes, so that nothing jumps. */
+  skeleton?: ReactNode
   children: (data: T) => ReactNode
 }) {
   const { city } = useCity()
@@ -25,7 +27,7 @@ export function CitySection<T extends { info: SectionInfo }>({ query, needs = 'n
     if (state && state !== city.state) void queryClient.invalidateQueries({ queryKey: [GAS_CITY_KEY, 'list'] })
   }, [state, city.state, queryClient])
 
-  if (query.isPending) return <SectionSkeleton what={what} />
+  if (query.isPending) return <SectionSkeleton what={what}>{skeleton}</SectionSkeleton>
   if (query.isError) {
     return <ErrorState title={`Could not read ${what}`} description={errorText(query.error)} retry={() => void query.refetch()} />
   }
@@ -43,12 +45,14 @@ export function CitySection<T extends { info: SectionInfo }>({ query, needs = 'n
 
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error)
 
-function SectionSkeleton({ what }: { what: string }) {
+function SectionSkeleton({ what, children }: { what: string; children?: ReactNode }) {
   return (
     <div role="status" aria-label={`Loading ${what}`} className="space-y-3">
-      <Skeleton className="h-16 w-full" />
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-10 w-4/5" />
+      {children ?? <>
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-4/5" />
+      </>}
     </div>
   )
 }

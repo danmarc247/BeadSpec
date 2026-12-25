@@ -24,6 +24,7 @@ const rawPrimitiveExceptions = new Set([
 // Drawings of data, which no icon can replace.
 const drawings = new Set([
   'src/components/gas-city/shared/CitySkyline.tsx',
+  'src/components/gas-city/overview/House.tsx',
   'src/components/progress/TrendChart.tsx',
   'src/components/progress/TrendLine.tsx',
 ])

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { AgentRow } from '../../../bindings'
 import running from '../fixtures/running.json'
-import { districts, shortName, skyline, uptimeText } from './cityMapModel'
+import { districts, shortName, uptimeText } from './cityMapModel'
 
 const agents = running.list_city_agents.agents as AgentRow[]
 const rigs = running.list_gas_cities.cities[0].rigs
@@ -14,7 +14,6 @@ it('groups recorded agents by rig and counts the built-in helpers apart', () => 
     [null, ['sky', 'mayor'], 3],
   ])
   expect(places.reduce((sum, place) => sum + place.agents.length + place.helpers, 0)).toBe(agents.length)
-  expect(skyline(places, new Set())[1]).toEqual({ name: 'beta', gone: true, agents: ['suspended'] })
 })
 
 it('keeps agents of a rig the files do not mention', () => {

@@ -14,7 +14,10 @@ import { NoMatches } from '../filters/NoMatches'
 import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
+import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
+import { Toolbar } from '../ui/Toolbar'
+import { ViewHeader } from '../ui/ViewHeader'
 
 type ChangesTab = 'active' | 'archived'
 
@@ -43,11 +46,9 @@ function RefreshState({ project, refetch }: { project: string; refetch: () => vo
     return <Button size="xs" variant="secondary" disabled={isFetching} onClick={refetch}>Refresh changes</Button>
   }
   return isFetching && (
-    <span className="w-4 h-4 rounded-full border-2 border-(--color-accent) border-t-transparent motion-safe:animate-spin block" />
+    <span className="block h-4 w-4 rounded-full border-2 border-(--color-accent) border-t-transparent motion-safe:animate-spin" />
   )
 }
-
-// ── ChangesBrowser ────────────────────────────────────────────────────────────
 
 export function ChangesBrowser() {
   const project = useActiveProject()
@@ -106,22 +107,21 @@ export function ChangesBrowser() {
 
   if (!project) {
     return (
-      <div className="h-full flex items-center justify-center px-6">
-        <div className="text-center">
-          <div className="w-10 h-10 rounded-full bg-(--color-surface-hi) flex items-center justify-center mx-auto mb-3">
-            <Icon name="FileText" size="lg" className="text-(--color-fg-subtle)" />
-          </div>
-          <p className="text-sm font-medium text-(--color-fg-muted)">No project connected</p>
-          <p className="text-xs text-(--color-fg-subtle) mt-1">Connect a project to see its OpenSpec changes</p>
-        </div>
+      <div className="flex h-full flex-col">
+        <ViewHeader title="OpenSpec Changes" />
+        <EmptyState
+          icon={<Icon name="FileText" size="lg" />}
+          title="No project connected"
+          description="Connect a project to see its OpenSpec changes"
+        />
       </div>
     )
   }
 
   if (isLoading && allSummaries.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center">
-        <span className="w-6 h-6 rounded-full border-2 border-(--color-accent) border-t-transparent motion-safe:animate-spin block" />
+      <div className="flex h-full items-center justify-center">
+        <span className="block h-6 w-6 rounded-full border-2 border-(--color-accent) border-t-transparent motion-safe:animate-spin" />
       </div>
     )
   }
@@ -130,69 +130,67 @@ export function ChangesBrowser() {
 
   if (loadError && allSummaries.length === 0) {
     return (
-      <div className="p-6 space-y-3">
-        <p role="alert" className="text-sm text-(--color-fg-muted) break-words">{loadError}</p>
-        <Button size="xs" variant="secondary" onClick={() => void refetch()}>Retry</Button>
+      <div className="px-(--space-page-x) py-(--space-page-y)">
+        <ErrorState
+          title="Could not load OpenSpec changes"
+          description={loadError}
+          action={<Button size="xs" variant="secondary" onClick={() => void refetch()}>Retry</Button>}
+        />
       </div>
     )
   }
 
   if (allSummaries.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center px-6">
-        <div className="text-center">
-          <div className="w-10 h-10 rounded-full bg-(--color-surface-hi) flex items-center justify-center mx-auto mb-3">
-            <Icon name="FileText" size="lg" className="text-(--color-fg-subtle)" />
-          </div>
-          <p className="text-sm font-medium text-(--color-fg-muted)">No OpenSpec changes found</p>
-          <p className="text-xs text-(--color-fg-subtle) mt-1">
-            Run <code className="font-mono bg-(--color-surface-hi) px-1 rounded">openspec new change</code> to create one
-          </p>
-          {(isSshProject(project) || isWslProject(project)) && (
-            <Button size="xs" variant="secondary" className="mt-3" onClick={() => void refetch()}>
+      <div className="flex h-full flex-col">
+        <ViewHeader title="OpenSpec Changes" />
+        <EmptyState
+          icon={<Icon name="FileText" size="lg" />}
+          title="No OpenSpec changes found"
+          description="Run openspec new change to create one"
+          action={(isSshProject(project) || isWslProject(project)) ? (
+            <Button size="xs" variant="secondary" onClick={() => void refetch()}>
               Refresh changes
             </Button>
-          )}
-        </div>
+          ) : undefined}
+        />
       </div>
     )
   }
 
+  const summary = `${activeAll.length} active ${activeAll.length === 1 ? 'change' : 'changes'}${archivedAll.length > 0 ? ` · ${archivedAll.length} archived` : ''}`
+
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-(--color-border) flex-shrink-0">
-        <div>
-          <h2 className="text-base font-semibold text-(--color-fg)">OpenSpec Changes</h2>
-          <p className="text-xs text-(--color-fg-subtle) mt-0.5">
-            {activeAll.length} active {activeAll.length === 1 ? 'change' : 'changes'}
-            {archivedAll.length > 0 && ` · ${archivedAll.length} archived`}
-          </p>
-          {changedCount > 0 && (
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-(--color-fg-muted)">
-              <span role="status">{changedCount} changed since you last looked</span>
-              <Button variant="link" size="xs" className="h-auto p-0" onClick={() => void markAllSeen()}>Mark all as seen</Button>
-            </p>
-          )}
-        </div>
-        <RefreshState project={project} refetch={() => void refetch()} />
-      </div>
+    <div className="flex h-full flex-col overflow-hidden">
+      <ViewHeader
+        title="OpenSpec Changes"
+        description={summary}
+        actions={<RefreshState project={project} refetch={() => void refetch()} />}
+      />
 
       {loadError && (
-        <p role="alert" className="px-5 py-2 text-xs text-(--color-danger-fg) break-words border-b border-(--color-border)">
+        <p role="alert" className="border-b border-(--color-border) px-(--space-page-x) py-2 text-xs text-(--color-danger-fg) break-words">
           {loadError}
         </p>
       )}
 
       {beadsError && (
-        <div role="alert" className="flex items-center justify-between gap-2 px-5 py-2 text-xs bg-(--color-warning-subtle) text-(--color-warning-fg) border-b border-(--color-warning)/40">
+        <div role="alert" className="flex items-center justify-between gap-2 border-b border-(--color-warning)/40 bg-(--color-warning-subtle) px-(--space-page-x) py-2 text-xs text-(--color-warning-fg)">
           <span className="truncate">Beads status unavailable: {beadsError}</span>
           <Button size="xs" variant="ghost" onClick={() => void refetch()}>Retry</Button>
         </div>
       )}
 
-      <div className="flex shrink-0 px-5 pt-2.5">
-        <div role="tablist" aria-label="Change state" className="flex items-center rounded-lg bg-(--color-surface-hi)/40 p-0.5 border border-(--color-border)">
+      <Toolbar
+        label="Change views"
+        end={changedCount > 0 ? (
+          <p className="flex flex-wrap items-center gap-x-2 text-xs text-(--color-fg-muted)">
+            <span role="status">{changedCount} changed since you last looked</span>
+            <Button variant="link" size="xs" className="h-auto p-0" onClick={() => void markAllSeen()}>Mark all as seen</Button>
+          </p>
+        ) : undefined}
+      >
+        <div role="tablist" aria-label="Change state" className="flex items-center rounded-lg border border-(--color-border) bg-(--color-surface-hi)/40 p-0.5">
           <Button
             role="tab"
             aria-selected={tab === 'active'}
@@ -200,7 +198,7 @@ export function ChangesBrowser() {
             size="xs"
             onClick={() => setTab('active')}
             className={[
-              'h-auto px-2.5 py-1 border-0 rounded-md',
+              'h-auto rounded-md border-0 px-3 py-1',
               tab === 'active'
                 ? 'bg-(--color-surface) text-(--color-fg)'
                 : 'text-(--color-fg-subtle) hover:text-(--color-fg-muted)',
@@ -215,7 +213,7 @@ export function ChangesBrowser() {
             size="xs"
             onClick={() => setTab('archived')}
             className={[
-              'h-auto px-2.5 py-1 border-0 rounded-md',
+              'h-auto rounded-md border-0 px-3 py-1',
               tab === 'archived'
                 ? 'bg-(--color-surface) text-(--color-fg)'
                 : 'text-(--color-fg-subtle) hover:text-(--color-fg-muted)',
@@ -224,11 +222,11 @@ export function ChangesBrowser() {
             Archived ({archived.rows.length})
           </Button>
         </div>
-      </div>
-      <ViewFilterBar view={view} />
+      </Toolbar>
+      <ViewFilterBar view={view} className="px-(--space-page-x) py-2" />
 
       {/* Virtualized scrollable content */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-4">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-(--space-page-x) py-(--space-page-y)">
         {visibleItems.length === 0 ? (
           view.total > 0 ? <NoMatches view={view} /> : (
             <EmptyState

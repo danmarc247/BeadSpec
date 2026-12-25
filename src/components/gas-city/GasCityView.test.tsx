@@ -92,6 +92,30 @@ describe('a running city', () => {
     expect(text()).not.toMatch(/All quiet|no agent has a bead|Nothing is waiting|Nothing looks stuck/)
   })
 
+  it('lists what was finished in the last hours, and counts it per rig', async () => {
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
+    const event = (kind: string, minutes: number, id: string, rig: string) => ({
+      key: `${kind}-${id}`, city: null, at: ago(minutes), kind, actor: null, subject: id, detail: null, failure: false,
+      bead: { id, title: `Title of ${id}`, status: 'closed', issue_type: 'task', rig, project_path: null },
+    })
+    const events = [event('bead.closed', 10, 'al-1', 'alpha'), event('bead.closed', 70, 'al-2', 'alpha'), event('bead.created', 80, 'al-3', 'alpha'), event('bead.closed', 3000, 'al-4', 'alpha')]
+    await show({ ...running, list_city_activity: { ...running.list_city_activity, events } })
+    expect(text()).toContain('Title of al-1')
+    expect(text()).toContain('Title of al-2')
+    expect(text()).not.toMatch(/Title of al-[34]/)
+    expect(document.querySelector('[data-tour="gas-city-map"]')?.textContent).toContain('2 finished')
+    expect(document.querySelector('[aria-label="2 finished in the last 12 hours, by hour: 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1"]')).toBeTruthy()
+    await click(button(/^Beads finished/))
+    expect(hash().gasCityTab).toBe('activity')
+  })
+
+  it('does not call an unreadable log a quiet one', async () => {
+    const { info } = running.list_city_activity
+    await show({ ...running, list_city_activity: { ...running.list_city_activity, events: [], info: { ...info, partial: true } } })
+    expect(text()).toContain('The activity could not be read.')
+    expect(text()).not.toContain('No bead was closed')
+  })
+
   it('names the causes when a worker does not start on its task', async () => {
     const overview = running.get_city_overview
     const worker = { problem: 'idle', agent: 'alpha/worker', stops: 0, waiting: 0, provider: 'Claude Code', is_codex: false, model: null, sandboxed: null, evidence: [] }
@@ -214,6 +238,7 @@ describe('a city that is not running', () => {
     expect(text()).toContain('Rig beta is missing')
     for (const tab of CITY_TABS.filter(({ chat }) => !chat)) await openTab(tab.label)
     expect(gasCalls(calls).filter(call => call.args.loadDetails === true)).toEqual([])
+    expect(text()).not.toContain('Beads finished')
 
     await openTab('Convoys')
     expect(text()).toContain('the databases of the city and its 2 rigs')

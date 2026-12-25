@@ -14,22 +14,29 @@ export function Panel({ title, icon, aside, children, className, tour }: {
 }) {
   return (
     <Card data-tour={tour} className={cn('min-w-0', className)}>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-(--color-border) px-4 py-2.5">
-        <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-          {icon && <Icon name={icon} size="sm" className="shrink-0 text-(--color-fg-subtle)" />}
-          <span className="min-w-0 truncate">{title}</span>
-        </h3>
-        {aside && <div className="max-w-full shrink-0 text-xs text-(--color-fg-muted)">{aside}</div>}
-      </div>
+      <PanelTitle title={title} icon={icon} aside={aside} />
       {children}
     </Card>
+  )
+}
+
+/** The first line of a panel. The space below it separates, not a line. */
+export function PanelTitle({ title, icon, aside }: { title: ReactNode; icon?: IconName; aside?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-(--space-panel) pt-(--space-panel) pb-1">
+      <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+        {icon && <Icon name={icon} size="sm" className="shrink-0 text-(--color-fg-subtle)" />}
+        <span className="min-w-0 truncate">{title}</span>
+      </h3>
+      {aside && <div className="max-w-full shrink-0 text-xs text-(--color-fg-muted)">{aside}</div>}
+    </div>
   )
 }
 
 /** A quiet line for a part with nothing in it. */
 export function Nothing({ icon = 'Check', children }: { icon?: IconName; children: ReactNode }) {
   return (
-    <p className="flex items-center gap-2 px-4 py-4 text-sm text-(--color-fg-muted)">
+    <p className="flex items-center gap-2 px-(--space-panel) pt-2 pb-(--space-panel) text-sm text-(--color-fg-muted)">
       <Icon name={icon} size="sm" className="shrink-0 text-(--color-fg-subtle)" />
       {children}
     </p>

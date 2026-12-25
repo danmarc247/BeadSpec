@@ -14,7 +14,7 @@ export function RunsPanel() {
         : isError || !data.available ? <Nothing icon="CircleHelp">Gas City did not list its runs.</Nothing>
         : runs.length === 0 ? <Nothing icon="Workflow">{data.info.partial ? 'Gas City is still collecting its runs.' : 'No formula has run lately.'}</Nothing>
         : (
-          <ul className="divide-y divide-(--color-border)">
+          <ul className="pb-2">
             {runs.slice(0, SHOWN).map(run => <Run key={run.bead.id} run={run} />)}
           </ul>
         )}

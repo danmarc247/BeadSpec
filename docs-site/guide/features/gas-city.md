@@ -6,6 +6,16 @@ Without Gas City or without a city, the view shows [the steps to set it up](../i
 
 ![A task that no agent starts on](../../public/screenshots/gas-city-stuck.webp)
 
+## The overview
+
+The overview answers three questions, always in the same order:
+
+1. **What needs you?** Questions and mail for you, and agents or orders that are stuck or failing. When there is nothing, this is one short line.
+2. **What runs now?** A map of the city: a street for each project, and a house for each agent. Lit windows mean that the agent works on the issue next to it. A stuck, failing or paused agent has a mark, and its state in words.
+3. **What was finished?** The issues closed in the last 12 hours, also counted per hour and per project. If the activity log of the city does not go back that far, the overview shows for how many hours it does.
+
+Below the map, **Usage** lists city totals and an estimated breakdown across live sessions. Gas City reports aggregate totals only, so the per-session figures are estimates.
+
 ## Before you start a city
 
 **Create a city…** asks for a folder, a template and the coding tool, shows the command and runs `gc init`. Files that are already in the folder are kept. **Add an existing city…** puts the folder of a city on the list and starts it. Both are in the setup steps and later in the tab **Computer**.

@@ -78,8 +78,8 @@ export const useRigs = () => useCityQuery('rigs', 'city', (path, load) => unwrap
 export const useConvoys = () => useCityQuery('convoys', 'all', (path, load) => unwrap(commands.listCityConvoys(path, load)))
 export const useConvoy = (id: string) => useCityQuery('convoy', 'all', (path, load) => unwrap(commands.getCityConvoy(path, id, load)), id)
 export const useMail = () => useCityQuery('mail', 'city', (path, load) => unwrap(commands.listCityMail(path, load)))
-export const useActivity = (routine: boolean, allCities: boolean) =>
-  useCityQuery('activity', 'none', path => unwrap(commands.listCityActivity(path, routine, allCities)), `${routine} ${allCities}`)
+export const useActivity = (routine: boolean, allCities: boolean, enabled = true) =>
+  useCityQuery('activity', 'none', path => unwrap(commands.listCityActivity(path, routine, allCities)), `${routine} ${allCities}`, enabled)
 export const useUsage = () => useCityQuery('usage', 'none', path => unwrap(commands.getCityUsage(path)))
 export const useRuns = () => useCityQuery('runs', 'none', path => unwrap(commands.listCityRuns(path)))
 /** Only a running city counts. The numbers come from its log of model calls. */

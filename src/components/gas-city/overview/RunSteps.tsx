@@ -48,7 +48,7 @@ export function RunSteps({ run }: { run: RunRow }) {
       )}
       {steps.length === 0
         ? <p className="text-xs text-(--color-fg-muted)">Gas City lists no steps for this run.</p>
-        : <ul className="divide-y divide-(--color-border)">{steps.map(step => <Step key={step.bead.id} step={step} />)}</ul>}
+        : <ul className="min-w-0">{steps.map(step => <Step key={step.bead.id} step={step} />)}</ul>}
       {canChange && (
         <div className="flex flex-wrap gap-2">
           {!isOver(data.run.status) && <ActionButton action={cancelRunAction(run)} size="sm" about={name} />}
@@ -73,7 +73,7 @@ function Step({ step: { bead, status, assignee } }: { step: RunStep }) {
   // gc names the session. The list of agents knows whose it is.
   const session = useAgents().data?.agents.find(agent => agent.session?.id === assignee)?.session
   return (
-    <li className="flex items-center justify-between gap-3 py-1.5">
+    <li className="flex items-center justify-between gap-3 py-2">
       <div className="min-w-0">
         <BeadButton bead={bead} />
         {session && (

@@ -6,6 +6,8 @@ import { DiagramArrow, FactList } from '../../explainer/parts'
 import { HelpLink } from '../../help/HelpLink'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
+import { Section } from '../../ui/Section'
+import { Stack } from '../../ui/Stack'
 import { useToast } from '../../ui/useToast'
 import { EXAMPLE } from './example'
 import { MapDiagram } from './MapDiagram'
@@ -39,49 +41,43 @@ export function GitnexusAbout() {
   const { toast } = useToast()
   const open = (url: string) => { openUrl(url).catch(error => toast(`Could not open the link: ${String(error)}`)) }
   return (
-    <div data-tour="gitnexus-about" className="@container mx-auto w-full max-w-6xl space-y-8 p-5">
-      <section className="max-w-2xl">
-        <h2 className="text-xl font-semibold text-balance">GitNexus draws a map of your code</h2>
-        <p className="mt-2 text-sm leading-6 text-(--color-fg-muted)">
-          It is a separate, optional program. It reads your source code and records which function calls which. BeadSpec+ uses that map to show how code runs and what a change can break. All other parts of BeadSpec+ work without it.
-        </p>
-      </section>
+    <div data-tour="gitnexus-about" className="@container mx-auto w-full max-w-6xl px-(--space-page-x) py-(--space-page-y)">
+      <Stack gap="section">
+        <section className="max-w-(--width-text)">
+          <h2 className="text-xl font-semibold text-balance">GitNexus draws a map of your code</h2>
+          <p className="mt-2 text-sm leading-6 text-(--color-fg-muted)">
+            It is a separate, optional program. It reads your source code and records which function calls which. BeadSpec+ uses that map to show how code runs and what a change can break. All other parts of BeadSpec+ work without it.
+          </p>
+        </section>
 
-      <section>
-        <h3 className="mb-2 text-sm font-semibold">How code becomes a map</h3>
-        <MapDiagram />
-      </section>
+        <Section title="How code becomes a map">
+          <MapDiagram />
+        </Section>
 
-      <Example />
+        <Example />
 
-      <section>
-        <h3 className="mb-2 text-sm font-semibold">What it stores, and where</h3>
-        <FactList facts={STORED} />
-      </section>
+        <Section title="What it stores, and where">
+          <FactList facts={STORED} />
+        </Section>
 
-      <section>
-        <div className="mb-2 flex items-center gap-1">
-          <h3 className="text-sm font-semibold">What the map cannot tell you</h3>
-          <HelpLink topic="gitnexus.limits" />
-        </div>
-        <FactList facts={LIMITS} />
-      </section>
+        <Section title="What the map cannot tell you" actions={<HelpLink topic="gitnexus.limits" />}>
+          <FactList facts={LIMITS} />
+        </Section>
 
-      <section className="max-w-2xl text-sm">
-        <h3 className="mb-2 font-semibold">Free for noncommercial use only</h3>
-        <p className="leading-6 text-(--color-fg-muted)">
-          GitNexus is under the {GITNEXUS_LICENCE.name} licence. For commercial work you need a separate licence from its authors. BeadSpec+ has its own licence, does not contain GitNexus, and installs it only when you ask for it.
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button size="sm" leadingIcon={<Icon name="Scale" size="sm" />} onClick={() => open(GITNEXUS_LICENCE.url)}>Read the licence</Button>
-          <Button size="sm" variant="ghost" leadingIcon={<Icon name="Code" size="sm" />} onClick={() => open(GITNEXUS_HELP.source.url)}>{GITNEXUS_HELP.source.label}</Button>
-        </div>
-      </section>
+        <Section title="Free for noncommercial use only" className="max-w-(--width-text) text-sm">
+          <p className="leading-6 text-(--color-fg-muted)">
+            GitNexus is under the {GITNEXUS_LICENCE.name} licence. For commercial work you need a separate licence from its authors. BeadSpec+ has its own licence, does not contain GitNexus, and installs it only when you ask for it.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" leadingIcon={<Icon name="Scale" size="sm" />} onClick={() => open(GITNEXUS_LICENCE.url)}>Read the licence</Button>
+            <Button size="sm" variant="ghost" leadingIcon={<Icon name="Code" size="sm" />} onClick={() => open(GITNEXUS_HELP.source.url)}>{GITNEXUS_HELP.source.label}</Button>
+          </div>
+        </Section>
 
-      <section>
-        <h3 className="mb-2 text-sm font-semibold">Words you will see</h3>
-        <FactList facts={GITNEXUS_HELP.terms.map(({ term, meaning }) => ({ name: term, text: meaning }))} />
-      </section>
+        <Section title="Words you will see">
+          <FactList facts={GITNEXUS_HELP.terms.map(({ term, meaning }) => ({ name: term, text: meaning }))} />
+        </Section>
+      </Stack>
     </div>
   )
 }
@@ -91,11 +87,13 @@ const DISTANCE = ['Call it directly', 'Call those']
 function Example() {
   const count = EXAMPLE.callers.flat().length
   return (
-    <section>
-      <h3 className="mb-1 text-sm font-semibold">Example: what does changing <span className="font-mono">{EXAMPLE.target.name}</span> affect?</h3>
-      <p className="mb-3 max-w-2xl text-sm text-(--color-fg-muted)">
-        Harbor is a small invented app for a marina. This function saves a reservation for a berth.
-      </p>
+    <section className="flex flex-col gap-(--space-stack)">
+      <Stack gap="tight">
+        <h3 className="text-sm font-semibold">Example: what does changing <span className="font-mono">{EXAMPLE.target.name}</span> affect?</h3>
+        <p className="max-w-(--width-text) text-sm text-(--color-fg-muted)">
+          Harbor is a small invented app for a marina. This function saves a reservation for a berth.
+        </p>
+      </Stack>
       <Flow className="grid items-center gap-3 @sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
         <Column title="You change" functions={[EXAMPLE.target]} changed />
         {EXAMPLE.callers.map((functions, step) => (
@@ -105,7 +103,7 @@ function Example() {
           </Fragment>
         ))}
       </Flow>
-      <div className="mt-3 max-w-2xl space-y-2 text-sm leading-6">
+      <div className="max-w-(--width-text) space-y-2 text-sm leading-6">
         <p>
           <strong className="font-semibold">{count} functions, low risk.</strong>{' '}
           <span className="text-(--color-fg-muted)">
@@ -121,7 +119,7 @@ function Example() {
 function Column({ title, functions, changed = false }: { title: string; functions: readonly { name: string; file: string }[]; changed?: boolean }) {
   return (
     <div className="min-w-0">
-      <p className="mb-1.5 text-xs text-(--color-fg-muted)">{title}</p>
+      <p className="mb-2 text-xs text-(--color-fg-muted)">{title}</p>
       <ul className="space-y-2">
         {functions.map(({ name, file }) => (
           <li key={name} className={`rounded-md border bg-(--color-surface) shadow-(--shadow-panel) px-3 py-2 ${changed ? 'border-(--color-accent)' : 'border-transparent'}`}>

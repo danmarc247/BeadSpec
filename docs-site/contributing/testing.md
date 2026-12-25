@@ -114,7 +114,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `leftovers` | `off`, `on` (finished OpenSpec changes and issues that look forgotten, for **Clean up**) |
 | `packs` | Packs of the city and the registry: `some`, `none` (only the built-in ones), `broken` (a changed download), `saved` (no connection, older list), `unreachable` (no connection and no list), `no-git`, `refused` (a change does not fit the city), `taken-back` (a change fails and is undone) |
-| `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
+| `gascity` | `running`, `busy` (four rigs, ten agents at work), `stuck` (questions, failing agents), `small` (one rig), `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `needs` | `default`, `none`, `failing`: what waits in **Needs you** |
 | `ruflo` | `on`, `off` |
 | `rufloPart` | `on`, `off` (the part is switched off in the settings; `ruflo=off` means that it is not installed) |
@@ -151,7 +151,7 @@ The code is in `src/demo/`:
 | `filterTasks.ts` | Filter rules of `list_tasks`, checked against Rust with `test-data/list-tasks-cases.json` |
 | `finishedWork.ts` | Agents that finish work, for the notifications |
 | `packs.ts` | Packs of the registry and of the invented city |
-| `gascity.ts`, `gitnexus.ts`, `traceability.ts` | The invented Gas City, code index, and commits with their pull requests |
+| `gascity.ts`, `cityScenes.ts`, `gitnexus.ts`, `traceability.ts` | The invented Gas City, code index, and commits with their pull requests |
 | `locations.ts` | Folders, hosts and WSL distributions for adding a project |
 | `chat.ts` | Slack and Discord for the invented city |
 | `trackers.ts` | The issue tracker, from the same data as the mock servers |

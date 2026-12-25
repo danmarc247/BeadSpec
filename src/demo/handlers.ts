@@ -9,6 +9,7 @@ import { createFinishedWork } from './finishedWork'
 import { createCliHandlers } from './cli'
 import { OPENSPEC_REPORTS, openSpecSetup } from './openspecSetup'
 import { createChatHandlers } from './chat'
+import { stageCity } from './cityScenes'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
 import { createAgentAppHandlers } from './agentApps'
@@ -114,11 +115,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
   }
 
   const locations = createLocationHandlers(options, capabilities)
-  const cityHandlers = createGasCityHandlers(
-    scenario === 'openspec-only' || scenario === 'beads-only' || (options.has === 'nothing' && gascity === 'running') ? 'none' : gascity,
-    options.packs,
-    project,
-  )
+  const cityOption = scenario === 'openspec-only' || scenario === 'beads-only' || (options.has === 'nothing' && gascity === 'running') ? 'none' : gascity
+  const cityHandlers = stageCity(cityOption, createGasCityHandlers(cityOption, options.packs, project))
 
   return {
     ...createChatHandlers(options.chat),

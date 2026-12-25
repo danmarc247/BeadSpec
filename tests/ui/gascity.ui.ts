@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, openTab, openView, test } from './demo'
 import { accessibilityProblems } from './accessibility'
+import { auditRegionContrast } from './contrast'
 
 const pastTheEdge = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -12,6 +13,42 @@ test('the overview says what runs, what needs you and what is stuck', async ({ p
   await expect(page.getByText('Email or text message for skippers?')).toBeVisible()
   await expect(page.getByText('harbor/coder-2 is not getting started')).toBeVisible()
   await expect(page.getByText('Order refresh-tide-tables did not succeed')).toBeVisible()
+  await expect(page.getByText('By session (estimated)')).toBeVisible()
+})
+
+test('a stuck city shows its problems first, a calm one goes straight to the map', async ({ page, openDemo }) => {
+  const top = async (area: string) => (await page.locator(`[data-tour=${area}]`).boundingBox())!
+  await openDemo({ gascity: 'stuck' })
+  await openView(page, 'Gas City')
+  await expect(page.getByText('tidepool/coder-1 asks for permission')).toBeVisible()
+  expect((await top('gas-city-needs-you')).height).toBeGreaterThan(150)
+  expect((await top('gas-city-map')).y).toBeGreaterThan((await top('gas-city-needs-you')).y)
+  await openDemo({ gascity: 'busy' })
+  await openView(page, 'Gas City')
+  await expect(page.getByText('Nothing is waiting for you.')).toBeVisible()
+  expect((await top('gas-city-needs-you')).height).toBeLessThan(40)
+  const agents = page.getByRole('list', { name: 'Agents of harbor' }).getByRole('listitem')
+  await expect(agents).toHaveCount(6)
+  await expect(agents.last()).toContainText('Idle')
+  await page.getByRole('button', { name: /^Beads finished/ }).click()
+  await expect(page.getByRole('tab', { name: 'Activity' })).toHaveAttribute('aria-selected', 'true')
+})
+
+test('the parts of the overview share their edges and fit, in every density', async ({ page, openDemo }) => {
+  for (const width of [1440, 720, 520]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const density of ['compact', 'default', 'comfortable']) {
+      await openDemo({ gascity: 'stuck', density })
+      await openView(page, 'Gas City')
+      const panel = page.getByRole('tabpanel')
+      await expect(panel.getByText('Agent time')).toBeVisible()
+      const edges = await Promise.all([
+        page.getByRole('heading', { name: 'port-city' }), panel.getByText('3 things need you'), panel.locator('[data-tour=gas-city-map]'),
+      ].map(async part => Math.round((await part.boundingBox())!.x)))
+      expect(new Set(edges).size, `${density} at ${width}: ${edges.join(', ')}`).toBe(1)
+      expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth), `${density} at ${width}`).toBe(0)
+    }
+  }
 })
 
 test('a task that no agent starts on is listed once, with causes, and its agent is not called idle', async ({ page, openDemo }) => {
@@ -127,6 +164,18 @@ for (const [gascity, text] of [
 }
 
 for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
+  test(`the overview is readable, ${theme} theme`, async ({ page, openDemo }) => {
+    for (const gascity of ['busy', 'stuck', 'small']) {
+      await openDemo({ theme, gascity })
+      await openView(page, 'Gas City')
+      await expect(page.getByText('Agent time')).toBeVisible()
+      const { checked, failures } = await auditRegionContrast(page, '[role=tabpanel]')
+      expect(checked).toBeGreaterThan(20)
+      expect(failures, gascity).toEqual([])
+      expect(await accessibilityProblems(page, '[role=tabpanel]')).toEqual([])
+    }
+  })
+
   test(`the causes and the repeated mail are readable, ${theme} theme`, async ({ page, openDemo }) => {
     await openDemo({ theme })
     await openView(page, 'Gas City')
