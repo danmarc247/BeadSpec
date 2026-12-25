@@ -11,8 +11,6 @@ import { KpiBar } from '../filters/KpiBar'
 import { usePersistedGroupBy } from '../../hooks/usePersistedGroupBy'
 import { TaskListPanel } from '../task-list/TaskListPanel'
 import { NotificationBell } from '../notifications/NotificationBell'
-import { RigBadge } from '../gas-city/RigBadge'
-import { GitnexusBadge } from '../gitnexus/GitnexusBadge'
 import { OutdatedToolsIndicator } from './OutdatedToolsIndicator'
 import { RefreshButton } from './RefreshButton'
 import { LiveModeToggle } from './LiveModeToggle'
@@ -58,6 +56,8 @@ const PAGES: Partial<Record<TopLevelView, ComponentType>> = {
 const BeadsSetup = onDemand(async () => (await import('../setup/BeadsSetup')).BeadsSetup)
 const ConnectionFailed = onDemand(async () => (await import('../projects/ConnectionFailed')).ConnectionFailed)
 const DoltSyncIndicator = onDemand(async () => (await import('./DoltSyncIndicator')).DoltSyncIndicator)
+const RigBadge = onDemand(async () => (await import('../gas-city/RigBadge')).RigBadge)
+const GitnexusBadge = onDemand(async () => (await import('../gitnexus/GitnexusBadge')).GitnexusBadge)
 /** Views that need the issues of the project. */
 const ISSUE_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'focus', 'ready', 'board', 'health'])
 
