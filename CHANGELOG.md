@@ -14,6 +14,8 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - Per-project permission levels (**View only**, **Normal**, **Full**) enforced in the backend and UI, defaulting remote SSH and shared-server projects to **View only**
 - Per-project integration overrides in **Settings > Integrations** so OpenSpec, Gas City, GitNexus, Ruflo, Git and Issue trackers can be switched on or off per project
 - Curated **Extensions** catalogue in **Settings > Integrations** with ecosystem filters, licences, verification dates, access scopes and command confirmation previews
+- Unified **Environments & Web View** settings page listing local, WSL, `~/.ssh/config`, saved remote SSH hosts, and the demo environment with on-demand OS/arch/PATH health checks, loopback SSH port forwarding (`SshForward`), and remote GitNexus over SSH
+- Opt-in **Web View companion server** bound strictly to `127.0.0.1` with per-session bearer token authentication, cross-origin rejection, HTTP/SSE transport shim, installable PWA manifest, and copyable Tailscale Serve / `ssh -L` commands
 - Dedicated guide pages for **GitNexus** (index status, Code flows, Symbol page, and Impact) and **Large projects** (snapshots, virtualization, limits, Live Mode, and safe `bd gc --skip-decay` compaction)
 - Automated documentation checks for internal links and images (`bun run docs:check-links`) and keyboard shortcut parity against `src/lib/shortcuts.ts`
 - **Privacy** in the help and the guide lists every connection of BeadSpec+, what is sent and what switches it on. Automated tests fail on unreviewed hosts, network libraries or spawned commands

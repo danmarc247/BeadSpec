@@ -62,7 +62,14 @@ pub(super) async fn locate(
     project_path: &str,
     settings_path: &str,
 ) -> Result<(PathBuf, Repo), GitnexusError> {
-    super::index::reject_remote(project_path)?;
+    if let Some(ssh) =
+        crate::ssh::SshWorkspace::parse(project_path).map_err(GitnexusError::other)?
+    {
+        let binary = runner::find_binary_in_ssh(&ssh, settings_path)
+            .await
+            .ok_or_else(GitnexusError::not_installed)?;
+        return Ok((binary, Repo::resolve(project_path).await?));
+    }
     if let Some(wsl) =
         crate::wsl::WslWorkspace::parse(project_path).map_err(GitnexusError::other)?
     {

@@ -1,5 +1,5 @@
 import { emit } from '@tauri-apps/api/event'
-import type { NotesPlace, ProjectBackendStatus, ProjectCapabilities, WriteResult } from '../bindings'
+import type { EnvironmentEntry, EnvironmentHealth, NotesPlace, ProjectBackendStatus, ProjectCapabilities, WebCompanionStatus, WriteResult } from '../bindings'
 import {
   EVENTS, FORMULAS, HOME_MEMORY, MEMORY, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, demoProjectPath, demoProjects, hoursAgo,
 } from './data'
@@ -133,6 +133,15 @@ export function createHandlers(
   }
 
   const locations = createLocationHandlers(options, capabilities)
+  let companionState: WebCompanionStatus = {
+    running: false,
+    bind_addr: null,
+    port: null,
+    url: null,
+    token: null,
+    tailscale_command: null,
+    ssh_tunnel_command: null,
+  }
   const cityOption = scenario === 'openspec-only' || scenario === 'beads-only' || (options.has === 'nothing' && gascity === 'running') ? 'none' : gascity
   const cityHandlers = stageCity(cityOption, createGasCityHandlers(cityOption, options.packs, project))
 
@@ -459,6 +468,75 @@ export function createHandlers(
     },
 
     // Desktop integration
+    listEnvironments: (savedHosts): EnvironmentEntry[] => {
+      const entries: EnvironmentEntry[] = [
+        { id: 'local', kind: 'local', label: 'This computer', address: '', source: 'local', default_distro: null, running: true },
+      ]
+      if (options.wsl !== 'off') {
+        entries.push({ id: 'wsl:Ubuntu', kind: 'wsl', label: 'WSL · Ubuntu', address: 'wsl://Ubuntu/', source: 'wsl', default_distro: true, running: true })
+      }
+      const sshHosts = [...new Set(['build-box', 'staging', ...(savedHosts ?? [])].map(h => h.trim()).filter(Boolean))]
+      for (const host of sshHosts) {
+        entries.push({
+          id: `ssh:${host}`,
+          kind: 'remote_ssh',
+          label: host,
+          address: `ssh://${host}/`,
+          source: host === 'build-box' || host === 'staging' ? 'ssh_config' : 'saved',
+          default_distro: null,
+          running: null,
+        })
+      }
+      entries.push({ id: 'demo', kind: 'demo', label: 'Sample project (Demo)', address: 'demo', source: 'demo', default_distro: null, running: true })
+      return entries
+    },
+    checkEnvironmentHealth: (environmentId): EnvironmentHealth => {
+      const checked_at = '2026-12-25T00:00:00Z'
+      if (environmentId === 'local') {
+        return { id: environmentId, status: 'reachable', os: 'linux', arch: 'x86_64', login_path: '/usr/local/bin:/usr/bin', detail: null, checked_at }
+      }
+      if (environmentId === 'demo') {
+        return { id: environmentId, status: 'reachable', os: 'demo', arch: 'virtual', login_path: null, detail: 'Built-in sample environment.', checked_at }
+      }
+      if (environmentId.startsWith('wsl:')) {
+        return { id: environmentId, status: 'reachable', os: 'Linux', arch: 'x86_64', login_path: '/usr/local/bin:/usr/bin', detail: null, checked_at }
+      }
+      if (environmentId.startsWith('ssh:')) {
+        return { id: environmentId, status: 'reachable', os: 'Linux', arch: 'x86_64', login_path: '/home/dev/.local/bin:/usr/local/bin:/usr/bin', detail: null, checked_at }
+      }
+      return fail(`Unknown environment '${environmentId}'`)
+    },
+    startWebCompanion: (port, bindHost): WebCompanionStatus => {
+      const host = (bindHost ?? '127.0.0.1').trim()
+      if (host !== '127.0.0.1') {
+        return fail(`Refused bind address '${host}': companion server must bind strictly to 127.0.0.1`)
+      }
+      const chosenPort = port && port > 0 ? port : 43173
+      const url = `http://127.0.0.1:${chosenPort}`
+      companionState = {
+        running: true,
+        bind_addr: `127.0.0.1:${chosenPort}`,
+        port: chosenPort,
+        url,
+        token: 'demo-companion-token-0123456789abcdef',
+        tailscale_command: `tailscale serve --bg ${url}`,
+        ssh_tunnel_command: `ssh -L ${chosenPort}:127.0.0.1:${chosenPort} <host>`,
+      }
+      return companionState
+    },
+    stopWebCompanion: (): WebCompanionStatus => {
+      companionState = {
+        running: false,
+        bind_addr: null,
+        port: null,
+        url: null,
+        token: null,
+        tailscale_command: null,
+        ssh_tunnel_command: null,
+      }
+      return companionState
+    },
+    webCompanionStatus: (): WebCompanionStatus => companionState,
     showMainWindow: () => null,
     getShortcutStatus: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: options.shortcut === 'free' }),
     registerQuickCaptureShortcut: () => null,

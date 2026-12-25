@@ -14,6 +14,8 @@ import type {
   ChangeInfo,
   ChangeProgress,
   ChangeSummariesResponse,
+  EnvironmentEntry,
+  EnvironmentHealth,
   EpicReadySnapshot,
   GitnexusAnalyzeProgress,
   GitnexusImpact,
@@ -44,6 +46,7 @@ import type {
   ToolsEnvironmentReport,
   ValidationHistoryEntry,
   ValidationResult,
+  WebCompanionStatus,
   WorkerFinding,
 } from './bindings'
 
@@ -293,4 +296,24 @@ export function applyCodingAgentChange(
   token: string,
 ): Promise<AgentActionResult> {
   return unwrap(commands.applyCodingAgentChange(targetPath, agentId, action, replaceOwn, token))
+}
+
+export function listEnvironments(savedHosts: string[] | null = null): Promise<EnvironmentEntry[]> {
+  return unwrap(commands.listEnvironments(savedHosts))
+}
+
+export function checkEnvironmentHealth(environmentId: string): Promise<EnvironmentHealth> {
+  return unwrap(commands.checkEnvironmentHealth(environmentId))
+}
+
+export function startWebCompanion(port: number | null = null, bindHost: string | null = '127.0.0.1'): Promise<WebCompanionStatus> {
+  return unwrap(commands.startWebCompanion(port, bindHost))
+}
+
+export function stopWebCompanion(): Promise<WebCompanionStatus> {
+  return unwrap(commands.stopWebCompanion())
+}
+
+export function webCompanionStatus(): Promise<WebCompanionStatus> {
+  return unwrap(commands.webCompanionStatus())
 }

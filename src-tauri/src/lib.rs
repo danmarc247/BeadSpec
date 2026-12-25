@@ -14,6 +14,7 @@ pub mod db;
 mod desktop_stores;
 pub mod editors;
 pub mod env_fix;
+pub mod environments;
 pub mod events;
 pub mod follow;
 pub mod gascity;
@@ -47,6 +48,7 @@ pub mod tools;
 pub mod traceability;
 pub mod trackers;
 pub mod tray;
+pub mod web_companion;
 pub(crate) mod wsl;
 
 use std::sync::{Arc, Mutex};
@@ -128,6 +130,11 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::locations::look_at_environment,
         commands::locations::list_ssh_hosts,
         commands::locations::list_wsl_distributions,
+        commands::environments::list_environments,
+        commands::environments::check_environment_health,
+        commands::web_companion::start_web_companion,
+        commands::web_companion::stop_web_companion,
+        commands::web_companion::web_companion_status,
         commands::locations::preview_beads_setup,
         commands::locations::run_beads_setup,
         commands::project::list_ssh_city_rigs,
@@ -415,6 +422,7 @@ pub fn run() {
         .manage(commands::needs_you::ReplyCache::default())
         .manage(Arc::new(seen::plans::TextCache::default()))
         .manage(self_update::SelfUpdate::default())
+        .manage(web_companion::WebCompanion::default())
         .setup(move |app| {
             builder.mount_events(app)?;
             let data_dir = app.path().app_data_dir().ok();
@@ -524,6 +532,7 @@ pub fn run() {
 
 /// Ends what BeadSpec+ started.
 async fn stop_programs(app: &tauri::AppHandle) {
+    app.state::<web_companion::WebCompanion>().stop().await;
     follow::window::stop(app).await;
     if let Some(runs) = app.try_state::<Arc<agent_runs::AgentRunManager>>() {
         runs.stop_all().await;

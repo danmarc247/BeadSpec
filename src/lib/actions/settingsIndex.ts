@@ -69,6 +69,14 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
     { label: 'Search past sessions', words: 'cass history transcript conversation' },
   ] },
   { section: 'Agent environments', keywords: 't3 code paseo herdr rex paradev superset openchamber orca open in', settings: [] },
+  {
+    section: 'Environments & Web View',
+    keywords: 'ssh wsl remote local demo companion pwa tailscale loopback web view',
+    settings: [
+      { label: 'Saved SSH hosts', words: 'remote linux host add' },
+      { label: 'Web View companion server', words: 'http sse loopback 127.0.0.1 tailscale pwa' },
+    ],
+  },
   { section: 'Editor', keywords: 'open file', settings: [{ label: 'Open files in', words: 'editor program arguments line vs code cursor zed sublime jetbrains idea' }] },
   {
     section: 'Binary Paths', keywords: 'program command location diagnostics error log',

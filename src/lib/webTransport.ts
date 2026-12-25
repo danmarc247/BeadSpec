@@ -1,0 +1,130 @@
+/**
+ * Compact HTTP/SSE transport shim for the opt-in loopback Web View companion server.
+ * Mirrors `src/demo/ipc.ts` dispatch, sending the per-session bearer token exclusively
+ * in the `Authorization` header (never in URL query parameters).
+ */
+
+export interface WebTransportConfig {
+  /** Base origin of the companion server, e.g. `http://127.0.0.1:43173` or `""` for same-origin. */
+  baseUrl: string
+  /** Per-session bearer token copied from Settings. */
+  token: string
+  /** Optional custom fetch implementation for tests. */
+  fetchImpl?: typeof fetch
+}
+
+export interface CompanionEvent {
+  event: string
+  data: string
+}
+
+export interface CompanionHealth {
+  status: string
+  version: string
+  bind_addr: string
+}
+
+export const toWireCommand = (name: string): string =>
+  name.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`)
+
+function authHeaders(token: string, extra?: Record<string, string>): Record<string, string> {
+  return {
+    Authorization: `Bearer ${token}`,
+    ...extra,
+  }
+}
+
+export function createWebTransport(config: WebTransportConfig) {
+  const base = config.baseUrl.replace(/\/+$/, '')
+  const runFetch = config.fetchImpl ?? globalThis.fetch
+
+  async function health(): Promise<CompanionHealth> {
+    const res = await runFetch(`${base}/api/health`, {
+      method: 'GET',
+      headers: authHeaders(config.token),
+      credentials: 'omit',
+    })
+    if (!res.ok) {
+      throw new Error(`Companion health check failed (${res.status})`)
+    }
+    return res.json() as Promise<CompanionHealth>
+  }
+
+  async function invoke<T = unknown>(command: string, args: Record<string, unknown> = {}): Promise<T> {
+    const wire = toWireCommand(command)
+    const res = await runFetch(`${base}/api/invoke/${encodeURIComponent(wire)}`, {
+      method: 'POST',
+      headers: authHeaders(config.token, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify(args),
+      credentials: 'omit',
+    })
+    if (res.status === 401) throw new Error('Companion server rejected the session token.')
+    if (res.status === 403) throw new Error('Companion server rejected a cross-origin request.')
+    const payload = (await res.json()) as { status: 'ok'; data: T } | { status: 'error'; error: unknown }
+    if (payload.status === 'error') {
+      throw payload.error
+    }
+    return payload.data
+  }
+
+  /**
+   * Streams Server-Sent Events from `/api/events` using `fetch` so the bearer token
+   * stays in the `Authorization` header and never appears in the URL.
+   */
+  function subscribeEvents(
+    onEvent: (event: CompanionEvent) => void,
+    onError?: (error: unknown) => void,
+  ): () => void {
+    const controller = new AbortController()
+    ;(async () => {
+      try {
+        const res = await runFetch(`${base}/api/events`, {
+          method: 'GET',
+          headers: authHeaders(config.token, { Accept: 'text/event-stream' }),
+          signal: controller.signal,
+          credentials: 'omit',
+        })
+        if (!res.ok || !res.body) {
+          throw new Error(`Companion event stream failed (${res.status})`)
+        }
+        const reader = res.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ''
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          buffer += decoder.decode(value, { stream: true })
+          const blocks = buffer.split('\n\n')
+          buffer = blocks.pop() ?? ''
+          for (const block of blocks) {
+            const parsed = parseSseBlock(block)
+            if (parsed) onEvent(parsed)
+          }
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          onError?.(error)
+        }
+      }
+    })()
+    return () => controller.abort()
+  }
+
+  return { health, invoke, subscribeEvents }
+}
+
+export function parseSseBlock(block: string): CompanionEvent | null {
+  let event = 'message'
+  const dataLines: string[] = []
+  for (const rawLine of block.split('\n')) {
+    const line = rawLine.replace(/\r$/, '')
+    if (!line || line.startsWith(':')) continue
+    if (line.startsWith('event:')) {
+      event = line.slice(6).trim()
+    } else if (line.startsWith('data:')) {
+      dataLines.push(line.slice(5).trimStart())
+    }
+  }
+  if (dataLines.length === 0) return null
+  return { event, data: dataLines.join('\n') }
+}

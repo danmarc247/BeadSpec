@@ -54,6 +54,7 @@ it('the backend opens connections in the reviewed places only', () => {
     'gascity/packs/catalogue.rs: 1', // `registry.gascity.com` and any HTTPS pack registry in `~/.gc/registries.toml`
     'tools/latest.rs: 1', // newest versions
     'trackers/client.rs: 1', // the issue tracker that the user connects
+    'web_companion.rs: 1', // opt-in Web View companion server bound strictly to 127.0.0.1
   ])
 })
 
@@ -79,6 +80,7 @@ it('tools are started in the reviewed places only, with their usage statistics o
     'gitnexus/runner.rs: 1', // gitnexus
     'launch.rs: 1', // programs that the user opens, which keep their own settings
     'openspec_worktrees.rs: 2', // git and bd worktree management for OpenSpec changes
+    'ssh.rs: 1', // explicit loopback-only SSH local port forward (SshForward)
     'tools/exec.rs: 1', // installers and All commands
     'wsl.rs: 2', // wsl.exe, where `wsl_exec_argv` passes the switches on
   ])
@@ -89,6 +91,7 @@ it('tools are started in the reviewed places only, with their usage statistics o
     'gascity/contexts/auth.rs: 1',
     'gitnexus/runner.rs: 1',
     'openspec_worktrees.rs: 2',
+    'ssh.rs: 1',
     'tools/exec.rs: 1',
   ])
   expect(usesOf(/tool_privacy::assignments\(\)/g)).toEqual(['ssh.rs: 1', 'wsl.rs: 1'])

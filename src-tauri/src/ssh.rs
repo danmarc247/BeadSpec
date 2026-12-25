@@ -1,7 +1,9 @@
 //! Remote checkouts reached through the user's OpenSSH configuration.
 use crate::bd::runner::{spawn_managed_full, ManagedOutput};
+use crate::tool_privacy::WithoutStatistics;
 use crate::wsl::quote_posix;
 use std::fmt;
+use std::process::Stdio;
 use std::time::Duration;
 
 #[derive(Clone, Debug)]
@@ -336,6 +338,153 @@ pub(crate) fn remote_command(path: &str, args: &[&str]) -> Result<String, String
     ))
 }
 
+/// Explicit loopback-only SSH local port forward (`-L 127.0.0.1:<local>:127.0.0.1:<remote>`).
+/// Regular `SshWorkspace` command invocations always pass `ClearAllForwardings=yes`;
+/// only `SshForward` opens a tunnel, and both ends are strictly bound to `127.0.0.1`.
+#[allow(dead_code)]
+#[derive(Debug)]
+pub(crate) struct SshForward {
+    destination: String,
+    ssh_port: Option<u16>,
+    local_port: u16,
+    remote_port: u16,
+    child: Option<tokio::process::Child>,
+}
+
+#[allow(dead_code)]
+impl SshForward {
+    /// Build the exact `ssh` argv for a loopback-only local port forward.
+    pub(crate) fn forward_args(
+        destination: &str,
+        ssh_port: Option<u16>,
+        local_port: u16,
+        remote_port: u16,
+    ) -> Result<Vec<String>, String> {
+        if local_port == 0 || remote_port == 0 {
+            return Err("SSH forward ports must be between 1 and 65535".into());
+        }
+        let parsed = SshWorkspace::parse(&format!("ssh://{destination}/"))?
+            .ok_or("Invalid SSH destination")?;
+        if parsed.port().is_some() {
+            return Err("Pass the SSH port separately instead of inside the destination".into());
+        }
+        let spec = format!("127.0.0.1:{local_port}:127.0.0.1:{remote_port}");
+        let mut args = vec![
+            "-N".to_owned(),
+            "-T".to_owned(),
+            "-a".to_owned(),
+            "-x".to_owned(),
+            "-o".to_owned(),
+            "BatchMode=yes".to_owned(),
+            "-o".to_owned(),
+            "StrictHostKeyChecking=yes".to_owned(),
+            "-o".to_owned(),
+            "ExitOnForwardFailure=yes".to_owned(),
+            "-o".to_owned(),
+            "RemoteCommand=none".to_owned(),
+            "-o".to_owned(),
+            "PermitLocalCommand=no".to_owned(),
+            "-o".to_owned(),
+            "ConnectTimeout=8".to_owned(),
+            "-L".to_owned(),
+            spec,
+        ];
+        if let Some(port) = ssh_port {
+            if port == 0 {
+                return Err("Invalid SSH port".into());
+            }
+            args.push("-p".to_owned());
+            args.push(port.to_string());
+        }
+        args.push("--".to_owned());
+        args.push(parsed.destination().to_owned());
+        Ok(args)
+    }
+
+    /// Start a loopback-only SSH tunnel for `workspace` forwarding `local_port -> remote_port`.
+    pub(crate) fn start(
+        workspace: &SshWorkspace,
+        local_port: u16,
+        remote_port: u16,
+    ) -> Result<Self, String> {
+        Self::start_with_program(
+            "ssh",
+            workspace.destination(),
+            workspace.port(),
+            local_port,
+            remote_port,
+        )
+    }
+
+    pub(crate) fn start_with_program(
+        program: &str,
+        destination: &str,
+        ssh_port: Option<u16>,
+        local_port: u16,
+        remote_port: u16,
+    ) -> Result<Self, String> {
+        let args = Self::forward_args(destination, ssh_port, local_port, remote_port)?;
+        let mut command = tokio::process::Command::new(program);
+        crate::bd::runner::apply_no_window(&mut command);
+        let child = command
+            .args(&args)
+            .without_statistics()
+            .current_dir(std::env::temp_dir())
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .map_err(|error| format!("Cannot start SSH port forward to {destination}: {error}"))?;
+        Ok(Self {
+            destination: destination.to_owned(),
+            ssh_port,
+            local_port,
+            remote_port,
+            child: Some(child),
+        })
+    }
+
+    pub(crate) fn local_port(&self) -> u16 {
+        self.local_port
+    }
+
+    pub(crate) fn remote_port(&self) -> u16 {
+        self.remote_port
+    }
+
+    pub(crate) fn destination(&self) -> &str {
+        &self.destination
+    }
+
+    pub(crate) fn ssh_port(&self) -> Option<u16> {
+        self.ssh_port
+    }
+
+    pub(crate) fn is_running(&mut self) -> bool {
+        match self.child.as_mut() {
+            Some(child) => matches!(child.try_wait(), Ok(None)),
+            None => false,
+        }
+    }
+
+    /// Terminate the tunnel process and reap it cleanly.
+    pub(crate) async fn stop(&mut self) {
+        if let Some(mut child) = self.child.take() {
+            let _ = child.start_kill();
+            let _ = tokio::time::timeout(Duration::from_secs(3), child.wait()).await;
+        }
+    }
+}
+
+impl Drop for SshForward {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.child.take() {
+            let _ = child.start_kill();
+        }
+    }
+}
+
 /// A host for tests. Its commands run on this computer, so that scripts for hosts run for real.
 #[cfg(all(test, unix))]
 pub(crate) mod test_host {
@@ -470,5 +619,92 @@ mod tests {
             .unwrap();
         assert!(output.status.success());
         assert_eq!(output.stdout, arg.as_bytes());
+    }
+
+    #[test]
+    fn forward_args_enforce_loopback_and_regular_commands_clear_forwardings() {
+        let regular = SshWorkspace::parse("ssh://dev@build-box:2222/srv/repo")
+            .unwrap()
+            .unwrap();
+        let regular_args = regular.command_args(&["bd", "status"]).unwrap();
+        assert!(regular_args
+            .iter()
+            .any(|arg| arg == "ClearAllForwardings=yes"));
+        assert!(!regular_args.iter().any(|arg| arg == "-L"));
+
+        let fwd_args = SshForward::forward_args("dev@build-box", Some(2222), 18456, 8456).unwrap();
+        assert_eq!(
+            fwd_args,
+            vec![
+                "-N",
+                "-T",
+                "-a",
+                "-x",
+                "-o",
+                "BatchMode=yes",
+                "-o",
+                "StrictHostKeyChecking=yes",
+                "-o",
+                "ExitOnForwardFailure=yes",
+                "-o",
+                "RemoteCommand=none",
+                "-o",
+                "PermitLocalCommand=no",
+                "-o",
+                "ConnectTimeout=8",
+                "-L",
+                "127.0.0.1:18456:127.0.0.1:8456",
+                "-p",
+                "2222",
+                "--",
+                "dev@build-box",
+            ]
+        );
+        assert!(!fwd_args.iter().any(|arg| arg == "ClearAllForwardings=yes"));
+        assert!(SshForward::forward_args("build-box", None, 0, 8456).is_err());
+        assert!(SshForward::forward_args("build-box", None, 18456, 0).is_err());
+        assert!(SshForward::forward_args("-oProxyCommand=bad", None, 18456, 8456).is_err());
+        assert!(SshForward::forward_args("build-box:2222", None, 18456, 8456).is_err());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn ssh_forward_stops_and_cleans_up_on_drop() {
+        let dir = tempfile::tempdir().unwrap();
+        let fake_ssh = dir.path().join("fake-ssh");
+        let argv_log = dir.path().join("argv.txt");
+        let script = format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\nexec sleep 30\n",
+            argv_log.display()
+        );
+        crate::test_programs::write_program(&fake_ssh, script);
+
+        let mut fwd = SshForward::start_with_program(
+            fake_ssh.to_str().unwrap(),
+            "build-box",
+            Some(2200),
+            19100,
+            9100,
+        )
+        .unwrap();
+        assert_eq!(fwd.local_port(), 19100);
+        assert_eq!(fwd.remote_port(), 9100);
+        assert_eq!(fwd.destination(), "build-box");
+        assert_eq!(fwd.ssh_port(), Some(2200));
+        assert!(fwd.is_running());
+
+        // Wait briefly for fake-ssh to write argv.
+        for _ in 0..20 {
+            if argv_log.exists() && std::fs::metadata(&argv_log).unwrap().len() > 0 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        let logged = std::fs::read_to_string(&argv_log).unwrap();
+        assert!(logged.contains("127.0.0.1:19100:127.0.0.1:9100"));
+        assert!(logged.contains("ExitOnForwardFailure=yes"));
+
+        fwd.stop().await;
+        assert!(!fwd.is_running());
     }
 }

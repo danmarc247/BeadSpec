@@ -38,6 +38,64 @@ pub(super) fn find_binary(settings_path: &str, path: Option<&OsStr>) -> Option<P
         .find(|candidate| candidate.is_file())
 }
 
+/// Locate `gitnexus` on an SSH host, honoring a POSIX override path first.
+pub(super) async fn find_binary_in_ssh(
+    ssh: &crate::ssh::SshWorkspace,
+    settings_path: &str,
+) -> Option<PathBuf> {
+    let settings_path = settings_path.trim();
+    if settings_path.starts_with('/') && !settings_path.chars().any(char::is_control) {
+        if let Ok(out) = ssh
+            .run_with_timeout(
+                &["sh", "-c", "[ -x \"$1\" ]", "gitnexus-check", settings_path],
+                Duration::from_secs(5),
+            )
+            .await
+        {
+            if out.exit_code == Some(0) {
+                return Some(PathBuf::from(settings_path));
+            }
+        }
+    }
+    let out = ssh
+        .run_with_timeout(&["sh", "-c", "command -v gitnexus"], Duration::from_secs(5))
+        .await
+        .ok()?;
+    if out.exit_code != Some(0) {
+        return None;
+    }
+    let found = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+    (!found.is_empty()).then(|| PathBuf::from(found))
+}
+
+/// Build a POSIX shell script that runs `binary args...` and captures stdout to a
+/// temporary file before streaming it back, avoiding 64 KiB pipe truncation over SSH.
+pub(super) fn ssh_capture_stdout_script(binary: &Path, args: &[&str]) -> Result<String, String> {
+    let bin = binary.to_string_lossy();
+    if bin.is_empty() || bin.contains('\0') || args.iter().any(|arg| arg.contains('\0')) {
+        return Err("Invalid SSH GitNexus command arguments".into());
+    }
+    let quoted_bin = crate::wsl::quote_posix(&bin);
+    let quoted_args = args
+        .iter()
+        .map(|arg| crate::wsl::quote_posix(arg))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let cmd = if quoted_args.is_empty() {
+        quoted_bin
+    } else {
+        format!("{quoted_bin} {quoted_args}")
+    };
+    Ok(format!(
+        "tmp=$(mktemp) || exit 1\n\
+         trap 'rm -f -- \"$tmp\"' EXIT TERM INT\n\
+         {cmd} </dev/null >\"$tmp\"\n\
+         st=$?\n\
+         cat -- \"$tmp\"\n\
+         exit \"$st\"\n"
+    ))
+}
+
 /// Locate `gitnexus` inside a WSL distribution, honoring a Linux override path first.
 pub(super) async fn find_binary_in_wsl(
     wsl: &crate::wsl::WslWorkspace,
@@ -87,6 +145,38 @@ pub(super) async fn run_for_repo(
     repo: &super::index::Repo,
     limit: Duration,
 ) -> Result<Output, GitnexusError> {
+    if let Some(ssh) = repo.ssh.as_ref() {
+        let script = ssh_capture_stdout_script(binary, args).map_err(GitnexusError::other)?;
+        let out = ssh
+            .run_script(&script, limit, MAX_OUTPUT_BYTES as usize)
+            .await
+            .map_err(|error| {
+                if error.contains("timed out") {
+                    GitnexusError::new(
+                        GitnexusErrorKind::Timeout,
+                        format!(
+                            "GitNexus did not finish within {}.",
+                            describe_duration(limit)
+                        ),
+                    )
+                } else {
+                    GitnexusError::other(format!("Could not run GitNexus over SSH: {error}"))
+                }
+            })?;
+        if out.exit_code == Some(127) {
+            let reason = String::from_utf8_lossy(&out.stderr);
+            return Err(if crate::bd::runner::lacks_node(&reason) {
+                GitnexusError::from_cli(&reason)
+            } else {
+                GitnexusError::not_installed()
+            });
+        }
+        return Ok(Output {
+            stdout: out.stdout,
+            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+            success: out.exit_code == Some(0),
+        });
+    }
     if let Some(wsl) = repo.wsl.as_ref() {
         let bin_str = binary.to_string_lossy();
         let mut command = Vec::with_capacity(args.len() + 1);
@@ -304,5 +394,50 @@ mod tests {
         let after_drop = beats();
         tokio::time::sleep(Duration::from_millis(400)).await;
         assert_eq!(beats(), after_drop, "a worker is still running");
+    }
+
+    #[test]
+    fn ssh_capture_script_quotes_arguments_and_rejects_nul() {
+        let script = ssh_capture_stdout_script(
+            Path::new("/usr/local/bin/gitnexus"),
+            &["cypher", "-r", "/srv/it's repo", "--", "MATCH (n) RETURN n"],
+        )
+        .unwrap();
+        assert!(script.contains("'/usr/local/bin/gitnexus'"));
+        assert!(script.contains("'/srv/it'\\''s repo'"));
+        assert!(script.contains("mktemp"));
+        assert!(ssh_capture_stdout_script(Path::new("/bin/gitnexus"), &["bad\0arg"]).is_err());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn run_for_repo_executes_gitnexus_over_ssh_test_host() {
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        let fake = bin.join("gitnexus");
+        crate::test_programs::write_program(
+            &fake,
+            "#!/bin/sh\nprintf '{\"ok\":true,\"arg\":\"%s\"}' \"$1\"\n",
+        );
+        let addr = crate::ssh::test_host::address(&bin, dir.path());
+        let ssh = crate::ssh::SshWorkspace::parse(&addr).unwrap().unwrap();
+        let found = find_binary_in_ssh(&ssh, "").await.unwrap();
+        assert_eq!(found, fake);
+
+        let repo = super::super::index::Repo {
+            root: dir.path().to_path_buf(),
+            worktree: false,
+            wsl: None,
+            ssh: Some(ssh),
+        };
+        let out = run_for_repo(&found, &["analyze"], &repo, Duration::from_secs(10))
+            .await
+            .unwrap();
+        assert!(out.success);
+        assert_eq!(
+            String::from_utf8(out.stdout).unwrap(),
+            r#"{"ok":true,"arg":"analyze"}"#
+        );
     }
 }

@@ -66,20 +66,71 @@ pub(super) struct Repo {
     pub root: PathBuf,
     pub worktree: bool,
     pub wsl: Option<crate::wsl::WslWorkspace>,
+    pub ssh: Option<crate::ssh::SshWorkspace>,
 }
 
 impl Repo {
-    /// Stable key distinguishing repositories across local disks and WSL distros.
+    /// Stable key distinguishing repositories across local disks, WSL distros, and SSH hosts.
     pub fn cache_key(&self) -> PathBuf {
-        match &self.wsl {
-            Some(wsl) => PathBuf::from(wsl.to_string()),
-            None => self.root.clone(),
+        if let Some(wsl) = &self.wsl {
+            return PathBuf::from(wsl.to_string());
         }
+        if let Some(ssh) = &self.ssh {
+            return PathBuf::from(ssh.to_string());
+        }
+        self.root.clone()
     }
 
     /// GitNexus rejects a subfolder for `-r`, so find the checkout's root.
     pub async fn resolve(project_path: &str) -> Result<Self, GitnexusError> {
-        reject_remote(project_path)?;
+        if let Some(ssh) =
+            crate::ssh::SshWorkspace::parse(project_path).map_err(GitnexusError::other)?
+        {
+            let output = git_in_ssh(
+                &ssh,
+                &[
+                    "rev-parse",
+                    "--show-toplevel",
+                    "--git-dir",
+                    "--git-common-dir",
+                ],
+            )
+            .await?
+            .map_err(|stderr| {
+                if stderr.contains("not a git repository") {
+                    GitnexusError::new(
+                        GitnexusErrorKind::NotARepository,
+                        "GitNexus needs a git repository.",
+                    )
+                } else {
+                    GitnexusError::other(format!("git failed: {}", stderr.trim()))
+                }
+            })?;
+            let mut lines = output.lines();
+            let (Some(root), Some(git_dir), Some(common_dir)) =
+                (lines.next(), lines.next(), lines.next())
+            else {
+                return Err(GitnexusError::other("git returned no repository root."));
+            };
+            let abs = |dir: &str| {
+                if dir.starts_with('/') {
+                    crate::wsl::normalize_linux_path(dir).ok()
+                } else {
+                    crate::wsl::normalize_linux_path(&format!(
+                        "{}/{dir}",
+                        ssh.path.trim_end_matches('/')
+                    ))
+                    .ok()
+                }
+            };
+            let ssh_root = ssh.with_path(root).map_err(GitnexusError::other)?;
+            return Ok(Self {
+                root: PathBuf::from(&ssh_root.path),
+                worktree: abs(git_dir) != abs(common_dir),
+                wsl: None,
+                ssh: Some(ssh_root),
+            });
+        }
         if let Some(wsl) =
             crate::wsl::WslWorkspace::parse(project_path).map_err(GitnexusError::other)?
         {
@@ -125,6 +176,7 @@ impl Repo {
                 root: PathBuf::from(&wsl_root.linux_path),
                 worktree: abs(git_dir) != abs(common_dir),
                 wsl: Some(wsl_root),
+                ssh: None,
             });
         }
         let project = Path::new(project_path);
@@ -164,6 +216,7 @@ impl Repo {
             root: PathBuf::from(root),
             worktree: absolute(git_dir) != absolute(common_dir),
             wsl: None,
+            ssh: None,
         })
     }
 
@@ -179,14 +232,26 @@ impl Repo {
     }
 }
 
-pub(super) fn reject_remote(project_path: &str) -> Result<(), GitnexusError> {
-    if project_path.starts_with("ssh://") {
-        return Err(GitnexusError::new(
-            GitnexusErrorKind::Remote,
-            "GitNexus is not available for SSH projects.",
+async fn git_in_ssh(
+    ssh: &crate::ssh::SshWorkspace,
+    args: &[&str],
+) -> Result<Result<String, String>, GitnexusError> {
+    let mut command = vec!["env", "LC_ALL=C", "git"];
+    command.extend_from_slice(args);
+    let output = ssh
+        .run_with_timeout(&command, GIT_TIMEOUT)
+        .await
+        .map_err(|error| GitnexusError::other(format!("git over SSH failed: {error}")))?;
+    if output.exit_code == Some(127) {
+        return Err(GitnexusError::other(
+            "git was not found on PATH on the SSH host.",
         ));
     }
-    Ok(())
+    if output.exit_code == Some(0) {
+        Ok(Ok(String::from_utf8_lossy(&output.stdout).into_owned()))
+    } else {
+        Ok(Err(String::from_utf8_lossy(&output.stderr).into_owned()))
+    }
 }
 
 async fn git_in_wsl(
@@ -212,28 +277,16 @@ async fn git_in_wsl(
 }
 
 async fn git_for_repo(repo: &Repo, args: &[&str]) -> Result<Result<String, String>, GitnexusError> {
-    if let Some(wsl) = repo.wsl.as_ref() {
+    if let Some(ssh) = repo.ssh.as_ref() {
+        git_in_ssh(ssh, args).await
+    } else if let Some(wsl) = repo.wsl.as_ref() {
         git_in_wsl(wsl, args).await
     } else {
         git(&repo.root, args).await
     }
 }
 
-/// Inspect a WSL repository's GitNexus index metadata in a single WSL shell call.
-pub(super) async fn read_meta_for_repo(
-    repo: &Repo,
-) -> Result<(IndexMeta, Option<SystemTime>, Option<SystemTime>), GitnexusError> {
-    let Some(wsl) = repo.wsl.as_ref() else {
-        let index_dir = repo.index_dir();
-        let meta = read_meta(&index_dir)?;
-        let written = written_at(&index_dir);
-        let shadow = std::fs::metadata(index_dir.join("lbug.shadow"))
-            .and_then(|m| m.modified())
-            .ok();
-        return Ok((meta, written, shadow));
-    };
-
-    const WSL_INSPECT_INDEX: &str = r#"
+const POSIX_INSPECT_INDEX: &str = r#"
 dir="$1/.gitnexus"
 if [ -f "$dir/gitnexus.json" ]; then
     meta="$dir/gitnexus.json"
@@ -250,27 +303,11 @@ shadow=$(stat -c %Y "$dir/lbug.shadow" 2>/dev/null || echo '')
 printf 'OK\t%s\t%s\t%s\n' "$has_lbug" "$mtime" "$shadow"
 cat "$meta"
 "#;
-    let out = wsl
-        .run_with_options(
-            &[
-                "/bin/sh",
-                "-c",
-                WSL_INSPECT_INDEX,
-                "gitnexus-inspect",
-                &wsl.linux_path,
-            ],
-            &[],
-            GIT_TIMEOUT,
-            2 * 1024 * 1024,
-        )
-        .await
-        .map_err(|error| {
-            GitnexusError::other(format!("Cannot inspect WSL GitNexus index: {error}"))
-        })?;
-    if out.exit_code != Some(0) {
-        return Err(GitnexusError::unreadable());
-    }
-    let text = String::from_utf8_lossy(&out.stdout);
+
+fn parse_inspect_index_output(
+    stdout: &[u8],
+) -> Result<(IndexMeta, Option<SystemTime>, Option<SystemTime>), GitnexusError> {
+    let text = String::from_utf8_lossy(stdout);
     let (header, body) = match text.split_once('\n') {
         Some(pair) => pair,
         None => (text.trim(), ""),
@@ -296,8 +333,66 @@ cat "$meta"
     Ok((meta, written, shadow))
 }
 
+/// Inspect a repository's GitNexus index metadata (local, WSL, or SSH).
+pub(super) async fn read_meta_for_repo(
+    repo: &Repo,
+) -> Result<(IndexMeta, Option<SystemTime>, Option<SystemTime>), GitnexusError> {
+    if let Some(ssh) = repo.ssh.as_ref() {
+        let out = ssh
+            .run_with_timeout(
+                &[
+                    "sh",
+                    "-c",
+                    POSIX_INSPECT_INDEX,
+                    "gitnexus-inspect",
+                    &ssh.path,
+                ],
+                GIT_TIMEOUT,
+            )
+            .await
+            .map_err(|error| {
+                GitnexusError::other(format!("Cannot inspect SSH GitNexus index: {error}"))
+            })?;
+        if out.exit_code != Some(0) {
+            return Err(GitnexusError::unreadable());
+        }
+        return parse_inspect_index_output(&out.stdout);
+    }
+    let Some(wsl) = repo.wsl.as_ref() else {
+        let index_dir = repo.index_dir();
+        let meta = read_meta(&index_dir)?;
+        let written = written_at(&index_dir);
+        let shadow = std::fs::metadata(index_dir.join("lbug.shadow"))
+            .and_then(|m| m.modified())
+            .ok();
+        return Ok((meta, written, shadow));
+    };
+
+    let out = wsl
+        .run_with_options(
+            &[
+                "/bin/sh",
+                "-c",
+                POSIX_INSPECT_INDEX,
+                "gitnexus-inspect",
+                &wsl.linux_path,
+            ],
+            &[],
+            GIT_TIMEOUT,
+            2 * 1024 * 1024,
+        )
+        .await
+        .map_err(|error| {
+            GitnexusError::other(format!("Cannot inspect WSL GitNexus index: {error}"))
+        })?;
+    if out.exit_code != Some(0) {
+        return Err(GitnexusError::unreadable());
+    }
+    parse_inspect_index_output(&out.stdout)
+}
+
 pub(super) async fn written_at_for_repo(repo: &Repo) -> Option<SystemTime> {
-    if repo.wsl.is_some() {
+    if repo.wsl.is_some() || repo.ssh.is_some() {
         read_meta_for_repo(repo).await.ok().and_then(|(_, w, _)| w)
     } else {
         written_at(&repo.index_dir())
@@ -314,7 +409,11 @@ async fn count_files(repo: &Repo) -> Option<u32> {
         "--others",
         "--exclude-standard",
     ];
-    let (exit_code, truncated, list) = if let Some(wsl) = &repo.wsl {
+    let (exit_code, truncated, list) = if let Some(ssh) = &repo.ssh {
+        let command = [&["git"][..], &args[..]].concat();
+        let output = ssh.run_truncating(&command, LIMIT).await.ok()?;
+        (output.exit_code, output.truncated, output.stdout)
+    } else if let Some(wsl) = &repo.wsl {
         let command = [&["git"][..], &args[..]].concat();
         let output = wsl
             .run_with_options(&command, &[], GIT_TIMEOUT, LIMIT)
@@ -435,6 +534,7 @@ pub(crate) fn last_indexed(
         root: root.to_path_buf(),
         worktree: false,
         wsl: None,
+        ssh: None,
     };
     let index_dir = repo.index_dir();
     let modified = written_at(&index_dir)?;
@@ -448,11 +548,18 @@ pub async fn status(
     project_path: &str,
     settings_path: &str,
 ) -> Result<GitnexusStatus, GitnexusError> {
-    if reject_remote(project_path).is_err() {
-        return Ok(GitnexusStatus::new(GitnexusState::Remote));
-    }
-    let wsl = crate::wsl::WslWorkspace::parse(project_path).map_err(GitnexusError::other)?;
-    let binary = if let Some(wsl) = wsl.as_ref() {
+    let ssh = crate::ssh::SshWorkspace::parse(project_path).map_err(GitnexusError::other)?;
+    let wsl = if ssh.is_none() {
+        crate::wsl::WslWorkspace::parse(project_path).map_err(GitnexusError::other)?
+    } else {
+        None
+    };
+    let binary = if let Some(ssh) = ssh.as_ref() {
+        match runner::find_binary_in_ssh(ssh, settings_path).await {
+            Some(bin) => bin,
+            None => return Ok(GitnexusStatus::new(GitnexusState::NotInstalled)),
+        }
+    } else if let Some(wsl) = wsl.as_ref() {
         match runner::find_binary_in_wsl(wsl, settings_path).await {
             Some(bin) => bin,
             None => return Ok(GitnexusStatus::new(GitnexusState::NotInstalled)),
@@ -614,14 +721,42 @@ mod tests {
         assert_eq!(printed.unwrap(), Ok("C".to_string()));
     }
 
+    #[cfg(unix)]
     #[tokio::test]
-    async fn ssh_projects_are_remote_and_never_reach_a_process() {
-        let project = "ssh://example.invalid/srv/project";
-        let status = status(project, "").await.unwrap();
-        assert_eq!(status.state, GitnexusState::Remote);
-        assert_eq!(
-            Repo::resolve(project).await.unwrap_err().kind,
-            GitnexusErrorKind::Remote
-        );
+    async fn ssh_projects_resolve_and_report_status_over_ssh() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo_dir = dir.path().join("repo");
+        let plain_dir = dir.path().join("not-a-repo");
+        let bin_dir = dir.path().join("bin");
+        std::fs::create_dir(&repo_dir).unwrap();
+        std::fs::create_dir(&plain_dir).unwrap();
+        std::fs::create_dir(&bin_dir).unwrap();
+
+        let init = std::process::Command::new("git")
+            .args(["init", "-q"])
+            .current_dir(&repo_dir)
+            .status()
+            .unwrap();
+        assert!(init.success());
+
+        // With a fake gitnexus binary on the SSH host, status resolves the repo and sees NotIndexed.
+        let fake_gitnexus = bin_dir.join("gitnexus");
+        crate::test_programs::write_program(&fake_gitnexus, "#!/bin/sh\necho '[]'\n");
+        let address = crate::ssh::test_host::address(&bin_dir, &repo_dir);
+        let resolved = Repo::resolve(&address).await.unwrap();
+        assert!(resolved.ssh.is_some());
+        assert_eq!(resolved.root, repo_dir);
+
+        let st = status(&address, "").await.unwrap();
+        assert_eq!(st.state, GitnexusState::NotIndexed);
+        assert_eq!(st.repo_root.as_deref(), repo_dir.to_str());
+
+        // A non-git folder over SSH reports NotARepository cleanly.
+        let non_repo_addr = crate::ssh::test_host::address(&bin_dir, &plain_dir);
+        let non_repo_status = status(&non_repo_addr, "").await.unwrap();
+        assert_eq!(non_repo_status.state, GitnexusState::NotARepository);
+
+        // Malformed SSH addresses are rejected before spawning anything.
+        assert!(status("ssh://-bad-host/srv/repo", "").await.is_err());
     }
 }

@@ -18,6 +18,8 @@ As with every request on the internet, the other side also sees your IP address.
 
 The servers of Beads and Gas City that BeadSpec+ contacts run on your computer. If a different address is configured for the Gas City supervisor, BeadSpec+ uses that address.
 
+The **Web View companion server** in Settings is off by default. When started, it binds to `127.0.0.1` only, requires a per-session bearer token in the `Authorization` header (never in URL query parameters), rejects cross-origin requests, and stops when BeadSpec+ exits. The companion web client (`webTransport.ts`) talks only to that loopback server or a user-configured tunnel (such as Tailscale Serve or `ssh -L`).
+
 ## Connections of programs that BeadSpec+ starts
 
 | Program | When | Contacts |
