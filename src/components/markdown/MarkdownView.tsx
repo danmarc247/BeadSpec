@@ -1,5 +1,6 @@
 import { memo, useContext, useMemo, useRef, type ComponentProps, type MouseEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import Markdown, { defaultUrlTransform, type Components, type ExtraProps, type Options } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -9,9 +10,11 @@ import { useOpenTask } from '../../hooks/useOpenTask'
 import { commands, unwrap } from '../../ipc'
 import { useGitViews } from '../../stores/moduleSettings'
 import { cn } from '../../lib/cn'
+import { errorMessage } from '../../lib/errorMessage'
 import { Icon } from '../ui/Icon'
 import { useToast } from '../ui/useToast'
 import { InlineAction } from './InlineAction'
+import { splitLargeChecklist, type ChecklistItem } from './largeChecklist'
 import { InsideLinkContext, IssueIndex, MarkdownContext } from './markdownContext'
 import { extractCandidateSymbols, rehypeReferences } from './references'
 import { SymbolMention } from './SymbolMention'
@@ -32,14 +35,105 @@ export function MarkdownView({ source, project, onOpenImpact, className }: Props
   const symbols = useSymbols(source, project)
   const issues = useIssueIndex(project)
   const context = useMemo(() => ({ symbols, issues, onOpenImpact }), [symbols, issues, onOpenImpact])
+  const chunks = useMemo(() => splitLargeChecklist(source), [source])
   return (
     <MarkdownContext.Provider value={context}>
       <div className={cn('markdown', className)}>
-        <MarkdownBody source={source} />
+        {chunks ? (
+          chunks.map((chunk, index) =>
+            chunk.kind === 'markdown' ? (
+              <MarkdownBody key={`md-${index}`} source={chunk.text} />
+            ) : (
+              <VirtualChecklist key={`cl-${index}`} items={chunk.items} />
+            ),
+          )
+        ) : (
+          <MarkdownBody source={source} />
+        )}
       </div>
     </MarkdownContext.Provider>
   )
 }
+
+const VIRTUAL_CHECKLIST_MIN = 40
+
+/** Virtualizes large checklists so 2,000+ item task lists mount in milliseconds instead of freezing. */
+const VirtualChecklist = memo(function VirtualChecklist({ items }: { items: ChecklistItem[] }) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const doneCount = useMemo(() => items.reduce((n, item) => n + (item.checked ? 1 : 0), 0), [items])
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 28,
+    measureElement: el => el.getBoundingClientRect().height || 28,
+    initialRect: { width: 600, height: 480 },
+    observeElementRect: (instance, cb) => {
+      const el = instance.scrollElement
+      if (!el) return
+      const report = () => {
+        const rect = el.getBoundingClientRect()
+        cb(rect.height > 0 ? { width: rect.width, height: rect.height } : { width: 600, height: 480 })
+      }
+      report()
+      if (typeof ResizeObserver === 'undefined') return
+      const observer = new ResizeObserver(report)
+      observer.observe(el)
+      return () => observer.disconnect()
+    },
+    overscan: 10,
+  })
+
+  if (items.length < VIRTUAL_CHECKLIST_MIN) {
+    return (
+      <ul className="contains-task-list">
+        {items.map(item => (
+          <li
+            key={item.lineIndex}
+            className="task-list-item flex items-start gap-2"
+            style={item.indent > 0 ? { paddingLeft: `${item.indent * 1.25}rem` } : undefined}
+          >
+            <input type="checkbox" checked={item.checked} disabled readOnly aria-label={item.checked ? 'Done' : 'Not done'} className="mt-1 shrink-0" />
+            <div className="min-w-0 flex-1 [&>p]:m-0"><MarkdownBody source={item.text} /></div>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  return (
+    <div className="my-2 rounded-md border border-(--color-border) bg-(--color-bg)/40">
+      <div className="flex items-center justify-between border-b border-(--color-border) px-3 py-1.5 text-2xs text-(--color-fg-muted) tabular-nums">
+        <span>{items.length.toLocaleString()} checklist items</span>
+        <span>{doneCount.toLocaleString()} done</span>
+      </div>
+      <div ref={scrollRef} className="max-h-[65vh] overflow-y-auto px-3 py-1.5">
+        <ul className="contains-task-list relative m-0 list-none p-0" style={{ height: virtualizer.getTotalSize() }}>
+          {virtualizer.getVirtualItems().map(row => {
+            const item = items[row.index]
+            return (
+              <li
+                key={item.lineIndex}
+                data-index={row.index}
+                ref={virtualizer.measureElement}
+                className="task-list-item flex items-start gap-2 py-0.5"
+                style={{
+                  position: 'absolute',
+                  top: row.start,
+                  left: 0,
+                  right: 0,
+                  paddingLeft: item.indent > 0 ? `${item.indent * 1.25}rem` : undefined,
+                }}
+              >
+                <input type="checkbox" checked={item.checked} disabled readOnly aria-label={item.checked ? 'Done' : 'Not done'} className="mt-1 shrink-0" />
+                <div className="min-w-0 flex-1 [&>p]:m-0"><MarkdownBody source={item.text} /></div>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </div>
+  )
+})
 
 const NO_SYMBOLS: ReadonlyMap<string, SymbolHit> = new Map()
 
@@ -99,7 +193,7 @@ const isWebUrl = (url: string | undefined): url is string => /^(https?|mailto):/
 /** The app window must never navigate away, so web links open in the user's browser. */
 function useOpenExternal() {
   const { toast } = useToast()
-  return (url: string) => { openUrl(url).catch(error => toast(`Could not open the link: ${String(error)}`)) }
+  return (url: string) => { openUrl(url).catch(error => toast(`Could not open the link: ${errorMessage(error, 'Unknown error')}`)) }
 }
 
 function Link({ node: _node, href, children, ...props }: ComponentProps<'a'> & ExtraProps) {

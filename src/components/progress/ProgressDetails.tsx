@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { ProgressOverview } from '../../bindings'
 import type { ForecastResult } from '../../lib/progress/forecast'
 import type { OverviewSummary } from '../../lib/progress/measures'
@@ -9,7 +10,7 @@ interface ProgressDetailsProps {
   forecast: ForecastResult
 }
 
-export function ProgressDetails({ overview, summary, forecast }: ProgressDetailsProps) {
+export const ProgressDetails = memo(function ProgressDetails({ overview, summary, forecast }: ProgressDetailsProps) {
   return (
     <details className="mt-8 border-t border-(--color-border) pt-3 text-xs text-(--color-fg-muted) progress-print-hide">
       <summary className="cursor-pointer select-none font-medium text-(--color-fg)">
@@ -151,4 +152,4 @@ export function ProgressDetails({ overview, summary, forecast }: ProgressDetails
       </div>
     </details>
   )
-}
+})

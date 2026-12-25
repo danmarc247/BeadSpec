@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react'
+import { memo, useState, type RefObject } from 'react'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { TrendLine } from './TrendLine'
@@ -87,7 +87,7 @@ function buildRowStatusParts(
   return { warn, quiet, rest: sentence }
 }
 
-export function PieceList({
+export const PieceList = memo(function PieceList({
   pieces,
   window: period,
   isJustPlanned,
@@ -208,4 +208,4 @@ export function PieceList({
       )}
     </section>
   )
-}
+})

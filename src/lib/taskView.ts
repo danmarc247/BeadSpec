@@ -1,5 +1,5 @@
 import type { ReadyIssue, Task } from '../bindings'
-import { applyFilters, hasActiveFilters, type ActiveFilters } from './filterParser'
+import { applyFilters, filterAndCountCoreFacets, hasActiveFilters, type ActiveFilters, type CoreFacetCounts } from './filterParser'
 import { isDefaultStatusFilter } from './hashState'
 import { NO_RUNS, countInRuns, workflowRuns, type RunMap } from './workflowRuns'
 
@@ -34,6 +34,8 @@ export interface TaskView {
   candidates: Task[]
   /** The rows to list. */
   visible: Task[]
+  /** Single-pass facet counts for status, priority, due, and paused across FilterBar and KpiBar. */
+  facets: CoreFacetCounts
   /** The filters in force, which can be fewer than the ones stored. */
   filters: ActiveFilters
   /** False when no issue carries the workspace labels, so scope would hide everything. */
@@ -79,7 +81,7 @@ export function buildTaskView(input: TaskViewInput): TaskView {
   const scopeApplied = scopeOn && scopeUsable
   const inScope = scopeApplied ? viewTasks.filter(t => hasAllLabels(t, scopeLabels)) : viewTasks
   const candidates = only ? inScope.filter(t => only.has(t.id)) : inScope
-  const visible = applyFilters(candidates, filters)
+  const { visible, facets } = filterAndCountCoreFacets(candidates, filters)
   const runs = workflowRuns(tasks)
 
   return {
@@ -87,6 +89,7 @@ export function buildTaskView(input: TaskViewInput): TaskView {
     viewTasks,
     candidates,
     visible,
+    facets,
     filters,
     scopeUsable,
     scopeApplied,

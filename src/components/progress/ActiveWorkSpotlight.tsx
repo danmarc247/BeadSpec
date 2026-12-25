@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
+import { useIsFetching } from '@tanstack/react-query'
 import type { ActiveItem } from '../../bindings'
 import { formatSyncAge, useLiveModeStore } from '../../stores/liveModeStore'
 import { Icon } from '../ui/Icon'
@@ -8,21 +9,46 @@ import { quietFor, type ProgressWindow } from '../../lib/progress/time'
 import { plural } from '../../lib/progress/words'
 
 interface ActiveWorkSpotlightProps {
+  projectPath?: string | null
   activePlans: readonly PieceFigures[]
   activeItems: readonly ActiveItem[]
   totalActiveCount?: number
   window: ProgressWindow
-  isFetching: boolean
   onOpenTask: (id: string) => void
   onOpenPlan: (fig: PieceFigures) => void
 }
 
-export function ActiveWorkSpotlight({
+function LiveSyncStatus({ projectPath, intervalMs, lastSyncedAt, syncLabel }: {
+  projectPath?: string | null
+  intervalMs: number
+  lastSyncedAt: number | null
+  syncLabel: string
+}) {
+  const isFetching = useIsFetching({ queryKey: projectPath ? ['progress', projectPath] : ['progress'] }) > 0
+  return (
+    <span
+      role="status"
+      aria-live="polite"
+      className="inline-flex items-center gap-1.5 rounded-full bg-(--color-surface-hi) px-2.5 py-0.5 text-xs text-(--color-fg)"
+    >
+      <span
+        aria-hidden="true"
+        className="h-2 w-2 rounded-full bg-(--color-accent) progress-live-dot"
+      />
+      <span>
+        Live · every {Math.round(intervalMs / 1000)}s
+        {isFetching ? ' · Updating…' : lastSyncedAt ? ` · ${syncLabel}` : ''}
+      </span>
+    </span>
+  )
+}
+
+export const ActiveWorkSpotlight = memo(function ActiveWorkSpotlight({
+  projectPath,
   activePlans,
   activeItems,
   totalActiveCount,
   window: period,
-  isFetching,
   onOpenTask,
   onOpenPlan,
 }: ActiveWorkSpotlightProps) {
@@ -72,20 +98,12 @@ export function ActiveWorkSpotlight({
 
         <div className="flex items-center gap-2 progress-print-hide">
           {liveEnabled ? (
-            <span
-              role="status"
-              aria-live="polite"
-              className="inline-flex items-center gap-1.5 rounded-full bg-(--color-surface-hi) px-2.5 py-0.5 text-xs text-(--color-fg)"
-            >
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-(--color-accent) progress-live-dot"
-              />
-              <span>
-                Live · every {Math.round(intervalMs / 1000)}s
-                {isFetching ? ' · Updating…' : lastSyncedAt ? ` · ${syncLabel}` : ''}
-              </span>
-            </span>
+            <LiveSyncStatus
+              projectPath={projectPath}
+              intervalMs={intervalMs}
+              lastSyncedAt={lastSyncedAt}
+              syncLabel={syncLabel}
+            />
           ) : (
             <Button
               variant="secondary"
@@ -165,7 +183,7 @@ export function ActiveWorkSpotlight({
       )}
     </section>
   )
-}
+})
 
 const rowClass = '-mx-2 h-auto w-[calc(100%+1rem)] items-start justify-start gap-2.5 border-0 px-2 py-1.5 text-left font-normal whitespace-normal'
 

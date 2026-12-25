@@ -4,6 +4,9 @@ import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { vi } from 'vitest'
 import type { ReadyIssue, Task, TaskDetail, TaskLink, WorkspaceContext } from '../bindings'
 import type { PersistedModuleSettings } from '../stores/moduleSettings'
+import { parseOptions } from '../demo/options'
+import { buildDemoProgressOverview } from '../demo/progress'
+import { DemoProject } from '../demo/project'
 import harbor from './fixtures/harbor.json'
 
 /** Recorded issues of a small project; see frontend_fixture_is_what_the_commands_return in read.rs. */
@@ -136,6 +139,21 @@ export async function renderApp(options: AppOptions = {}) {
     get_unseen_issues: () => ({ issues: [], visit: null }),
     get_unseen_plans: () => [],
     note_visit: () => false,
+    get_progress_overview: (() => {
+      const demoOptions = parseOptions(new URLSearchParams())
+      const demoProject = new DemoProject(demoOptions)
+      let snapshot: ReturnType<typeof buildDemoProgressOverview> | null = null
+      let elapsed = 12
+      return ({ slotStarts }) => {
+        // Real backend timestamps stay fixed when no issues changed; only elapsed_ms varies per call.
+        snapshot ??= buildDemoProgressOverview(
+          demoOptions,
+          demoProject,
+          Array.isArray(slotStarts) ? (slotStarts as number[]) : [],
+        )
+        return { ...snapshot, elapsed_ms: elapsed++ }
+      }
+    })(),
     bd_orphans: () => '[]',
     get_gas_city_context: () => ({ project_path: PROJECT, remote: false, role: 'none', matches: [], problems: [] }),
     get_shortcut_status: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: true }),
@@ -180,7 +198,10 @@ export async function closeApp() {
   await act(async () => { root?.unmount() })
   // The next render installs a new IPC mock. A pending layout save would
   // otherwise load that new store and restore the previous test's tabs.
-  if (root) await (await import('../stores/workspacePersist')).stopWorkspacePersistence()
+  if (root) {
+    await (await import('../stores/workspacePersist')).stopWorkspacePersistence()
+    ;(await import('../lib/storeCache')).resetStoreCache()
+  }
   root = undefined
   clearMocks()
   vi.unstubAllGlobals()

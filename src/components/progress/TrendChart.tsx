@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import type { ProgressOverview } from '../../bindings'
 import { Button } from '../ui/Button'
 import type { ForecastResult } from '../../lib/progress/forecast'
@@ -27,7 +27,7 @@ const PAD_B = 26
 /** Room for "Now" at the right end of the time axis. */
 const NOW_WIDTH = 60
 
-export function TrendChart({
+export const TrendChart = memo(function TrendChart({
   overview,
   selectedIndices,
   summary,
@@ -331,4 +331,4 @@ export function TrendChart({
       </div>
     </section>
   )
-}
+})

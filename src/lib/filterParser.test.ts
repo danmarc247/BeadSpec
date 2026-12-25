@@ -5,6 +5,9 @@ import {
   deserializeGroupConfig,
   applyFilters,
   countsExcludingDim,
+  filterAndCountCoreFacets,
+  DUE_FILTER,
+  type ActiveFilters,
   type GroupConfig,
 } from './filterParser'
 import type { Task } from '../bindings'
@@ -316,5 +319,32 @@ describe('the filter for due dates', () => {
 
   it('does not get in the way of a label with that name', () => {
     expect(applyFilters(tasks, { due: ['friday'] })).toHaveLength(5)
+  })
+})
+
+describe('filterAndCountCoreFacets single-pass parity', () => {
+  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString()
+  const sample = [
+    { id: 't1', title: 'Alpha', status: 'open', priority: 0, labels: ['openspec:paused', 'area:ui'], due_at: day(-2) },
+    { id: 't2', title: 'Beta', status: 'in_progress', priority: 1, labels: ['area:ui'], due_at: day(3) },
+    { id: 't3', title: 'Alpha two', status: 'closed', priority: 2, labels: ['openspec:paused', 'area:api'], due_at: day(-1) },
+    { id: 't4', title: 'Gamma', status: 'open', priority: 1, labels: ['area:api'], due_at: null },
+  ]
+
+  it.each<ActiveFilters>([
+    {},
+    { status: ['open'] },
+    { priority: ['1'] },
+    { [DUE_FILTER]: ['overdue'] },
+    { openspec: ['paused'] },
+    { search: 'alpha', status: ['open'], priority: ['0'], area: ['ui'] },
+    { status: ['open', 'in_progress'], [DUE_FILTER]: ['soon'], openspec: ['paused'] },
+  ])('matches applyFilters and countsExcludingDim for %j', filters => {
+    const { visible, facets } = filterAndCountCoreFacets(sample, filters)
+    expect(visible).toEqual(applyFilters(sample, filters))
+    expect(facets.status).toEqual(countsExcludingDim(sample, filters, 'status'))
+    expect(facets.priority).toEqual(countsExcludingDim(sample, filters, 'priority'))
+    expect(facets.due).toEqual(countsExcludingDim(sample, filters, DUE_FILTER))
+    expect(facets.paused).toEqual(countsExcludingDim(sample, filters, 'openspec').paused ?? 0)
   })
 })

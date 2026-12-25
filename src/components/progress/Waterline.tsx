@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import type { ProgressOverview } from '../../bindings'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -52,7 +52,7 @@ function describePiece(fig: PieceFigures): string {
   return parts.join(', ')
 }
 
-export function Waterline({
+export const Waterline = memo(function Waterline({
   overview,
   summary,
   period,
@@ -456,4 +456,4 @@ export function Waterline({
       </div>
     </section>
   )
-}
+})

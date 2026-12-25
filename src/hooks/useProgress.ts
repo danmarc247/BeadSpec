@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, replaceEqualDeep, useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
 import type { ProgressOverview } from '../bindings'
 import { useFeatureFlag } from '../contexts/SettingsContext'
@@ -17,12 +17,36 @@ export interface ProgressData extends ProgressOverview {
 export interface UseProgressResult {
   data: ProgressData | undefined
   isLoading: boolean
-  isFetching: boolean
   error: Error | null
   lastGoodAt: Date | null
   /** The time that the periods end at. */
   now: number
   refetch: () => Promise<unknown>
+}
+
+/**
+ * Preserves the previous ProgressData reference when a refresh returns identical data
+ * (ignoring per-request `elapsed_ms` and sub-tick `slotStarts` drift).
+ */
+export function shareProgressData(oldData: unknown, newData: unknown): unknown {
+  if (!oldData || !newData || typeof oldData !== 'object' || typeof newData !== 'object') {
+    return replaceEqualDeep(oldData, newData)
+  }
+  const prev = oldData as ProgressData
+  const next = newData as ProgressData
+  if (!Array.isArray(prev.slotStarts) || !Array.isArray(next.slotStarts)) {
+    return replaceEqualDeep(oldData, newData)
+  }
+  const prevEnd = prev.slotStarts[prev.slotStarts.length - 1] ?? 0
+  const nextEnd = next.slotStarts[next.slotStarts.length - 1] ?? 0
+  const sameTimingWindow = Math.abs(nextEnd - prevEnd) < TICK_MS
+  const prevComparable: ProgressData = {
+    ...prev,
+    elapsed_ms: next.elapsed_ms,
+    ...(sameTimingWindow ? { slotStarts: next.slotStarts } : {}),
+  }
+  const merged = replaceEqualDeep(prevComparable, next)
+  return merged === prevComparable ? prev : merged
 }
 
 export function useProgress(projectPath: string | null | undefined): UseProgressResult {
@@ -38,15 +62,14 @@ export function useProgress(projectPath: string | null | undefined): UseProgress
     enabled: Boolean(projectPath),
     staleTime: 10_000,
     placeholderData: keepPreviousData,
+    structuralSharing: shareProgressData,
   })
 
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const tick = () => setNow(Date.now())
-    tick()
-    const id = window.setInterval(tick, TICK_MS)
+    const id = window.setInterval(() => setNow(Date.now()), TICK_MS)
     return () => window.clearInterval(id)
-  }, [query.dataUpdatedAt])
+  }, [])
 
   const { refetch } = query
   const returnsAt = query.data?.next_return_ms ?? null
@@ -55,18 +78,20 @@ export function useProgress(projectPath: string | null | undefined): UseProgress
     if (isOutdated) void refetch({ cancelRefetch: false })
   }, [isOutdated, refetch])
 
+  // Only read `dataUpdatedAt` when showing a refresh-failure banner, so TanStack Query's
+  // tracked properties do not re-render ProgressView on every no-op refresh.
+  const errorUpdatedAt = query.error ? query.dataUpdatedAt : 0
   const lastGoodAt = useMemo(
-    () => (query.dataUpdatedAt > 0 ? new Date(query.dataUpdatedAt) : null),
-    [query.dataUpdatedAt],
+    () => (errorUpdatedAt > 0 ? new Date(errorUpdatedAt) : null),
+    [errorUpdatedAt],
   )
 
   return {
     data: query.data,
     isLoading: query.isLoading,
-    isFetching: query.isFetching,
     error: query.error,
     lastGoodAt,
     now,
-    refetch: () => query.refetch(),
+    refetch,
   }
 }

@@ -1,8 +1,12 @@
+import { useMemo, useRef, type RefObject } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
 import { PriorityChip } from '../ui/PriorityChip'
 import { ItemButtons, StateLine, type ItemActions, type ShownItem } from './DependencyItem'
 import { groupBy, type OtherLink, type Side } from './dependencyGraph'
+
+const VIRTUALIZE_THRESHOLD = 100
 
 interface DependencyListProps {
   items: ShownItem[]
@@ -10,16 +14,89 @@ interface DependencyListProps {
   actions: ItemActions
 }
 
+type FlatDependencyRow =
+  | { kind: 'header'; title: string }
+  | { kind: 'item'; item: ShownItem }
+
+function VirtualDependencyRows({
+  rows,
+  scrollRef,
+  actions,
+}: {
+  rows: FlatDependencyRow[]
+  scrollRef: RefObject<HTMLDivElement | null>
+  actions: ItemActions
+}) {
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: index => (rows[index].kind === 'header' ? 32 : 52),
+    initialRect: { width: 600, height: 480 },
+    overscan: 8,
+  })
+
+  return (
+    <ul className="relative m-0 list-none p-0" style={{ height: virtualizer.getTotalSize() }}>
+      {virtualizer.getVirtualItems().map(vRow => {
+        const entry = rows[vRow.index]
+        return (
+          <li
+            key={vRow.key}
+            style={{ position: 'absolute', top: vRow.start, left: 0, right: 0, height: vRow.size }}
+          >
+            {entry.kind === 'header' ? (
+              <h3 className="pb-1 pt-3 text-xs text-(--color-fg-subtle)">{entry.title}</h3>
+            ) : (
+              <div style={{ paddingLeft: `${Math.max(Math.abs(entry.item.depth) - 1, 0) * 1.25}rem` }}>
+                <Row item={entry.item} actions={actions} />
+              </div>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 /** The dependency graph as text: the same items, states and actions, one below the other. */
 export function DependencyList({ items, others, actions }: DependencyListProps) {
-  const focus = items.filter(item => item.side === null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const sections = useMemo(() => {
+    const focus = items.filter(item => item.side === null)
+    return [
+      { title: 'Needed first', items: nested(items, 'before') },
+      { title: 'This item', items: focus },
+      { title: 'Can start after it', items: nested(items, 'after') },
+      ...(['Part of', 'Its parts', 'Related'] as const).map(relation => ({
+        title: relation,
+        items: others.filter(item => item.relation === relation),
+      })),
+    ].filter(section => section.items.length > 0)
+  }, [items, others])
+
+  const totalItems = useMemo(() => sections.reduce((sum, s) => sum + s.items.length, 0), [sections])
+  const flatRows = useMemo<FlatDependencyRow[]>(() => {
+    if (totalItems <= VIRTUALIZE_THRESHOLD) return []
+    const rows: FlatDependencyRow[] = []
+    for (const section of sections) {
+      rows.push({ kind: 'header', title: section.title })
+      for (const item of section.items) rows.push({ kind: 'item', item })
+    }
+    return rows
+  }, [sections, totalItems])
+
+  if (totalItems > VIRTUALIZE_THRESHOLD) {
+    return (
+      <div ref={scrollRef} className="h-full overflow-y-auto px-6 pb-6">
+        <VirtualDependencyRows rows={flatRows} scrollRef={scrollRef} actions={actions} />
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto px-6 pb-6">
-      <Group title="Needed first" items={nested(items, 'before')} actions={actions} />
-      <Group title="This item" items={focus} actions={actions} />
-      <Group title="Can start after it" items={nested(items, 'after')} actions={actions} />
-      {(['Part of', 'Its parts', 'Related'] as const).map(relation => (
-        <Group key={relation} title={relation} items={others.filter(item => item.relation === relation)} actions={actions} />
+      {sections.map(section => (
+        <Group key={section.title} title={section.title} items={section.items} actions={actions} />
       ))}
     </div>
   )

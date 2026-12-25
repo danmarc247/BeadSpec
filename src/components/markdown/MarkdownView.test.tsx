@@ -39,6 +39,21 @@ describe('MarkdownView content', () => {
     expect(items.map(item => item.querySelector('input')?.getAttribute('aria-label'))).toEqual(['Done', 'Not done'])
   })
 
+  it('virtualizes very large checklists without breaking fenced code blocks', async () => {
+    const checklist = Array.from({ length: 2000 }, (_, i) => `- [${i % 2 === 0 ? 'x' : ' '}] Step ${i + 1}`).join('\n')
+    const source = `# Huge checklist\n\n\`\`\`md\n- [ ] Literal inside fence\n\`\`\`\n\n${checklist}`
+    const { host } = await view(source)
+
+    expect(host.querySelector('h1')?.textContent).toBe('Huge checklist')
+    expect(host.querySelector('pre')?.textContent).toContain('- [ ] Literal inside fence')
+    expect(host.textContent).toContain('2,000 checklist items')
+    expect(host.textContent).toContain('1,000 done')
+    // Only a small virtualized window is mounted in the DOM instead of all 2,000 rows.
+    const renderedItems = host.querySelectorAll('li.task-list-item')
+    expect(renderedItems.length).toBeGreaterThan(0)
+    expect(renderedItems.length).toBeLessThan(120)
+  })
+
   it('shows generics, placeholders, comments and code exactly as written', async () => {
     const { host } = await view('Run bd show <id> then Vec<String> works with `Option<Task>`.\n\n<!-- note -->\n\n```rust\nfn f() -> Result<Vec<Task>, String> {}\n```')
     expect(host.textContent).toContain('Run bd show <id> then Vec<String> works with Option<Task>.')

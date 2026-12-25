@@ -65,13 +65,30 @@ describe('what renders again', () => {
 
   it.each(['all', 'ready', 'board', 'needs-you', 'health', 'progress', 'changes'])('a refresh that brings nothing new renders nothing in the view %s', async view => {
     const { calls } = await renderApp({ hash: { view, filters: {} } })
+    if (view === 'progress') {
+      // Ensure the actual rendered Progress dashboard (not an error fallback) is under test.
+      expect(document.querySelector('[data-tour="progress-overall"]')).not.toBeNull()
+    }
     calls.length = 0
     const counts = await rendersDuring(() => refresh())
 
     expect(calls.map(call => call.command)).toContain('list_tasks')
-    // Shows that the plans are being read.
+    if (view === 'progress') {
+      expect(calls.map(call => call.command)).toContain('get_progress_overview')
+    }
+    // Shows that the plans or progress overview are being read.
     delete counts.RefreshState
     expect(counts).toEqual({})
+  })
+
+  it('loads each plugin store file at most once and avoids redundant startup writes', async () => {
+    const { calls } = await renderApp()
+    const loadedFiles = calls
+      .filter(call => call.command === 'plugin:store|load')
+      .map(call => String(call.args.path))
+    expect(loadedFiles.length).toBeGreaterThan(0)
+    expect(loadedFiles).toEqual([...new Set(loadedFiles)])
+    expect(calls.filter(call => call.command === 'plugin:store|save')).toEqual([])
   })
 
   it('a refresh asks each question once', async () => {

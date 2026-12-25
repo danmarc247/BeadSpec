@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useIsFetching } from '@tanstack/react-query'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useProgress } from '../../hooks/useProgress'
@@ -59,13 +60,27 @@ function formatClosedDate(iso: string | null): string {
   return new Date(parsed).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 }
 
+/** Isolated so background refreshes do not re-render the entire Progress dashboard. */
+function RefreshState({ projectPath }: { projectPath: string }) {
+  const isFetching = useIsFetching({ queryKey: ['progress', projectPath] }) > 0
+  if (!isFetching) return null
+  return (
+    <span
+      role="status"
+      className="rounded-sm bg-(--color-surface-hi) px-2 py-0.5 text-xs text-(--color-fg-muted) progress-print-hide"
+    >
+      Updating
+    </span>
+  )
+}
+
 export function ProgressView() {
   const projectPath = useActiveProject()
   const setState = useSetAppState()
   const { openTask, openEpic, openDoc } = useOpenTask()
   const hasBeads = useHasBeads()
   const openspecEnabled = useFeatureFlag('openspec')
-  const { data: overview, isLoading, isFetching, error, lastGoodAt, now, refetch } =
+  const { data: overview, isLoading, error, lastGoodAt, now, refetch } =
     useProgress(projectPath)
 
   const [period, setPeriod] = useState<ProgressPeriod>(() => readSavedPeriod(projectPath))
@@ -159,6 +174,11 @@ export function ProgressView() {
       }
     },
     [handleOpenOpenSpecChange, handleOpenPiece],
+  )
+
+  const handleOpenTask = useCallback(
+    (id: string) => openTask(id),
+    [openTask],
   )
 
   const handleFocusFullList = useCallback(() => {
@@ -292,14 +312,7 @@ export function ProgressView() {
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <h1 className="text-lg font-semibold tracking-tight text-(--color-fg)">Progress</h1>
-            {isFetching && (
-              <span
-                role="status"
-                className="rounded-sm bg-(--color-surface-hi) px-2 py-0.5 text-xs text-(--color-fg-muted) progress-print-hide"
-              >
-                Updating
-              </span>
-            )}
+            <RefreshState projectPath={projectPath} />
           </div>
 
           <ReportButton
@@ -372,12 +385,12 @@ export function ProgressView() {
         {/* Live Active-Work spotlight strip */}
         {!noBeads && !summary.allDone && (
           <ActiveWorkSpotlight
+            projectPath={projectPath}
             activePlans={summary.activePlans}
             activeItems={summary.activeItems}
             totalActiveCount={summary.activeTotalCount}
             window={time}
-            isFetching={isFetching}
-            onOpenTask={(id) => openTask(id)}
+            onOpenTask={handleOpenTask}
             onOpenPlan={handleOpenActivePlan}
           />
         )}
@@ -433,7 +446,7 @@ export function ProgressView() {
                 now={time.now}
                 noBeads={noBeads}
                 beadsFailed={Boolean(overview.items_error)}
-                onOpenTask={(id) => openTask(id)}
+                onOpenTask={handleOpenTask}
               />
             </div>
           </>

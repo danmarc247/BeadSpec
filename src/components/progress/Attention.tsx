@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import type { DueItem, StuckCause } from '../../bindings'
 import { isOverdue } from '../../lib/dueDate'
 import { Button } from '../ui/Button'
@@ -133,7 +133,7 @@ function DueWork({ due, now, onOpenTask }: { due: readonly DueItem[]; now: Date;
   )
 }
 
-export function Attention({ summary, now, noBeads, beadsFailed, onOpenTask }: AttentionProps) {
+export const Attention = memo(function Attention({ summary, now, noBeads, beadsFailed, onOpenTask }: AttentionProps) {
   const [showMoreNext, setShowMoreNext] = useState(false)
 
   const decisions = summary.causes.filter((c) => c.kind === 'decision')
@@ -252,4 +252,4 @@ export function Attention({ summary, now, noBeads, beadsFailed, onOpenTask }: At
       )}
     </aside>
   )
-}
+})

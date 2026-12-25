@@ -4,7 +4,8 @@ import { Icon } from '../ui/Icon'
 import { Menu, MenuItem } from '../ui/Menu'
 import { Popover } from '../ui/Popover'
 import { Tooltip } from '../ui/Tooltip'
-import { useState, useEffect, useMemo, type ReactNode } from 'react'
+import { useState, useEffect, useMemo, useRef, useDeferredValue, type ReactNode } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import {
   parseFilterDimensions,
   detectDimensionGroups,
@@ -308,10 +309,46 @@ interface FilterBarProps {
   layout?: 'list' | 'board'
 }
 
+/** Keeps fast local input state and defers heavy filter updates via useDeferredValue. */
+function SearchInput({ value, onCommit }: { value: string; onCommit: (next: string) => void }) {
+  const [draft, setDraft] = useState(value)
+  const lastCommittedRef = useRef(value)
+  const onCommitRef = useRef(onCommit)
+  useEffect(() => { onCommitRef.current = onCommit })
+
+  useEffect(() => {
+    if (value !== lastCommittedRef.current) {
+      lastCommittedRef.current = value
+      setDraft(value)
+    }
+  }, [value])
+
+  const deferred = useDeferredValue(draft)
+  useEffect(() => {
+    if (deferred !== lastCommittedRef.current) {
+      lastCommittedRef.current = deferred
+      onCommitRef.current(deferred)
+    }
+  }, [deferred])
+
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-(--color-border-control) bg-(--color-bg) px-2.5 py-1.5 transition-colors focus-within:border-(--color-accent-text)">
+      <Icon name="Search" size="sm" className="h-3 w-3 shrink-0 text-(--color-fg-subtle)" />
+      <input
+        id="filter-search"
+        placeholder="Search…"
+        value={draft}
+        onChange={e => setDraft(e.target.value)}
+        className="min-w-0 flex-1 bg-transparent text-xs text-(--color-fg) placeholder:text-(--color-fg-subtle) outline-none"
+      />
+    </div>
+  )
+}
+
 export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
   const project = useActiveProject()
   const { state, setState } = useAppState()
-  const { filters: activeFilters, candidates, projectTasks, visible } = view
+  const { filters: activeFilters, candidates, projectTasks, visible, facets } = view
   const [filtersOpen, setFiltersOpen] = useState(false)
   const workspaceContext = useWorkspaceContext()
   const rufloEnabled = useFeatureFlag('ruflo')
@@ -337,9 +374,9 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
     () => statusesInUse(projectTasks.map(t => t.status)).map(value => ({ value, label: statusLabel(value) })),
     [projectTasks],
   )
-  const statusCounts = useMemo(() => countsExcludingDim(candidates, activeFilters, 'status'), [candidates, activeFilters])
-  const priorityCounts = useMemo(() => countsExcludingDim(candidates, activeFilters, 'priority'), [candidates, activeFilters])
-  const dueCounts = useMemo(() => countsExcludingDim(candidates, activeFilters, DUE_FILTER), [candidates, activeFilters])
+  const statusCounts = facets.status
+  const priorityCounts = facets.priority
+  const dueCounts = facets.due
   const activeDue = Array.isArray(activeFilters[DUE_FILTER]) ? activeFilters[DUE_FILTER] : []
   const hasDueDates = useMemo(() => projectTasks.some(t => t.due_at && t.status !== 'closed'), [projectTasks])
 
@@ -418,21 +455,15 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
         )}
 
         {/* Search */}
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-(--color-border-control) bg-(--color-bg) px-2.5 py-1.5 transition-colors focus-within:border-(--color-accent-text)">
-          <Icon name="Search" size="sm" className="h-3 w-3 shrink-0 text-(--color-fg-subtle)" />
-          <input
-            id="filter-search"
-            placeholder="Search…"
-            value={searchValue}
-            onChange={e => {
-              const updated = { ...state.filters }
-              if (e.target.value) updated.search = e.target.value
-              else delete updated.search
-              setState({ filters: updated })
-            }}
-            className="min-w-0 flex-1 bg-transparent text-xs text-(--color-fg) placeholder:text-(--color-fg-subtle) outline-none"
-          />
-        </div>
+        <SearchInput
+          value={searchValue}
+          onCommit={next => {
+            const updated = { ...state.filters }
+            if (next) updated.search = next
+            else delete updated.search
+            setState({ filters: updated })
+          }}
+        />
         <IconButton label="New issue" shortcut={shortcutLabel('newIssue')} data-tour="new-issue-button" onClick={() => openNewIssue(project)}>
           <Icon name="Plus" size="sm" />
         </IconButton>
@@ -684,6 +715,90 @@ function FiltersPopover({
   )
 }
 
+const LONG_DIM_THRESHOLD = 40
+const DIM_ROW_HEIGHT = 28
+
+function DimValueButton({
+  val,
+  count,
+  isActive,
+  onToggle,
+}: {
+  val: string
+  count: number
+  isActive: boolean
+  onToggle: (v: string) => void
+}) {
+  const disabled = count === 0 && !isActive
+  return (
+    <Button
+      variant="ghost"
+      size="xs"
+      onClick={() => !disabled && onToggle(val)}
+      disabled={disabled}
+      className={[
+        'h-auto w-full justify-start gap-2 rounded-none border-0 px-4 py-1 font-normal',
+        disabled
+          ? 'cursor-default text-(--color-fg-faint)'
+          : isActive
+            ? 'bg-(--color-accent-subtle) text-(--color-fg)'
+            : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)',
+      ].join(' ')}
+    >
+      <span className={[
+        'flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border transition-colors',
+        isActive ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)',
+      ].join(' ')}>
+        {isActive && (
+          <Icon name="Check" size="sm" className="h-2.5 w-2.5" />
+        )}
+      </span>
+      <span className="flex-1 truncate text-left">{val}</span>
+      <span className={`text-2xs tabular-nums ${count === 0 ? 'text-(--color-fg-faint)' : 'text-(--color-fg-subtle)'}`}>
+        {count}
+      </span>
+    </Button>
+  )
+}
+
+function VirtualDimValues({
+  values,
+  active,
+  counts,
+  onToggle,
+}: {
+  values: string[]
+  active: string[]
+  counts: Record<string, number>
+  onToggle: (v: string) => void
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const virtualizer = useVirtualizer({
+    count: values.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => DIM_ROW_HEIGHT,
+    initialRect: { width: 260, height: 240 },
+    overscan: 6,
+  })
+  return (
+    <div ref={scrollRef} className="max-h-60 overflow-y-auto">
+      <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+        {virtualizer.getVirtualItems().map(row => {
+          const val = values[row.index]
+          return (
+            <div
+              key={val}
+              style={{ position: 'absolute', top: row.start, left: 0, right: 0, height: row.size }}
+            >
+              <DimValueButton val={val} count={counts[val] ?? 0} isActive={active.includes(val)} onToggle={onToggle} />
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function DimSection({
   dim,
   active,
@@ -696,6 +811,7 @@ function DimSection({
   onToggle: (v: string) => void
 }) {
   const [expanded, setExpanded] = useState(active.length > 0)
+  const [query, setQuery] = useState('')
 
   useEffect(() => {
     if (active.length > 0) setExpanded(true)
@@ -705,11 +821,18 @@ function DimSection({
   const allDisabled = dim.values.every(v => (counts[v] ?? 0) === 0 && !active.includes(v))
 
   // Three-bucket sort: active first, then available (count > 0), then disabled
-  const sortedValues = [
-    ...dim.values.filter(v => active.includes(v)),
-    ...dim.values.filter(v => !active.includes(v) && (counts[v] ?? 0) > 0),
-    ...dim.values.filter(v => !active.includes(v) && (counts[v] ?? 0) === 0),
-  ]
+  const sortedValues = useMemo(() => {
+    const activeSet = new Set(active)
+    const needle = query.trim().toLowerCase()
+    const matching = needle ? dim.values.filter(v => v.toLowerCase().includes(needle)) : dim.values
+    return [
+      ...matching.filter(v => activeSet.has(v)),
+      ...matching.filter(v => !activeSet.has(v) && (counts[v] ?? 0) > 0),
+      ...matching.filter(v => !activeSet.has(v) && (counts[v] ?? 0) === 0),
+    ]
+  }, [dim.values, active, counts, query])
+
+  const isLong = dim.values.length > LONG_DIM_THRESHOLD
 
   return (
     <div>
@@ -745,41 +868,27 @@ function DimSection({
 
       {expanded && !allDisabled && (
         <div className="pb-1">
-          {sortedValues.map(val => {
-            const count = counts[val] ?? 0
-            const isActive = active.includes(val)
-            const disabled = count === 0 && !isActive
-            return (
-              <Button
-                key={val}
-                variant="ghost"
-                size="xs"
-                onClick={() => !disabled && onToggle(val)}
-                disabled={disabled}
-                className={[
-                  'h-auto w-full justify-start gap-2 rounded-none border-0 px-4 py-1 font-normal',
-                  disabled
-                    ? 'cursor-default text-(--color-fg-faint)'
-                    : isActive
-                      ? 'bg-(--color-accent-subtle) text-(--color-fg)'
-                      : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)',
-                ].join(' ')}
-              >
-                <span className={[
-                  'flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border transition-colors',
-                  isActive ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)',
-                ].join(' ')}>
-                  {isActive && (
-                    <Icon name="Check" size="sm" className="h-2.5 w-2.5" />
-                  )}
-                </span>
-                <span className="flex-1 truncate text-left">{val}</span>
-                <span className={`text-2xs tabular-nums ${count === 0 ? 'text-(--color-fg-faint)' : 'text-(--color-fg-subtle)'}`}>
-                  {count}
-                </span>
-              </Button>
-            )
-          })}
+          {isLong && (
+            <div className="px-3 pb-1.5">
+              <input
+                type="search"
+                aria-label={`Filter ${dim.key} values`}
+                placeholder={`Filter ${dim.values.length} values…`}
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                className="h-7 w-full rounded-sm border border-(--color-border-control) bg-(--color-bg) px-2 text-xs text-(--color-fg) placeholder:text-(--color-fg-subtle) outline-none focus:border-(--color-accent-text)"
+              />
+            </div>
+          )}
+          {sortedValues.length === 0 ? (
+            <div className="px-4 py-1.5 text-xs text-(--color-fg-subtle)">No matching values</div>
+          ) : sortedValues.length > LONG_DIM_THRESHOLD ? (
+            <VirtualDimValues values={sortedValues} active={active} counts={counts} onToggle={onToggle} />
+          ) : (
+            sortedValues.map(val => (
+              <DimValueButton key={val} val={val} count={counts[val] ?? 0} isActive={active.includes(val)} onToggle={onToggle} />
+            ))
+          )}
         </div>
       )}
     </div>

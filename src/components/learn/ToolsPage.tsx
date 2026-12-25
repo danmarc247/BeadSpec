@@ -77,13 +77,14 @@ function Text({ children, className, strong = false }: { children: string; class
   return <MarkdownView source={children} project={null} className={cn('learn-text leading-6', !strong && 'text-(--color-fg-muted)', className)} />
 }
 
-/** The short answer for every tool at a glance; the details open below it. */
+/** The short answer for every tool at a glance; the details render only when expanded. */
 function ToolRow({ tool, read }: { tool: ToolFacts; read: (text: Wording) => string }) {
+  const [open, setOpen] = useState(false)
   const { use, example, limits, need, missing } = tool.details
   const intro = INTRODUCTIONS.find(entry => entry.tool === tool.id)
   return (
     <li>
-      <details className="group">
+      <details className="group" onToggle={e => setOpen(e.currentTarget.open)}>
         <summary className="grid cursor-pointer list-none grid-cols-[1rem_minmax(0,1fr)] gap-x-3 py-4 @regular:grid-cols-[1rem_15rem_minmax(0,1fr)]">
           <Icon name="ChevronRight" size="sm" className="mt-1.5 text-(--color-fg-subtle) transition-transform group-open:rotate-90 motion-reduce:transition-none" />
           <span className="flex items-start gap-2 text-sm leading-6 font-semibold">
@@ -95,17 +96,19 @@ function ToolRow({ tool, read }: { tool: ToolFacts; read: (text: Wording) => str
             <Text>{`**Stores:** ${read(tool.stores)}`}</Text>
           </span>
         </summary>
-        <div className="pb-6 pl-7 @regular:pl-[17.75rem]">
-          <dl className="grid gap-x-8 gap-y-4 @regular:grid-cols-2">
-            <Fact name="Day to day">{read(use)}</Fact>
-            <Fact name="Example">{read(example)}</Fact>
-            <Fact name="What it does not do">{read(limits)}</Fact>
-            {tool.changes && <Fact name="What it changes">{read(tool.changes)}</Fact>}
-            <Fact name="Do you need it?">{read(need)}</Fact>
-            <Fact name="If it is missing">{read(missing)}</Fact>
-          </dl>
-          {intro && <Button size="sm" className="mt-4" leadingIcon={<Icon name="GraduationCap" size="sm" />} onClick={() => openIntroduction(intro.id)}>Try it step by step</Button>}
-        </div>
+        {open && (
+          <div className="pb-6 pl-7 @regular:pl-[17.75rem]">
+            <dl className="grid gap-x-8 gap-y-4 @regular:grid-cols-2">
+              <Fact name="Day to day">{read(use)}</Fact>
+              <Fact name="Example">{read(example)}</Fact>
+              <Fact name="What it does not do">{read(limits)}</Fact>
+              {tool.changes && <Fact name="What it changes">{read(tool.changes)}</Fact>}
+              <Fact name="Do you need it?">{read(need)}</Fact>
+              <Fact name="If it is missing">{read(missing)}</Fact>
+            </dl>
+            {intro && <Button size="sm" className="mt-4" leadingIcon={<Icon name="GraduationCap" size="sm" />} onClick={() => openIntroduction(intro.id)}>Try it step by step</Button>}
+          </div>
+        )}
       </details>
     </li>
   )

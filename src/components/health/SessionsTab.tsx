@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import { listSessionSnapshots } from '../../ipc'
 import type { SessionSnapshot } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
@@ -26,9 +27,57 @@ import { RawOutput } from './RawOutput'
 const iconButtonClass = 'inline-flex h-7 w-7 items-center justify-center rounded-md border border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg) disabled:opacity-50'
 
 const NO_SESSIONS: SessionSnapshot[] = []
+const VIRTUALIZE_THRESHOLD = 50
+
+function formattedSnapshotDate(value: string) {
+  return formatAbsolute(value, { includeTime: true }) || value
+}
+
+function VirtualSessionsList({
+  rows,
+  scrollRef,
+  onSelect,
+}: {
+  rows: readonly SessionSnapshot[]
+  scrollRef: RefObject<HTMLDivElement | null>
+  onSelect: (snapshot: SessionSnapshot) => void
+}) {
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 48,
+    initialRect: { width: 600, height: 480 },
+    overscan: 8,
+  })
+
+  return (
+    <ul
+      className="relative mx-auto max-w-3xl overflow-hidden rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel)"
+      style={{ height: virtualizer.getTotalSize() }}
+    >
+      {virtualizer.getVirtualItems().map(item => {
+        const snapshot = rows[item.index]
+        return (
+          <li
+            key={snapshot.id}
+            data-session={snapshot.id}
+            className="border-b border-(--color-border) last:border-b-0"
+            style={{ position: 'absolute', top: item.start, left: 0, right: 0, height: item.size }}
+          >
+            <Button variant="ghost" onClick={() => onSelect(snapshot)} className="h-full w-full justify-between gap-4 rounded-none border-0 px-4 py-3 text-left font-normal">
+              <span className="min-w-0 truncate text-sm text-(--color-fg)">{snapshot.name}</span>
+              <span className="shrink-0 text-xs text-(--color-fg-muted)">{snapshot.is_auto ? 'Saved automatically' : 'Saved by hand'}{snapshot.created_at && `, ${formattedSnapshotDate(snapshot.created_at)}`}</span>
+            </Button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
 
 export function SessionsTab({ project }: { project: string }) {
   const [selected, setSelected] = useState<SessionSnapshot | null>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
   const setState = useSetAppState()
   const { toast } = useToast()
 
@@ -47,14 +96,10 @@ export function SessionsTab({ project }: { project: string }) {
   const load = () => void refetch()
   const view = useViewFilters('sessions', sessionFilters, snapshots ?? NO_SESSIONS)
 
-  function formattedSnapshotDate(value: string) {
-    return formatAbsolute(value, { includeTime: true }) || value
-  }
-
   function copySessionId(id: string) {
     navigator.clipboard.writeText(id)
       .then(() => toast('Copied!'))
-      .catch(error => toast(`Copy failed: ${error instanceof Error ? error.message : 'Clipboard write failed.'}`))
+      .catch(error => toast(`Copy failed: ${errorMessage(error, 'Clipboard write failed.')}`))
   }
 
   if (remote || (snapshots === null && !error)) return <RufloSetup project={project} tab="health.sessions" />
@@ -71,7 +116,7 @@ export function SessionsTab({ project }: { project: string }) {
         )}
       />
       {!error && <ViewFilterBar view={view} />}
-      <div className="flex-1 overflow-auto p-5">
+      <div ref={scrollRef} className="flex-1 overflow-auto p-5">
       {error ? (
         <ErrorState title="Could not load the sessions" details={errorMessage(error)} retry={load} />
       ) : !snapshots ? (
@@ -88,6 +133,8 @@ export function SessionsTab({ project }: { project: string }) {
         />
       ) : view.rows.length === 0 ? (
         <NoMatches view={view} />
+      ) : view.rows.length > VIRTUALIZE_THRESHOLD ? (
+        <VirtualSessionsList rows={view.rows} scrollRef={scrollRef} onSelect={setSelected} />
       ) : (
         <ul className="mx-auto max-w-3xl divide-y divide-(--color-border) overflow-hidden rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel)">
           {view.rows.map(snapshot => (

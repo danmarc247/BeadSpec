@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useTaskView } from '../../hooks/useTasks'
-import { countsExcludingDim } from '../../lib/filterParser'
 import { STATUS_PALETTE } from '../../lib/palettes'
 import { statusLabel, statusesInUse } from '../../lib/status'
 import { Button } from '../ui/Button'
@@ -11,16 +10,12 @@ import { Tooltip } from '../ui/Tooltip'
 import { StatusDot } from '../ui/StatusDot'
 
 export function KpiBar() {
-  const { projectTasks, candidates, filters, listState } = useTaskView()
+  const { projectTasks, filters, facets, listState } = useTaskView()
   const { state, setState } = useAppState()
 
   const statuses = useMemo(() => statusesInUse(projectTasks.map(t => t.status)), [projectTasks])
-  // What the list would show with only that status picked.
-  const statusCounts = useMemo(() => countsExcludingDim(candidates, filters, 'status'), [candidates, filters])
-  const pausedCount = useMemo(
-    () => countsExcludingDim(candidates, filters, 'openspec').paused ?? 0,
-    [candidates, filters],
-  )
+  const statusCounts = facets.status
+  const pausedCount = facets.paused
 
   if (listState === 'no-project' || listState === 'error') return null
   if (listState === 'loading') return <Skeleton className="mx-1 h-4 w-40" />

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef, type MouseEvent } from 'react'
 import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
 import { useNeedsYou } from '../../hooks/useNeedsYou'
 import { useActiveProject, useHasBeads } from '../../hooks/useProject'
@@ -11,15 +11,57 @@ import { IconButton } from '../ui/IconButton'
 import { Tooltip } from '../ui/Tooltip'
 import { useTabMenu } from './useTabMenu'
 import { useViews } from './useViews'
-import { viewSelectionState } from './viewSelection'
+import { viewSelectionState, type ViewItem } from './viewSelection'
+
+interface NeedsYouNavButtonProps {
+  v: ViewItem
+  active: boolean
+  onSelect: () => void
+  menuProps: { onContextMenu: (event: MouseEvent<HTMLElement>) => void }
+}
+
+/** Isolated so `useNeedsYou()` updates only re-render the Needs-you button, not all 12 nav buttons. */
+function NeedsYouNavButton({ v, active, onSelect, menuProps }: NeedsYouNavButtonProps) {
+  const { items } = useNeedsYou()
+  const waiting = items.length
+
+  return (
+    <Tooltip label={v.label} description={v.description}>
+      <Button
+        variant="ghost"
+        size="xs"
+        aria-current={active ? 'page' : undefined}
+        aria-label={waiting > 0 ? `${v.label}, ${waiting} ${waiting === 1 ? 'item' : 'items'}` : undefined}
+        data-tour="needs-you-nav"
+        data-tour-item={v.id}
+        onClick={onSelect}
+        {...menuProps}
+        className={[
+          'h-auto whitespace-nowrap border-0 px-2.5 py-1',
+          active
+            ? 'bg-(--color-surface-hi) text-(--color-fg)'
+            : 'text-(--color-fg-subtle) hover:text-(--color-fg-muted)',
+        ].join(' ')}
+      >
+        {v.label}
+        {/* The space separates name and number for speech input. It takes no room. */}
+        {waiting > 0 && ' '}
+        {waiting > 0 && (
+          <span className="inline-flex items-center gap-1">
+            <span className="size-1.5 rounded-full bg-(--color-warning)" />
+            <span className="font-semibold tabular-nums text-(--color-fg)">{waiting}</span>
+          </span>
+        )}
+      </Button>
+    </Tooltip>
+  )
+}
 
 export function ViewSwitcher() {
   const setState = useSetAppState()
   const { views, activeView } = useViews()
   const requested = useAppStateValue(state => state.view) ?? 'all'
   const hasProject = useActiveProject() !== null
-  const { items } = useNeedsYou()
-  const waiting = items.length
   const { tabProps, menu } = useTabMenu()
   useLeaveClosedDocuments()
 
@@ -38,34 +80,34 @@ export function ViewSwitcher() {
               {i > 0 && views[i - 1].group !== v.group && (
                 <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-(--color-border-strong)" />
               )}
-              <Tooltip label={v.label} description={v.description}>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  aria-current={activeView === v.id ? 'page' : undefined}
-                  aria-label={v.id === 'needs-you' && waiting > 0 ? `${v.label}, ${waiting} ${waiting === 1 ? 'item' : 'items'}` : undefined}
-                  data-tour={v.id === 'needs-you' ? 'needs-you-nav' : 'view'}
-                  data-tour-item={v.id}
-                  onClick={() => setState(viewSelectionState(v.id))}
-                  {...tabProps(tabKey('view', v.id), v.label)}
-                  className={[
-                    'h-auto whitespace-nowrap border-0 px-2.5 py-1',
-                    activeView === v.id
-                      ? 'bg-(--color-surface-hi) text-(--color-fg)'
-                      : 'text-(--color-fg-subtle) hover:text-(--color-fg-muted)',
-                  ].join(' ')}
-                >
-                  {v.label}
-                  {/* The space separates name and number for speech input. It takes no room. */}
-                  {v.id === 'needs-you' && waiting > 0 && ' '}
-                  {v.id === 'needs-you' && waiting > 0 && (
-                    <span className="inline-flex items-center gap-1">
-                      <span className="size-1.5 rounded-full bg-(--color-warning)" />
-                      <span className="font-semibold tabular-nums text-(--color-fg)">{waiting}</span>
-                    </span>
-                  )}
-                </Button>
-              </Tooltip>
+              {v.id === 'needs-you' ? (
+                <NeedsYouNavButton
+                  v={v}
+                  active={activeView === v.id}
+                  onSelect={() => setState(viewSelectionState(v.id))}
+                  menuProps={tabProps(tabKey('view', v.id), v.label)}
+                />
+              ) : (
+                <Tooltip label={v.label} description={v.description}>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    aria-current={activeView === v.id ? 'page' : undefined}
+                    data-tour="view"
+                    data-tour-item={v.id}
+                    onClick={() => setState(viewSelectionState(v.id))}
+                    {...tabProps(tabKey('view', v.id), v.label)}
+                    className={[
+                      'h-auto whitespace-nowrap border-0 px-2.5 py-1',
+                      activeView === v.id
+                        ? 'bg-(--color-surface-hi) text-(--color-fg)'
+                        : 'text-(--color-fg-subtle) hover:text-(--color-fg-muted)',
+                    ].join(' ')}
+                  >
+                    {v.label}
+                  </Button>
+                </Tooltip>
+              )}
             </Fragment>
           ))}
         </div>

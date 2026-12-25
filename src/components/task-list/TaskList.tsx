@@ -486,6 +486,17 @@ export function TaskList({ tasks, runs, isSearching, readyNotes }: TaskListProps
   // ── Selection and the menu of a row ──────────────────────────────────────────
   const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false)
   const [menu, setMenu] = useState<{ issues: Task[]; point: { x: number; y: number } } | null>(null)
+  const menuOpenerRef = useRef<HTMLElement | null>(null)
+
+  const closeMenu = () => {
+    setMenu(null)
+    const opener = menuOpenerRef.current
+    menuOpenerRef.current = null
+    // Restore focus to the row when ActionMenu unmounts, unless an action opened a dialog.
+    setTimeout(() => {
+      if (document.activeElement === document.body) opener?.focus()
+    })
+  }
 
   /** Ticks all of them, or clears them when all are ticked. */
   const toggleSelected = (issues: readonly Task[], key: string) => {
@@ -497,14 +508,18 @@ export function TaskList({ tasks, runs, isSearching, readyNotes }: TaskListProps
   }
 
   /** A row that is ticked stands for all ticked ones. */
-  const openMenu = (taskId: string, point: { x: number; y: number }) => setMenu({
-    point,
-    issues: allTasks.filter(({ id }) => selectedIds.has(taskId) ? selectedIds.has(id) : id === taskId),
-  })
+  const openMenu = (taskId: string, point: { x: number; y: number }) => {
+    menuOpenerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setMenu({
+      point,
+      issues: allTasks.filter(({ id }) => selectedIds.has(taskId) ? selectedIds.has(id) : id === taskId),
+    })
+  }
 
   const openMenuAtFocus = () => {
     const id = tabsAlone ? activeTaskId : focused?.id ?? allTasks.find(task => selectedIds.has(task.id))?.id
     if (!id) return
+    menuOpenerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const row = parentRef.current?.querySelector(`[data-index="${focused?.row}"]`) ?? parentRef.current
     const { left, top, height } = row!.getBoundingClientRect()
     const point = { x: left + 24, y: top + Math.min(height, 48) }
@@ -723,7 +738,9 @@ export function TaskList({ tasks, runs, isSearching, readyNotes }: TaskListProps
           })}
         </div>
       </div>
-      <ActionMenu open={menu !== null} onOpenChange={open => { if (!open) setMenu(null) }} point={menu?.point} issues={menu?.issues ?? NO_TASKS} />
+      {menu !== null && (
+        <ActionMenu open onOpenChange={open => { if (!open) closeMenu() }} point={menu.point} issues={menu.issues} />
+      )}
     </div>
   )
 }

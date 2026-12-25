@@ -335,7 +335,7 @@ function searchTextOf(task: Filterable) {
 }
 
 /** The test of one filter, worked out once for the whole list. Null when the filter is empty. */
-function testFor(dimension: string, selected: string[] | string | undefined): ((task: Filterable) => boolean) | null {
+function testFor(dimension: string, selected: string[] | string | undefined, now = new Date()): ((task: Filterable) => boolean) | null {
   if (!selected?.length) return null
   if (dimension === 'search') {
     const query = (selected as string).toLowerCase()
@@ -345,7 +345,6 @@ function testFor(dimension: string, selected: string[] | string | undefined): ((
   if (dimension === 'status') return task => values.includes(task.status)
   if (dimension === 'priority') return task => values.includes(String(task.priority))
   if (dimension === DUE_FILTER) {
-    const now = new Date()
     return task => values.includes(dueGroup(task, now) ?? '')
   }
   if (dimension === 'tags') return task => task.labels.some(label => !label.includes(':') && values.includes(label))
@@ -365,4 +364,84 @@ export function countsExcludingDim(
 ): Record<string, number> {
   const { [dim]: _omit, ...rest } = activeFilters
   return computeDimensionCounts(applyFilters(tasks, rest), dim)
+}
+
+export interface CoreFacetCounts {
+  status: Record<string, number>
+  priority: Record<string, number>
+  due: Record<string, number>
+  paused: number
+}
+
+/**
+ * Filter tasks and compute core facet counts (status, priority, due, openspec:paused)
+ * in a single pass over `tasks`, replacing 5+ redundant full-list filter/count passes.
+ */
+export function filterAndCountCoreFacets<T extends Filterable>(
+  tasks: T[],
+  activeFilters: ActiveFilters,
+): { visible: T[]; facets: CoreFacetCounts } {
+  const now = new Date()
+  let statusTest: ((task: Filterable) => boolean) | null = null
+  let priorityTest: ((task: Filterable) => boolean) | null = null
+  let dueTest: ((task: Filterable) => boolean) | null = null
+  let openspecTest: ((task: Filterable) => boolean) | null = null
+  const otherTests: Array<(task: Filterable) => boolean> = []
+
+  for (const [dimension, selected] of Object.entries(activeFilters)) {
+    const test = testFor(dimension, selected, now)
+    if (!test) continue
+    if (dimension === 'status') statusTest = test
+    else if (dimension === 'priority') priorityTest = test
+    else if (dimension === DUE_FILTER) dueTest = test
+    else if (dimension === 'openspec') openspecTest = test
+    else otherTests.push(test)
+  }
+
+  const visible: T[] = []
+  const status: Record<string, number> = {}
+  const priority: Record<string, number> = {}
+  const due: Record<string, number> = {}
+  let paused = 0
+
+  for (const task of tasks) {
+    let otherOk = true
+    for (let i = 0; i < otherTests.length; i++) {
+      if (!otherTests[i](task)) { otherOk = false; break }
+    }
+    if (!otherOk) continue
+
+    const mStatus = !statusTest || statusTest(task)
+    const mPriority = !priorityTest || priorityTest(task)
+    const mDue = !dueTest || dueTest(task)
+    const mOpenspec = !openspecTest || openspecTest(task)
+
+    if (mStatus && mPriority && mDue && mOpenspec) visible.push(task)
+    if (mPriority && mDue && mOpenspec) {
+      status[task.status] = (status[task.status] ?? 0) + 1
+    }
+    if (mStatus && mDue && mOpenspec) {
+      const k = String(task.priority)
+      priority[k] = (priority[k] ?? 0) + 1
+    }
+    if (mStatus && mPriority && mOpenspec) {
+      const group = dueGroup(task, now)
+      if (group) due[group] = (due[group] ?? 0) + 1
+    }
+    if (mStatus && mPriority && mDue) {
+      for (let i = 0; i < task.labels.length; i++) {
+        if (task.labels[i] === 'openspec:paused') paused += 1
+      }
+    }
+  }
+
+  return { visible, facets: { status, priority, due, paused } }
+}
+
+/** Core facet counts (status, priority, due, paused) computed in one pass. */
+export function computeCoreFacetCounts(
+  tasks: Filterable[],
+  activeFilters: ActiveFilters,
+): CoreFacetCounts {
+  return filterAndCountCoreFacets(tasks, activeFilters).facets
 }
