@@ -453,10 +453,10 @@ pub(crate) fn wsl_exec_argv(
     if args.iter().any(|arg| arg.contains('\0')) {
         return Err("Invalid WSL command arguments".into());
     }
-    let mut argv = Vec::with_capacity(args.len() + 4);
-    argv.push("-d".into());
-    argv.push(distro.into());
-    argv.push("--exec".into());
+    let mut argv = ["-d", distro, "--exec", "/usr/bin/env"]
+        .map(str::to_owned)
+        .to_vec();
+    argv.extend(crate::tool_privacy::assignments());
     argv.push(program.into());
     argv.extend(args.iter().map(|arg| (*arg).to_owned()));
     Ok(argv)
@@ -1130,10 +1130,8 @@ mod tests {
     #[test]
     fn builds_safe_wsl_exec_argv_and_shell_script() {
         let argv = wsl_exec_argv("Ubuntu-24.04", "/bin/sh", &["-c", "echo hi"]).unwrap();
-        assert_eq!(
-            argv,
-            vec!["-d", "Ubuntu-24.04", "--exec", "/bin/sh", "-c", "echo hi"]
-        );
+        assert_eq!(argv[..4], ["-d", "Ubuntu-24.04", "--exec", "/usr/bin/env"]);
+        assert_eq!(argv[argv.len() - 3..], ["/bin/sh", "-c", "echo hi"]);
         assert!(wsl_exec_argv("-bad", "/bin/sh", &[]).is_err());
         assert!(wsl_exec_argv("Ubuntu", "", &[]).is_err());
         assert!(wsl_exec_argv("Ubuntu", "/bin/sh", &["a\0b"]).is_err());

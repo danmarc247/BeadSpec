@@ -25,8 +25,10 @@ const VARIABLES: [&str; 4] = [
     "XDG_CONFIG_HOME",
 ];
 /// Starting a program must not start an update or contact anyone.
-const QUIET: [(&str, &str); 4] = [
+const QUIET: [(&str, &str); 6] = [
     ("DISABLE_AUTOUPDATER", "1"),
+    ("DISABLE_TELEMETRY", "1"),
+    ("DISABLE_ERROR_REPORTING", "1"),
     ("OPENCODE_DISABLE_AUTOUPDATE", "1"),
     ("PI_OFFLINE", "1"),
     ("DO_NOT_TRACK", "1"),

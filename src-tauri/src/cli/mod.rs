@@ -258,14 +258,18 @@ impl Prepared {
 }
 
 /// `gc metrics` is about the usage reports themselves, so it sees the real setting.
+fn keep_user_env(request: &CliRequest) -> &'static [&'static str] {
+    if request.program == CliProgram::Gc
+        && request.command.first().map(String::as_str) == Some("metrics")
+    {
+        &crate::tool_privacy::GC_METRICS_VARS
+    } else {
+        &[]
+    }
+}
+
 fn environment<'a>(request: &CliRequest, folder: &'a str) -> Vec<(&'static str, &'a str)> {
     let mut env = vec![("NO_COLOR", "1"), ("TERM", "dumb")];
-    if request.command.first().map(String::as_str) != Some("metrics") {
-        env.push(("DO_NOT_TRACK", "1"));
-        if request.program == CliProgram::Gc {
-            env.push(("GC_DISABLE_USAGE_METRICS", "1"));
-        }
-    }
     // The command of a pack does not name the city, and `gc` prefers this to the folder.
     if request.program == CliProgram::Gc && request.known().is_none() {
         env.push(("GC_CITY", folder));
@@ -356,6 +360,7 @@ impl Cli {
             args: prepared.checked.args,
             folder: &prepared.folder,
             env: &environment(request, &prepared.folder),
+            keep_user_env: keep_user_env(request),
         };
         let done = run_chosen(&prepared.target, &programs.here, chosen, &running.stop).await;
         // The next look has to see a city that was started, stopped or added.
@@ -447,11 +452,8 @@ pub async fn help(
             program: path.clone(),
             args,
             folder: &folder,
-            env: &[
-                ("NO_COLOR", "1"),
-                ("DO_NOT_TRACK", "1"),
-                ("GC_DISABLE_USAGE_METRICS", "1"),
-            ],
+            env: &[("NO_COLOR", "1")],
+            keep_user_env: &[],
         };
         run_chosen(&target, &programs.here, chosen, &never)
     };

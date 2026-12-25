@@ -613,6 +613,7 @@ printf ']}'
                 .args(args)
                 .arg("--no-animation")
                 .current_dir(&project)
+                .envs(crate::tool_privacy::OPT_OUT)
                 .envs(super::super::program::OPENSPEC_ENVIRONMENT)
                 .stdin(std::process::Stdio::null())
                 .output()

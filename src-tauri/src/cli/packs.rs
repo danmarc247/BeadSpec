@@ -141,11 +141,8 @@ impl<'a> Asker<'a> {
             program: self.program.clone(),
             args,
             folder: &self.city,
-            env: &[
-                ("NO_COLOR", "1"),
-                ("DO_NOT_TRACK", "1"),
-                ("GC_DISABLE_USAGE_METRICS", "1"),
-            ],
+            env: &[("NO_COLOR", "1")],
+            keep_user_env: &[],
         };
         let done = run_chosen(&self.target, &self.programs.here, chosen, &never).await?;
         match done.end {

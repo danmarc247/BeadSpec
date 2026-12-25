@@ -2,6 +2,7 @@
 //! contexts.toml can name the helper. No stdout or stderr via IPC.
 use super::*;
 use crate::process::HideConsole;
+use crate::tool_privacy::WithoutStatistics;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use reqwest::header::{HeaderValue, AUTHORIZATION};
 use std::{path::Path, process::Stdio};
@@ -99,6 +100,7 @@ async fn command(
     limit: Duration,
 ) -> Result<String, String> {
     let mut process = shell(command);
+    process.without_statistics();
     for (name, _) in std::env::vars_os() {
         let key = name.to_string_lossy().to_ascii_uppercase();
         if key.starts_with("GC_") && key.ends_with("_INFO") {

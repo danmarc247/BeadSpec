@@ -33,6 +33,7 @@ use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, RwLock};
 
 use crate::process::tethered_script;
+use crate::tool_privacy::WithoutStatistics;
 
 /// Long enough for every command that reads, or that changes a few issues.
 const SHORT: Duration = Duration::from_secs(30);
@@ -191,6 +192,7 @@ async fn native(
 ) -> Result<String, String> {
     let mut command = Command::new(binary);
     apply_no_window(&mut command);
+    command.without_statistics();
     if attached {
         // Beads 1.4 refuses to open an HTTP client with its local journal enabled.
         command.env("BD_EVENTS_JOURNAL", "false");
@@ -1083,6 +1085,7 @@ impl BeadsDataSource {
                 }
                 apply_no_window(&mut command);
                 let mut child = command
+                    .without_statistics()
                     .current_dir(&self.project_path)
                     .args(serve)
                     .env("BD_NON_INTERACTIVE", "1")

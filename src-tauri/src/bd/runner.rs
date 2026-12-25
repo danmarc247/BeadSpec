@@ -3,6 +3,7 @@ use std::process::Stdio;
 use tokio::process::Command;
 
 use crate::process::{HideConsole, ProcessTree};
+use crate::tool_privacy::WithoutStatistics;
 
 pub(crate) fn apply_no_window(command: &mut Command) {
     command.hide_console();
@@ -168,11 +169,39 @@ pub(crate) async fn spawn_managed_full(
     limit: usize,
     stdin_data: Option<&[u8]>,
 ) -> Result<ManagedOutput, SpawnError> {
+    spawn_managed_env(cmd, args, cwd, timeout, env, &[], limit, stdin_data).await
+}
+
+pub(crate) async fn spawn_managed_keeping(
+    cmd: &str,
+    args: &[&str],
+    cwd: &std::path::Path,
+    timeout: std::time::Duration,
+    env: &[(&str, &str)],
+    keep_user_env: &[&str],
+    limit: usize,
+) -> Result<ManagedOutput, SpawnError> {
+    spawn_managed_env(cmd, args, cwd, timeout, env, keep_user_env, limit, None).await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn spawn_managed_env(
+    cmd: &str,
+    args: &[&str],
+    cwd: &std::path::Path,
+    timeout: std::time::Duration,
+    env: &[(&str, &str)],
+    keep_user_env: &[&str],
+    limit: usize,
+    stdin_data: Option<&[u8]>,
+) -> Result<ManagedOutput, SpawnError> {
     let mut builder = Command::new(cmd);
     builder
         .args(args)
         .current_dir(cwd)
-        .envs(env.iter().copied());
+        .without_statistics()
+        .envs(env.iter().copied())
+        .keep_user_env(keep_user_env);
     let output = run_piped(&mut builder, timeout, limit, stdin_data).await?;
     let mut stdout = output.stdout;
     let mut stderr = output.stderr;

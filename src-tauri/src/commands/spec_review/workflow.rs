@@ -1038,7 +1038,7 @@ mod tests {
         );
     }
 
-    /// OpenSpec sends nothing when one of these is set to 1.
+    /// OpenSpec sends nothing when its opt-out variables are set.
     #[cfg(unix)]
     #[tokio::test]
     async fn every_run_asks_openspec_to_send_no_statistics() {
@@ -1052,7 +1052,7 @@ mod tests {
         crate::test_programs::write_program(
             &program,
             format!(
-                "#!/bin/sh\necho \"$1 $DO_NOT_TRACK\" >>'{}'\necho '{{\"items\":[],\"asks\":false,\"failures\":[],\"changes\":[]}}'\n",
+                "#!/bin/sh\necho \"$1 $DO_NOT_TRACK $OPENSPEC_TELEMETRY $OPENSPEC_NO_UPDATE_CHECK\" >>'{}'\necho '{{\"items\":[],\"asks\":false,\"failures\":[],\"changes\":[]}}'\n",
                 seen.display()
             ),
         );
@@ -1078,12 +1078,20 @@ mod tests {
         .await;
         assert_eq!(
             std::fs::read_to_string(seen).unwrap(),
-            "list 1\nupdate 1\nupdate 1\nupdate 1\nvalidate 1\n"
+            "list 1 0 1\nupdate 1 0 1\nupdate 1 0 1\nupdate 1 0 1\nvalidate 1 0 1\n"
         );
         assert_eq!(
             program::remote_openspec(&["list"]).join(" "),
-            "env NO_COLOR=1 DO_NOT_TRACK=1 GIT_TERMINAL_PROMPT=0 openspec list"
+            "env NO_COLOR=1 GIT_TERMINAL_PROMPT=0 openspec list"
         );
+        let remote = crate::ssh::remote_command("/", &program::remote_openspec(&["list"])).unwrap();
+        for switch in [
+            "DO_NOT_TRACK=1",
+            "OPENSPEC_TELEMETRY=0",
+            "OPENSPEC_NO_UPDATE_CHECK=1",
+        ] {
+            assert!(remote.contains(switch), "{switch} missing from {remote}");
+        }
     }
 
     #[test]

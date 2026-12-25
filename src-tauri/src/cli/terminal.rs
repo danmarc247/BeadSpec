@@ -383,6 +383,7 @@ mod tests {
             panic!()
         };
         assert_eq!(program, "wsl.exe");
-        assert_eq!(args[..5], ["-d", "Ubuntu", "--exec", "/bin/sh", "-c"]);
+        assert_eq!(args[..4], ["-d", "Ubuntu", "--exec", "/usr/bin/env"]);
+        assert_eq!(&args[args.len() - 3..args.len() - 1], ["/bin/sh", "-c"]);
     }
 }

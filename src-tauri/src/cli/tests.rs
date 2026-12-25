@@ -98,6 +98,16 @@ async fn runs_what_was_shown_and_only_once() {
     }
     let again = cli.run(&programs, &request, &preview.token).await;
     assert!(error(again).contains("Look at it again"));
+
+    let mut metrics = setup.request(CliProgram::Gc, "metrics status", &[]);
+    metrics.project_path = None;
+    let preview = cli.preview(&programs, &metrics).await.unwrap();
+    let done = cli.run(&programs, &metrics, &preview.token).await.unwrap();
+    let expected = format!(
+        "tracking={}\n",
+        std::env::var("DO_NOT_TRACK").unwrap_or_default()
+    );
+    assert!(done.output.contains(&expected), "{}", done.output);
 }
 
 #[tokio::test]

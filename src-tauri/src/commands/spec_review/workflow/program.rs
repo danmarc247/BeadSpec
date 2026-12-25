@@ -15,23 +15,14 @@ const NOT_FOUND: &str = "The OpenSpec command was not found. Install it in Setti
 const OUTPUT_LIMIT: usize = 64 * 1024 * 1024;
 const TIME_LIMIT: Duration = Duration::from_secs(120);
 
-/// OpenSpec can report its use to its makers. When BeadSpec+ runs it, it reports nothing.
-pub(crate) const OPENSPEC_ENVIRONMENT: [(&str, &str); 3] = [
-    ("NO_COLOR", "1"),
-    ("DO_NOT_TRACK", "1"),
-    ("GIT_TERMINAL_PROMPT", "0"),
-];
+/// Non-interactive settings for OpenSpec. Usage-statistics switches come from `tool_privacy`.
+pub(crate) const OPENSPEC_ENVIRONMENT: [(&str, &str); 2] =
+    [("NO_COLOR", "1"), ("GIT_TERMINAL_PROMPT", "0")];
 
 /// The same command for another computer or for WSL.
 pub(crate) fn remote_openspec<'a>(args: &[&'a str]) -> Vec<&'a str> {
     [
-        &[
-            "env",
-            "NO_COLOR=1",
-            "DO_NOT_TRACK=1",
-            "GIT_TERMINAL_PROMPT=0",
-            "openspec",
-        ],
+        &["env", "NO_COLOR=1", "GIT_TERMINAL_PROMPT=0", "openspec"],
         args,
     ]
     .concat()

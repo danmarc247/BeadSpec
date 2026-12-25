@@ -4,6 +4,7 @@
 //! with a single `writeSync`, which a pipe cuts at 65,536 bytes with exit 0.
 use super::error::{GitnexusError, GitnexusErrorKind};
 use crate::process::ProcessTree;
+use crate::tool_privacy::WithoutStatistics;
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io::{Read, Seek};
@@ -92,12 +93,7 @@ pub(super) async fn run_for_repo(
         command.push(bin_str.as_ref());
         command.extend_from_slice(args);
         let out = wsl
-            .run_via_tempfile(
-                &command,
-                &[("GITNEXUS_NO_UPDATE_NOTIFIER", "1")],
-                limit,
-                MAX_OUTPUT_BYTES as usize,
-            )
+            .run_via_tempfile(&command, &[], limit, MAX_OUTPUT_BYTES as usize)
             .await
             .map_err(|error| {
                 if error.contains("timed out") {
@@ -141,7 +137,7 @@ pub(super) async fn run(
     command
         .args(args)
         .current_dir(cwd)
-        .env("GITNEXUS_NO_UPDATE_NOTIFIER", "1")
+        .without_statistics()
         .stdin(Stdio::null())
         .stdout(stdout.try_clone().map_err(io_error)?)
         .stderr(stderr.try_clone().map_err(io_error)?)

@@ -10,6 +10,7 @@ use tokio::process::Command;
 use tokio::sync::watch;
 
 use crate::process::ProcessTree;
+use crate::tool_privacy::WithoutStatistics;
 use crate::wsl::{quote_posix, wsl_exec_argv};
 
 use super::plan::ExecutablePlan;
@@ -225,6 +226,8 @@ pub(crate) struct ChosenCommand<'a> {
     pub args: Vec<String>,
     pub folder: &'a str,
     pub env: &'a [(&'a str, &'a str)],
+    /// Variables kept at the user's own value instead of `tool_privacy::OPT_OUT` (for `gc metrics`).
+    pub keep_user_env: &'a [&'a str],
 }
 
 pub(crate) async fn run_chosen(
@@ -238,6 +241,7 @@ pub(crate) async fn run_chosen(
         args,
         folder,
         env,
+        keep_user_env,
     } = chosen;
     if matches!(target, TargetEnvironment::Local) {
         let launch = Launch {
@@ -246,12 +250,21 @@ pub(crate) async fn run_chosen(
             folder: Some(folder.to_owned()),
             tether: None,
         };
-        return run_until(launch, &here.path(), env, cancelled, ACTION_TIMEOUT).await;
+        return run_until(
+            launch,
+            &here.path(),
+            env,
+            keep_user_env,
+            cancelled,
+            ACTION_TIMEOUT,
+        )
+        .await;
     }
-    let mut remote: Vec<String> = env
+    let mut remote: Vec<String> = keep_user_env
         .iter()
-        .map(|(key, value)| format!("{key}={value}"))
+        .flat_map(|name| ["-u".to_owned(), (*name).to_owned()])
         .collect();
+    remote.extend(env.iter().map(|(key, value)| format!("{key}={value}")));
     remote.push(program);
     remote.extend(args);
     let plan = ExecutablePlan::Argv {
@@ -260,7 +273,7 @@ pub(crate) async fn run_chosen(
     };
     let mut launch = launch(target, &plan).await?;
     launch.tether = launch.tether.map(|script| in_folder(folder, &script));
-    run_until(launch, &here.path(), &[], cancelled, ACTION_TIMEOUT).await
+    run_until(launch, &here.path(), &[], &[], cancelled, ACTION_TIMEOUT).await
 }
 
 async fn run(
@@ -269,13 +282,14 @@ async fn run(
     slot: &ActionSlot,
     limit: Duration,
 ) -> Result<ExecOutcome, String> {
-    run_until(launch, path, &[], &slot.cancelled, limit).await
+    run_until(launch, path, &[], &[], &slot.cancelled, limit).await
 }
 
 async fn run_until(
     launch: Launch,
     path: &OsStr,
     env: &[(&str, &str)],
+    keep_user_env: &[&str],
     cancelled: &watch::Receiver<bool>,
     limit: Duration,
 ) -> Result<ExecOutcome, String> {
@@ -296,9 +310,11 @@ async fn run_until(
                 .as_ref()
                 .map_or_else(std::env::temp_dir, Into::into),
         )
+        .without_statistics()
         .env("PATH", path)
         .env("WSL_UTF8", "1")
         .envs(env.iter().copied())
+        .keep_user_env(keep_user_env)
         .stdin(if launch.tether.is_some() {
             Stdio::piped()
         } else {
@@ -648,8 +664,16 @@ pub(super) mod tests {
         let launch = launch(&target, &plan).await.unwrap();
         assert_eq!(launch.program, "ssh");
         let end = &launch.args[launch.args.len() - 5..];
-        assert_eq!(end[..4], ["-p", "2222", "--", "dev@box"]);
-        assert!(end[4].starts_with("cd '/' && exec ") && end[4].ends_with(" 'sh'"));
+        assert_eq!(
+            end,
+            [
+                "-p",
+                "2222",
+                "--",
+                "dev@box",
+                &crate::ssh::remote_command("/", &["sh"]).unwrap()
+            ]
+        );
         assert!(launch
             .tether
             .unwrap()

@@ -326,8 +326,11 @@ pub(crate) fn remote_command(path: &str, args: &[&str]) -> Result<String, String
         .map(|arg| quote(arg))
         .collect::<Vec<_>>()
         .join(" ");
+    let switches = crate::tool_privacy::assignments()
+        .collect::<Vec<_>>()
+        .join(" ");
     Ok(format!(
-        "cd {} && exec sh -c {} sh {arguments}",
+        "cd {} && exec env {switches} sh -c {} sh {arguments}",
         quote(path),
         quote(WITH_USER_FOLDERS)
     ))

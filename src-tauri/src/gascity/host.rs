@@ -1,5 +1,5 @@
 //! Reads city files and runs `gc`, locally, in WSL or over SSH.
-use crate::bd::runner::{spawn_managed_with_limit, ManagedOutput};
+use crate::bd::runner::{spawn_managed_keeping, ManagedOutput};
 use crate::ssh::SshWorkspace;
 use crate::wsl::WslWorkspace;
 use serde_json::Value;
@@ -13,16 +13,10 @@ pub(crate) const GC_TIMEOUT: Duration = Duration::from_secs(40);
 const GC_POWER_TIMEOUT: Duration = Duration::from_secs(240);
 /// gc stops a script after five minutes, unless the order says otherwise.
 const GC_ORDER_TIMEOUT: Duration = Duration::from_secs(310);
-/// Calls from the app must not count as the user's own gc usage.
-const NO_TRACKING: [(&str, &str); 2] = [("DO_NOT_TRACK", "1"), ("GC_DISABLE_USAGE_METRICS", "1")];
-
-/// `gc metrics` is about these reports, so it sees the real setting.
-fn tracking(args: &[&str]) -> &'static [(&'static str, &'static str)] {
-    if args.first() == Some(&"metrics") {
-        &[]
-    } else {
-        &NO_TRACKING
-    }
+/// `gc metrics` is about these reports, so it sees the real setting instead of the switches
+/// that keep BeadSpec+'s own calls out of the statistics.
+fn is_metrics_command(args: &[&str]) -> bool {
+    args.first() == Some(&"metrics")
 }
 
 const READ_SCRIPT: &str = r#"for f do
@@ -227,7 +221,7 @@ impl Host {
             Self::Wsl(wsl) => wsl.with_path("/")?.run(&args).await?,
             Self::Ssh(remote) => remote.with_path("/")?.run(&args).await?,
             #[cfg(all(test, unix))]
-            Self::TestShell => spawn_managed_with_limit(
+            Self::TestShell => crate::bd::runner::spawn_managed_with_limit(
                 "sh",
                 &args[1..],
                 Path::new("/"),
@@ -336,31 +330,52 @@ impl Host {
                     .gc_home
                     .as_ref()
                     .map(|home| home.to_string_lossy().into_owned());
-                let mut env = tracking(args).to_vec();
+                let mut env: Vec<(&str, &str)> = Vec::new();
                 if let Some(home) = &home {
                     env.push(("GC_HOME", home));
                 }
+                let keep: &[&str] = if is_metrics_command(args) {
+                    &crate::tool_privacy::GC_METRICS_VARS
+                } else {
+                    &[]
+                };
                 let folder = city.map_or_else(std::env::temp_dir, PathBuf::from);
-                spawn_managed_with_limit(&gc.to_string_lossy(), args, &folder, timeout, &env, limit)
-                    .await
-                    .map_err(|error| failure(error.to_string()))
+                spawn_managed_keeping(
+                    &gc.to_string_lossy(),
+                    args,
+                    &folder,
+                    timeout,
+                    &env,
+                    keep,
+                    limit,
+                )
+                .await
+                .map_err(|error| failure(error.to_string()))
             }
             Self::Wsl(wsl) => {
-                let mut command = vec!["gc"];
+                let mut command = Vec::new();
+                if is_metrics_command(args) {
+                    command.push("env");
+                    for name in crate::tool_privacy::GC_METRICS_VARS {
+                        command.extend(["-u", name]);
+                    }
+                }
+                command.push("gc");
                 command.extend(args);
                 wsl.with_path(city.unwrap_or("/"))
                     .map_err(failure)?
-                    .run_with_options(&command, tracking(args), timeout, limit)
+                    .run_with_options(&command, &[], timeout, limit)
                     .await
                     .map_err(failure)
             }
             Self::Ssh(remote) => {
-                let env: Vec<_> = tracking(args)
-                    .iter()
-                    .map(|(key, value)| format!("{key}={value}"))
-                    .collect();
-                let mut full = vec!["env"];
-                full.extend(env.iter().map(String::as_str));
+                let mut full = Vec::new();
+                if is_metrics_command(args) {
+                    full.push("env");
+                    for name in crate::tool_privacy::GC_METRICS_VARS {
+                        full.extend(["-u", name]);
+                    }
+                }
                 full.push("gc");
                 full.extend(args);
                 let output = remote

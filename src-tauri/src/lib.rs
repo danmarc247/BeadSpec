@@ -37,6 +37,7 @@ mod similar;
 mod ssh;
 #[cfg(all(test, unix))]
 mod test_programs;
+mod tool_privacy;
 pub mod tools;
 pub mod traceability;
 pub mod trackers;
