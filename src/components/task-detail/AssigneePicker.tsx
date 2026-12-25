@@ -27,7 +27,7 @@ export function AssigneePicker({ task, project }: Props) {
       inputRef.current?.focus()
       inputRef.current?.select()
     }
-  }, [editing])
+  }, [editing, isViewOnly])
 
   const save = async () => {
     const assignee = value.trim() || null
