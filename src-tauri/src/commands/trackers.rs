@@ -1,15 +1,15 @@
 //! Commands for outside issue trackers. The work happens in `crate::trackers`.
-//!
-//! None of them changes a bead or a tracker.
 use crate::bd::snapshot::IssueSnapshot;
 use crate::db::pool::ProjectRegistry;
+use crate::settings::AppSettings;
 use crate::trackers::{
     CredentialSource, Limits, OutsideLink, Token, TrackerConnection, TrackerCredentials,
-    TrackerError, TrackerReading,
+    TrackerError, TrackerKind, TrackerReading, TrackerSyncDirection, TrackerSyncPreview,
+    TrackerSyncResult,
 };
 use serde::Serialize;
 use specta::Type;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 
 /// What the settings mean, without contacting the tracker.
@@ -142,6 +142,41 @@ pub fn stop_tracker_reading(
     credentials: State<'_, TrackerCredentials>,
 ) -> Result<(), TrackerError> {
     credentials.stop(&connection)
+}
+
+/// Preview a tracker sync using `bd <kind> sync --dry-run`. Does not modify beads or tracker.
+#[tauri::command]
+pub async fn preview_tracker_sync(
+    project_path: String,
+    kind: TrackerKind,
+    direction: TrackerSyncDirection,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
+) -> Result<TrackerSyncPreview, String> {
+    let bd_override = settings
+        .lock()
+        .unwrap_or_else(|err| err.into_inner())
+        .binary_paths
+        .bd
+        .clone();
+    crate::trackers::sync::run_preview(&project_path, &bd_override, kind, direction).await
+}
+
+/// Run a confirmed tracker sync (`bd <kind> sync`). Enforces project write permission.
+#[tauri::command]
+pub async fn run_tracker_sync(
+    project_path: String,
+    kind: TrackerKind,
+    direction: TrackerSyncDirection,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
+) -> Result<TrackerSyncResult, String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
+    let bd_override = settings
+        .lock()
+        .unwrap_or_else(|err| err.into_inner())
+        .binary_paths
+        .bd
+        .clone();
+    crate::trackers::sync::run_sync(&project_path, &bd_override, kind, direction).await
 }
 
 #[cfg(test)]

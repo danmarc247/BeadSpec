@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { TrackerConnection } from '../../bindings'
 import { useAppState } from '../../contexts/HashStateContext'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { useMapping, useTracker } from '../../hooks/useTracker'
 import { useViewFilters } from '../../hooks/useViewFilters'
 import { errorMessage } from '../../lib/errorMessage'
@@ -23,6 +24,7 @@ import { MappingDetails } from './MappingDetails'
 import { MappingList } from './MappingList'
 import { ReadButton, ReadingProblem, ReadingSummary } from './ReadingStatus'
 import { useTrackerSetup } from './setupStore'
+import { TrackerSyncDialog } from './TrackerSyncDialog'
 
 const STATES: MappingState[] = ['differs', 'same', 'not_compared', 'only_tracker', 'only_project', 'not_found', 'elsewhere']
 
@@ -44,8 +46,10 @@ const filtersFor = (tracker: string) => defineFilters<MappingRow>({
 
 /** Which bead belongs to which outside issue. This page can only show, not change. */
 export function TrackerView() {
-  const { facts, connection } = useTracker()
+  const { project, facts, connection } = useTracker()
+  const isViewOnly = useIsViewOnly(project)
   const setOpen = useTrackerSetup(state => state.setOpen)
+  const [syncOpen, setSyncOpen] = useState(false)
   if (!facts) return null
   return (
     <div className="flex h-full flex-col overflow-hidden" data-tour="tracker-main">
@@ -56,12 +60,29 @@ export function TrackerView() {
         actions={connection && <>
           <LearnButton id="trackers" />
           <Button variant="ghost" onClick={() => setOpen(true)}>Setup</Button>
+          {project && !isViewOnly && (
+            <Button
+              variant="secondary"
+              leadingIcon={<Icon name="ArrowLeftRight" size="sm" />}
+              onClick={() => setSyncOpen(true)}
+            >
+              Sync…
+            </Button>
+          )}
           <ReadButton facts={facts} connection={connection} />
         </>}
       />
       {connection
         ? <Mapping key={JSON.stringify(connection)} facts={facts} connection={connection} />
         : <TrackerSetup facts={facts} />}
+      {connection && project && !isViewOnly && syncOpen && (
+        <TrackerSyncDialog
+          open={syncOpen}
+          onOpenChange={setSyncOpen}
+          project={project}
+          facts={facts}
+        />
+      )}
     </div>
   )
 }

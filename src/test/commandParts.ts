@@ -71,7 +71,7 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
   ...all(['openspec', 'ruflo'], ['recordOpenspecValidation', 'listOpenspecValidations']),
   ...all(['tracker'], [
     'inspectTrackerConnection', 'saveTrackerToken', 'forgetTrackerToken', 'listTrackerBeads', 'readTrackerIssues',
-    'stopTrackerReading',
+    'stopTrackerReading', 'previewTrackerSync', 'runTrackerSync',
   ]),
   ...all(['environments'], ['findAgentApps', 'openInAgentApp']),
   ...all(['sessions'], ['getCassStatus', 'searchSessions', 'readSessionMessages', 'buildSessionIndex']),

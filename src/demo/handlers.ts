@@ -413,7 +413,7 @@ export function createHandlers(
     undoImport: (_path, record) => project.imports.undo(record),
     listPlanDifferences: (_path, change) => (scenario === 'loading' ? never : project.imports.differences(change)),
 
-    ...createTrackerHandlers(options, project),
+    ...createTrackerHandlers(options, project, requireWritable),
     ...createSessionHandlers(options),
 
     // OpenSpec reviews

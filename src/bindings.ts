@@ -128,6 +128,10 @@ export const commands = {
 	readTrackerIssues: (connection: TrackerConnection, options?: InvokeOptions) => typedError<TrackerReading, TrackerError>(__TAURI_INVOKE("read_tracker_issues", { connection }, options)),
 	/** Ends a reading of these issues, if there is one. */
 	stopTrackerReading: (connection: TrackerConnection, options?: InvokeOptions) => typedError<null, TrackerError>(__TAURI_INVOKE("stop_tracker_reading", { connection }, options)),
+	/** Preview a tracker sync using `bd <kind> sync --dry-run`. Does not modify beads or tracker. */
+	previewTrackerSync: (projectPath: string, kind: TrackerKind, direction: TrackerSyncDirection, options?: InvokeOptions) => typedError<TrackerSyncPreview, string>(__TAURI_INVOKE("preview_tracker_sync", { projectPath, kind, direction }, options)),
+	/** Run a confirmed tracker sync (`bd <kind> sync`). Enforces project write permission. */
+	runTrackerSync: (projectPath: string, kind: TrackerKind, direction: TrackerSyncDirection, options?: InvokeOptions) => typedError<TrackerSyncResult, string>(__TAURI_INVOKE("run_tracker_sync", { projectPath, kind, direction }, options)),
 	getCassStatus: (projectPath: string, options?: InvokeOptions) => typedError<CassStatus, CassError>(__TAURI_INVOKE("get_cass_status", { projectPath }, options)),
 	searchSessions: (projectPath: string, query: SessionQuery_Deserialize, options?: InvokeOptions) => typedError<SessionHits, CassError>(__TAURI_INVOKE("search_sessions", { projectPath, query }, options)),
 	/** The messages around a hit of `search_sessions`. */
@@ -8011,6 +8015,29 @@ export type TrackerReading = {
 	capped: boolean,
 	/**  Number of requests, all of which only read. */
 	requests: number,
+};
+
+/**  Direction for a `bd <tracker> sync` operation. */
+export type TrackerSyncDirection = "pull" | "push" | "both";
+
+/**  Parsed preview returned by `bd <kind> sync --dry-run`. */
+export type TrackerSyncPreview = {
+	direction: TrackerSyncDirection,
+	command_preview: string,
+	to_create: string[],
+	to_update: string[],
+	conflicts: string[],
+	raw_output: string,
+	has_changes: boolean,
+};
+
+/**  Outcome returned by `bd <kind> sync`. */
+export type TrackerSyncResult = {
+	direction: TrackerSyncDirection,
+	command_preview: string,
+	succeeded: boolean,
+	summary: string,
+	raw_output: string,
 };
 
 export type Transport = "http" | "cli";

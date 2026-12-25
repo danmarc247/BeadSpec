@@ -603,7 +603,12 @@ fn contracts() -> Vec<Contract> {
                 (&[Missing], Proof::Tests(&["src/trackers/tests.rs::says_that_a_tracker_cannot_be_reached"])),
                 (&[TooOld], Proof::None("They are services. An own server that answers in another form is a failure.")),
                 (&[Broken], Proof::Tests(&["src/trackers/tests.rs::does_not_take_a_part_of_an_answer_for_the_whole"])),
-                (&[Works], Proof::Tests(&["tests/trackers.rs::reads_every_issue_of_each_tracker_and_changes_nothing", "src/trackers/tests.rs::sends_the_credential_in_the_header_only"])),
+                (&[Works], Proof::Tests(&[
+                    "tests/trackers.rs::reads_every_issue_of_each_tracker_and_changes_nothing",
+                    "src/trackers/tests.rs::sends_the_credential_in_the_header_only",
+                    "src/trackers/sync.rs::builds_cli_args_for_every_kind_and_direction",
+                    "src/trackers/sync.rs::parses_prefixed_creates_updates_and_conflicts",
+                ])),
                 (&[Off], Proof::Tests(&[PARTS_OFF, "tests/ui/tracker.ui.ts::nothing of a tracker is shown or asked while it is off"])),
                 (&[Failure], Proof::Tests(&["tests/trackers.rs::names_each_failure", "src/trackers/tests.rs::names_what_went_wrong_without_repeating_the_answer"])),
                 (&[Timeout], Proof::Tests(&["src/trackers/tests.rs::stops_at_its_limits"])),

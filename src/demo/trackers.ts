@@ -1,4 +1,7 @@
-import type { OutsideIssue, TrackerConnection, TrackerConnectionInfo, TrackerError, TrackerKind } from '../bindings'
+import type {
+  OutsideIssue, TrackerConnection, TrackerConnectionInfo, TrackerError, TrackerKind,
+  TrackerSyncDirection, TrackerSyncPreview, TrackerSyncResult,
+} from '../bindings'
 import issuesJsonl from '../../test-data/harbor/issues.jsonl?raw'
 import project from '../../test-data/harbor/project.json'
 import dataset from '../../test-data/harbor/trackers.json'
@@ -62,10 +65,14 @@ function extraIssues(kind: TrackerKind, count: number): OutsideIssue[] {
 }
 
 type TrackerHandlers = Pick<CommandHandlers,
-  'inspectTrackerConnection' | 'saveTrackerToken' | 'forgetTrackerToken' | 'listTrackerBeads' | 'readTrackerIssues' | 'stopTrackerReading'>
+  'inspectTrackerConnection' | 'saveTrackerToken' | 'forgetTrackerToken' | 'listTrackerBeads' | 'readTrackerIssues' | 'stopTrackerReading' | 'previewTrackerSync' | 'runTrackerSync'>
 
 /** Contacts nothing. The messages are those of src-tauri/src/trackers. */
-export function createTrackerHandlers(options: DemoOptions, demo: DemoProject): TrackerHandlers {
+export function createTrackerHandlers(
+  options: DemoOptions,
+  demo: DemoProject,
+  requireWritable?: (projectPath: string) => void,
+): TrackerHandlers {
   const { trackerState } = options
   let hasToken = trackerState !== 'no-token'
 
@@ -114,6 +121,47 @@ export function createTrackerHandlers(options: DemoOptions, demo: DemoProject): 
       return {
         issues: [...issues, ...extraIssues(connection.kind, options.trackerIssues)],
         read_at: new Date().toISOString(), capped: false, pull_requests: [], requests: 1,
+      }
+    },
+    previewTrackerSync: (_projectPath, kind, direction): TrackerSyncPreview => {
+      const flag = direction === 'pull' ? ' --pull' : direction === 'push' ? ' --push' : ''
+      const commandPreview = `bd ${kind} sync${flag} --dry-run`
+      const name = FACTS[kind].name
+      const toCreate = direction === 'push'
+        ? [`Would create ${name} issue for bd-42: Refresh sync state`]
+        : [`Would create bead for ${name} #108: Investigate webhook retries`]
+      const toUpdate = [`Would update status for ${name} #104 (open -> in_progress)`]
+      const conflicts = direction === 'both'
+        ? [`CONFLICT: ${name} #101 title differs locally and in ${name}`]
+        : []
+      const rawOutput = [
+        `Dry run (${commandPreview})`,
+        ...toCreate,
+        ...toUpdate,
+        ...conflicts,
+      ].join('\n')
+      return {
+        direction,
+        command_preview: commandPreview,
+        to_create: toCreate,
+        to_update: toUpdate,
+        conflicts,
+        raw_output: rawOutput,
+        has_changes: toCreate.length > 0 || toUpdate.length > 0 || conflicts.length > 0,
+      }
+    },
+    runTrackerSync: (projectPath, kind, direction: TrackerSyncDirection): TrackerSyncResult => {
+      requireWritable?.(projectPath)
+      const flag = direction === 'pull' ? ' --pull' : direction === 'push' ? ' --push' : ''
+      const commandPreview = `bd ${kind} sync${flag}`
+      const name = FACTS[kind].name
+      const summary = `Synced with ${name} (${direction}).`
+      return {
+        direction,
+        command_preview: commandPreview,
+        succeeded: true,
+        summary,
+        raw_output: `${summary}\nUpdated 1 issue, created 1 issue.`,
       }
     },
   }

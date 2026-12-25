@@ -184,6 +184,8 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::trackers::list_tracker_beads,
         commands::trackers::read_tracker_issues,
         commands::trackers::stop_tracker_reading,
+        commands::trackers::preview_tracker_sync,
+        commands::trackers::run_tracker_sync,
         commands::cass::get_cass_status,
         commands::cass::search_sessions,
         commands::cass::read_session_messages,

@@ -11,6 +11,7 @@ mod gitlab;
 mod jira;
 mod linear;
 mod reference;
+pub mod sync;
 #[cfg(test)]
 mod tests;
 
@@ -18,6 +19,7 @@ pub use client::Limits;
 pub use connection::{TrackerConnection, TrackerKind};
 pub use credentials::{CredentialSource, Token, TrackerCredentials};
 pub use reference::OutsideLink;
+pub use sync::{TrackerSyncDirection, TrackerSyncPreview, TrackerSyncResult};
 
 use chrono::{DateTime, Utc};
 use client::Client;
