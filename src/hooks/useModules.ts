@@ -1,10 +1,10 @@
-import { useFeatureFlag, useSettings } from '../contexts/SettingsContext'
+import { useGlobalFeatureFlag, useSettings } from '../contexts/SettingsContext'
 import { useModuleSettingsStore, type WorkspaceRole } from '../stores/moduleSettings'
 
-/** Role and OpenSpec switch. OpenSpec has a second switch, saved by older versions, that has to agree. */
+/** Role and global OpenSpec switch. OpenSpec has a second switch, saved by older versions, that has to agree. */
 export function useModules() {
   const { settings, updateSettings } = useSettings()
-  const openspec = useFeatureFlag('openspec')
+  const openspec = useGlobalFeatureFlag('openspec')
   const setEnableOpenSpec = useModuleSettingsStore(s => s.setEnableOpenSpec)
   const preset = useModuleSettingsStore(s => s.preset)
   const applyPreset = useModuleSettingsStore(s => s.applyPreset)

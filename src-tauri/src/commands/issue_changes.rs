@@ -10,11 +10,13 @@ use crate::commands::issue_fields::{IssueField, MAX_TITLE};
 use crate::commands::read::{issue_labels, TaskLink};
 use crate::db::pool::ProjectRegistry;
 use crate::needs_you::reminders::{Project, Reminders};
+use crate::permissions::{require_write_for_source, require_write_state};
 use crate::progress::parse_ts_ms;
+use crate::settings::AppSettings;
 use chrono::{DateTime, FixedOffset, Local, NaiveDate};
 use serde_json::{json, Map, Value};
 use std::collections::BTreeSet;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 
 /// How often an edit is sent again, because the issue changed in another place. Only bd's guard
@@ -1073,8 +1075,11 @@ pub async fn change_issues(
     change: IssueChange,
     registry: State<'_, Arc<ProjectRegistry>>,
     reminders: State<'_, Reminders>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<Vec<ChangeResult>, String> {
+    require_write_state(&settings, &project_path)?;
     let source = registry.get(&project_path).await?;
+    require_write_for_source(&settings, &source)?;
     let project = Project {
         workspace: source.workspace(),
         folder: &project_path,
@@ -1093,8 +1098,11 @@ pub async fn undo_issue_change(
     after: IssueState,
     registry: State<'_, Arc<ProjectRegistry>>,
     reminders: State<'_, Reminders>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<UndoOutcome, String> {
+    require_write_state(&settings, &project_path)?;
     let source = registry.get(&project_path).await?;
+    require_write_for_source(&settings, &source)?;
     let outcome = undo(&source, &change, &before, &after).await?;
     let project = Project {
         workspace: source.workspace(),
@@ -1109,8 +1117,11 @@ pub async fn create_issue(
     project_path: String,
     issue: NewIssue,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<String, String> {
+    require_write_state(&settings, &project_path)?;
     let source = registry.get(&project_path).await?;
+    require_write_for_source(&settings, &source)?;
     create(&source, &issue).await
 }
 

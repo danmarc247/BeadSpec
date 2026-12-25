@@ -2,6 +2,7 @@
 use crate::actions::undo_store::{UndoInfo, UndoStore};
 use crate::actions::{ActionOutcome, ActionRequest, ActionUndoOutcome, Actions};
 use crate::db::pool::ProjectRegistry;
+use crate::permissions::{require_write_for_source, require_write_state};
 use crate::settings::AppSettings;
 use std::sync::{Arc, Mutex};
 use tauri::State;
@@ -12,10 +13,12 @@ pub async fn run_action(
     request: ActionRequest,
     token: Option<String>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    settings: State<'_, Arc<Mutex<AppSettings>>>,
     actions: State<'_, Actions>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<ActionOutcome, String> {
+    require_write_state(&settings, &project_path)?;
     let source = registry.get(&project_path).await?;
+    require_write_for_source(&settings, &source)?;
     let store = UndoStore::in_app_data()?;
     actions
         .run_with_settings(&source, &store, Some(&settings), &request, token.as_deref())
@@ -29,8 +32,11 @@ pub async fn undo_action(
     token: Option<String>,
     registry: State<'_, Arc<ProjectRegistry>>,
     actions: State<'_, Actions>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<ActionUndoOutcome, String> {
+    require_write_state(&settings, &project_path)?;
     let source = registry.get(&project_path).await?;
+    require_write_for_source(&settings, &source)?;
     let store = UndoStore::in_app_data()?;
     actions
         .undo(&source, &store, &entry, token.as_deref())

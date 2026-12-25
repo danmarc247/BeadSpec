@@ -23,9 +23,11 @@ import { useAppState, useSetAppState } from '../../contexts/HashStateContext'
 import { useGroupConfig } from '../../hooks/useGroupConfig'
 import { BOARD_BY, BOARD_BY_LABELS } from '../../lib/board'
 import { useActiveProject, useWorkspaceContext } from '../../hooks/useProject'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { useMarkAllSeen } from '../../hooks/useUnseen'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
-import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { isGitContextLabel, useGitViews } from '../../stores/moduleSettings'
 import type { Task } from '../../bindings'
 import { DUE_GROUP_LABELS, DUE_GROUPS } from '../../lib/dueDate'
 import { PRIORITIES, priorityLabel } from '../../lib/priority'
@@ -114,7 +116,7 @@ function GroupByOptions({ allTasks, visibleTasks, config, close }: GroupByDropdo
   const setState = useSetAppState()
 
   // Derive all label-prefix options from allTasks; eligibility from visibleTasks
-  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const enableGitCodeViews = useGitViews()
   const allLabels = useMemo(
     () => allTasks.flatMap(t => enableGitCodeViews ? t.labels : t.labels.filter(l => !isGitContextLabel(l))),
     [allTasks, enableGitCodeViews],
@@ -352,7 +354,8 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const workspaceContext = useWorkspaceContext()
   const rufloEnabled = useFeatureFlag('ruflo')
-  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const enableGitCodeViews = useGitViews()
+  const isViewOnly = useIsViewOnly(project)
 
   const workspaceScope = view.scopeApplied ? 'on' : 'off'
   const toggleWorkspaceScope = () => {
@@ -464,7 +467,15 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
             setState({ filters: updated })
           }}
         />
-        <IconButton label="New issue" shortcut={shortcutLabel('newIssue')} data-tour="new-issue-button" onClick={() => openNewIssue(project)}>
+        <IconButton
+          label="New issue"
+          shortcut={shortcutLabel('newIssue')}
+          data-tour="new-issue-button"
+          disabled={isViewOnly}
+          title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+          aria-description={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+          onClick={() => openNewIssue(project)}
+        >
           <Icon name="Plus" size="sm" />
         </IconButton>
       </div>

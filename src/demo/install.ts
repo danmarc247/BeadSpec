@@ -31,9 +31,10 @@ export function installDemo(options: DemoOptions, plugins: RawHandlers = {}) {
   seedChatSettings(options)
   seedSessionSearch(options)
 
+  const settingsRef = { current: {} as Record<string, unknown> }
   const dispatch = createDispatcher(
-    createHandlers(options, demo.project),
-    { ...createPluginHandlers(options), ...plugins },
+    createHandlers(options, demo.project, () => settingsRef.current),
+    { ...createPluginHandlers(options, settingsRef), ...plugins },
     command => {
       demo.unmocked.push(command)
       console.error(`[demo] unmocked command: ${command}. Add a handler in src/demo/.`)

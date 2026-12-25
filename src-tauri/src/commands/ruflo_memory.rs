@@ -78,6 +78,7 @@ pub async fn ruflo_memory_store(
     value: String,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<(), String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
     check_value(&value)?;
     let ruflo = Ruflo::for_project(&project_path, &settings)?;
     ruflo.store(&key, &value).await
@@ -91,6 +92,7 @@ pub async fn ruflo_memory_delete(
     namespace: String,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<(), String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
     let ruflo = Ruflo::for_place(place, &project_path, &settings)?;
     ruflo.delete(&key, &namespace).await
 }

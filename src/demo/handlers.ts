@@ -5,6 +5,7 @@ import {
 } from './data'
 import { filterTasks } from './filterTasks'
 import { createCodeScanHandlers } from './codeScan'
+import { createExtensionHandlers } from './extensions'
 import { createFinishedWork } from './finishedWork'
 import { createCliHandlers } from './cli'
 import { OPENSPEC_REPORTS, openSpecSetup } from './openspecSetup'
@@ -31,16 +32,31 @@ import { createSessionHandlers } from './sessions'
 import { createTraceHandlers } from './traceability'
 import { similarTitles } from './similarTitles'
 import { createTrackerHandlers } from './trackers'
+import {
+  isProjectViewOnly,
+  readProjectPermissions,
+  VIEW_ONLY_EXPLANATION,
+} from '../lib/projectGovernance'
 
 /**
  * The fake backend. To add a command, add a handler with its name from src/bindings.ts:
  * return the command's result, or call fail() for an error. `() => null` is enough for
  * a command that returns nothing.
  */
-export function createHandlers(options: DemoOptions, project: DemoProject): CommandHandlers {
+export function createHandlers(
+  options: DemoOptions,
+  project: DemoProject,
+  getSettings: () => Record<string, unknown> = () => ({}),
+): CommandHandlers {
   const { scenario, gascity, gitnexus, openspec, ruflo, needs } = options
   const never = new Promise<never>(() => {})
   const written = (): WriteResult => ({ output: '' })
+  const requireWritable = (projectPath: string) => {
+    const projectPermissions = readProjectPermissions(getSettings().projectPermissions)
+    if (isProjectViewOnly({ projectPermissions }, projectPath, { sharedServer: scenario === 'shared-server' })) {
+      fail(VIEW_ONLY_EXPLANATION)
+    }
+  }
   const needsBd = () => { if (scenario === 'bd-missing') fail('bd CLI not found') }
   /** For the commands of bd that do not work over a shared server. */
   const needsOwnDatabase = () => {
@@ -125,7 +141,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
 
     // Projects
     ...locations.handlers,
-    listProjects: () => (scenario === 'first-run' ? [] : sampleProjects),
+    listProjects: () => (scenario === 'first-run' ? [] : options.project === 'remote' ? [REMOTE_PROJECT, ...sampleProjects] : sampleProjects),
     detectProjectCapabilities: path => locations.capabilitiesOf(path),
     connectProject: async path => {
       if (scenario === 'connecting') return never
@@ -179,17 +195,18 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       const { id, title, priority, status, created_at, worker_provenance: provenance } = toTask(task)
       return provenance ? [{ issue_id: id, title, priority, status, created_at, ...provenance }] : []
     }),
-    updateTaskField: (_path, id, field, value) => { project.setField(id, field, value); return written() },
-    claimTask: (_path, id) => {
+    updateTaskField: (path, id, field, value) => { requireWritable(path); project.setField(id, field, value); return written() },
+    claimTask: (path, id) => {
+      requireWritable(path)
       project.setField(id, 'status', 'in_progress')
       project.setField(id, 'assignee', options.actor)
       return toTask(project.get(id))
     },
-    addLabel: (_path, id, label) => { project.addLabel(id, label); return written() },
-    removeLabel: (_path, id, label) => { project.removeLabel(id, label); return written() },
-    addComment: (_path, id, body) => { project.comment(id, body); return written() },
-    linkDependency: (_path, blocked, blocking) => { project.link(blocked, blocking); return written() },
-    unlinkDependency: (_path, blocked, blocking) => { project.unlink(blocked, blocking); return written() },
+    addLabel: (path, id, label) => { requireWritable(path); project.addLabel(id, label); return written() },
+    removeLabel: (path, id, label) => { requireWritable(path); project.removeLabel(id, label); return written() },
+    addComment: (path, id, body) => { requireWritable(path); project.comment(id, body); return written() },
+    linkDependency: (path, blocked, blocking) => { requireWritable(path); project.link(blocked, blocking); return written() },
+    unlinkDependency: (path, blocked, blocking) => { requireWritable(path); project.unlink(blocked, blocking); return written() },
 
     // bd command output is passed through as text
     bdPreflight: () => { needsBd(); return 'PR Readiness Checklist:\n\n[ ] Tests pass: run your project\'s test suite, linter, and formatter\n[ ] No beads pollution: check .beads/issues.jsonl diff\n\nRun \'bd preflight --check\' to validate automatically.' },
@@ -272,8 +289,23 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       from_title: 'Reject overlaps', to_title: project.get(id).title, from_status: 'open', to_status: 'in_progress',
     }],
 
-    ...createIssueChangeHandlers(options, project),
-    ...createToolActionHandlers(project),
+    ...(() => {
+      const base = createIssueChangeHandlers(options, project)
+      return {
+        changeIssues: (path, issues, change) => { requireWritable(path); return base.changeIssues(path, issues, change) },
+        undoIssueChange: (path, change, before, after) => { requireWritable(path); return base.undoIssueChange(path, change, before, after) },
+        createIssue: (path, issue) => { requireWritable(path); return base.createIssue(path, issue) },
+      }
+    })(),
+    ...(() => {
+      const base = createToolActionHandlers(project)
+      return {
+        ...base,
+        runAction: (path, request, token) => { requireWritable(path); return base.runAction(path, request, token) },
+        undoAction: (path, entry, token) => { requireWritable(path); return base.undoAction(path, entry, token) },
+      }
+    })(),
+    ...createExtensionHandlers(requireWritable),
     ...createFormulaHandlers(project),
     ...createCodeScanHandlers(options, project),
     ...createCliHandlers(activePath),
@@ -378,7 +410,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     // OpenSpec reviews
     readChangeSource: (_path, change) => (scenario === 'loading' ? never : project.specs.source(change)),
     readMainSpecs: () => (scenario === 'loading' ? never : scenario === 'error' ? fail('Could not read openspec/specs') : project.specs.specs()),
-    saveRequirement: (_path, _change, edit) => project.specs.save(edit),
+    saveRequirement: (path, _change, edit) => { requireWritable(path); return project.specs.save(edit) },
     getSpecReview: (_path, change) => project.specs.review(change),
     updateSpecReview: (_path, change, update) => project.specs.updateReview(change, update),
     getChangePlan: (_path, change) => { needsOpenspec(); return project.specs.plan(change) },
@@ -390,6 +422,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     listWorkflowDefinitions: () => { needsOpenspec(); return project.planning.workflows() },
     readPlanningFile: (_path, file) => project.planning.read(file),
     savePlanningFile: async (path, file, text, hash, accepted) => {
+      requireWritable(path)
       const answer = project.planning.save(file, text, hash, accepted)
       await emit('changes_list_changed', { project: path })
       return answer
@@ -410,6 +443,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       return deleted
     },
     createChange: async (path, change) => {
+      requireWritable(path)
       needsOpenspec()
       project.specs.create(change)
       await emit('changes_list_changed', { project: path })
@@ -417,6 +451,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     },
     previewArchive: (_path, change) => { needsOpenspec(); return project.specs.previewArchive(change) },
     archiveChange: async (path, change, fingerprint, allowUnfinished) => {
+      requireWritable(path)
+      needsOpenspec()
       const archived = project.specs.archive(change, fingerprint, allowUnfinished)
       await emit('changes_list_changed', { project: path })
       return archived

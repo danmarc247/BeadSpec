@@ -1,3 +1,4 @@
+import { VIEW_ONLY_EXPLANATION } from '../projectGovernance'
 import { APP_ACTIONS } from './appActions'
 import { ISSUE_ACTIONS } from './issueActions'
 import { TOOL_ACTION_LIST } from './toolActions'
@@ -23,11 +24,25 @@ export interface OfferedAction {
   reason: string | null
 }
 
+const EXTRA_MUTATING_ACTIONS = new Set([
+  'create.issue',
+  'create.codeScan',
+  'issue.edit',
+  'issue.comment',
+  'issue.newChild',
+  'app.undo',
+])
+
+function isMutatingAction(action: Action): boolean {
+  return action.undo !== 'nothing' || EXTRA_MUTATING_ACTIONS.has(action.id)
+}
+
 /** One action as it is offered here, or null when it makes no sense here or its module is off. */
 export function offer(action: Action, context: ActionContext): OfferedAction | null {
   if (action.module && !context.modules[action.module]) return null
   if (action.applies && !action.applies(context)) return null
-  return { action, label: actionLabel(action, context.audience), reason: action.unavailable?.(context) ?? null }
+  const reason = action.unavailable?.(context) ?? (context.isViewOnly && isMutatingAction(action) ? VIEW_ONLY_EXPLANATION : null)
+  return { action, label: actionLabel(action, context.audience), reason }
 }
 
 export function offeredActions(context: ActionContext, group?: Action['group']): OfferedAction[] {

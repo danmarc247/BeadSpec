@@ -23,7 +23,7 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
     'claimTask', 'getShortcutStatus', 'registerQuickCaptureShortcut', 'validateBinaryPath', 'getDiagnosticsReport',
     'openLogFolder', 'inspectCodingAgents',
     'previewCodingAgentChange', 'applyCodingAgentChange', 'inspectTools', 'checkAppRelease', 'planToolSetup', 'downloadAppUpdate', 'cancelAppUpdate', 'listRunningWork', 'installAppUpdate', 'runToolAction',
-    'cancelToolAction', 'getUnseenIssues', 'markSeen', 'markAllSeen', 'undoMarkAllSeen', 'noteVisit',
+    'cancelToolAction', 'runExtensionAction', 'getUnseenIssues', 'markSeen', 'markAllSeen', 'undoMarkAllSeen', 'noteVisit',
     'runAction', 'undoAction', 'listUndo', 'readFormula', 'previewFormula', 'startFormula', 'findEditors',
     'openInEditor',
     // The branch and the folder of the project, for the labels of a new issue.

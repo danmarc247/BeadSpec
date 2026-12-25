@@ -78,3 +78,40 @@ describe('settingsStore notification settings', () => {
     expect(await load({ enabled: 'yes', issues: 1 })).toEqual({ enabled: true, issues: true, plans: true })
   })
 })
+
+describe('settingsStore governance settings', () => {
+  beforeEach(() => { storeState.clear(); save.mockClear() })
+
+  it('persists and sanitizes projectPermissions, projectIntegrations, and projectExtensions', async () => {
+    await saveSettings({
+      ...DEFAULT_SETTINGS,
+      projectPermissions: { 'ssh://build-box/srv/city/lighthouse': 'normal', '/home/dev/code/harbor': 'view_only' },
+      projectIntegrations: { '/home/dev/code/harbor': { openspec: false, gitnexus: true } },
+      projectExtensions: { '/home/dev/code/harbor': { stringer: true } },
+    })
+
+    const loaded = await loadSettings()
+    expect(loaded.projectPermissions).toEqual({
+      'ssh://build-box/srv/city/lighthouse': 'normal',
+      '/home/dev/code/harbor': 'view_only',
+    })
+    expect(loaded.projectIntegrations).toEqual({
+      '/home/dev/code/harbor': { openspec: false, gitnexus: true },
+    })
+    expect(loaded.projectExtensions).toEqual({
+      '/home/dev/code/harbor': { stringer: true },
+    })
+  })
+
+  it('ignores malformed governance entries from disk', async () => {
+    storeState.set('settings', {
+      projectPermissions: { '/a': 'invalid', '/b': 'full' },
+      projectIntegrations: { '/a': { openspec: 'off', ruflo: false, bogus: true } },
+      projectExtensions: 'not-an-object',
+    })
+    const loaded = await loadSettings()
+    expect(loaded.projectPermissions).toEqual({ '/b': 'full' })
+    expect(loaded.projectIntegrations).toEqual({ '/a': { ruflo: false } })
+    expect(loaded.projectExtensions).toEqual({})
+  })
+})

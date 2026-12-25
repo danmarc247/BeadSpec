@@ -1,6 +1,8 @@
 use crate::db::pool::{BeadsDataSource, ProjectRegistry};
+use crate::permissions::{require_write_for_source, require_write_state};
+use crate::settings::AppSettings;
 use serde_json::{json, Value};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use tauri::State;
 
@@ -126,8 +128,11 @@ async fn run_write(
     project_path: &str,
     args: &[&str],
     registry: &State<'_, Arc<ProjectRegistry>>,
+    settings: &State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<WriteResult, String> {
+    require_write_state(settings, project_path)?;
     let source = registry.get(project_path).await?;
+    require_write_for_source(settings, &source)?;
     Ok(WriteResult {
         output: write_issue(&source, args).await?,
     })
@@ -250,11 +255,18 @@ pub async fn update_task_field(
     field: String,
     value: String,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<WriteResult, String> {
     check_issue_id(&issue_id)?;
     check_editable_field(&field)?;
     let flag = format!("--{}={}", field, value);
-    run_write(&project_path, &["update", &issue_id, &flag], &registry).await
+    run_write(
+        &project_path,
+        &["update", &issue_id, &flag],
+        &registry,
+        &settings,
+    )
+    .await
 }
 
 #[tauri::command]
@@ -263,9 +275,16 @@ pub async fn add_label(
     issue_id: String,
     label: String,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<WriteResult, String> {
     check_issue_id(&issue_id)?;
-    run_write(&project_path, &["tag", &issue_id, &label], &registry).await
+    run_write(
+        &project_path,
+        &["tag", &issue_id, &label],
+        &registry,
+        &settings,
+    )
+    .await
 }
 
 #[tauri::command]
@@ -274,10 +293,17 @@ pub async fn remove_label(
     issue_id: String,
     label: String,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<WriteResult, String> {
     check_issue_id(&issue_id)?;
     let flag = format!("--remove-label={}", label);
-    run_write(&project_path, &["update", &issue_id, &flag], &registry).await
+    run_write(
+        &project_path,
+        &["update", &issue_id, &flag],
+        &registry,
+        &settings,
+    )
+    .await
 }
 
 #[tauri::command]
@@ -286,12 +312,14 @@ pub async fn add_comment(
     issue_id: String,
     body: String,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<WriteResult, String> {
     check_issue_id(&issue_id)?;
     run_write(
         &project_path,
         &["comment", &issue_id, "--", &body],
         &registry,
+        &settings,
     )
     .await
 }
@@ -302,6 +330,7 @@ pub async fn link_dependency(
     blocked_id: String,
     blocking_id: String,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<WriteResult, String> {
     check_issue_id(&blocked_id)?;
     check_issue_id(&blocking_id)?;
@@ -309,6 +338,7 @@ pub async fn link_dependency(
         &project_path,
         &["dep", "add", &blocked_id, &blocking_id],
         &registry,
+        &settings,
     )
     .await
 }
@@ -319,6 +349,7 @@ pub async fn unlink_dependency(
     blocked_id: String,
     blocking_id: String,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<WriteResult, String> {
     check_issue_id(&blocked_id)?;
     check_issue_id(&blocking_id)?;
@@ -326,6 +357,7 @@ pub async fn unlink_dependency(
         &project_path,
         &["dep", "remove", &blocked_id, &blocking_id],
         &registry,
+        &settings,
     )
     .await
 }

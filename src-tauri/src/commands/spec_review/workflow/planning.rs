@@ -381,8 +381,10 @@ async fn writable(
     registry: &ProjectRegistry,
     settings: &Settings<'_>,
 ) -> Result<(Place, Result<OpenSpec, String>), String> {
+    crate::permissions::require_write_state(settings, project_path)?;
     if !registry.is_open_without_beads(project_path).await {
-        registry.get(project_path).await?;
+        let source = registry.get(project_path).await?;
+        crate::permissions::require_write_for_source(settings, &source)?;
     }
     let folder = openspec_home::folder(project_path).await?;
     Ok((Place::of(&folder)?, OpenSpec::new(&folder, settings)))

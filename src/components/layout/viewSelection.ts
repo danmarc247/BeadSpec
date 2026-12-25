@@ -43,6 +43,8 @@ export interface ViewContext {
   openspecEnabled: boolean
   gasCityEnabled: boolean
   gitCodeViewsEnabled: boolean
+  /** Overrides GitNexus Code flows separately from Git views when specified. */
+  gitnexusEnabled?: boolean
   rufloEnabled: boolean
   /** Whether Ruflo is installed where the project is. */
   rufloAvailable: boolean
@@ -68,14 +70,15 @@ const DOCUMENTS_VIEW: ViewItem = { id: 'all', label: 'Documents', description: '
 export function getAvailableViews(ctx: ViewContext): AvailableView[] {
   const { hasProject, capabilities } = ctx
   const withoutBeads = capabilities !== null && !capabilities.has_beads
+  const gitnexusEnabled = ctx.gitnexusEnabled ?? ctx.gitCodeViewsEnabled
   const isOn = { openspec: ctx.openspecEnabled, gascity: ctx.gasCityEnabled, git: ctx.gitCodeViewsEnabled, ruflo: ctx.rufloEnabled, tracker: Boolean(ctx.trackerName), sessions: Boolean(ctx.sessionSearchEnabled) }
 
   return ALL_VIEWS.flatMap((view): AvailableView[] => {
+    if (view.id === 'processes') return hasProject && gitnexusEnabled ? [view] : []
     if (view.feature && !isOn[view.feature]) return []
     switch (view.id) {
       case 'needs-you':
       case 'activity':
-      case 'processes':
       case 'past-sessions':
         return hasProject ? [view] : []
       case 'memory':

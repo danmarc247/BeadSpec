@@ -32,6 +32,7 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
       ...tabs('health', HEALTH_TABS.map(({ label }) => label)),
       { label: 'Your name', words: 'actor identity username me who' },
       { label: 'Setup', words: 'onboarding wizard first start welcome' },
+      { label: 'Project permission', words: 'view only normal full remote read only edit write access governance' },
     ],
   },
   {
@@ -54,6 +55,14 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
   },
   { section: 'Quick Capture', keywords: 'global', settings: [{ label: 'Shortcut', words: 'quick capture global key hotkey' }] },
   { section: 'Tools & Updates', keywords: 'install version upgrade bd openspec gitnexus release', settings: [{ label: 'Check for new versions automatically', words: 'updates daily' }] },
+  {
+    section: 'Integrations',
+    keywords: 'overrides per project extensions catalogue plugins schemas stringer openspec-guard',
+    settings: [
+      { label: 'Project integrations', words: 'overrides per project openspec gas city ruflo git gitnexus trackers' },
+      { label: 'Extensions', words: 'catalogue plugins schemas stringer openspec-guard mcp beads openspec gas city gitnexus' },
+    ],
+  },
   { section: 'Task source', keywords: 'tracker', settings: [{ label: 'Issue tracker', words: 'linear jira github gitlab token' }] },
   { section: 'Coding agents', keywords: 'ai claude codex opencode antigravity pi mcp skill', settings: [
     { label: 'Follow MCP context', words: 'agent window' },

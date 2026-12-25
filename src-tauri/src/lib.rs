@@ -29,6 +29,7 @@ pub mod openspec_tasks;
 pub mod openspec_worktrees;
 pub mod openspec_yaml;
 pub mod paths;
+pub mod permissions;
 mod process;
 pub mod product;
 pub mod progress;
@@ -95,6 +96,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
     let builder = Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Result)
         .typ::<follow::FocusRequest>()
+        .typ::<permissions::ProjectPermission>()
         .typ::<actions::catalogue::ActionInfo>()
         .typ::<commands::self_update::AppUpdateProgress>()
         .typ::<agent_runs::protocol::AgentRunEnvelope>()
@@ -364,6 +366,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::tools::plan_tool_setup,
         commands::tools::run_tool_action,
         commands::tools::cancel_tool_action,
+        commands::extensions::run_extension_action,
         commands::self_update::download_app_update,
         commands::self_update::cancel_app_update,
         commands::self_update::list_running_work,

@@ -408,8 +408,11 @@ pub async fn answer_question(
     then: AnswerThen,
     comment_added: bool,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<Mutex<crate::settings::AppSettings>>>,
 ) -> Result<AnswerOutcome, String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
     let source = writable(&project_path, &issue_id, &registry).await?;
+    crate::permissions::require_write_for_source(&settings, &source)?;
     answer(&source, &issue_id, &text, then, comment_added).await
 }
 
@@ -418,8 +421,11 @@ pub async fn close_question(
     project_path: String,
     issue_id: String,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<Mutex<crate::settings::AppSettings>>>,
 ) -> Result<AnswerOutcome, String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
     let source = writable(&project_path, &issue_id, &registry).await?;
+    crate::permissions::require_write_for_source(&settings, &source)?;
     close_unanswered(&source, &issue_id).await
 }
 
@@ -429,8 +435,11 @@ pub async fn send_comment(
     issue_id: String,
     text: String,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<Mutex<crate::settings::AppSettings>>>,
 ) -> Result<(), String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
     let source = writable(&project_path, &issue_id, &registry).await?;
+    crate::permissions::require_write_for_source(&settings, &source)?;
     comment_once(&source, &issue_id, &text).await
 }
 

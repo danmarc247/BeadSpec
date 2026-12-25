@@ -11,7 +11,7 @@ import { ArtifactInstructions } from './ArtifactInstructions'
 import { changeStages, nextStep, type NextAction, type Stage, type StageState } from '../../lib/openspec/stages'
 import type { ExplainedIssue } from '../../lib/openspec/validation'
 import { openCityDispatch } from '../../stores/cityDispatch'
-import { useModuleSettingsStore } from '../../stores/moduleSettings'
+import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { OpenInEditor } from '../editor/OpenInEditor'
 import { RelatedSessions } from '../past-sessions/RelatedSessions'
@@ -41,7 +41,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
   const openDocTab = useWorkspaceStore(state => state.openDocTab)
   const openEpicTab = useWorkspaceStore(state => state.openEpicTab)
   const hasBeads = useHasBeads()
-  const hasGasCity = useModuleSettingsStore(state => state.enableGasCity)
+  const { gascity: hasGasCity } = useProjectIntegrations(project)
   const [importing, setImporting] = useState(false)
   const name = source!.change
   const isArchived = source!.is_archived

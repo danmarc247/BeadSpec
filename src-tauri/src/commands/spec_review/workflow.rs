@@ -727,6 +727,9 @@ pub async fn manage_open_spec(
     registry: tauri::State<'_, Arc<crate::db::pool::ProjectRegistry>>,
     settings: Settings<'_>,
 ) -> Result<String, String> {
+    if !operation.starts_with("preview-") {
+        crate::permissions::require_write_state(&settings, &project_path)?;
+    }
     let cli = OpenSpec::new(&project_path, &settings)?;
     if !registry.is_open_without_beads(&project_path).await {
         registry.get(&project_path).await?;
@@ -817,6 +820,7 @@ pub async fn create_change(
     change: NewChange,
     settings: Settings<'_>,
 ) -> Result<(), String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
     let args = new_change_args(&change)?;
     let openspec = openspec_at_home(&project_path, &settings).await?;
     // Without this folder the CLI would use one from a parent folder.
@@ -858,6 +862,7 @@ pub async fn import_workflow(
     registry: tauri::State<'_, Arc<crate::db::pool::ProjectRegistry>>,
     settings: Settings<'_>,
 ) -> Result<String, String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
     if !registry.is_open_without_beads(&project_path).await {
         registry.get(&project_path).await?;
     }
@@ -918,6 +923,7 @@ pub async fn archive_change(
     allow_unfinished: bool,
     settings: Settings<'_>,
 ) -> Result<String, String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
     let folder = openspec_home::folder(&project_path).await?;
     let openspec = OpenSpec::new(&folder, &settings)?;
     let name = archive(

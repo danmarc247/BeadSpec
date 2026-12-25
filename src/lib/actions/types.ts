@@ -58,6 +58,8 @@ export interface ActionServices {
 export interface ActionContext {
   project: ProjectRef | null
   hasBeads: boolean
+  /** True when the active project is restricted to View only. */
+  isViewOnly?: boolean
   modules: Readonly<Record<ModuleId, boolean>>
   audience: Audience
   /** The user's own name in Beads. */

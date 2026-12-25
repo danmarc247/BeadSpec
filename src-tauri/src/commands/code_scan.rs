@@ -101,8 +101,11 @@ pub async fn import_code_findings(
     findings: Vec<CodeFinding>,
     labels: Vec<String>,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<std::sync::Mutex<crate::settings::AppSettings>>>,
 ) -> Result<Vec<ImportedFinding>, String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
     let beads = registry.get(&project_path).await?;
+    crate::permissions::require_write_for_source(&settings, &beads)?;
     let web = match Workspace::open(&project_path) {
         Ok(workspace) => WebPlace::of(&workspace).await,
         Err(_) => None,

@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { statusChange } from '../../lib/actions/issueActions'
 import { STATUS_PALETTE } from '../../lib/palettes'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
@@ -34,20 +36,24 @@ function statusLabel(s: string) {
 export function StatusDropdown({ task, project }: Props) {
   const [open, setOpen] = useState(false)
   const { apply } = useIssueChanges()
+  const isViewOnly = useIsViewOnly(project)
 
   const select = (status: Status) => {
     setOpen(false)
+    if (isViewOnly) return
     void apply(project, [task], statusChange(status))
   }
 
   const colorClass = statusClass(task.status)
 
   return (
-      <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Root open={!isViewOnly && open} onOpenChange={next => { if (!isViewOnly) setOpen(next) }}>
         <Popover.Trigger asChild>
           <Button
             variant="ghost"
             size="xs"
+            disabled={isViewOnly}
+            title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
             className={`h-auto gap-1 rounded-full border px-2 py-0.5 text-xs font-medium cursor-pointer hover:opacity-80 ${colorClass}`}
           >
             <Icon name={STATUS_ICONS[task.status as Status] ?? 'Circle'} size="sm" className="h-3 w-3" />

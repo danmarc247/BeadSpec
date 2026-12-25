@@ -45,10 +45,11 @@ export const useSinceVisit = () => useUnseenIssuesQuery().data?.visit ?? null
 /** The plans that changed since the user last looked at them, by slug. */
 export function useUnseenPlans(): ReadonlyMap<string, UnseenPlan> {
   const project = useActiveProject()
+  const openspec = useFeatureFlag('openspec')
   const { data } = useQuery({
     queryKey: plansKey(project),
     queryFn: () => unwrap(commands.getUnseenPlans(project!)),
-    enabled: project !== null,
+    enabled: project !== null && openspec,
     staleTime: 30_000,
   })
   return useMemo(() => (data?.length ? new Map(data.map(plan => [plan.slug, plan])) : NO_PLANS), [data])

@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
-import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { isGitContextLabel, useGitViews } from '../../stores/moduleSettings'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -18,7 +20,8 @@ export function LabelManager({ task, project }: Props) {
   const [newLabel, setNewLabel] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const { apply } = useIssueChanges()
-  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const isViewOnly = useIsViewOnly(project)
+  const enableGitCodeViews = useGitViews()
   const displayedLabels = enableGitCodeViews
     ? (task.labels ?? [])
     : (task.labels ?? []).filter(l => !isGitContextLabel(l))
@@ -57,10 +60,10 @@ export function LabelManager({ task, project }: Props) {
   return (
     <div className="flex flex-wrap gap-1.5 mt-2 items-center">
       {displayedLabels.map(l => (
-        <LabelChip key={l} label={l} editing={editing} onRemove={() => void removeLabel(l)} />
+        <LabelChip key={l} label={l} editing={editing} readOnly={isViewOnly} onRemove={() => void removeLabel(l)} />
       ))}
 
-      {adding ? (
+      {!isViewOnly && adding ? (
         <input
           ref={inputRef}
           value={newLabel}
@@ -78,13 +81,15 @@ export function LabelManager({ task, project }: Props) {
         <Button
           variant="ghost"
           size="xs"
+          disabled={isViewOnly}
+          title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
           onClick={() => setAdding(true)}
           className="h-auto border-0 px-0 py-0 text-xs font-normal text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
         >
           + Add label
         </Button>
       )}
-      {displayedLabels.length > 0 && (
+      {!isViewOnly && displayedLabels.length > 0 && (
         <Button
           variant="ghost"
           size="xs"
@@ -100,24 +105,26 @@ export function LabelManager({ task, project }: Props) {
 }
 
 /** The remove button lies over the end of the label, so a chip has the same width at rest, on hover and on focus. */
-function LabelChip({ label, editing, onRemove }: { label: string; editing: boolean; onRemove: () => void }) {
+function LabelChip({ label, editing, readOnly, onRemove }: { label: string; editing: boolean; readOnly: boolean; onRemove: () => void }) {
   return (
     <span className="group relative inline-flex h-6 max-w-full items-center rounded-sm bg-(--color-surface-hi) px-2 text-xs text-(--color-fg-muted)">
       <span className="truncate" title={label}>{label}</span>
-      <Button
-        variant="ghost"
-        size="xs"
-        aria-label={`Remove ${label}`}
-        onClick={onRemove}
-        className={cn(
-          'h-6 w-6 border-0 bg-(--color-surface-hi) p-0 hover:bg-(--color-surface-active)',
-          editing
-            ? '-mr-2 ml-1'
-            : 'absolute inset-y-0 right-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden',
-        )}
-      >
-        <Icon name="X" size="sm" />
-      </Button>
+      {!readOnly && (
+        <Button
+          variant="ghost"
+          size="xs"
+          aria-label={`Remove ${label}`}
+          onClick={onRemove}
+          className={cn(
+            'h-6 w-6 border-0 bg-(--color-surface-hi) p-0 hover:bg-(--color-surface-active)',
+            editing
+              ? '-mr-2 ml-1'
+              : 'absolute inset-y-0 right-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden',
+          )}
+        >
+          <Icon name="X" size="sm" />
+        </Button>
+      )}
     </span>
   )
 }

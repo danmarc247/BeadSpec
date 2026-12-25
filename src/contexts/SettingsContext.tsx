@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react'
-import { loadSettings, readNotificationPrefs, saveModuleSwitches, saveSettings, AppSettings, DEFAULT_SETTINGS } from '../stores/settingsStore'
+import { loadSettings, readNotificationPrefs, saveModuleSwitches, saveSettings, syncSettingsSnapshot, AppSettings, DEFAULT_SETTINGS } from '../stores/settingsStore'
 import type { FeatureFlags } from '../stores/settingsStore'
+import { isIntegrationEnabled } from '../lib/projectGovernance'
+import { useActiveProject } from '../hooks/useProject'
 import { useModuleSettingsStore } from '../stores/moduleSettings'
 
 interface SettingsContextValue {
@@ -63,13 +65,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       pendingPatchRef.current = null
       const merged = { ...migrated, ...pending }
       settingsRef.current = merged
+      syncSettingsSnapshot(merged)
       setSettings(merged)
       setLoadedSettings(true)
       if (migrated !== loaded || Object.keys(pending).length > 0) {
         void saveSettings(merged)
       }
     })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      syncSettingsSnapshot(DEFAULT_SETTINGS)
+    }
   }, [])
 
   const enableOpenSpec = useModuleSettingsStore(s => s.enableOpenSpec)
@@ -93,6 +99,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     const next = { ...settingsRef.current, ...patch }
     settingsRef.current = next
+    syncSettingsSnapshot(next)
     setSettings(next)
     if (pendingPatchRef.current) {
       Object.assign(pendingPatchRef.current, patch)
@@ -115,6 +122,14 @@ export function useSettings() {
 }
 
 export function useFeatureFlag(key: keyof FeatureFlags): boolean {
+  const { settings } = useContext(SettingsContext)
+  const project = useActiveProject()
+  const enableOpenSpec = useModuleSettingsStore(s => s.enableOpenSpec)
+  return isIntegrationEnabled(settings, project, key, { enableOpenSpec })
+}
+
+/** Global feature switch without per-project overrides (for global settings controls). */
+export function useGlobalFeatureFlag(key: keyof FeatureFlags): boolean {
   const { settings } = useContext(SettingsContext)
   const enableOpenSpec = useModuleSettingsStore(s => s.enableOpenSpec)
   if (key === 'openspec') return settings.features.openspec && enableOpenSpec

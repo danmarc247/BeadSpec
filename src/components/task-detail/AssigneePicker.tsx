@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
 import { Tooltip } from '../ui/Tooltip'
 import { Button } from '../ui/Button'
 
@@ -14,13 +16,14 @@ export function AssigneePicker({ task, project }: Props) {
   const [value, setValue] = useState(task.assignee ?? '')
   const inputRef = useRef<HTMLInputElement>(null)
   const { apply } = useIssueChanges()
+  const isViewOnly = useIsViewOnly(project)
 
   useEffect(() => {
     setValue(task.assignee ?? '')
   }, [task.assignee])
 
   useEffect(() => {
-    if (editing) {
+    if (!isViewOnly && editing) {
       inputRef.current?.focus()
       inputRef.current?.select()
     }
@@ -39,7 +42,7 @@ export function AssigneePicker({ task, project }: Props) {
     setEditing(false)
   }
 
-  if (editing) {
+  if (!isViewOnly && editing) {
     return (
       <input
         ref={inputRef}
@@ -58,10 +61,12 @@ export function AssigneePicker({ task, project }: Props) {
   }
 
   return (
-    <Tooltip label="Edit assignee">
+    <Tooltip label={isViewOnly ? 'View only' : 'Edit assignee'} description={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}>
       <Button
         variant="ghost"
         size="xs"
+        disabled={isViewOnly}
+        title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
         onClick={() => setEditing(true)}
         className="h-auto border-0 px-0 py-0 text-xs font-normal text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
       >

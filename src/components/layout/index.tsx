@@ -26,12 +26,16 @@ import { SettingsButton } from './SettingsButton'
 import { HelpButton } from './HelpButton'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject, useHasBeads, useProjectCapabilities, useProjectStore } from '../../hooks/useProject'
-import { useModuleSettingsStore } from '../../stores/moduleSettings'
+import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { openSettingsPage } from '../settings/SettingsDialog'
 import { useThemeEffect } from '../../lib/theme'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Logo } from '../ui/Logo'
+import { Tooltip } from '../ui/Tooltip'
 
 /** Views that fill the window. Their code is not in the first load. The others show the issue list next to the tabs. */
 const PAGES: Partial<Record<TopLevelView, ComponentType>> = {
@@ -124,14 +128,15 @@ export function AppLayout() {
 
 /** Its parts follow what they show, so another view does not render all of it. */
 const TopBar = memo(function TopBar() {
-  const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
-  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const project = useActiveProject()
+  const { gascity: enableGasCity, gitnexus: enableGitnexus } = useProjectIntegrations(project)
+  const isViewOnly = useIsViewOnly(project)
   const capabilities = useProjectCapabilities()
   const hasBeads = useHasBeads()
   const isNarrow = useWorkspaceStore(s => s.isNarrow)
   const isMobile = useWorkspaceStore(s => s.isMobile)
   const showRigBadge = !isMobile && enableGasCity && (capabilities === null || capabilities.has_beads || capabilities.has_gas_city)
-  const showGitnexusBadge = !isMobile && enableGitCodeViews && (capabilities === null || capabilities.has_beads || capabilities.has_gitnexus || capabilities.has_git)
+  const showGitnexusBadge = !isMobile && enableGitnexus && (capabilities === null || capabilities.has_beads || capabilities.has_gitnexus || capabilities.has_git)
 
   return (
     <div className="flex-shrink-0 border-b border-(--color-border)/80 bg-(--color-bg)">
@@ -144,6 +149,21 @@ const TopBar = memo(function TopBar() {
           </div>
           {!isMobile && <div className="w-px h-5 bg-(--color-surface-hi)" />}
           <ProjectSwitcher />
+          {isViewOnly && (
+            <Tooltip label="View only" description={VIEW_ONLY_EXPLANATION}>
+              <Button
+                variant="secondary"
+                size="xs"
+                data-testid="project-permission-pill"
+                aria-label="Project permission: View only"
+                leadingIcon={<Icon name="Eye" size="sm" />}
+                onClick={() => openSettingsPage('view', 'Project permission')}
+                className="text-(--color-fg-muted)"
+              >
+                View only
+              </Button>
+            </Tooltip>
+          )}
           {showRigBadge && <RigBadge />}
         </div>
 

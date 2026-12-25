@@ -4,9 +4,11 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import type { IssueChange, TaskDetail, TaskLink, TaskSummary } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { useOpenTask } from '../../hooks/useOpenTask'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { getTaskSummaries } from '../../ipc'
 import { cn } from '../../lib/cn'
 import { dueLong, isOverdue } from '../../lib/dueDate'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
 import { errorMessage } from '../../lib/errorMessage'
 import { formatUntil } from '../../lib/format/date'
 import { dayAfter, dueChoices, putOffChoices, type NamedDay } from '../../lib/issueChanges'
@@ -54,6 +56,7 @@ interface Props {
 export function IssueFacts({ task, project, onWrite, onShowLinks }: Props) {
   const { apply } = useIssueChanges()
   const { openTask } = useOpenTask()
+  const isViewOnly = useIsViewOnly(project)
   const { toast } = useToast()
   const due = useFieldDraft(task, project, 'due')
   const estimate = useFieldDraft(task, project, 'estimate')
@@ -111,7 +114,8 @@ export function IssueFacts({ task, project, onWrite, onShowLinks }: Props) {
         {due.conflict && <ValueConflict field="due" editing={due} />}
         <DayButton
           name={FIELD_LABELS.due} value={task.due_at && (isClosed ? formatUntil(task.due_at) : dueLong(task.due_at))} isUrgent={overdue}
-          open={openDay === 'due'} onOpenChange={isOpen => setOpenDay(isOpen ? 'due' : null)}
+          disabled={isViewOnly}
+          open={!isViewOnly && openDay === 'due'} onOpenChange={isOpen => { if (!isViewOnly) setOpenDay(isOpen ? 'due' : null) }}
           choices={dueChoices} confirm="Set" remove={task.due_at ? { label: 'Remove the due date', onRemove: () => setDue(null) } : undefined}
           onChoose={setDue}
         />
@@ -121,7 +125,8 @@ export function IssueFacts({ task, project, onWrite, onShowLinks }: Props) {
       <Fact key="put_off" name="Put off until">
         <DayButton
           name="Put off until" value={task.defer_until && formatUntil(task.defer_until)}
-          open={openDay === 'put_off'} onOpenChange={isOpen => setOpenDay(isOpen ? 'put_off' : null)}
+          disabled={isViewOnly}
+          open={!isViewOnly && openDay === 'put_off'} onOpenChange={isOpen => { if (!isViewOnly) setOpenDay(isOpen ? 'put_off' : null) }}
           choices={putOffChoices} min={dayAfter(new Date(), 1)} confirm="Put off"
           remove={task.defer_until ? { label: 'Bring back now', onRemove: () => putOff(null) } : undefined}
           note="For all people and agents. After that it is ready work again."
@@ -131,18 +136,18 @@ export function IssueFacts({ task, project, onWrite, onShowLinks }: Props) {
     ),
     (estimate.current || estimate.draft) && (
       <Fact key="estimate" name={FIELD_LABELS.estimate}>
-        {isTyping(estimate)
+        {!isViewOnly && isTyping(estimate)
           ? <LineInput field="estimate" editing={estimate} placeholder="1h 30m" className="w-full max-w-80 text-sm" />
-          : <ValueButton name={FIELD_LABELS.estimate} onClick={estimate.start}>{estimate.draft?.text ?? formatEstimate(Number(estimate.current))}</ValueButton>}
+          : <ValueButton name={FIELD_LABELS.estimate} disabled={isViewOnly} onClick={estimate.start}>{estimate.draft?.text ?? formatEstimate(Number(estimate.current))}</ValueButton>}
       </Fact>
     ),
     (reference.current || reference.draft) && (
       <Fact key="reference" name={FIELD_LABELS.external_ref}>
-        {isTyping(reference)
+        {!isViewOnly && isTyping(reference)
           ? <LineInput field="external_ref" editing={reference} placeholder="gh-9, or a web address" className="w-full max-w-lg text-sm" />
           : (
             <>
-              <ValueButton name={FIELD_LABELS.external_ref} onClick={reference.start}>{reference.draft?.text ?? reference.current}</ValueButton>
+              <ValueButton name={FIELD_LABELS.external_ref} disabled={isViewOnly} onClick={reference.start}>{reference.draft?.text ?? reference.current}</ValueButton>
               {page && (
                 <IconButton size="sm" label="Open in the browser" onClick={() => openPage(page)}><Icon name="ExternalLink" size="sm" /></IconButton>
               )}
@@ -154,8 +159,8 @@ export function IssueFacts({ task, project, onWrite, onShowLinks }: Props) {
       <Fact key="parent" name={FIELD_LABELS.parent}>
         {parent.conflict && <ValueConflict field="parent" editing={parent} />}
         {task.parent && (
-          <LinkedIssue id={task.parent} summary={summaries?.get(task.parent)} onOpen={open} removeLabel={`Take it out of ${task.parent}`} onRemove={() => setParent(null)}>
-            <IconButton size="sm" label="Choose another parent" onClick={() => setPicking('parent')} className={QUIET}><Icon name="Pencil" size="sm" /></IconButton>
+          <LinkedIssue id={task.parent} summary={summaries?.get(task.parent)} onOpen={open} readOnly={isViewOnly} removeLabel={`Take it out of ${task.parent}`} onRemove={() => setParent(null)}>
+            {!isViewOnly && <IconButton size="sm" label="Choose another parent" onClick={() => setPicking('parent')} className={QUIET}><Icon name="Pencil" size="sm" /></IconButton>}
           </LinkedIssue>
         )}
       </Fact>
@@ -166,7 +171,7 @@ export function IssueFacts({ task, project, onWrite, onShowLinks }: Props) {
           {links.slice(0, MAX_LINKS).map(link => (
             <li key={link.id}>
               <LinkedIssue
-                id={link.id} summary={summaries?.get(link.id)} onOpen={open}
+                id={link.id} summary={summaries?.get(link.id)} onOpen={open} readOnly={isViewOnly}
                 removeLabel={`Remove the link to ${link.id}`} onRemove={() => change({ kind: 'remove_link', link })}
               />
             </li>
@@ -183,11 +188,18 @@ export function IssueFacts({ task, project, onWrite, onShowLinks }: Props) {
     <div data-tour="issue-fields" className="mb-5">
       {rows.length > 0 && <dl className="mb-1 grid grid-cols-[minmax(5.5rem,auto)_minmax(0,1fr)] gap-x-3 gap-y-0.5">{rows}</dl>}
       <Menu
-        open={menuOpen}
-        onOpenChange={setMenuOpen}
+        open={!isViewOnly && menuOpen}
+        onOpenChange={next => { if (!isViewOnly) setMenuOpen(next) }}
         label="Add to this issue"
         trigger={(
-          <Button ref={addButton} variant="ghost" size="xs" className="-ml-2" leadingIcon={<Icon name="Plus" size="sm" />}>Add a field</Button>
+          <Button
+            ref={addButton} variant="ghost" size="xs" className="-ml-2"
+            disabled={isViewOnly}
+            title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+            leadingIcon={<Icon name="Plus" size="sm" />}
+          >
+            Add a field
+          </Button>
         )}
       >
         {!task.due_at && <MenuItem icon="CalendarClock" onSelect={fromMenu(() => setOpenDay('due'))}>Due date</MenuItem>}
@@ -230,10 +242,10 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
   )
 }
 
-function ValueButton({ name, isUrgent = false, children, ...props }: { name: string; isUrgent?: boolean; children: string; onClick?: () => void }) {
+function ValueButton({ name, isUrgent = false, disabled = false, children, ...props }: { name: string; isUrgent?: boolean; disabled?: boolean; children: string; onClick?: () => void }) {
   return (
     <Button
-      variant="ghost" size="xs" aria-label={`${name}: ${children}. Change`} {...props}
+      variant="ghost" size="xs" disabled={disabled} title={disabled ? VIEW_ONLY_EXPLANATION : undefined} aria-label={`${name}: ${children}. Change`} {...props}
       className={cn('h-auto min-h-6 max-w-full justify-start border-0 px-1.5 text-left text-sm font-normal whitespace-normal text-(--color-fg) [overflow-wrap:anywhere]', isUrgent && 'text-(--color-warning-fg)')}
       leadingIcon={isUrgent ? <Icon name="TriangleAlert" size="sm" className="shrink-0" /> : undefined}
     >
@@ -246,6 +258,7 @@ interface DayButtonProps {
   name: string
   value: string | null
   isUrgent?: boolean
+  disabled?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   choices: (now: Date) => NamedDay[]
@@ -256,19 +269,19 @@ interface DayButtonProps {
   onChoose: (day: string) => void
 }
 
-function DayButton({ name, value, isUrgent, open, onOpenChange, ...choices }: DayButtonProps) {
+function DayButton({ name, value, isUrgent, disabled = false, open, onOpenChange, ...choices }: DayButtonProps) {
   return (
-    <Popover.Root open={open} onOpenChange={onOpenChange}>
+    <Popover.Root open={!disabled && open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
         <Button
-          variant="ghost" size="xs" aria-label={value ? `${name}: ${value}. Change` : `${name}: choose a day`}
+          variant="ghost" size="xs" disabled={disabled} title={disabled ? VIEW_ONLY_EXPLANATION : undefined} aria-label={value ? `${name}: ${value}. Change` : `${name}: choose a day`}
           className={cn('h-auto min-h-6 max-w-full justify-start border-0 px-1.5 text-left text-sm font-normal whitespace-normal text-(--color-fg)', isUrgent && 'text-(--color-warning-fg)')}
           leadingIcon={isUrgent ? <Icon name="TriangleAlert" size="sm" className="shrink-0" /> : undefined}
         >
           {value ?? 'Choose a day'}
         </Button>
       </Popover.Trigger>
-      {open && <DayChoices label={name} align="start" {...choices} />}
+      {!disabled && open && <DayChoices label={name} align="start" {...choices} />}
     </Popover.Root>
   )
 }
@@ -278,12 +291,13 @@ interface LinkedIssueProps {
   /** Undefined for an issue that is not in this project, or not loaded yet. */
   summary: TaskSummary | undefined
   onOpen: (id: string) => void
+  readOnly?: boolean
   removeLabel: string
   onRemove: () => void
   children?: ReactNode
 }
 
-function LinkedIssue({ id, summary, onOpen, removeLabel, onRemove, children }: LinkedIssueProps) {
+function LinkedIssue({ id, summary, onOpen, readOnly = false, removeLabel, onRemove, children }: LinkedIssueProps) {
   return (
     <span className="group flex min-h-6 min-w-0 items-center gap-x-1">
       {summary ? (
@@ -293,7 +307,7 @@ function LinkedIssue({ id, summary, onOpen, removeLabel, onRemove, children }: L
       ) : <span className="px-1.5 font-mono text-xs text-(--color-fg-muted)">{id}</span>}
       {summary && <span className="shrink-0 text-xs text-(--color-fg-subtle)">{statusLabel(summary.status)}</span>}
       {children}
-      <IconButton size="sm" label={removeLabel} onClick={onRemove} className={QUIET}><Icon name="X" size="sm" /></IconButton>
+      {!readOnly && <IconButton size="sm" label={removeLabel} onClick={onRemove} className={QUIET}><Icon name="X" size="sm" /></IconButton>}
     </span>
   )
 }

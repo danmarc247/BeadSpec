@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useAppStateValue } from '../../contexts/HashStateContext'
-import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { useActiveProject, useProjectCapabilities } from '../../hooks/useProject'
+import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
 import { useTracker } from '../../hooks/useTracker'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useSessionSearchStore } from '../../stores/sessionSearch'
@@ -14,10 +14,7 @@ export function useViews(): ChosenViews {
   const requested = useAppStateValue(state => state.view)
   const project = useActiveProject()
   const capabilities = useProjectCapabilities()
-  const openspecEnabled = useFeatureFlag('openspec')
-  const rufloEnabled = useFeatureFlag('ruflo')
-  const gasCityEnabled = useModuleSettingsStore(s => s.enableGasCity)
-  const gitCodeViewsEnabled = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const integrations = useProjectIntegrations(project)
   const role = useModuleSettingsStore(s => s.role)
   const hidden = useModuleSettingsStore(s => s.hidden)
   const hasOpenDocuments = useWorkspaceStore(hasDocumentTab)
@@ -27,15 +24,38 @@ export function useViews(): ChosenViews {
 
   return useMemo(() => {
     const context: ViewContext = {
-      hasProject: Boolean(project), openspecEnabled, gasCityEnabled, gitCodeViewsEnabled, rufloEnabled, rufloAvailable,
-      role, trackerName, sessionSearchEnabled, hasOpenDocuments, capabilities,
+      hasProject: Boolean(project),
+      openspecEnabled: integrations.openspec,
+      gasCityEnabled: integrations.gascity,
+      gitCodeViewsEnabled: integrations.git,
+      gitnexusEnabled: integrations.gitnexus,
+      rufloEnabled: integrations.ruflo,
+      rufloAvailable,
+      role,
+      trackerName: integrations.trackers ? trackerName : null,
+      sessionSearchEnabled,
+      hasOpenDocuments,
+      capabilities,
     }
     const chosen = chooseViews(context, { requested, hidden })
     // A project that is still connecting must not lose the requested view.
     const waits = !project && requested && getAvailableViews({ ...context, hasProject: true }).some(view => view.id === requested)
     return waits ? { ...chosen, activeView: requested } : chosen
   }, [
-    project, openspecEnabled, gasCityEnabled, gitCodeViewsEnabled, rufloEnabled, rufloAvailable,
-    trackerName, sessionSearchEnabled, hasOpenDocuments, capabilities, role, hidden, requested,
+    project,
+    integrations.openspec,
+    integrations.gascity,
+    integrations.git,
+    integrations.gitnexus,
+    integrations.ruflo,
+    integrations.trackers,
+    rufloAvailable,
+    trackerName,
+    sessionSearchEnabled,
+    hasOpenDocuments,
+    capabilities,
+    role,
+    hidden,
+    requested,
   ])
 }

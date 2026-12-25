@@ -2,16 +2,15 @@ import { useMemo } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { CityNeeds, NeedsYou, PutOffItem, Replies } from '../bindings'
 import { GAS_CITY_KEY, useProjectCity } from '../components/gas-city/useGasCity'
-import { useFeatureFlag } from '../contexts/SettingsContext'
 import { commands, unwrap } from '../ipc'
 import { errorMessage } from '../lib/errorMessage'
 import { isUnsupported } from '../lib/health/checks'
 import {
   fromCity, fromIssue, fromMentioned, fromPlans, fromReply, mergeNeeds, parseMentioned, type MentionedIssue, type NeedItem,
 } from '../lib/needs-you/items'
-import { useModuleSettingsStore } from '../stores/moduleSettings'
 import { isHidden, useNeedsYouMemory } from '../stores/needsYouMemory'
 import { useActiveProject, useProjectCapabilities } from './useProject'
+import { useProjectIntegrations } from './useProjectIntegrations'
 
 const MINUTE = 60_000
 
@@ -57,9 +56,7 @@ const whileItWorks = (query: { state: { error: Error | null } }) => query.state.
 export function useNeedsYou(): NeedsYouList {
   const project = useActiveProject()
   const capabilities = useProjectCapabilities()
-  const openspecOn = useFeatureFlag('openspec')
-  const gasCityOn = useModuleSettingsStore(s => s.enableGasCity)
-  const gitOn = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const { openspec: openspecOn, gascity: gasCityOn, git: gitOn } = useProjectIntegrations(project)
   const memory = useNeedsYouMemory(s => project ? s.projects[project] : undefined)
 
   const hasBeads = project !== null && (capabilities?.has_beads ?? true)

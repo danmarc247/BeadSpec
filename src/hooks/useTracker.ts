@@ -1,7 +1,9 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { TrackerBead, TrackerConnection } from '../bindings'
+import { useSettings } from '../contexts/SettingsContext'
 import { commands, unwrap } from '../ipc'
+import { getIntegrationOverride } from '../lib/projectGovernance'
 import { buildMapping, differencesOf } from '../lib/trackers/mapping'
 import { TRACKERS } from '../lib/trackers/trackers'
 import { useReading } from '../stores/trackerReadings'
@@ -13,15 +15,22 @@ const NO_BEADS: TrackerBead[] = []
 /** The tracker of the active project. Never contacts it. */
 export function useTracker() {
   const project = useActiveProject()
+  const { settings: appSettings } = useSettings()
   const settings = useTrackerSettingsStore(({ projects }) => (project ? projects[project] : undefined)) ?? DEFAULT_TRACKER_SETTINGS
-  const connection = useMemo(() => connectionOf(settings), [settings])
-  const { enabled, tracker } = settings
+  const override = getIntegrationOverride(appSettings, project, 'trackers')
+  const effectiveEnabled = override === 'off' ? false : override === 'on' ? true : settings.enabled
+  const effectiveSettings = useMemo(
+    () => (effectiveEnabled === settings.enabled ? settings : { ...settings, enabled: effectiveEnabled }),
+    [effectiveEnabled, settings],
+  )
+  const connection = useMemo(() => connectionOf(effectiveSettings), [effectiveSettings])
+  const { tracker } = settings
   return {
     project,
     settings,
-    enabled,
+    enabled: effectiveEnabled,
     /** Null for "None", and while the module is off. */
-    facts: enabled && tracker !== 'none' ? TRACKERS[tracker] : null,
+    facts: effectiveEnabled && tracker !== 'none' ? TRACKERS[tracker] : null,
     /** Null until it is set up. */
     connection,
   }

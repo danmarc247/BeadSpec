@@ -1,6 +1,8 @@
 import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { FIELD_LABELS, type TextField } from '../../lib/issueFields'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
 import { formatCombo, isMac } from '../../lib/shortcuts'
 import type { FieldDraft } from '../../stores/fieldDrafts'
 import { MarkdownView } from '../markdown/MarkdownView'
@@ -29,6 +31,7 @@ interface Props {
 /** Shows a text of an issue as markdown, and edits its source as plain text. An empty one is offered elsewhere, except for the description. */
 export function TextFieldEditor({ task, project, field, focusOnOpen = false, onOpenImpact }: Props) {
   const editing = useFieldDraft(task, project, field)
+  const isViewOnly = useIsViewOnly(project)
   const { draft, current } = editing
   const label = FIELD_LABELS[field]
   const editButton = useRef<HTMLButtonElement>(null)
@@ -49,7 +52,10 @@ export function TextFieldEditor({ task, project, field, focusOnOpen = false, onO
         <span role="status" className="text-xs text-(--color-fg-muted)">{editing.statusText}</span>
         {!draft && current && (
           <Button
-            ref={editButton} variant="ghost" size="xs" className="ml-auto" onClick={editing.start} leadingIcon={<Icon name="Pencil" size="sm" />}
+            ref={editButton} variant="ghost" size="xs" className="ml-auto"
+            disabled={isViewOnly}
+            title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+            onClick={editing.start} leadingIcon={<Icon name="Pencil" size="sm" />}
             aria-label={field === 'description' ? undefined : `Edit ${label.toLowerCase()}`}
           >
             Edit
@@ -57,14 +63,19 @@ export function TextFieldEditor({ task, project, field, focusOnOpen = false, onO
         )}
       </div>
 
-      {draft ? (
+      {!isViewOnly && draft ? (
         <DraftEditor
           field={field} draft={draft} editing={editing} project={project} focusOnOpen={focusOnOpen || editing.startedHere} onOpenImpact={onOpenImpact}
         />
       ) : current ? (
         <MarkdownView source={current} project={project} onOpenImpact={onOpenImpact} />
       ) : (
-        <Button ref={editButton} variant="secondary" size="sm" onClick={editing.start} leadingIcon={<Icon name="Plus" size="sm" />}>
+        <Button
+          ref={editButton} variant="secondary" size="sm"
+          disabled={isViewOnly}
+          title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+          onClick={editing.start} leadingIcon={<Icon name="Plus" size="sm" />}
+        >
           Add a description
         </Button>
       )}

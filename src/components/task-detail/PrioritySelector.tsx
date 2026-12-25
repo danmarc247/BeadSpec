@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { PRIORITIES, priorityLabel, priorityName } from '../../lib/priority'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
 import { Popover } from '../ui/Popover'
 import { Button } from '../ui/Button'
 import { PriorityChip } from '../ui/PriorityChip'
@@ -14,18 +16,22 @@ interface Props {
 export function PrioritySelector({ task, project }: Props) {
   const [open, setOpen] = useState(false)
   const { apply } = useIssueChanges()
+  const isViewOnly = useIsViewOnly(project)
 
   const select = (priority: number) => {
     setOpen(false)
+    if (isViewOnly) return
     void apply(project, [task], { kind: 'priority', priority })
   }
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root open={!isViewOnly && open} onOpenChange={next => { if (!isViewOnly) setOpen(next) }}>
       <Popover.Trigger asChild>
         <Button
           variant="ghost"
           size="xs"
+          disabled={isViewOnly}
+          title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
           aria-label={`Priority: ${priorityLabel(task.priority)}`}
           className="h-auto gap-1.5 border-0 rounded px-1.5 py-1 text-(--color-fg-subtle) hover:text-(--color-fg) hover:bg-(--color-surface-hi)/60"
         >

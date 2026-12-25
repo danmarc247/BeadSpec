@@ -11,6 +11,9 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - Generic **Choose how work is done** workflow picker covering Superpowers, Compound Engineering, gstack, BMAD, PR Pipeline (with unsafe formulas hidden), and Gas City Base, with a pre-launch project setup check and explicit confirmation before adding check files
 - Additional tool actions in the action catalogue: Beads label rename (with undo), gate resolution (with confirmation), ephemeral step pruning (with dry-run preview), safe GitNexus `--index-only` re-indexing, and Ruflo memory deletion
 - Shared `ViewFilterBar` in Gas City Agents, Mail, Orders, and Operations reports plus GitNexus symbol references, and named **Saved views** persisted per project and view
+- Per-project permission levels (**View only**, **Normal**, **Full**) enforced in the backend and UI, defaulting remote SSH and shared-server projects to **View only**
+- Per-project integration overrides in **Settings > Integrations** so OpenSpec, Gas City, GitNexus, Ruflo, Git and Issue trackers can be switched on or off per project
+- Curated **Extensions** catalogue in **Settings > Integrations** with ecosystem filters, licences, verification dates, access scopes and command confirmation previews
 - Dedicated guide pages for **GitNexus** (index status, Code flows, Symbol page, and Impact) and **Large projects** (snapshots, virtualization, limits, Live Mode, and safe `bd gc --skip-decay` compaction)
 - Automated documentation checks for internal links and images (`bun run docs:check-links`) and keyboard shortcut parity against `src/lib/shortcuts.ts`
 - **Privacy** in the help and the guide lists every connection of BeadSpec+, what is sent and what switches it on. Automated tests fail on unreviewed hosts, network libraries or spawned commands

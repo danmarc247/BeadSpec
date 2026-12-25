@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import type { HistoryEntry } from '../../bindings'
 import { errorMessage } from '../../lib/errorMessage'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
 import { formatAbsolute } from '../../lib/format/date'
 import { formatCombo, isMac } from '../../lib/shortcuts'
 import { useTextDraft } from '../../stores/textDrafts'
@@ -29,6 +31,7 @@ export function CommentsSection({ taskId, project }: Props) {
   const [submitting, setSubmitting] = useState(false)
   const { toast } = useToast()
   const queryClient = useQueryClient()
+  const isViewOnly = useIsViewOnly(project)
 
   const [draft, setDraft] = useTextDraft(`comment\n${project}\n${taskId}`)
 
@@ -42,7 +45,7 @@ export function CommentsSection({ taskId, project }: Props) {
   const comments = history.filter(e => e.entry_type === 'comment')
 
   const submit = async () => {
-    if (submitting || !draft.trim()) return
+    if (isViewOnly || submitting || !draft.trim()) return
     setSubmitting(true)
     try {
       await unwrap(commands.addComment(project, taskId, draft))
@@ -90,23 +93,27 @@ export function CommentsSection({ taskId, project }: Props) {
       ))}
 
       {/* Composer */}
-      <p id={noteId} className="text-xs text-(--color-fg-subtle)">A comment cannot be changed or deleted after sending.</p>
+      <p id={noteId} className="text-xs text-(--color-fg-subtle)">
+        {isViewOnly ? VIEW_ONLY_EXPLANATION : 'A comment cannot be changed or deleted after sending.'}
+      </p>
       <div className="flex gap-2 mt-2">
         <textarea
           aria-label="Add a comment"
           aria-describedby={noteId}
           rows={2}
           value={draft}
+          disabled={isViewOnly}
           readOnly={submitting}
           onChange={e => setDraft(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) void submit() }}
-          placeholder={`Add a comment… (${formatCombo('mod+enter', isMac())} to send)`}
-          className="min-h-12 max-h-32 flex-1 resize-y rounded-lg border border-(--color-border-control) bg-(--color-surface-hi) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)"
+          placeholder={isViewOnly ? 'Comments are disabled in View only mode.' : `Add a comment… (${formatCombo('mod+enter', isMac())} to send)`}
+          className="min-h-12 max-h-32 flex-1 resize-y rounded-lg border border-(--color-border-control) bg-(--color-surface-hi) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle) disabled:opacity-60"
         />
         <Button
           variant="primary"
           onClick={submit}
-          disabled={submitting || !draft.trim()}
+          disabled={isViewOnly || submitting || !draft.trim()}
+          title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
           className="self-end"
         >
           {submitting ? '…' : 'Send'}

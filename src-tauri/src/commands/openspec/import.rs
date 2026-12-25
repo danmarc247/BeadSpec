@@ -418,13 +418,12 @@ pub async fn run_import(
     change: String,
     choices: ImportChoices,
     registry: Registry<'_>,
+    settings: tauri::State<'_, Arc<std::sync::Mutex<crate::settings::AppSettings>>>,
 ) -> Result<ImportResult, String> {
-    run(
-        &source_of(&project_path, &registry).await?,
-        &change,
-        &choices,
-    )
-    .await
+    crate::permissions::require_write_state(&settings, &project_path)?;
+    let source = source_of(&project_path, &registry).await?;
+    crate::permissions::require_write_for_source(&settings, &source)?;
+    run(&source, &change, &choices).await
 }
 
 /// Take an import back while its issues are as it left them.
@@ -433,6 +432,10 @@ pub async fn undo_import(
     project_path: String,
     record: ImportRecord,
     registry: Registry<'_>,
+    settings: tauri::State<'_, Arc<std::sync::Mutex<crate::settings::AppSettings>>>,
 ) -> Result<ImportUndoOutcome, String> {
-    undo(&source_of(&project_path, &registry).await?, &record).await
+    crate::permissions::require_write_state(&settings, &project_path)?;
+    let source = source_of(&project_path, &registry).await?;
+    crate::permissions::require_write_for_source(&settings, &source)?;
+    undo(&source, &record).await
 }

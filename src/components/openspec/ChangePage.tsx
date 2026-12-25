@@ -4,7 +4,9 @@ import { useSetAppState } from '../../contexts/HashStateContext'
 import type { OpenSpecState } from '../../hooks/useHashState'
 import { useChangeReview, useChangeValidation, useReviewActions } from '../../hooks/useSpecReview'
 import { useOpenPlanNews } from '../../hooks/useUnseen'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { listChanges } from '../../ipc'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
 import { planNewsSentence } from '../../lib/unseen'
 import { openChangePrompt } from '../../stores/changePrompt'
 import { isSshProject } from '../../lib/projectPath'
@@ -47,8 +49,9 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
 
   const news = useOpenPlanNews(project, slug)
 
+  const isViewOnly = useIsViewOnly(project)
   const isArchived = review.source?.is_archived ?? false
-  const canWrite = !isArchived
+  const canWrite = !isArchived && !isViewOnly
   const showsCode = useGitViews()
   const chosen = section === 'code' && !showsCode ? undefined : section
   // Chosen once, so that the page stays when the first requirement is written on it.
@@ -81,7 +84,12 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
         </div>
         <StoreLine project={project} className="mx-4 mt-3 flex-shrink-0 @sm:mx-5" />
         {news && <NewsNote className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">{planNewsSentence(news)}</NewsNote>}
-        {isSshProject(project) && (
+        {isViewOnly && (
+          <Notice tone="info" className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">
+            {VIEW_ONLY_EXPLANATION}
+          </Notice>
+        )}
+        {isSshProject(project) && !isViewOnly && (
           <Notice tone="info" className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">
             This project is on another computer. Edits are saved there, and OpenSpec runs there. Your review stays on this computer.
           </Notice>

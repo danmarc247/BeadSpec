@@ -16,6 +16,7 @@ export const SETTINGS_PAGES = {
   notifications: { title: 'Notifications', summary: 'When BeadSpec+ sends notifications.', icon: 'Bell' },
   capture: { title: 'Quick Capture', summary: 'Create an issue from any program.', icon: 'Keyboard' },
   tools: { title: 'Tools & Updates', summary: 'What is installed, and in which version.', icon: 'Package', group: 'Connections' },
+  integrations: { title: 'Integrations', summary: 'Per-project integration switches and curated extensions.', icon: 'Plug', group: 'Connections' },
   sources: { title: 'Task source', summary: 'Another tracker that your team uses.', icon: 'Ticket', group: 'Connections' },
   agents: { title: 'Coding agents', summary: 'Which of your agents are connected to BeadSpec+.', icon: 'Bot', group: 'Connections' },
   environments: { title: 'Agent environments', summary: 'What works with Herdr, T3 Code, Paseo and others. Optional.', icon: 'AppWindow', group: 'Connections' },

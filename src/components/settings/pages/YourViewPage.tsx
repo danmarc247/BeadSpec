@@ -4,15 +4,19 @@ import { useHideTab } from '../../layout/hideTab'
 import { useViews } from '../../layout/useViews'
 import { ALL_VIEWS } from '../../layout/viewSelection'
 import { useRufloAvailable } from '../../memory-browser/useRufloAvailable'
+import { projectBaseName, projectOriginTag } from '../../../lib/projectPath'
+import { PERMISSION_OPTIONS, permissionLabel, useProjectPermission } from '../projectGovernanceSettings'
 import { HEALTH_TABS, ISSUE_TABS, RUFLO_HEALTH_TABS, isLastOf, tabKey, tabName, type TabKey } from '../../../lib/tabs'
 import { setChatEnabled, useChatSettings } from '../../../stores/chatSettings'
 import { useModuleSettingsStore, type WorkspaceRole } from '../../../stores/moduleSettings'
 import { openSetup, useOnboarding } from '../../../stores/onboarding'
-import { closeSettings } from '../../../stores/settingsWindow'
+import { closeSettings, showSettings } from '../../../stores/settingsWindow'
+import { Badge } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
 import { Choice, RadioMark } from '../../ui/Choice'
 import { TextInput } from '../../ui/Field'
-import { SettingRow, SettingsGroup, SwitchRow } from '../parts'
+import { SETTINGS_PAGES } from '../pages'
+import { Options, SettingRow, SettingsGroup, SwitchRow } from '../parts'
 
 const ROLES: ReadonlyArray<{ role: WorkspaceRole; name: string; text: string }> = [
   { role: 'manager', name: 'For project managers', text: 'Plans, progress and decisions, without code terms.' },
@@ -33,6 +37,10 @@ export function YourViewPage() {
 
   const { listed, reachable } = useViews()
   const { available: rufloAvailable } = useRufloAvailable()
+  const projectPerm = useProjectPermission()
+  const projectName = projectPerm.project ? projectBaseName(projectPerm.project) : null
+  const projectOrigin = projectPerm.project ? projectOriginTag(projectPerm.project) : null
+  const selectedPermission = PERMISSION_OPTIONS.find(option => option.value === projectPerm.permission)
   const ruflo = settings.features.ruflo
   const tracker = reachable.find(view => view.id === 'tracker')
   const sessions = reachable.find(view => view.id === 'past-sessions')
@@ -126,6 +134,62 @@ export function YourViewPage() {
           description={unfinished ? 'You left it early. It goes on where you stopped.' : 'Goes through your view, project, tools and parts, one page each.'}
         >
           <Button className="self-start @compact:self-center" onClick={() => { closeSettings(); openSetup() }}>{unfinished ? 'Finish the setup' : 'Run the setup'}</Button>
+        </SettingRow>
+      </SettingsGroup>
+
+      <SettingsGroup
+        title="Project"
+        note={
+          <>
+            Per-project integration overrides live in{' '}
+            <Button variant="link" size="xs" className="h-auto p-0 text-xs" onClick={() => showSettings(SETTINGS_PAGES.integrations.title, 'Project integrations')}>
+              Settings &gt; Integrations
+            </Button>
+            .
+          </>
+        }
+      >
+        <SettingRow
+          label="Project permission"
+          stacked
+          description={
+            projectName ? (
+              <span className="flex flex-wrap items-center gap-1.5">
+                <span className="font-medium text-(--color-fg-muted)">{projectName}</span>
+                {projectOrigin && <Badge variant="muted">{projectOrigin}</Badge>}
+                <span>
+                  {projectPerm.isRemote
+                    ? 'Remote projects default to View only.'
+                    : 'Local and WSL projects default to Normal.'}
+                </span>
+              </span>
+            ) : (
+              'Open a project to change its permission level.'
+            )
+          }
+        >
+          {projectPerm.project ? (
+            <div className="flex flex-col gap-2" data-testid="project-permission-control">
+              <div className="flex flex-wrap items-center gap-2">
+                <Options
+                  label="Project permission"
+                  options={PERMISSION_OPTIONS.map(({ value, label }) => ({ value, label }))}
+                  value={projectPerm.permission}
+                  onChange={projectPerm.setPermission}
+                />
+                {projectPerm.isExplicit && projectPerm.permission !== projectPerm.defaultPermission && (
+                  <Button variant="link" size="xs" onClick={projectPerm.resetToDefault}>
+                    Use default ({permissionLabel(projectPerm.defaultPermission)})
+                  </Button>
+                )}
+              </div>
+              {selectedPermission && (
+                <p className="text-xs text-(--color-fg-muted)">{selectedPermission.description}</p>
+              )}
+            </div>
+          ) : (
+            <span className="text-xs text-(--color-fg-subtle)">No project open</span>
+          )}
         </SettingRow>
       </SettingsGroup>
     </>

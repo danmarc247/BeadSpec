@@ -1,4 +1,6 @@
 import type { TaskDetail } from '../../bindings'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
 import { Button } from '../ui/Button'
 import { Tooltip } from '../ui/Tooltip'
 import { isTyping, LineInput } from './LineInput'
@@ -11,8 +13,20 @@ interface Props {
 
 export function InlineTitle({ task, project }: Props) {
   const editing = useFieldDraft(task, project, 'title')
+  const isViewOnly = useIsViewOnly(project)
 
-  if (isTyping(editing)) return <LineInput field="title" editing={editing} className="grow basis-64 text-base font-semibold leading-snug" />
+  if (!isViewOnly && isTyping(editing)) return <LineInput field="title" editing={editing} className="grow basis-64 text-base font-semibold leading-snug" />
+
+  if (isViewOnly) {
+    return (
+      <h1
+        title={VIEW_ONLY_EXPLANATION}
+        className="min-w-0 grow basis-64 text-base font-semibold leading-snug text-(--color-fg) select-text [overflow-wrap:anywhere]"
+      >
+        {task.title}
+      </h1>
+    )
+  }
 
   return (
     <h1 className="min-w-0 grow basis-64 text-base font-semibold leading-snug text-(--color-fg)">

@@ -2,13 +2,15 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { Task, TaskDetail } from '../../bindings'
 import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
-import { useFeatureFlag, useSettings } from '../../contexts/SettingsContext'
+import { useSettings } from '../../contexts/SettingsContext'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { projectRef, useIssueChanges } from '../../hooks/useIssueChanges'
 import { undoListKey, useToolActions } from '../../hooks/useToolActions'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useMarkAllSeen } from '../../hooks/useUnseen'
 import { useActiveProject, useHasBeads, useProjectStore } from '../../hooks/useProject'
+import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { claimTask, commands, unwrap } from '../../ipc'
 import type { ActionContext, ActionServices } from '../../lib/actions/registry'
 import { errorMessage } from '../../lib/errorMessage'
@@ -87,9 +89,8 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
   const { data: saved = [] } = useQuery({
     queryKey: undoListKey(project), queryFn: () => unwrap(commands.listUndo(project!)), enabled: Boolean(project) && hasBeads, staleTime: Infinity, retry: false,
   })
-  const openspec = useFeatureFlag('openspec')
-  const gascity = useModuleSettingsStore(state => state.enableGasCity)
-  const git = useModuleSettingsStore(state => state.enableGitCodeViews)
+  const { openspec, gascity, git } = useProjectIntegrations(project)
+  const isViewOnly = useIsViewOnly(project)
   const role = useModuleSettingsStore(state => state.role)
   const viewTopic = useViewTopic()
   const openChange = useAppStateValue(state => state.openspec?.change) ?? null
@@ -207,6 +208,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
     return {
       project: project ? projectRef(project) : null,
       hasBeads,
+      isViewOnly,
       modules: { openspec, gascity, git, ruflo: reachable.some(view => view.id === 'memory'), tracker: reachable.some(view => view.id === 'tracker'), sessions: reachable.some(view => view.id === 'past-sessions') },
       audience: role,
       actor,

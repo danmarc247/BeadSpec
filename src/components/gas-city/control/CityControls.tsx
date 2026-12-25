@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { CityChange, SessionRow } from '../../../bindings'
+import { useIsViewOnly } from '../../../hooks/useProjectPermission'
 import { commands, unwrap } from '../../../ipc'
 import { errorMessage } from '../../../lib/errorMessage'
 import { useToast } from '../../ui/useToast'
@@ -19,7 +20,8 @@ export function CityControls({ children }: { children: ReactNode }) {
   const { toast } = useToast()
   const [asked, ask] = useState<CityAction | null>(null)
   const [session, openSession] = useState<SessionRow | null>(null)
-  const canChange = city.state === 'running'
+  const isViewOnly = useIsViewOnly(city.path)
+  const canChange = city.state === 'running' && !isViewOnly
 
   const controls = useMemo(() => {
     const change = async (what: CityChange) => {

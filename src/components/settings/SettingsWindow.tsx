@@ -16,6 +16,7 @@ import { AppearancePage } from './pages/AppearancePage'
 import { BinaryPathsPage } from './pages/BinaryPathsPage'
 import { CodingAgentsPage } from './pages/CodingAgentsPage'
 import { EditorPage } from './pages/EditorPage'
+import { IntegrationsPage } from './pages/IntegrationsPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { QuickCapturePage } from './pages/QuickCapturePage'
 import { TaskSourcePage } from './pages/TaskSourcePage'
@@ -46,6 +47,7 @@ const COMPONENTS: Record<SettingsPageId, ComponentType> = {
   notifications: NotificationsPage,
   capture: QuickCapturePage,
   tools: ToolsPage,
+  integrations: IntegrationsPage,
   sources: TaskSourcePage,
   agents: CodingAgentsPage,
   environments: AgentEnvironmentsPage,

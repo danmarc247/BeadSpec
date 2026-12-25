@@ -15,6 +15,7 @@ pub mod city_stream;
 pub mod cli;
 pub mod code_scan;
 pub mod editors;
+pub mod extensions;
 pub mod external;
 pub mod formulas;
 pub mod gascity;

@@ -77,7 +77,9 @@ pub async fn delete_archived_changes(
     project_path: String,
     names: Vec<String>,
     registry: tauri::State<'_, Arc<ProjectRegistry>>,
+    settings: tauri::State<'_, Arc<std::sync::Mutex<crate::settings::AppSettings>>>,
 ) -> Result<Vec<DeletedChange>, String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
     if !registry.is_open_without_beads(&project_path).await {
         registry.get(&project_path).await?;
     }

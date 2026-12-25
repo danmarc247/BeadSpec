@@ -1,6 +1,9 @@
 import { create } from 'zustand'
+import { useActiveProject } from '../hooks/useProject'
+import { isIntegrationEnabled } from '../lib/projectGovernance'
 import { browserStorage, type StorageLike } from '../lib/storage'
 import { readHidden, type TabKey } from '../lib/tabs'
+import { useSettingsSnapshot } from './settingsStore'
 
 export const MODULE_SETTINGS_STORAGE_KEY = 'beadspec:module-settings'
 
@@ -169,5 +172,10 @@ export function createModuleSettingsStore(storageOverride?: StorageLike | null) 
 
 export const useModuleSettingsStore = createModuleSettingsStore()
 
-/** Whether to show Git, pull request and code details. */
-export const useGitViews = () => useModuleSettingsStore(state => state.enableGitCodeViews)
+/** Whether to show Git, pull request and code details for the active project. */
+export function useGitViews(): boolean {
+  const enableGitCodeViews = useModuleSettingsStore(state => state.enableGitCodeViews)
+  const settings = useSettingsSnapshot(state => state.settings)
+  const project = useActiveProject()
+  return isIntegrationEnabled(settings, project, 'git', { enableGitCodeViews })
+}

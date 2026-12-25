@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useProjectStore } from '../../hooks/useProject'
 import { useAddToProjects, useProjectList } from '../../hooks/useProjectList'
 import { useSwitchProject } from '../../hooks/useSwitchProject'
-import { useModuleSettingsStore } from '../../stores/moduleSettings'
+import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
 import { openAddProject } from '../../stores/addProject'
 import { errorMessage } from '../../lib/errorMessage'
 import { LocalCityProjects } from '../gas-city/LocalCityProjects'
@@ -16,7 +16,7 @@ export function ProjectSwitcher() {
   const open = useProjectStore(state => state.switcherOpen)
   const setOpen = useProjectStore(state => state.setSwitcherOpen)
   const openProject = useSwitchProject()
-  const gasCity = useModuleSettingsStore(s => s.enableGasCity)
+  const { gascity: gasCity } = useProjectIntegrations(activeProject)
   const addToProjects = useAddToProjects()
   const projects = useProjectList()
   const [connecting, setConnecting] = useState(false)

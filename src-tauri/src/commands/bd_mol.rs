@@ -233,13 +233,15 @@ async fn load_epic_ready_snapshot(
 pub async fn claim_task(
     project_path: String,
     task_id: String,
-    _settings: State<'_, Arc<Mutex<AppSettings>>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<crate::commands::read::Task, String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
     let source = registry
         .get(&project_path)
         .await
         .map_err(|_| format!("project_not_connected: '{project_path}'"))?;
+    crate::permissions::require_write_for_source(&settings, &source)?;
     let mut encoded = reqwest::Url::parse("http://127.0.0.1/").map_err(|e| e.to_string())?;
     encoded
         .path_segments_mut()

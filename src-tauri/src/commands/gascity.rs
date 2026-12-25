@@ -7,12 +7,15 @@ use crate::gascity::model::*;
 use crate::gascity::packs::{model::*, PackChanges, Packs};
 use crate::gascity::settings::model::CitySettings;
 use crate::gascity::GasCity;
+use crate::permissions::{require_write_for_source, require_write_state};
+use crate::settings::AppSettings;
 use chrono::Utc;
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 
 type Gas<'a> = State<'a, Arc<GasCity>>;
+type Settings<'a> = State<'a, Arc<Mutex<AppSettings>>>;
 
 /// Which city a project belongs to. Reads files and starts nothing.
 #[tauri::command]
@@ -164,7 +167,9 @@ pub async fn apply_pack_change(
     preview: String,
     gas: Gas<'_>,
     changes: State<'_, PackChanges>,
+    settings: Settings<'_>,
 ) -> Result<PackOutcome, String> {
+    require_write_state(&settings, &city_path)?;
     gas.apply_pack_change(&city_path, &preview, &changes).await
 }
 
@@ -174,7 +179,9 @@ pub async fn undo_pack_change(
     city_path: String,
     gas: Gas<'_>,
     changes: State<'_, PackChanges>,
+    settings: Settings<'_>,
 ) -> Result<PackOutcome, String> {
+    require_write_state(&settings, &city_path)?;
     gas.undo_pack_change(&city_path, &changes).await
 }
 
@@ -230,7 +237,9 @@ pub async fn answer_city_session(
     shown: SessionQuestion,
     allow: bool,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<SessionAnswer, String> {
+    require_write_state(&settings, &city_path)?;
     gas.answer_session(&city_path, &session_id, &shown, allow)
         .await
 }
@@ -244,7 +253,9 @@ pub async fn reply_to_city_mail(
     subject: String,
     body: String,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<bool, String> {
+    require_write_state(&settings, &city_path)?;
     gas.reply_to_mail(&city_path, &mail_id, rig.as_deref(), &subject, &body)
         .await
 }
@@ -256,7 +267,9 @@ pub async fn mark_city_mail(
     rig: Option<String>,
     read: bool,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<(), String> {
+    require_write_state(&settings, &city_path)?;
     gas.mark_mail(&city_path, &mail_id, rig.as_deref(), read)
         .await
 }
@@ -306,7 +319,9 @@ pub async fn create_city_convoy(
     title: String,
     issues: Vec<String>,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<String, String> {
+    require_write_state(&settings, &project_path)?;
     gas.create_convoy(&project_path, &city_path, &title, &issues)
         .await
 }
@@ -320,8 +335,11 @@ pub async fn send_issue_to_city(
     issue_id: String,
     gas: Gas<'_>,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: Settings<'_>,
 ) -> Result<SendResult, String> {
+    require_write_state(&settings, &project_path)?;
     let source = registry.get(&project_path).await?;
+    require_write_for_source(&settings, &source)?;
     let snapshot = source.check_for_changes().await?;
     gas.send_issue(
         &project_path,
@@ -352,7 +370,9 @@ pub async fn change_city(
     city_path: String,
     change: CityChange,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<(), String> {
+    require_write_state(&settings, &city_path)?;
     gas.change_city(&city_path, &change).await
 }
 
@@ -364,7 +384,9 @@ pub async fn write_to_session(
     message: String,
     interrupt: bool,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<WriteOutcome, String> {
+    require_write_state(&settings, &city_path)?;
     gas.write_to_session(&city_path, &session_id, &message, interrupt)
         .await
 }
@@ -376,13 +398,21 @@ pub async fn send_city_mail(
     subject: String,
     body: String,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<(), String> {
+    require_write_state(&settings, &city_path)?;
     gas.send_mail(&city_path, &to, &subject, &body).await
 }
 
 /// Starts or stops a whole city. A start can take several minutes.
 #[tauri::command]
-pub async fn power_city(city_path: String, on: bool, gas: Gas<'_>) -> Result<(), String> {
+pub async fn power_city(
+    city_path: String,
+    on: bool,
+    gas: Gas<'_>,
+    settings: Settings<'_>,
+) -> Result<(), String> {
+    require_write_state(&settings, &city_path)?;
     gas.power_city(&city_path, on).await
 }
 
@@ -395,7 +425,9 @@ pub async fn run_city_order(
     is_formula: bool,
     vars: BTreeMap<String, String>,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<OrderRun, String> {
+    require_write_state(&settings, &city_path)?;
     gas.run_order(&city_path, &name, rig.as_deref(), is_formula, &vars)
         .await
 }
@@ -477,6 +509,8 @@ pub async fn run_city_operation(
     id: String,
     value: String,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<(), String> {
+    require_write_state(&settings, &city_path)?;
     gas.operate(&city_path, action, &id, &value).await
 }

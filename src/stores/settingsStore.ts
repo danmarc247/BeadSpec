@@ -1,8 +1,17 @@
 import { emit } from '@tauri-apps/api/event'
 import { getStore } from '../lib/storeCache'
+import { create } from 'zustand'
 import { readEnvironmentIds } from '../lib/agentEnvironments/open'
 import type { EnvironmentId } from '../lib/agentEnvironments/types'
 import { readEditorChoice } from '../lib/editorChoice'
+import {
+  readProjectExtensions,
+  readProjectIntegrations,
+  readProjectPermissions,
+  type ProjectExtensionsMap,
+  type ProjectIntegrationsMap,
+  type ProjectPermissionsMap,
+} from '../lib/projectGovernance'
 import type { EditorChoice } from '../bindings'
 import type { PersistedModuleSettings } from './moduleSettings'
 
@@ -55,6 +64,12 @@ export interface AppSettings {
   autoCheckTools: boolean
   /** Opens files. Null until the user has chosen one. */
   editor: EditorChoice | null
+  /** Explicit permission level per project path (`view_only`, `normal`, `full`). */
+  projectPermissions: ProjectPermissionsMap
+  /** Per-project overrides for integrations (`openspec`, `gascity`, `gitnexus`, `ruflo`, `git`, `trackers`). */
+  projectIntegrations: ProjectIntegrationsMap
+  /** Per-project opt-in toggles for curated extensions. */
+  projectExtensions: ProjectExtensionsMap
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -71,6 +86,18 @@ export const DEFAULT_SETTINGS: AppSettings = {
   agentEnvironments: [],
   autoCheckTools: false,
   editor: null,
+  projectPermissions: {},
+  projectIntegrations: {},
+  projectExtensions: {},
+}
+
+/** Reactive mirror of the current AppSettings for hooks outside SettingsContext (such as moduleSettings). */
+export const useSettingsSnapshot = create<{ settings: AppSettings }>(() => ({
+  settings: DEFAULT_SETTINGS,
+}))
+
+export function syncSettingsSnapshot(settings: AppSettings): void {
+  useSettingsSnapshot.setState({ settings })
 }
 
 /** Older versions had switches without a function. Only "Global mute" still says something. */
@@ -104,6 +131,9 @@ export async function loadSettings(): Promise<AppSettings> {
       agentEnvironments: readEnvironmentIds(raw.agentEnvironments),
       autoCheckTools: raw.autoCheckTools === true,
       editor: readEditorChoice(raw.editor),
+      projectPermissions: readProjectPermissions(raw.projectPermissions),
+      projectIntegrations: readProjectIntegrations(raw.projectIntegrations),
+      projectExtensions: readProjectExtensions(raw.projectExtensions),
     }
   } catch {
     return DEFAULT_SETTINGS

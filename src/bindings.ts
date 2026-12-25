@@ -529,6 +529,8 @@ export const commands = {
 	runToolAction: (targetPath: string | null, confirmed: ConfirmedAction, options?: InvokeOptions) => typedError<ToolActionResult, string>(__TAURI_INVOKE("run_tool_action", { targetPath, confirmed }, options)),
 	/** Stop the running install, update or removal. Returns false when none is running. */
 	cancelToolAction: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_tool_action", undefined, options),
+	/** Validates permission and confirmation for an extension install or remove preview. */
+	runExtensionAction: (projectPath: string, extensionId: string, action: ExtensionActionKind, confirmedCommand: string, options?: InvokeOptions) => typedError<ExtensionActionResult, string>(__TAURI_INVOKE("run_extension_action", { projectPath, extensionId, action, confirmedCommand }, options)),
 	/**
 	 * Download the version that `check_app_release` found and check its signature. Installs
 	 * nothing. Returns false when the download was cancelled.
@@ -3417,6 +3419,18 @@ export type EpicReadySnapshot = {
 	source: SnapshotSource,
 };
 
+export type ExtensionActionKind = "install" | "remove";
+
+export type ExtensionActionOutcome = "succeeded" | "manual_required" | "refused";
+
+export type ExtensionActionResult = {
+	extension_id: string,
+	action: ExtensionActionKind,
+	outcome: ExtensionActionOutcome,
+	message: string,
+	command_preview: string,
+};
+
 export type ExternalAdapter_Deserialize = {
 	provider: string,
 	account_id: string,
@@ -5899,6 +5913,8 @@ export type ProjectMeta = {
 	compatible: boolean,
 	schema_message: string,
 };
+
+export type ProjectPermission = "view_only" | "normal" | "full";
 
 export type ProjectRole = "city" | 
 /**  A folder inside a city that is not one of its rigs. */

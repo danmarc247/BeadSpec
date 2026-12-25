@@ -552,18 +552,33 @@ pub async fn read_main_specs(project_path: String) -> Result<Vec<SpecEntry>, Str
     blocking(move || read_specs(Path::new(&project_path))).await
 }
 
+async fn save_requirement_inner(
+    project_path: String,
+    change: String,
+    edit: RequirementEdit,
+    settings: &crate::settings::AppSettings,
+) -> Result<SaveOutcome, String> {
+    crate::permissions::require_write(settings, &project_path)?;
+    let project_path = openspec_home::folder(&project_path).await?;
+    if let Some(remote) = SshWorkspace::parse(&project_path)? {
+        return save_remote_edit(&remote, &change, &edit).await;
+    }
+    blocking(move || save_edit(Path::new(&project_path), &change, &edit)).await
+}
+
 /// Write one requirement, unless the file changed since it was read.
 #[tauri::command]
 pub async fn save_requirement(
     project_path: String,
     change: String,
     edit: RequirementEdit,
+    settings: tauri::State<'_, std::sync::Arc<std::sync::Mutex<crate::settings::AppSettings>>>,
 ) -> Result<SaveOutcome, String> {
-    let project_path = openspec_home::folder(&project_path).await?;
-    if let Some(remote) = SshWorkspace::parse(&project_path)? {
-        return save_remote_edit(&remote, &change, &edit).await;
-    }
-    blocking(move || save_edit(Path::new(&project_path), &change, &edit)).await
+    let snapshot = settings
+        .lock()
+        .unwrap_or_else(|err| err.into_inner())
+        .clone();
+    save_requirement_inner(project_path, change, edit, &snapshot).await
 }
 
 #[cfg(test)]
@@ -681,7 +696,26 @@ mod tests {
             end: 3,
             text: "new $(id) ü".into(),
         };
-        let save = |edit| save_requirement(address.clone(), "add-login".into(), edit);
+        // Remote SSH projects default to view_only and refuse writes until upgraded.
+        let default_settings = crate::settings::AppSettings::default();
+        assert_eq!(
+            save_requirement_inner(
+                address.clone(),
+                "add-login".into(),
+                edit(DELTA, hex_hash(text.as_bytes())),
+                &default_settings,
+            )
+            .await
+            .unwrap_err(),
+            crate::permissions::VIEW_ONLY_ERROR
+        );
+        let mut settings = default_settings;
+        settings.project_permissions.insert(
+            address.clone(),
+            crate::permissions::ProjectPermission::Normal,
+        );
+        let save =
+            |edit| save_requirement_inner(address.clone(), "add-login".into(), edit, &settings);
         let on_disk = || std::fs::read_to_string(dir.path().join(DELTA)).unwrap();
 
         let stale = save(edit(DELTA, hex_hash(b"other"))).await.unwrap();

@@ -2,9 +2,11 @@ import { useCallback, useState } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
 import type { OpenSpecState } from '../../hooks/useHashState'
 import { useActiveProject, useProjectCapabilities } from '../../hooks/useProject'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { usePlanningHome } from '../../hooks/usePlanningHome'
 import { useSpecEvents } from '../../hooks/useSpecReview'
 import { isSample } from '../../lib/learn/sample'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
 import { cn } from '../../lib/cn'
 import { openProjectPrompt } from '../../stores/changePrompt'
 import { ChangesBrowser } from '../changes-browser/ChangesBrowser'
@@ -44,6 +46,7 @@ function OpenSpecOf({ project }: { project: string }) {
 
 function ProjectOpenSpec({ project }: { project: string }) {
   const { state, setState } = useAppState()
+  const isViewOnly = useIsViewOnly(project)
   const { tab = 'changes', change, spec, section, requirement } = state.openspec ?? {}
   const [dialog, setDialog] = useState<'new' | 'validate' | { tool: OpenSpecTool } | null>(null)
   const navigate = useCallback((openspec: OpenSpecState) => {
@@ -72,7 +75,16 @@ function ProjectOpenSpec({ project }: { project: string }) {
           {!isSample() && <Button variant="ghost" size="xs" onClick={() => openProjectPrompt(project)}>Agent prompts</Button>}
           <WorkflowPickerButton project={project} initialScope="change" variant="ghost" size="xs" />
           <Button variant="ghost" size="xs" data-tour="openspec-validate-all" leadingIcon={<Icon name="ListChecks" size="sm" />} onClick={() => setDialog('validate')}>Check all</Button>
-          <Button size="xs" data-tour="openspec-new-change" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setDialog('new')}>New change</Button>
+          <Button
+            size="xs"
+            data-tour="openspec-new-change"
+            disabled={isViewOnly}
+            title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+            leadingIcon={<Icon name="Plus" size="sm" />}
+            onClick={() => setDialog('new')}
+          >
+            New change
+          </Button>
         </div>
         <StoreBanner project={project} onManage={() => setDialog({ tool: 'external' })} />
         <Tabs.Content forceMount value="changes" className={cn('min-h-0 flex-1', tab !== 'changes' && 'hidden')}><ChangesBrowser /></Tabs.Content>

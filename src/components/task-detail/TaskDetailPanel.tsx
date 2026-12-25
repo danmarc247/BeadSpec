@@ -38,6 +38,9 @@ import { RelatedSessions } from "../past-sessions/RelatedSessions";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { useFeatureFlag } from "../../contexts/SettingsContext";
 import { useAppStateValue, useSetAppState } from "../../contexts/HashStateContext";
+import { useProjectIntegrations } from "../../hooks/useProjectIntegrations";
+import { useIsViewOnly } from "../../hooks/useProjectPermission";
+import { VIEW_ONLY_EXPLANATION } from "../../lib/projectGovernance";
 import { useModuleSettingsStore } from "../../stores/moduleSettings";
 import { useTasksValue } from "../../hooks/useTasks";
 import { findScopeChangeChild } from "../../lib/findScopeChangeChild";
@@ -63,12 +66,15 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   const setState = useSetAppState();
   const hidden = useModuleSettingsStore((s) => s.hidden);
   const { tabProps, menu: tabMenu } = useTabMenu();
-  const enableGitCodeViews = useModuleSettingsStore((s) => s.enableGitCodeViews);
+  const { git: enableGitCodeViews, gitnexus: enableGitnexus } = useProjectIntegrations(project);
+  const isViewOnly = useIsViewOnly(project);
 
   // Per-tab inner sub-tab state (task 6.2): keyed by paneId:taskId.
   const storedTab = useWorkspaceStore(state => state.innerSubTab[`${paneId}:${taskId}`]) ?? "details";
   const activeTab: TabId =
-    !enableGitCodeViews && (storedTab === "code" || storedTab === "impact") ? "details" : storedTab;
+    (!enableGitCodeViews && storedTab === "code") || (!enableGitnexus && storedTab === "impact")
+      ? "details"
+      : storedTab;
   function setActiveTab(tab: TabId) {
     // Impact takes the name when it searches. While it cannot, the name must not call the user back.
     if (impactSymbol) setState({ impactSymbol: undefined });
@@ -76,12 +82,12 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   }
 
   useEffect(() => {
-    if (!enableGitCodeViews && storedTab === "impact") {
+    if (!enableGitnexus && storedTab === "impact") {
       setInnerSubTab(paneId, taskId, "details");
-    } else if (enableGitCodeViews && impactSymbol && activeTab !== "impact") {
+    } else if (enableGitnexus && impactSymbol && activeTab !== "impact") {
       setInnerSubTab(paneId, taskId, "impact");
     }
-  }, [activeTab, enableGitCodeViews, paneId, setInnerSubTab, impactSymbol, storedTab, taskId]);
+  }, [activeTab, enableGitnexus, paneId, setInnerSubTab, impactSymbol, storedTab, taskId]);
 
   const {
     data: task,
@@ -129,7 +135,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   const links = task.dependencies.length + task.dependents.length;
   const tabs = shownTabs(
     "issue",
-    ISSUE_TABS.filter(({ id }) => enableGitCodeViews || (id !== "code" && id !== "impact")),
+    ISSUE_TABS.filter(({ id }) => (id !== "code" || enableGitCodeViews) && (id !== "impact" || enableGitnexus)),
     hidden,
     activeTab,
   );
@@ -194,6 +200,17 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         <div className="mt-2.5">
           <LabelManager task={task} project={project ?? ""} />
         </div>
+
+        {isViewOnly && (
+          <p
+            role="status"
+            data-testid="issue-view-only-notice"
+            className="mt-2.5 flex items-center gap-1.5 rounded-md border border-(--color-border) bg-(--color-surface) px-2.5 py-1.5 text-xs text-(--color-fg-muted)"
+          >
+            <Icon name="Eye" size="sm" className="shrink-0" />
+            <span>{VIEW_ONLY_EXPLANATION}</span>
+          </p>
+        )}
       </div>
 
       <OutsideFilterIndicator visible={false} />
@@ -261,7 +278,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
           </Tabs.Content>
         )}
 
-        {enableGitCodeViews && (
+        {enableGitnexus && (
           <Tabs.Content value="impact" className="flex-1 min-h-0 overflow-y-auto">
             <ErrorBoundary key="impact">
               <ImpactPanel task={task} project={project ?? ""} />
@@ -277,6 +294,7 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { apply } = useIssueChanges();
+  const isViewOnly = useIsViewOnly(project);
   const [menuOpen, setMenuOpen] = useState(false);
   const taskKey = ["task", project, task.id] as const;
 
@@ -329,7 +347,8 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
           size="xs"
           data-tour="issue-claim"
           onClick={() => claim.mutate()}
-          disabled={claim.isPending}
+          disabled={claim.isPending || isViewOnly}
+          title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
         >
           Claim
         </Button>
@@ -338,6 +357,8 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
         variant="secondary"
         size="xs"
         data-tour="issue-close"
+        disabled={isViewOnly}
+        title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
         onClick={() => void apply(project, [task], statusChange("closed"))}
       >
         Close
@@ -361,7 +382,7 @@ function DetailsTab({
   scopeChangeChild: { id: string; title: string } | null;
 }) {
   const openspecEnabled = useFeatureFlag("openspec");
-  const enableGitCodeViews = useModuleSettingsStore((s) => s.enableGitCodeViews);
+  const { gitnexus: enableGitnexus } = useProjectIntegrations(project);
   const setInnerSubTab = useWorkspaceStore(s => s.setInnerSubTab);
   const setState = useSetAppState();
 
@@ -384,7 +405,7 @@ function DetailsTab({
         task={task}
         project={project}
         onShowLinks={() => setInnerSubTab(paneId, task.id, "dependencies")}
-        onOpenImpact={enableGitCodeViews ? (symbol) => {
+        onOpenImpact={enableGitnexus ? (symbol) => {
           setInnerSubTab(paneId, task.id, "impact")
           setState({ impactSymbol: symbol })
         } : undefined}

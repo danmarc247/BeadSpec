@@ -58,6 +58,9 @@ pub async fn run_tool_action(
     settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
     book: tauri::State<'_, VersionBook>,
 ) -> Result<ToolActionResult, String> {
+    if let Some(path) = target_path.as_deref() {
+        crate::permissions::require_write_state(&settings, path)?;
+    }
     let here = this_computer(&settings);
     crate::tools::run_action(target_path, &confirmed, &here, &book).await
 }

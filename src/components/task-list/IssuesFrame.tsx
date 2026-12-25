@@ -2,9 +2,11 @@ import { useEffect, type ReactNode } from 'react'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject, useProjectStore } from '../../hooks/useProject'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import type { useTaskView } from '../../hooks/useTasks'
 import { useUnseenIssues } from '../../hooks/useUnseen'
 import { hasActiveFilters } from '../../lib/filterParser'
+import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
 import { formatCombo, isMac } from '../../lib/shortcuts'
 import type { ListState } from '../../lib/taskView'
 import { useChangedOnly } from '../../stores/changedOnly'
@@ -77,6 +79,7 @@ function ListPlaceholder({ state, view }: { state: Exclude<ListState, 'list'>; v
   const { settings } = useSettings()
   const setSwitcherOpen = useProjectStore(s => s.setSwitcherOpen)
   const project = useActiveProject()
+  const isViewOnly = useIsViewOnly(project)
 
   switch (state) {
     case 'loading':
@@ -104,8 +107,20 @@ function ListPlaceholder({ state, view }: { state: Exclude<ListState, 'list'>; v
         <EmptyState
           icon={<Icon name="Inbox" size="sm" />}
           title="No issues yet"
-          description={`Add the first one here, or from anywhere with ${formatCombo(settings.quickCaptureShortcut, isMac())}.`}
-          action={<Button variant="primary" size="sm" onClick={() => openNewIssue(project)}>New issue</Button>}
+          description={isViewOnly
+            ? VIEW_ONLY_EXPLANATION
+            : `Add the first one here, or from anywhere with ${formatCombo(settings.quickCaptureShortcut, isMac())}.`}
+          action={(
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={isViewOnly}
+              title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+              onClick={() => openNewIssue(project)}
+            >
+              New issue
+            </Button>
+          )}
         />
       )
     case 'all-finished':
