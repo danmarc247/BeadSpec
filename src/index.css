@@ -97,26 +97,42 @@
   color-scheme: dark;
 }
 
-/* OLED black: the dark theme on pure black. Only what differs is named here. */
+/* OLED black: true pixel-off black canvas with anti-halation ink and crisp hairline elevation. */
 [data-theme="oled"] {
   --color-bg: #000000;
-  --color-surface: #08090b;
-  --color-surface-hi: #14161a;
-  --color-surface-active: #1f2227;
-  --color-surface-raised: #0f1114;
-  --color-border: #1b1e23;
-  --color-border-strong: #30353d;
-  --color-accent-subtle: #141d2c;
-  --color-info-subtle: #0f1826;
-  --color-success-subtle: #0c1a12;
-  --color-warning-subtle: #1f180c;
-  --color-danger-subtle: #231313;
-  --color-scrim: rgb(0 0 0 / 0.74);
-  --color-chart-rest: #1f2227;
-  /* A shadow does not show on black, so the edge has to. */
-  --shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.06);
-  --shadow-popover: 0 0 0 1px rgb(255 255 255 / 0.13), 0 12px 32px rgb(0 0 0 / 0.8);
-  --shadow-dialog: 0 0 0 1px rgb(255 255 255 / 0.13), 0 24px 72px rgb(0 0 0 / 0.9);
+  --color-surface: #07080a;
+  --color-surface-hi: #121418;
+  --color-surface-active: #1b1f26;
+  --color-surface-raised: #0b0d11;
+  --color-border: #20242c;
+  --color-border-strong: #353c47;
+  --color-border-control: #646c7a;
+  --color-fg: #f0f2f6;
+  --color-fg-muted: #b8bec9;
+  --color-fg-subtle: #8e96a4;
+  --color-fg-faint: #5e6572;
+  --color-accent: #b8cdf5;
+  --color-accent-hover: #cee0ff;
+  --color-accent-fg: #09111f;
+  --color-accent-text: #a8c5ff;
+  --color-accent-subtle: #0f1a2e;
+  --color-accent-border: #334a73;
+  --color-info-subtle: #0b1628;
+  --color-success-subtle: #081c12;
+  --color-warning-subtle: #211708;
+  --color-danger-subtle: #260f11;
+  --color-scrim: rgb(0 0 0 / 0.82);
+  --color-chart-rest: #1b1f26;
+  /* Shadows disappear on true black, so crisp hairline edges define every plane. */
+  --shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-popover: 0 0 0 1px rgb(255 255 255 / 0.14), 0 14px 36px rgb(0 0 0 / 0.92);
+  --shadow-dialog: 0 0 0 1px rgb(255 255 255 / 0.16), 0 24px 80px rgb(0 0 0 / 0.96);
+  scrollbar-color: #2e3440 #000000;
+}
+
+[data-theme="oled"] ::selection {
+  background: #1b3157;
+  color: #f5f8ff;
 }
 
 [data-theme="light"] {

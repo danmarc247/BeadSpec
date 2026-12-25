@@ -54,6 +54,10 @@ impl Setup {
             gas: &self.gas,
             here: ThisComputer::new(BinaryPaths::default()),
             openspec: Some(self.program.clone()),
+            bd: Some(self.program.clone()),
+            gitnexus: Some(self.program.clone()),
+            ruflo: Some(self.program.clone()),
+            cass: Some(self.program.clone()),
         }
     }
     fn request(&self, program: CliProgram, command: &str, args: &[&str]) -> CliRequest {
@@ -415,6 +419,10 @@ async fn real_city_lists_and_runs_its_commands() {
         gas: &gas,
         here: ThisComputer::new(BinaryPaths::default()),
         openspec: None,
+        bd: None,
+        gitnexus: None,
+        ruflo: None,
+        cass: None,
     };
     let of_packs = packs::list(&programs, &city).await.unwrap();
     let names: Vec<_> = of_packs.iter().map(|c| c.path.join(" ")).collect();

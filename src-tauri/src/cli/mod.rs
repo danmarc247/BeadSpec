@@ -90,6 +90,10 @@ pub struct Programs<'a> {
     pub gas: &'a GasCity,
     pub here: ThisComputer,
     pub openspec: Option<PathBuf>,
+    pub bd: Option<PathBuf>,
+    pub gitnexus: Option<PathBuf>,
+    pub ruflo: Option<PathBuf>,
+    pub cass: Option<PathBuf>,
 }
 
 /// A checked command and where it runs.
@@ -103,7 +107,36 @@ struct Prepared {
     asks: bool,
 }
 
-impl Programs<'_> {
+fn resolve_override_or_path(override_path: &str, fallbacks: &[&str]) -> Option<PathBuf> {
+    let trimmed = override_path.trim();
+    if !trimmed.is_empty() {
+        let candidate = PathBuf::from(trimmed);
+        if crate::agent_env::find::is_program(&candidate) {
+            return Some(candidate);
+        }
+        return None;
+    }
+    fallbacks.iter().find_map(|name| find_program(name))
+}
+
+impl<'a> Programs<'a> {
+    pub fn from_binary_paths(gas: &'a GasCity, paths: crate::settings::BinaryPaths) -> Self {
+        let openspec = crate::commands::spec_review::workflow::find_openspec(&paths.openspec);
+        let bd = crate::bd::runner::find_bd(&paths.bd);
+        let gitnexus = resolve_override_or_path(&paths.gitnexus, &["gitnexus"]);
+        let ruflo = resolve_override_or_path(&paths.ruflo, &["ruflo", "claude-flow"]);
+        let cass = resolve_override_or_path(&paths.cass, &["cass"]);
+        Self {
+            gas,
+            openspec,
+            bd,
+            gitnexus,
+            ruflo,
+            cass,
+            here: ThisComputer::new(paths),
+        }
+    }
+
     async fn program(
         &self,
         program: CliProgram,
@@ -116,6 +149,22 @@ impl Programs<'_> {
             CliProgram::Gc => self.gas.program().await,
             CliProgram::Openspec => self
                 .openspec
+                .as_ref()
+                .map(|path| path.to_string_lossy().into_owned()),
+            CliProgram::Bd => self
+                .bd
+                .as_ref()
+                .map(|path| path.to_string_lossy().into_owned()),
+            CliProgram::Gitnexus => self
+                .gitnexus
+                .as_ref()
+                .map(|path| path.to_string_lossy().into_owned()),
+            CliProgram::Ruflo => self
+                .ruflo
+                .as_ref()
+                .map(|path| path.to_string_lossy().into_owned()),
+            CliProgram::Cass => self
+                .cass
                 .as_ref()
                 .map(|path| path.to_string_lossy().into_owned()),
         }
@@ -458,8 +507,10 @@ pub async fn help(
         run_chosen(&target, &programs.here, chosen, &never)
     };
     let version = match program {
-        CliProgram::Gc => "version",
-        CliProgram::Openspec => "--version",
+        CliProgram::Gc | CliProgram::Bd => "version",
+        CliProgram::Openspec | CliProgram::Gitnexus | CliProgram::Ruflo | CliProgram::Cass => {
+            "--version"
+        }
     };
     let version = ask(vec![version.into()]).await?;
     let help = if command.is_empty() {
@@ -471,7 +522,11 @@ pub async fn help(
         let mut args = command.to_vec();
         match program {
             CliProgram::Gc => args.insert(0, "help".into()),
-            CliProgram::Openspec => args.push("--help".into()),
+            CliProgram::Openspec
+            | CliProgram::Bd
+            | CliProgram::Gitnexus
+            | CliProgram::Ruflo
+            | CliProgram::Cass => args.push("--help".into()),
         }
         ask(args).await?.output
     };

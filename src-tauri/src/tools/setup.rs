@@ -73,7 +73,8 @@ impl Outlook<'_> {
         let (action, plan) = self.plan(id);
         let comes_from = match plan.method {
             InstallMethod::Homebrew => Some(ToolId::Brew),
-            InstallMethod::Npm => Some(ToolId::Node),
+            InstallMethod::Npm | InstallMethod::Pnpm | InstallMethod::Yarn => Some(ToolId::Node),
+            InstallMethod::Bun if id.tool().node.is_some() => Some(ToolId::Node),
             _ => None,
         };
         let after = comes_from.filter(|id| plan.supported && self.added.contains(id));

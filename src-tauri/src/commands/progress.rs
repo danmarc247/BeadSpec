@@ -190,7 +190,7 @@ pub async fn get_progress_overview(
     load_progress(project_path, slot_starts, include_plans, &registry).await
 }
 
-async fn load_progress(
+pub(crate) async fn load_progress(
     project_path: String,
     slot_starts: Vec<f64>,
     include_plans: bool,

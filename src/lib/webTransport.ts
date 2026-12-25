@@ -4,6 +4,8 @@
  * in the `Authorization` header (never in URL query parameters).
  */
 
+import type { MultiProjectOverview } from '../bindings'
+
 export interface WebTransportConfig {
   /** Base origin of the companion server, e.g. `http://127.0.0.1:43173` or `""` for same-origin. */
   baseUrl: string
@@ -20,8 +22,8 @@ export interface CompanionEvent {
 
 export interface CompanionHealth {
   status: string
-  version: string
-  bind_addr: string
+  service: string
+  observed_projects: number
 }
 
 export const toWireCommand = (name: string): string =>
@@ -67,6 +69,22 @@ export function createWebTransport(config: WebTransportConfig) {
     return payload.data
   }
 
+  function listObservedProjects(): Promise<string[]> {
+    return invoke<string[]>('listObservedProjects')
+  }
+
+  function addObservedProject(projectPath: string): Promise<string[]> {
+    return invoke<string[]>('addObservedProject', { projectPath })
+  }
+
+  function removeObservedProject(projectPath: string): Promise<string[]> {
+    return invoke<string[]>('removeObservedProject', { projectPath })
+  }
+
+  function getMultiProjectOverview(): Promise<MultiProjectOverview> {
+    return invoke<MultiProjectOverview>('getMultiProjectOverview')
+  }
+
   /**
    * Streams Server-Sent Events from `/api/events` using `fetch` so the bearer token
    * stays in the `Authorization` header and never appears in the URL.
@@ -110,7 +128,15 @@ export function createWebTransport(config: WebTransportConfig) {
     return () => controller.abort()
   }
 
-  return { health, invoke, subscribeEvents }
+  return {
+    health,
+    invoke,
+    listObservedProjects,
+    addObservedProject,
+    removeObservedProject,
+    getMultiProjectOverview,
+    subscribeEvents,
+  }
 }
 
 export function parseSseBlock(block: string): CompanionEvent | null {

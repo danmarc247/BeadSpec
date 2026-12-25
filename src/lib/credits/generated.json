@@ -410,14 +410,14 @@
     },
     {
       "name": "@tanstack/query-core",
-      "version": "5.108.9",
+      "version": "5.108.10",
       "license": "MIT",
       "url": "https://github.com/TanStack/query",
       "author": "tannerlinsley"
     },
     {
       "name": "@tanstack/react-query",
-      "version": "5.108.9",
+      "version": "5.108.10",
       "license": "MIT",
       "url": "https://github.com/TanStack/query",
       "author": "tannerlinsley",
@@ -831,7 +831,7 @@
     },
     {
       "name": "lucide-react",
-      "version": "1.94.0",
+      "version": "1.96.0",
       "license": "ISC",
       "url": "https://github.com/lucide-icons/lucide",
       "author": "Eric Fennis",
@@ -1217,7 +1217,7 @@
     },
     {
       "name": "react-resizable-panels",
-      "version": "4.27.6",
+      "version": "4.28.1",
       "license": "MIT",
       "url": "https://github.com/bvaughn/react-resizable-panels",
       "author": "Brian Vaughn",
@@ -1404,7 +1404,7 @@
     },
     {
       "name": "zustand",
-      "version": "5.1.0",
+      "version": "5.1.1",
       "license": "MIT",
       "url": "https://github.com/pmndrs/zustand",
       "author": "Paul Henschel",

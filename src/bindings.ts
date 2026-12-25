@@ -45,6 +45,10 @@ export const commands = {
 	startWebCompanion: (port: number | null, bindHost: string | null, options?: InvokeOptions) => typedError<WebCompanionStatus, string>(__TAURI_INVOKE("start_web_companion", { port, bindHost }, options)),
 	stopWebCompanion: (options?: InvokeOptions) => typedError<WebCompanionStatus, string>(__TAURI_INVOKE("stop_web_companion", undefined, options)),
 	webCompanionStatus: (options?: InvokeOptions) => typedError<WebCompanionStatus, string>(__TAURI_INVOKE("web_companion_status", undefined, options)),
+	listObservedProjects: (options?: InvokeOptions) => typedError<string[], string>(__TAURI_INVOKE("list_observed_projects", undefined, options)),
+	addObservedProject: (projectPath: string, options?: InvokeOptions) => typedError<string[], string>(__TAURI_INVOKE("add_observed_project", { projectPath }, options)),
+	removeObservedProject: (projectPath: string, options?: InvokeOptions) => typedError<string[], string>(__TAURI_INVOKE("remove_observed_project", { projectPath }, options)),
+	getMultiProjectOverview: (options?: InvokeOptions) => typedError<MultiProjectOverview, string>(__TAURI_INVOKE("get_multi_project_overview", undefined, options)),
 	/** The command that would start a Beads work list in this folder. Runs nothing. */
 	previewBeadsSetup: (address: string, options?: InvokeOptions) => typedError<BeadsSetupPlan, string>(__TAURI_INVOKE("preview_beads_setup", { address }, options)),
 	/**
@@ -183,7 +187,10 @@ export const commands = {
 	 * token of Discord for an action that saves one, and empty otherwise.
 	 */
 	runChatAction: (cityPath: string, action: ChatAction_Deserialize, token: string, confirmedCommand: string, options?: InvokeOptions) => typedError<ChatResult, string>(__TAURI_INVOKE("run_chat_action", { cityPath, action, token, confirmedCommand }, options)),
-	/** Every command with its arguments, flags and risk. Starts no program. */
+	/**
+	 * Every command with its arguments, flags and risk. Starts no program.
+	 * Runs off the Tauri UI thread so initial catalogue deserialization never stalls input.
+	 */
 	listCliCommands: (program: CliProgram, options?: InvokeOptions) => __TAURI_INVOKE<CliCatalogue>("list_cli_commands", { program }, options),
 	/** Commands that the packs of a city add to `gc`. Asks the `gc` of the city for its help. */
 	listPackCommands: (cityPath: string, options?: InvokeOptions) => typedError<CliCommand[], string>(__TAURI_INVOKE("list_pack_commands", { cityPath }, options)),
@@ -2679,7 +2686,7 @@ export type CliProblem = {
 	fix: string | null,
 };
 
-export type CliProgram = "gc" | "openspec";
+export type CliProgram = "gc" | "openspec" | "bd" | "gitnexus" | "ruflo" | "cass";
 
 export type CliRequest_Deserialize = {
 	program: CliProgram,
@@ -4853,6 +4860,26 @@ export type MergedOrphan = {
 	detail: string,
 };
 
+export type MultiProjectOverview_Deserialize = {
+	projects: ObservedProjectSummary_Deserialize[],
+	total_open: number,
+	total_in_progress: number,
+	total_blocked: number,
+	total_closed: number,
+	total_issues: number,
+	generated_at: string,
+};
+
+export type MultiProjectOverview = {
+	projects: ObservedProjectSummary[],
+	total_open: number,
+	total_in_progress: number,
+	total_blocked: number,
+	total_closed: number,
+	total_issues: number,
+	generated_at: string,
+};
+
 export type NeedKind = 
 /**  Carries the `human` label. */
 "question" | 
@@ -5016,6 +5043,38 @@ export type NextItem = {
 export type NotesPlace = "project" | 
 /**  Where BeadSpec+ 0.3 and older kept all notes. */
 "home";
+
+export type ObservedProjectSummary_Deserialize = {
+	project_path: string,
+	name: string,
+	connected: boolean,
+	has_beads: boolean,
+	has_openspec: boolean,
+	open_count: number,
+	in_progress_count: number,
+	blocked_count: number,
+	closed_count: number,
+	ready_count: number,
+	total_count: number,
+	revision: number,
+	error?: string | null,
+};
+
+export type ObservedProjectSummary = {
+	project_path: string,
+	name: string,
+	connected: boolean,
+	has_beads: boolean,
+	has_openspec: boolean,
+	open_count: number,
+	in_progress_count: number,
+	blocked_count: number,
+	closed_count: number,
+	ready_count: number,
+	total_count: number,
+	revision: number,
+	error: string | null,
+};
 
 export type OpenSpecPlaces_Deserialize = {
 	stores: RegisteredStore[],
@@ -8464,6 +8523,8 @@ export type WebCompanionStatus_Deserialize = {
 	token?: string | null,
 	tailscale_command?: string | null,
 	ssh_tunnel_command?: string | null,
+	cli_command?: string | null,
+	observed_projects: string[],
 };
 
 export type WebCompanionStatus = {
@@ -8474,6 +8535,8 @@ export type WebCompanionStatus = {
 	token: string | null,
 	tailscale_command: string | null,
 	ssh_tunnel_command: string | null,
+	cli_command: string | null,
+	observed_projects: string[],
 };
 
 /**  A text for project managers and one for developers. */

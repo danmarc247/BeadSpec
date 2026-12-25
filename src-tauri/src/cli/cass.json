@@ -1,0 +1,151 @@
+{
+  "program": "cass",
+  "version": "0.3.0",
+  "commands": [
+    {
+      "path": ["search"],
+      "group": "Session Search",
+      "title": "Search past coding sessions",
+      "description": "Search indexed past coding-agent sessions locally using CASS.",
+      "usage": "cass search <query> [flags]",
+      "examples": ["cass search \"OAuth refresh\" --limit=20 --json"],
+      "risk": "read",
+      "mode": "run",
+      "why": "",
+      "scope": "project",
+      "json": true,
+      "passthrough": false,
+      "files_only": false,
+      "view": "past-sessions",
+      "note": "CASS is strictly opt-in and searches only your local session index.",
+      "args": [{ "name": "query", "required": true, "many": false }],
+      "needs": [],
+      "flags": [
+        { "name": "agent", "short": null, "kind": "text", "many": false, "value_name": "name", "default": null, "help": "Filter by coding agent name", "risk": null, "mode": null, "choices": [] },
+        { "name": "workspace", "short": null, "kind": "text", "many": false, "value_name": "path", "default": null, "help": "Filter by project workspace path", "risk": null, "mode": null, "choices": [] },
+        { "name": "days", "short": null, "kind": "number", "many": false, "value_name": "days", "default": null, "help": "Limit to sessions from the last N days", "risk": null, "mode": null, "choices": [] },
+        { "name": "limit", "short": "n", "kind": "number", "many": false, "value_name": "count", "default": "20", "help": "Maximum results", "risk": null, "mode": null, "choices": [] },
+        { "name": "json", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Output as JSON", "risk": null, "mode": null, "choices": [] }
+      ],
+      "secret_flags": []
+    },
+    {
+      "path": ["index"],
+      "group": "Indexing & Health",
+      "title": "Build or update local session index",
+      "description": "Scan local coding-agent session logs and update the CASS search index.",
+      "usage": "cass index [flags]",
+      "examples": ["cass index"],
+      "risk": "change",
+      "mode": "run",
+      "why": "",
+      "scope": "machine",
+      "json": true,
+      "passthrough": false,
+      "files_only": false,
+      "view": "past-sessions",
+      "note": "Reads local agent session files on this computer only.",
+      "args": [],
+      "needs": [],
+      "flags": [
+        { "name": "full", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Rebuild entire session index from scratch", "risk": null, "mode": null, "choices": [] },
+        { "name": "json", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Output as JSON", "risk": null, "mode": null, "choices": [] }
+      ],
+      "secret_flags": []
+    },
+    {
+      "path": ["status"],
+      "group": "Indexing & Health",
+      "title": "Show CASS index status",
+      "description": "Display index freshness, session count, and indexed coding agents.",
+      "usage": "cass status [flags]",
+      "examples": ["cass status --json"],
+      "risk": "read",
+      "mode": "run",
+      "why": "",
+      "scope": "machine",
+      "json": true,
+      "passthrough": false,
+      "files_only": true,
+      "view": "past-sessions",
+      "note": null,
+      "args": [],
+      "needs": [],
+      "flags": [
+        { "name": "json", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Output as JSON", "risk": null, "mode": null, "choices": [] }
+      ],
+      "secret_flags": []
+    },
+    {
+      "path": ["health"],
+      "group": "Indexing & Health",
+      "title": "Check CASS health",
+      "description": "Verify local CASS index integrity and binary health.",
+      "usage": "cass health [flags]",
+      "examples": ["cass health --json"],
+      "risk": "read",
+      "mode": "run",
+      "why": "",
+      "scope": "machine",
+      "json": true,
+      "passthrough": false,
+      "files_only": true,
+      "view": "past-sessions",
+      "note": null,
+      "args": [],
+      "needs": [],
+      "flags": [
+        { "name": "json", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Output as JSON", "risk": null, "mode": null, "choices": [] }
+      ],
+      "secret_flags": []
+    },
+    {
+      "path": ["stats"],
+      "group": "Indexing & Health",
+      "title": "Show session statistics",
+      "description": "Summarize indexed sessions by coding agent, workspace, and time span.",
+      "usage": "cass stats [flags]",
+      "examples": ["cass stats --json"],
+      "risk": "read",
+      "mode": "run",
+      "why": "",
+      "scope": "machine",
+      "json": true,
+      "passthrough": false,
+      "files_only": true,
+      "view": "past-sessions",
+      "note": null,
+      "args": [],
+      "needs": [],
+      "flags": [
+        { "name": "json", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Output as JSON", "risk": null, "mode": null, "choices": [] }
+      ],
+      "secret_flags": []
+    },
+    {
+      "path": ["view"],
+      "group": "Session Search",
+      "title": "Read messages from a session file",
+      "description": "Inspect conversation lines from a specific indexed session transcript.",
+      "usage": "cass view <source-path> [flags]",
+      "examples": ["cass view /path/to/session.jsonl --line=1 --context=20"],
+      "risk": "read",
+      "mode": "run",
+      "why": "",
+      "scope": "machine",
+      "json": true,
+      "passthrough": false,
+      "files_only": true,
+      "view": "past-sessions",
+      "note": null,
+      "args": [{ "name": "source-path", "required": true, "many": false }],
+      "needs": [],
+      "flags": [
+        { "name": "line", "short": "n", "kind": "number", "many": false, "value_name": "line", "default": "1", "help": "Center line number", "risk": null, "mode": null, "choices": [] },
+        { "name": "context", "short": "C", "kind": "number", "many": false, "value_name": "lines", "default": "20", "help": "Context lines around match", "risk": null, "mode": null, "choices": [] },
+        { "name": "json", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Output as JSON", "risk": null, "mode": null, "choices": [] }
+      ],
+      "secret_flags": []
+    }
+  ]
+}

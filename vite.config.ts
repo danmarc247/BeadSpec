@@ -19,6 +19,8 @@ export default defineConfig(async () => ({
   // src/demo/productionBuild.test.ts) rather than custom codeSplitting groups, which split startup
   // across dozens of small files.
   build: {
+    target: "es2022",
+    reportCompressedSize: false,
     rolldownOptions: {
       input: {
         main: resolve(import.meta.dirname, "index.html"),

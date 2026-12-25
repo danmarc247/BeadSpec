@@ -27,6 +27,7 @@ import type {
   MemoryEntry,
   MemoryLine,
   MergedOrphan,
+  MultiProjectOverview,
   NotesPlace,
   ProcessDetail,
   ProcessSummary,
@@ -327,6 +328,22 @@ export function stopWebCompanion(): Promise<WebCompanionStatus> {
 
 export function webCompanionStatus(): Promise<WebCompanionStatus> {
   return unwrap(commands.webCompanionStatus())
+}
+
+export function listObservedProjects(): Promise<string[]> {
+  return unwrap(commands.listObservedProjects())
+}
+
+export function addObservedProject(projectPath: string): Promise<string[]> {
+  return unwrap(commands.addObservedProject(projectPath))
+}
+
+export function removeObservedProject(projectPath: string): Promise<string[]> {
+  return unwrap(commands.removeObservedProject(projectPath))
+}
+
+export function getMultiProjectOverview(): Promise<MultiProjectOverview> {
+  return unwrap(commands.getMultiProjectOverview())
 }
 
 export function getDoltSyncStatus(projectPath: string): Promise<DoltSyncStatus> {

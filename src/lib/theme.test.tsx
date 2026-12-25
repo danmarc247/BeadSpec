@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { JSDOM } from 'jsdom'
@@ -114,5 +115,15 @@ describe('theme utilities', () => {
 
     setSystemPreference(true)
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+  })
+
+  it('defines true-black OLED palette with crisp hairline borders and anti-halation ink', () => {
+    const css = readFileSync('src/index.css', 'utf8')
+    const oledBlock = css.match(/\[data-theme="oled"\]\s*\{[\s\S]*?\}/)?.[0] ?? ''
+    expect(oledBlock).toContain('--color-bg: #000000;')
+    expect(oledBlock).toContain('--color-surface: #07080a;')
+    expect(oledBlock).toContain('--color-fg: #f0f2f6;')
+    expect(oledBlock).toContain('--color-accent: #b8cdf5;')
+    expect(oledBlock).toContain('--shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.08);')
   })
 })

@@ -204,7 +204,7 @@ fn merge_filters(direct: Option<Vec<String>>, legacy: Option<&Vec<String>>) -> V
     values
 }
 
-fn filter_tasks(
+pub(crate) fn filter_tasks(
     mut tasks: Vec<Task>,
     filters: Option<TaskFilters>,
     status_filter: Option<Vec<String>>,

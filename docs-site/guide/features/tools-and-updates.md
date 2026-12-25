@@ -56,22 +56,22 @@ Steps that require an administrator password are shown as commands to copy into 
 
 | Tool | Linux, WSL | macOS | Windows | Needed first |
 |---|---|---|---|---|
-| Beads | Homebrew, script of the maker, npm | Homebrew, script of the maker, npm | winget, Scoop | curl, without Homebrew |
+| Beads | Homebrew, script of the maker, npm, pnpm, Bun, Yarn | Homebrew, script of the maker, npm, pnpm, Bun, Yarn | winget, Scoop, npm, pnpm, Bun, Yarn | curl, without Homebrew |
 | OpenSpec | npm, Homebrew, its own installer, pnpm, Bun, Yarn | npm, Homebrew, its own installer, pnpm, Bun, Yarn | npm, its own installer, pnpm, Bun, Yarn | curl, Homebrew, or Node.js 22.20 or newer (nothing on Windows) |
 | Gas City | Homebrew | Homebrew | No Windows version | Homebrew |
-| GitNexus | npm | npm | npm | Node.js 22.18 or 24.11 and newer |
+| GitNexus | npm, pnpm, Bun, Yarn | npm, pnpm, Bun, Yarn | npm, pnpm, Bun, Yarn | Node.js 22.18 or 24.11 and newer |
 | Dolt | Homebrew, else a command to copy | Homebrew, else a command to copy | winget, Scoop | Nothing |
-| Ruflo | npm | npm | npm | Node.js 20 or newer |
+| Ruflo | npm, pnpm, Bun, Yarn | npm, pnpm, Bun, Yarn | npm, pnpm, Bun, Yarn | Node.js 20 or newer |
 | GitHub CLI | Homebrew | Homebrew | winget, Scoop | Homebrew |
-| Claude Code | npm | Homebrew, npm | winget, Scoop, npm | Node.js, on macOS or Homebrew |
-| Codex | npm | Homebrew, npm | winget, Scoop, npm | Node.js, on macOS or Homebrew |
-| OpenCode | Homebrew, npm | Homebrew, npm | winget, Scoop, npm | Node.js, or Homebrew |
+| Claude Code | npm, pnpm, Bun, Yarn | Homebrew, npm, pnpm, Bun, Yarn | winget, Scoop, npm, pnpm, Bun, Yarn | Node.js, on macOS or Homebrew |
+| Codex | npm, pnpm, Bun, Yarn | Homebrew, npm, pnpm, Bun, Yarn | winget, Scoop, npm, pnpm, Bun, Yarn | Node.js, on macOS or Homebrew |
+| OpenCode | Homebrew, npm, pnpm, Bun, Yarn | Homebrew, npm, pnpm, Bun, Yarn | winget, Scoop, npm, pnpm, Bun, Yarn | Node.js, or Homebrew |
 | Antigravity | Command to copy | Homebrew, else a command to copy | winget, Scoop | Homebrew on macOS |
-| Pi | Homebrew, npm | Homebrew, npm | npm | Node.js 22.19 or newer, or Homebrew |
+| Pi | Homebrew, npm, pnpm, Bun, Yarn | Homebrew, npm, pnpm, Bun, Yarn | npm, pnpm, Bun, Yarn | Node.js 22.19 or newer, or Homebrew |
 | Herdr | Homebrew, else a command to copy | Homebrew, else a command to copy | winget, Scoop | Nothing |
-| OpenChamber | npm | npm | npm | Node.js 24.14 or newer |
+| OpenChamber | npm, pnpm, Bun, Yarn | npm, pnpm, Bun, Yarn | npm, pnpm, Bun, Yarn | Node.js 24.14 or newer |
 | T3 Code | Command to copy | Command to copy | Command to copy | Nothing |
-| Paseo | npm | npm | npm | Node.js 22.16 or newer |
+| Paseo | npm, pnpm, Bun, Yarn | npm, pnpm, Bun, Yarn | npm, pnpm, Bun, Yarn | Node.js 22.16 or newer |
 | Rex | Instructions of the maker | Instructions of the maker | Instructions of the maker | Nothing |
 | Paradev | Homebrew, else a command to copy | Homebrew, else a command to copy | Instructions of the maker | Nothing |
 | Orca | Instructions of the maker | Homebrew | winget | Homebrew on macOS |

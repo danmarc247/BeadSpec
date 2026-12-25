@@ -7,6 +7,7 @@ import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { getDoltSyncStatus, runDoltSync } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
 import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { HelpLink } from '../help/HelpLink'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
@@ -79,13 +80,24 @@ export const DoltSyncIndicator = memo(function DoltSyncIndicator() {
           <span>Dolt</span>
         </Button>
       </Popover.Trigger>
-      <Popover.Content align="end" data-testid="dolt-sync-popover" className="w-72 space-y-3 p-4">
+      <Popover.Content align="end" data-testid="dolt-sync-popover" className="w-80 space-y-3 p-4">
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-medium text-(--color-fg)">Dolt sync</p>
             <span className="font-mono text-xs text-(--color-fg-subtle)">{remoteLabel}</span>
           </div>
           <p className="text-xs text-(--color-fg-muted)">{status.summary}</p>
+        </div>
+
+        <div className="space-y-1 rounded-md border border-(--color-border) bg-(--color-surface) p-3 text-xs text-(--color-fg-muted)">
+          <p className="font-medium text-(--color-fg)">How Dolt syncing works</p>
+          <p>
+            Dolt is the versioned database for your issues (like Git for tasks, kept separate from code).
+            <strong> Pull</strong> downloads teammates’ updates; <strong>Push</strong> shares yours.
+          </p>
+          <div className="pt-1">
+            <HelpLink topic="beads.dolt-sync" text="Learn more about Dolt & syncing" />
+          </div>
         </div>
 
         {isViewOnly && (

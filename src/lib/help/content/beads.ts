@@ -168,6 +168,25 @@ The issues themselves stay out of Git. \`bd dolt push\` shares them when a Dolt 
       source: { label: 'Quick start', url: `${DOCS}/getting-started/quickstart` },
     },
     {
+      id: 'beads.dolt-sync',
+      kind: 'explain',
+      title: 'What is Dolt and how does syncing work?',
+      text: {
+        manager: `Dolt is the local notebook that stores every issue, comment and change history for a project. Your edits are saved on your computer straight away.
+
+Syncing only matters when a team shares one remote copy. **Pull** downloads updates that other people made. **Push** sends your saved updates out so teammates can see them. BeadSpec+ always asks before it pulls or pushes.`,
+        developer: `Dolt is a version-controlled SQL database (like Git, but for structured issue tables) inside \`.beads/\`. Keeping issues in Dolt instead of Git lets you switch code branches without clobbering task state.
+
+Working solo on one machine requires no sync — edits save locally right away. When a Dolt remote is configured across machines or teammates, \`bd dolt pull\` fetches their updates and \`bd dolt push\` publishes yours. BeadSpec+ never syncs silently; it always previews the command and asks first.`,
+      },
+      keywords: ['dolt', 'sync', 'pull', 'push', 'remote', 'database', 'share', 'team'],
+      related: ['beads.what', 'beads.start', 'beadspec.not-updating'],
+      commands: [
+        { command: 'bd dolt pull', does: 'Downloads teammates’ latest issue updates into your local database.', changes: 'Updates your local Dolt database.' },
+        { command: 'bd dolt push', does: 'Shares your local issue changes with the configured Dolt remote.', changes: 'Sends commits to the Dolt remote.' },
+      ],
+    },
+    {
       id: 'beads.close-refused',
       kind: 'error',
       title: 'An issue cannot be closed',
@@ -208,6 +227,7 @@ Make a copy of the project first. Then run the command below. The conversion can
     { id: 'blocked', term: 'Blocked', also: ['stuck', 'waiting'], meaning: 'Cannot go on yet, because of another issue or because it was set to blocked by hand.' },
     { id: 'claim', term: 'Claim', also: ['take', 'assign', 'in progress'], meaning: 'To take an issue: you become its owner and it goes to “in progress”, in one step.' },
     { id: 'epic', term: 'Epic', also: ['group', 'parent'], meaning: 'An issue that groups other issues.' },
+    { id: 'dolt', term: 'Dolt', also: ['dolt sync', 'remote database'], meaning: { manager: 'The local database that keeps a project’s issues and history, and can pull or push updates with teammates.', developer: 'Version-controlled SQL database (Git for tables) inside .beads/ that stores issues separately from code branches and syncs via bd dolt pull and push.' } },
     { id: 'decision', term: 'Decision', also: ['human', 'question'], meaning: { manager: 'An issue that waits for an answer from a person.', developer: 'An issue with the label `human`. It waits for an answer from a person.' } },
     { id: 'priority', term: 'Priority', also: ['P0', 'P4', 'urgent'], meaning: 'How important an issue is, from P0 (most urgent) to P4 (least).' },
     { id: 'label', term: 'Label', also: ['tag'], meaning: { manager: 'A word attached to an issue, used to group and find issues.', developer: 'A word attached to an issue. BeadSpec+ splits it at the first colon, so `openspec:add-login` belongs to the group “openspec”.' } },

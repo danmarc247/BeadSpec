@@ -791,14 +791,38 @@ fn install_ways(
             };
             vec![by_winget(), by_scoop(), by_brew(), by_root_distro()]
         }
-        ToolId::Gitnexus => vec![by_npm(), by_brew()],
-        ToolId::Bd if windows => vec![by_winget(), by_scoop()],
+        ToolId::Gitnexus => vec![
+            by_npm(),
+            by_brew(),
+            by_javascript(InstallMethod::Pnpm),
+            by_javascript(InstallMethod::Bun),
+            by_javascript(InstallMethod::Yarn),
+        ],
+        ToolId::Bd if windows => vec![
+            by_winget(),
+            by_scoop(),
+            by_npm(),
+            by_javascript(InstallMethod::Pnpm),
+            by_javascript(InstallMethod::Bun),
+            by_javascript(InstallMethod::Yarn),
+        ],
         ToolId::Bd => vec![
             by_brew(),
             by_script(InstallMethod::Binary, BEADS_INSTALL_SCRIPT),
             by_npm(),
+            by_javascript(InstallMethod::Pnpm),
+            by_javascript(InstallMethod::Bun),
+            by_javascript(InstallMethod::Yarn),
         ],
-        _ => vec![by_winget(), by_scoop(), by_brew(), by_npm()],
+        _ => vec![
+            by_winget(),
+            by_scoop(),
+            by_brew(),
+            by_npm(),
+            by_javascript(InstallMethod::Pnpm),
+            by_javascript(InstallMethod::Bun),
+            by_javascript(InstallMethod::Yarn),
+        ],
     };
     ways.into_iter().flatten().collect()
 }

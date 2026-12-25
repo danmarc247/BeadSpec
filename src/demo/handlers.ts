@@ -1,5 +1,5 @@
 import { emit } from '@tauri-apps/api/event'
-import type { EnvironmentEntry, EnvironmentHealth, NotesPlace, ProjectBackendStatus, ProjectCapabilities, WebCompanionStatus, WriteResult } from '../bindings'
+import type { EnvironmentEntry, EnvironmentHealth, MultiProjectOverview, NotesPlace, ProjectBackendStatus, ProjectCapabilities, WebCompanionStatus, WriteResult } from '../bindings'
 import {
   EVENTS, FORMULAS, HOME_MEMORY, MEMORY, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, demoProjectPath, demoProjects, hoursAgo,
 } from './data'
@@ -133,6 +133,14 @@ export function createHandlers(
   }
 
   const locations = createLocationHandlers(options, capabilities)
+  const defaultProjectPath = demoProjectPath()
+  const observedProjects: string[] = [defaultProjectPath]
+  const formatDemoCli = (port: number | null) => {
+    const parts = ['beadspec', '--server']
+    if (port !== null) parts.push('--port', String(port))
+    for (const p of observedProjects) parts.push('--project', p)
+    return parts.join(' ')
+  }
   let companionState: WebCompanionStatus = {
     running: false,
     bind_addr: null,
@@ -141,6 +149,8 @@ export function createHandlers(
     token: null,
     tailscale_command: null,
     ssh_tunnel_command: null,
+    cli_command: formatDemoCli(null),
+    observed_projects: [...observedProjects],
   }
   const cityOption = scenario === 'openspec-only' || scenario === 'beads-only' || (options.has === 'nothing' && gascity === 'running') ? 'none' : gascity
   const cityHandlers = stageCity(cityOption, createGasCityHandlers(cityOption, options.packs, project))
@@ -547,6 +557,8 @@ export function createHandlers(
         token: 'demo-companion-token-0123456789abcdef',
         tailscale_command: `tailscale serve --bg ${url}`,
         ssh_tunnel_command: `ssh -L ${chosenPort}:127.0.0.1:${chosenPort} <host>`,
+        cli_command: formatDemoCli(chosenPort),
+        observed_projects: [...observedProjects],
       }
       return companionState
     },
@@ -559,10 +571,65 @@ export function createHandlers(
         token: null,
         tailscale_command: null,
         ssh_tunnel_command: null,
+        cli_command: formatDemoCli(null),
+        observed_projects: [...observedProjects],
       }
       return companionState
     },
-    webCompanionStatus: (): WebCompanionStatus => companionState,
+    webCompanionStatus: (): WebCompanionStatus => ({
+      ...companionState,
+      cli_command: formatDemoCli(companionState.port),
+      observed_projects: [...observedProjects],
+    }),
+    listObservedProjects: (): string[] => [...observedProjects],
+    addObservedProject: (projectPath: string): string[] => {
+      const trimmed = projectPath.trim()
+      if (!trimmed) return fail('Project path cannot be empty')
+      if (!observedProjects.includes(trimmed)) observedProjects.push(trimmed)
+      companionState = { ...companionState, observed_projects: [...observedProjects], cli_command: formatDemoCli(companionState.port) }
+      return [...observedProjects]
+    },
+    removeObservedProject: (projectPath: string): string[] => {
+      const idx = observedProjects.indexOf(projectPath.trim())
+      if (idx >= 0) observedProjects.splice(idx, 1)
+      companionState = { ...companionState, observed_projects: [...observedProjects], cli_command: formatDemoCli(companionState.port) }
+      return [...observedProjects]
+    },
+    getMultiProjectOverview: (): MultiProjectOverview => {
+      const demoTasks = [...project.tasks.values()]
+      const summaries = observedProjects.map((p, index) => {
+        const name = p.split('/').filter(Boolean).pop() ?? p
+        const isMain = p === defaultProjectPath
+        const open = isMain ? demoTasks.filter(t => t.status === 'open').length : 2 + index
+        const active = isMain ? demoTasks.filter(t => t.status === 'in_progress').length : 1
+        const blocked = isMain ? demoTasks.filter(t => t.status === 'blocked').length : 0
+        const closed = isMain ? demoTasks.filter(t => t.status === 'closed').length : 4 + index
+        return {
+          project_path: p,
+          name,
+          connected: true,
+          has_beads: true,
+          has_openspec: true,
+          open_count: open,
+          in_progress_count: active,
+          blocked_count: blocked,
+          closed_count: closed,
+          ready_count: Math.max(0, open - blocked),
+          total_count: open + active + blocked + closed,
+          revision: 1,
+          error: null,
+        }
+      })
+      return {
+        projects: summaries,
+        total_open: summaries.reduce((sum, item) => sum + item.open_count, 0),
+        total_in_progress: summaries.reduce((sum, item) => sum + item.in_progress_count, 0),
+        total_blocked: summaries.reduce((sum, item) => sum + item.blocked_count, 0),
+        total_closed: summaries.reduce((sum, item) => sum + item.closed_count, 0),
+        total_issues: summaries.reduce((sum, item) => sum + item.total_count, 0),
+        generated_at: new Date().toISOString(),
+      }
+    },
     showMainWindow: () => null,
     getShortcutStatus: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: options.shortcut === 'free' }),
     registerQuickCaptureShortcut: () => null,

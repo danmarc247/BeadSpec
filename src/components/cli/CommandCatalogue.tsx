@@ -5,7 +5,6 @@ import { commands, unwrap } from '../../ipc'
 import { cn } from '../../lib/cn'
 import { errorMessage } from '../../lib/errorMessage'
 import { useCliRuns } from '../../stores/cliRuns'
-import { matches } from '../gas-city/shared/matches'
 import { PlainButton } from '../gas-city/shared/PlainButton'
 import { SearchField } from '../gas-city/shared/SearchField'
 import { Pill } from '../gas-city/shared/StatePill'
@@ -29,8 +28,22 @@ export interface CommandCatalogueProps {
 
 const nameOf = (command: CliCommand) => command.path.join(' ')
 
-function found(command: CliCommand, search: string): boolean {
-  return matches(search, nameOf(command), command.title, command.group, command.description, ...command.flags.map(flag => `--${flag.name} ${flag.help}`))
+interface IndexedCommand {
+  command: CliCommand
+  haystack: string
+}
+
+function buildHaystack(command: CliCommand): string {
+  const flags = command.flags.map(flag => `--${flag.name} ${flag.help}`).join(' ')
+  return `${nameOf(command)} ${command.title} ${command.group} ${command.description} ${flags}`.toLowerCase()
+}
+
+function matchesIndexed(entry: IndexedCommand, terms: string[]): boolean {
+  if (terms.length === 0) return true
+  for (const term of terms) {
+    if (!entry.haystack.includes(term)) return false
+  }
+  return true
 }
 
 /** Every command of a program, with a form for each. */
@@ -51,12 +64,25 @@ export function CommandCatalogue({ program, place, rigs = [], onOpenView }: Comm
     retry: false, staleTime: 5 * 60_000, refetchOnWindowFocus: false,
   })
   const every = useMemo(() => [...list.data?.commands ?? [], ...packs.data ?? []], [list.data, packs.data])
+  const indexed = useMemo(
+    () => every.map(command => ({ command, haystack: buildHaystack(command) })),
+    [every],
+  )
   const groups = useMemo(() => {
-    const all = every.filter(command => (withAgents || command.mode !== 'agent') && found(command, search))
+    const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
     const byGroup = new Map<string, CliCommand[]>()
-    for (const command of all) byGroup.set(command.group, [...(byGroup.get(command.group) ?? []), command])
+    for (const entry of indexed) {
+      if (!withAgents && entry.command.mode === 'agent') continue
+      if (!matchesIndexed(entry, terms)) continue
+      let bucket = byGroup.get(entry.command.group)
+      if (!bucket) {
+        bucket = []
+        byGroup.set(entry.command.group, bucket)
+      }
+      bucket.push(entry.command)
+    }
     return [...byGroup].sort(([a], [b]) => a.localeCompare(b))
-  }, [every, search, withAgents])
+  }, [indexed, search, withAgents])
 
   if (list.isError) return <ErrorState title="Could not read the list of commands" description={errorMessage(list.error)} retry={() => void list.refetch()} />
   if (!list.data) return <div role="status" aria-label="Reading the commands"><Skeleton className="h-40 w-full" /></div>

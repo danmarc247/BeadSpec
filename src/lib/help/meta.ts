@@ -57,6 +57,7 @@ export const HELP_TOPICS_META = [
   { id: 'beads.claim', title: 'Taking and closing work', product: 'beads' },
   { id: 'beads.formulas', title: 'Formulas: work from a template', product: 'beads' },
   { id: 'beads.start', title: 'Start a project with Beads', product: 'beads' },
+  { id: 'beads.dolt-sync', title: 'What is Dolt and how does syncing work?', product: 'beads' },
   { id: 'beads.close-refused', title: 'An issue cannot be closed', product: 'beads' },
   { id: 'beads.old-database', title: 'The database is from an older version', product: 'beads' },
 

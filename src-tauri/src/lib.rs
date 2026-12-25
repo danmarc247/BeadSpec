@@ -39,6 +39,7 @@ mod quick_capture;
 pub mod ruflo;
 pub mod seen;
 pub mod self_update;
+pub mod server_cli;
 pub mod settings;
 mod similar;
 mod ssh;
@@ -136,6 +137,10 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::web_companion::start_web_companion,
         commands::web_companion::stop_web_companion,
         commands::web_companion::web_companion_status,
+        commands::web_companion::list_observed_projects,
+        commands::web_companion::add_observed_project,
+        commands::web_companion::remove_observed_project,
+        commands::web_companion::get_multi_project_overview,
         commands::locations::preview_beads_setup,
         commands::locations::run_beads_setup,
         commands::project::list_ssh_city_rigs,
@@ -430,7 +435,7 @@ pub fn run() {
         .manage(commands::needs_you::ReplyCache::default())
         .manage(Arc::new(seen::plans::TextCache::default()))
         .manage(self_update::SelfUpdate::default())
-        .manage(web_companion::WebCompanion::default())
+        .manage(web_companion::WebCompanion::with_registry(registry.clone()))
         .setup(move |app| {
             builder.mount_events(app)?;
             let data_dir = app.path().app_data_dir().ok();

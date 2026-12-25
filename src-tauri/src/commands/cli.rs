@@ -1,10 +1,8 @@
-//! Every command of `gc` and `openspec`. See [`crate::cli`].
+//! Every command of all supported CLI platforms (`gc`, `openspec`, `bd`, `gitnexus`, `ruflo`, `cass`). See [`crate::cli`].
 use crate::cli::catalogue::{catalogue, CliCatalogue, CliCommand, CliProgram, CliRequest};
 use crate::cli::{Cli, CliHelp, CliOutcome, CliPreview, Programs};
-use crate::commands::spec_review::workflow::find_openspec;
 use crate::gascity::GasCity;
 use crate::settings::AppSettings;
-use crate::tools::probe::ThisComputer;
 use std::sync::{Arc, Mutex};
 use tauri::State;
 
@@ -17,11 +15,7 @@ fn programs<'a>(gas: &'a GasCity, settings: &Mutex<AppSettings>) -> Programs<'a>
         .unwrap_or_else(|error| error.into_inner())
         .binary_paths
         .clone();
-    Programs {
-        gas,
-        openspec: find_openspec(&paths.openspec),
-        here: ThisComputer::new(paths),
-    }
+    Programs::from_binary_paths(gas, paths)
 }
 
 /// Commands of a project work in the store that was chosen for it, like the rest of the app.
@@ -37,9 +31,12 @@ fn in_chosen_store(request: CliRequest) -> CliRequest {
 }
 
 /// Every command with its arguments, flags and risk. Starts no program.
+/// Runs off the Tauri UI thread so initial catalogue deserialization never stalls input.
 #[tauri::command]
-pub fn list_cli_commands(program: CliProgram) -> CliCatalogue {
-    catalogue(program).clone()
+pub async fn list_cli_commands(program: CliProgram) -> CliCatalogue {
+    tauri::async_runtime::spawn_blocking(move || catalogue(program).clone())
+        .await
+        .unwrap_or_else(|_| catalogue(program).clone())
 }
 
 /// Commands that the packs of a city add to `gc`. Asks the `gc` of the city for its help.

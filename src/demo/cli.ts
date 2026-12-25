@@ -6,6 +6,10 @@ type CliHandlers = Pick<CommandHandlers, 'listCliCommands' | 'listPackCommands' 
 const LISTS: Record<CliProgram, () => Promise<CliCatalogue>> = {
   gc: async () => (await import('../../src-tauri/src/cli/gc.json')).default as CliCatalogue,
   openspec: async () => (await import('../../src-tauri/src/cli/openspec.json')).default as CliCatalogue,
+  bd: async () => (await import('../../src-tauri/src/cli/bd.json')).default as CliCatalogue,
+  gitnexus: async () => (await import('../../src-tauri/src/cli/gitnexus.json')).default as CliCatalogue,
+  ruflo: async () => (await import('../../src-tauri/src/cli/ruflo.json')).default as CliCatalogue,
+  cass: async () => (await import('../../src-tauri/src/cli/cass.json')).default as CliCatalogue,
 }
 
 /** What the pack of the Dolt server adds to every usual city: name, description and whether it only reads. */

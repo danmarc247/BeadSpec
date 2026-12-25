@@ -14,13 +14,30 @@ const MAX_INPUT: usize = 24_000;
 pub enum CliProgram {
     Gc,
     Openspec,
+    Bd,
+    Gitnexus,
+    Ruflo,
+    Cass,
 }
 
 impl CliProgram {
+    pub const ALL: [Self; 6] = [
+        Self::Gc,
+        Self::Openspec,
+        Self::Bd,
+        Self::Gitnexus,
+        Self::Ruflo,
+        Self::Cass,
+    ];
+
     pub fn name(self) -> &'static str {
         match self {
             Self::Gc => "gc",
             Self::Openspec => "openspec",
+            Self::Bd => "bd",
+            Self::Gitnexus => "gitnexus",
+            Self::Ruflo => "ruflo",
+            Self::Cass => "cass",
         }
     }
 }
@@ -131,9 +148,17 @@ pub struct CliCatalogue {
 pub fn catalogue(program: CliProgram) -> &'static CliCatalogue {
     static GC: OnceLock<CliCatalogue> = OnceLock::new();
     static OPENSPEC: OnceLock<CliCatalogue> = OnceLock::new();
+    static BD: OnceLock<CliCatalogue> = OnceLock::new();
+    static GITNEXUS: OnceLock<CliCatalogue> = OnceLock::new();
+    static RUFLO: OnceLock<CliCatalogue> = OnceLock::new();
+    static CASS: OnceLock<CliCatalogue> = OnceLock::new();
     let (cell, text) = match program {
         CliProgram::Gc => (&GC, include_str!("gc.json")),
         CliProgram::Openspec => (&OPENSPEC, include_str!("openspec.json")),
+        CliProgram::Bd => (&BD, include_str!("bd.json")),
+        CliProgram::Gitnexus => (&GITNEXUS, include_str!("gitnexus.json")),
+        CliProgram::Ruflo => (&RUFLO, include_str!("ruflo.json")),
+        CliProgram::Cass => (&CASS, include_str!("cass.json")),
     };
     cell.get_or_init(|| serde_json::from_str(text).expect("the generated list is valid"))
 }
@@ -398,24 +423,28 @@ mod tests {
 
     #[test]
     fn lists_are_complete_enough_to_use() {
-        for program in [CliProgram::Gc, CliProgram::Openspec] {
+        for program in CliProgram::ALL {
             let list = catalogue(program);
             assert_eq!(list.program, program);
+            assert!(!list.commands.is_empty(), "{program:?}");
             for command in &list.commands {
                 let name = command.path.join(" ");
                 assert!(
                     !command.title.is_empty() && !command.group.is_empty(),
-                    "{name}"
+                    "{program:?} {name}"
                 );
                 assert!(
                     command.mode == CliMode::Run || !command.why.is_empty(),
-                    "{name}"
+                    "{program:?} {name}"
                 );
                 for flag in &command.flags {
-                    assert!(!command.secret_flags.contains(&flag.name), "{name}");
+                    assert!(
+                        !command.secret_flags.contains(&flag.name),
+                        "{program:?} {name}"
+                    );
                     assert!(
                         flag.risk.is_none_or(|risk| risk != command.risk),
-                        "{name} --{}",
+                        "{program:?} {name} --{}",
                         flag.name
                     );
                 }
@@ -423,6 +452,10 @@ mod tests {
         }
         assert!(catalogue(CliProgram::Gc).commands.len() > 200);
         assert!(catalogue(CliProgram::Openspec).commands.len() > 50);
+        assert!(catalogue(CliProgram::Bd).commands.len() >= 30);
+        assert!(catalogue(CliProgram::Gitnexus).commands.len() >= 10);
+        assert!(catalogue(CliProgram::Ruflo).commands.len() >= 12);
+        assert!(catalogue(CliProgram::Cass).commands.len() >= 6);
     }
 
     #[test]
@@ -536,14 +569,14 @@ mod tests {
 
     #[test]
     fn needs_name_what_the_command_has() {
-        for program in [CliProgram::Gc, CliProgram::Openspec] {
+        for program in CliProgram::ALL {
             for command in &catalogue(program).commands {
                 for name in command.needs.iter().flatten() {
                     let is_there = match name.strip_prefix("--") {
                         Some(name) => command.flags.iter().any(|flag| flag.name == name),
                         None => command.args.iter().any(|argument| argument.name == *name),
                     };
-                    assert!(is_there, "{} {name}", command.path.join(" "));
+                    assert!(is_there, "{program:?} {} {name}", command.path.join(" "));
                 }
             }
         }
@@ -551,7 +584,7 @@ mod tests {
 
     #[test]
     fn a_flag_can_change_the_risk() {
-        for program in [CliProgram::Gc, CliProgram::Openspec] {
+        for program in CliProgram::ALL {
             for command in &catalogue(program).commands {
                 for risky in command.flags.iter().filter(|flag| flag.risk.is_some()) {
                     let value = match (risky.kind, risky.choices.first()) {
