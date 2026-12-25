@@ -55,8 +55,28 @@ describe('tool updates', () => {
     for (const text of ['{', '[]', '{"places":{"local":[{"id":1}]},"checkedAt":{"local":"x"},"announced":7}']) {
       const storage = memory(text)
       expect(storage.getItem(TOOL_UPDATES_STORAGE_KEY)).toBe(text)
-      const { places, checkedAt, announced } = createToolUpdatesStore(storage).getState()
-      expect([Object.values(places).flat(), checkedAt, announced]).toEqual([[], {}, []])
+      const { places, outdated, checkedAt, announced, announcedFarBehind } = createToolUpdatesStore(storage).getState()
+      expect([Object.values(places).flat(), Object.values(outdated).flat(), checkedAt, announced, announcedFarBehind]).toEqual([[], [], {}, [], []])
     }
+  })
+
+  it('classifies slightly outdated vs far-behind tools and announces far-behind once per computer', () => {
+    const storage = memory()
+    const store = createToolUpdatesStore(storage)
+    const demo = buildDemoToolsReport('/work/app', 'now', 'outdated')
+    const majorBehind = {
+      ...demo,
+      tools: demo.tools.map(tool => tool.id === 'openspec' ? { ...tool, installed_version: '1.9.0', latest_version: '2.4.2', status: 'update_available' as const } : tool),
+    }
+    store.getState().recordTools('/work/app', majorBehind, 1_000)
+    const recorded = store.getState().outdated['/work/app']
+    expect(recorded.find(tool => tool.id === 'openspec')).toMatchObject({ level: 'far_behind', required: true })
+    expect(recorded.find(tool => tool.id === 'gitnexus')).toMatchObject({ level: 'far_behind', required: true })
+    expect(recorded.find(tool => tool.id === 'codex')).toMatchObject({ level: 'slightly', required: false })
+
+    const farBehind = recorded.filter(tool => tool.level === 'far_behind')
+    expect(store.getState().announceFarBehind('SSH host: box', farBehind)).toHaveLength(2)
+    expect(store.getState().announceFarBehind('SSH host: box', farBehind)).toHaveLength(0)
+    expect(store.getState().announceFarBehind('This computer', farBehind)).toHaveLength(2)
   })
 })

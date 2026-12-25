@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ToolActionKind, ToolActionPlan, ToolActionResult, ToolStatus, ToolsEnvironmentReport } from '../../bindings'
 import { errorMessage } from '../../lib/errorMessage'
 import { formatRelative } from '../../lib/format/date'
-import { hasUpdate, showsInterruption } from '../../lib/toolUpdates'
+import { SETUP_TOOL_IDS, hasUpdate, showsInterruption } from '../../lib/toolUpdates'
 import { useActiveProject } from '../../hooks/useProject'
 import { useRunToolAction, useToolsReport } from '../../hooks/useTools'
 import { cancelToolAction } from '../../ipc'
@@ -12,6 +12,7 @@ import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
 import { GROUPS, environmentIcon } from './labels'
+import { SetupAll } from './SetupAll'
 import { ToolRow } from './ToolRow'
 import { UpdateAll } from './UpdateAll'
 
@@ -56,6 +57,7 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
   const [checking, setChecking] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [updatingAll, setUpdatingAll] = useState<'closed' | 'open' | 'running'>('closed')
+  const [settingUp, setSettingUp] = useState<{ state: 'open' | 'running'; toolIds: string[] } | null>(null)
   const running = useRef(false)
   useEffect(
     () => () => {
@@ -158,10 +160,11 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
           pending={pending?.toolId === tool.id ? pending.action : null}
           running={mutation.isPending && mutation.variables?.tool_id === tool.id}
           stopping={stopping}
-          busy={mutation.isPending || updatingAll === 'running'}
+          busy={mutation.isPending || updatingAll === 'running' || settingUp?.state === 'running'}
           result={results[tool.id]}
           error={errors[tool.id]}
           onOpen={action => setPending(action && { toolId: tool.id, action })}
+          onSetup={only ? undefined : toolId => { setPending(null); setUpdatingAll('closed'); setSettingUp({ state: 'open', toolIds: [toolId] }) }}
           onRun={plan => void run(tool, plan)}
           onStop={stop}
           onDismiss={() => dismiss(tool.id)}
@@ -173,6 +176,7 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
   if (only) return <div className="@container flex flex-col gap-3">{lookFailed}{rows(report.tools.filter(tool => tool.id === only))}</div>
 
   const updates = report.tools.filter(hasUpdate).length
+  const missingSetup = report.tools.filter(tool => SETUP_TOOL_IDS.includes(tool.id) && (!tool.installed || tool.status === 'outdated_unsupported'))
   // An install that was opened or has just finished stays where the user sees it.
   const isShown = (tool: ToolStatus) => tool.group === 'core' || tool.installed
   const missing = report.tools.filter(tool => !isShown(tool))
@@ -193,14 +197,29 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
           <span className="text-xs text-(--color-fg-muted)" data-testid="tools-summary">{summarizeReport(report)}</span>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {missingSetup.length > 0 && settingUp === null && (
+            <Button
+              size="sm"
+              disabled={mutation.isPending || updatingAll === 'running'}
+              onClick={() => { setPending(null); setUpdatingAll('closed'); setSettingUp({ state: 'open', toolIds: missingSetup.map(tool => tool.id) }) }}
+            >
+              Set up all…
+            </Button>
+          )}
           {updates > 1 && updatingAll === 'closed' && (
-            <Button size="sm" disabled={mutation.isPending} onClick={() => { setPending(null); setUpdatingAll('open') }}>Update all…</Button>
+            <Button
+              size="sm"
+              disabled={mutation.isPending || settingUp?.state === 'running'}
+              onClick={() => { setPending(null); setSettingUp(null); setUpdatingAll('open') }}
+            >
+              Update all…
+            </Button>
           )}
           <Button
             variant="secondary"
             size="sm"
             loading={checking || isFetching}
-            disabled={updatingAll === 'running'}
+            disabled={updatingAll === 'running' || settingUp?.state === 'running'}
             leadingIcon={<Icon name="RefreshCw" size="sm" />}
             onClick={() => void check()}
           >
@@ -210,6 +229,15 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
       </div>
 
       {lookFailed}
+
+      {settingUp !== null && (
+        <SetupAll
+          targetPath={targetPath}
+          toolIds={settingUp.toolIds}
+          onRunning={active => setSettingUp(current => current && { ...current, state: active ? 'running' : 'open' })}
+          onClose={() => setSettingUp(null)}
+        />
+      )}
 
       {updatingAll !== 'closed' && (
         <UpdateAll

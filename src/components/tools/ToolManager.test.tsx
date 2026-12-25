@@ -47,7 +47,7 @@ describe('ToolManager', () => {
       'This computer (Linux)',
     )
     expect(host.querySelector('[data-testid="tools-summary"]')?.textContent).toMatch(
-      /^10 installed · 5 updates available · checked /,
+      /^13 installed · 5 updates available · checked /,
     )
 
     for (const id of ['bd', 'openspec', 'gc', 'gitnexus']) {
@@ -374,6 +374,188 @@ describe('ToolManager', () => {
       await settle()
       expect(argsOf('run_tool_action')).toHaveLength(1)
       expect(host.textContent).toContain('0 updated, 3 stopped or not started')
+    })
+  })
+
+  describe('Set up all', () => {
+    it('plans and previews every command in order, runs them sequentially, and skips dependents on failure', async () => {
+      const report = localReport()
+      const missingTools = report.tools.map(tool =>
+        ['node', 'bd', 'gitnexus'].includes(tool.id)
+          ? {
+              ...tool,
+              installed: false,
+              status: 'missing' as const,
+              installed_version: null,
+              plans: {
+                ...tool.plans,
+                install: tool.id === 'gitnexus'
+                  ? { ...tool.plans.install, supported: false, command_preview: '', needs_first: 'node', notes: ['GitNexus needs Node.js.'] }
+                  : tool.plans.install,
+              },
+            }
+          : tool,
+      )
+      const setupPlan = {
+        environment_label: 'SSH host: build-box',
+        read_only: false,
+        steps: [
+          {
+            tool_id: 'node',
+            name: 'Node.js',
+            action: 'install' as const,
+            needed_for: ['GitNexus'],
+            after: [],
+            plan: {
+              action: 'install' as const,
+              supported: true,
+              method: 'binary' as const,
+              method_label: 'Direct download',
+              command_preview: 'install-node.sh',
+              manual_command: null,
+              needs_first: null,
+              notes: ['No administrator rights are needed.'],
+            },
+            install_help: 'https://nodejs.org/en/download',
+            warnings: [],
+          },
+          {
+            tool_id: 'bd',
+            name: 'Beads',
+            action: 'install' as const,
+            needed_for: [],
+            after: [],
+            plan: {
+              action: 'install' as const,
+              supported: true,
+              method: 'binary' as const,
+              method_label: 'Direct download',
+              command_preview: 'install-bd.sh',
+              manual_command: null,
+              needs_first: null,
+              notes: [],
+            },
+            install_help: 'https://github.com/gastownhall/beads',
+            warnings: [],
+          },
+          {
+            tool_id: 'gitnexus',
+            name: 'GitNexus',
+            action: 'install' as const,
+            needed_for: [],
+            after: ['node'],
+            plan: {
+              action: 'install' as const,
+              supported: true,
+              method: 'npm' as const,
+              method_label: 'npm',
+              command_preview: 'npm install -g gitnexus@latest',
+              manual_command: null,
+              needs_first: null,
+              notes: [],
+            },
+            install_help: 'https://github.com/abhigyanpatwari/GitNexus#readme',
+            warnings: [],
+          },
+        ],
+      }
+
+      const { host, argsOf } = await renderApp(<ToolManager targetPath="ssh://build-box/srv/app" />, {
+        inspect_tools: () => ({ ...report, environment_kind: 'ssh', environment_label: 'SSH host: build-box', tools: missingTools }),
+        plan_tool_setup: () => setupPlan,
+        run_tool_action: ({ confirmed }) => {
+          const { tool_id } = confirmed as ConfirmedAction
+          if (tool_id === 'node') {
+            return result({ tool_id, action: 'install', outcome: 'failed', message: 'Checksum mismatch.' })
+          }
+          return result({ tool_id, action: 'install', outcome: 'succeeded', message: `${tool_id} installed.` })
+        },
+      })
+
+      // GitNexus row shows Set up… because Node.js is needed first.
+      expect(host.querySelector('[data-testid="tool-row-gitnexus"]')?.textContent).toContain('Set up…')
+
+      await click(button('Set up all…'))
+      await settle()
+      expect(argsOf('plan_tool_setup')).toEqual([{ targetPath: 'ssh://build-box/srv/app', toolIds: ['bd', 'gitnexus'] }])
+      expect(argsOf('run_tool_action')).toEqual([])
+
+      const panel = host.querySelector('[data-testid="setup-all"]')!
+      expect(panel.textContent).toContain('SSH host: build-box')
+      expect(panel.textContent).toContain('Needed for: GitNexus')
+      expect(panel.textContent).toContain('After: Node.js')
+      expect(host.querySelector('[data-testid="setup-command-node"]')?.textContent).toBe('install-node.sh')
+      expect(host.querySelector('[data-testid="setup-command-bd"]')?.textContent).toBe('install-bd.sh')
+      expect(host.querySelector('[data-testid="setup-command-gitnexus"]')?.textContent).toBe('npm install -g gitnexus@latest')
+
+      await click(button('Run 3 commands'))
+      await settle()
+
+      // Node.js failed -> independent Beads still ran -> dependent GitNexus was skipped.
+      expect(argsOf('run_tool_action').map(({ confirmed }) => (confirmed as ConfirmedAction).tool_id)).toEqual(['node', 'bd'])
+      expect(host.querySelector('[data-testid="setup-step-gitnexus"]')?.textContent).toContain('Skipped because Node.js did not finish.')
+      expect(panel.textContent).toContain('1 done, 1 failed, 1 skipped')
+    })
+
+    it('keeps steps blocked by a terminal-only prerequisite out of automatic runs', async () => {
+      const report = localReport()
+      const missingGc = report.tools.map(tool =>
+        tool.id === 'gc' ? { ...tool, installed: false, status: 'missing' as const, installed_version: null } : tool,
+      )
+      const { host, argsOf } = await renderApp(<ToolManager />, {
+        inspect_tools: () => ({ ...report, tools: missingGc }),
+        plan_tool_setup: () => ({
+          environment_label: 'SSH host: ubuntu',
+          read_only: false,
+          steps: [
+            {
+              tool_id: 'brew',
+              name: 'Homebrew',
+              action: 'install' as const,
+              needed_for: ['Gas City'],
+              after: [],
+              plan: {
+                action: 'install' as const,
+                supported: false,
+                method: 'unknown' as const,
+                method_label: 'By hand',
+                command_preview: '',
+                manual_command: '/bin/bash -c "install-brew"',
+                needs_first: null,
+                notes: ['Run this command in a terminal there.'],
+              },
+              install_help: 'https://docs.brew.sh/Installation',
+              warnings: [],
+            },
+            {
+              tool_id: 'gc',
+              name: 'Gas City',
+              action: 'install' as const,
+              needed_for: [],
+              after: ['brew'],
+              plan: {
+                action: 'install' as const,
+                supported: true,
+                method: 'homebrew' as const,
+                method_label: 'Homebrew',
+                command_preview: 'brew install gascity',
+                manual_command: null,
+                needs_first: null,
+                notes: [],
+              },
+              install_help: 'https://docs.gascity.com',
+              warnings: [],
+            },
+          ],
+        }),
+      })
+
+      await click(button('Set up all…'))
+      await settle()
+      expect(host.querySelector('[data-testid="setup-by-hand-brew"]')?.textContent).toContain('install-brew')
+      expect(host.querySelector('[data-testid="setup-step-gc"]')?.textContent).toContain('Waits for Homebrew')
+      expect(button('Run 0 commands').disabled).toBe(true)
+      expect(argsOf('run_tool_action')).toEqual([])
     })
   })
 })

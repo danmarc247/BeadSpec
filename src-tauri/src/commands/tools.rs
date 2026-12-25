@@ -6,6 +6,7 @@ use crate::settings::AppSettings;
 use crate::tools::latest::{LatestCheck, VersionBook};
 use crate::tools::probe::ThisComputer;
 use crate::tools::release::AppRelease;
+use crate::tools::setup::ToolSetup;
 use crate::tools::{ConfirmedAction, ToolActionResult, ToolsEnvironmentReport};
 
 fn this_computer(settings: &Mutex<AppSettings>) -> ThisComputer {
@@ -35,6 +36,17 @@ pub async fn check_app_release(
 ) -> Result<AppRelease, String> {
     let has_key = crate::self_update::has_key(&app);
     Ok(crate::tools::release::check_app(&book, check, has_key).await)
+}
+
+/// The commands that install the named tools and what they need, in the right order.
+#[tauri::command]
+pub async fn plan_tool_setup(
+    target_path: Option<String>,
+    tool_ids: Vec<String>,
+    settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
+) -> Result<ToolSetup, String> {
+    let here = this_computer(&settings);
+    crate::tools::setup::plan_setup(target_path, &tool_ids, &here).await
 }
 
 /// Install, update, restore or remove one tool. Only the command that the user

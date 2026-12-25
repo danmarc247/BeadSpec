@@ -10,12 +10,15 @@ import { DEFAULT_SETTINGS, type AppSettings } from '../../stores/settingsStore'
 import { useToolUpdatesStore } from '../../stores/toolUpdatesStore'
 import { cleanUp, mockBackend, render } from '../../test/render'
 import { NotificationBell } from '../notifications/NotificationBell'
+import { ToastContainer } from '../ui/Toast'
+import { useToastStore } from '../ui/useToast'
 import { useSettingsWindow } from '../../stores/settingsWindow'
 import { FIRST_LOOK_MS, LOOK_EVERY_MS, UpdateWatcher } from './UpdateWatcher'
 
 const HARBOR = '/projects/harbor'
 let calls: Array<[command: string, target: unknown, check: unknown]> = []
 let isOffline = false
+let gitnexusState: 'fresh' | 'outdated' = 'fresh'
 
 async function start(settings: Partial<AppSettings> = {}) {
   mockBackend({
@@ -23,7 +26,7 @@ async function start(settings: Partial<AppSettings> = {}) {
     handlers: {
       inspect_tools: ({ targetPath, check }) => {
         calls.push(['inspect_tools', targetPath, check])
-        return { ...buildDemoToolsReport(String(targetPath), isOffline ? 'known' : 'daily'), latest_checked_at: isOffline ? null : Date.now() }
+        return { ...buildDemoToolsReport(String(targetPath), isOffline ? 'known' : 'daily', gitnexusState), latest_checked_at: isOffline ? null : Date.now() }
       },
       check_app_release: ({ check }) => {
         calls.push(['check_app_release', null, check])
@@ -34,7 +37,7 @@ async function start(settings: Partial<AppSettings> = {}) {
   })
   await render(
     <QueryClientProvider client={new QueryClient()}>
-      <SettingsProvider><UpdateWatcher /><NotificationBell /></SettingsProvider>
+      <SettingsProvider><UpdateWatcher /><NotificationBell /><ToastContainer /></SettingsProvider>
     </QueryClientProvider>,
   )
   await pass(100)
@@ -49,8 +52,11 @@ describe('the automatic check', () => {
     vi.useFakeTimers({ now: new Date('2026-12-23T10:00:00Z') })
     calls = []
     isOffline = false
+    gitnexusState = 'fresh'
     useNotificationStore.setState({ notes: {} })
-    useToolUpdatesStore.setState({ places: {}, checkedAt: {}, app: null, announced: [] })
+    useToolUpdatesStore.setState({ places: {}, outdated: {}, checkedAt: {}, app: null, announced: [], announcedFarBehind: [] })
+    useToastStore.setState({ toasts: [] })
+    useSettingsWindow.setState({ page: null, setting: null })
     useProjectStore.setState({ activeProject: HARBOR })
   })
   afterEach(async () => {
@@ -106,5 +112,22 @@ describe('the automatic check', () => {
     await pass(FIRST_LOOK_MS)
     expect(notes()).toEqual([])
     expect(useToolUpdatesStore.getState().places[HARBOR].length).toBeGreaterThan(1)
+  })
+
+  it('shows a non-intrusive toast once when a tool is far behind or unsupported', async () => {
+    gitnexusState = 'outdated'
+    await start()
+    await pass(FIRST_LOOK_MS)
+    const toast = document.querySelector<HTMLElement>('[data-toast]')
+    expect(toast).not.toBeNull()
+    expect(toast?.textContent).toContain('GitNexus 1.6.2 is too old for BeadSpec+')
+    const open = [...toast!.querySelectorAll('button')].find(btn => btn.textContent === 'Tools & Updates')!
+    await act(async () => open.click())
+    expect(useSettingsWindow.getState().page).toBe('Tools & Updates')
+
+    // Not repeated on the next day for the same version.
+    useSettingsWindow.setState({ page: null, setting: null })
+    await pass(25 * LOOK_EVERY_MS)
+    expect(document.querySelector('[data-toast]')).toBeNull()
   })
 })

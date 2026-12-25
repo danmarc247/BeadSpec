@@ -12,6 +12,7 @@ The tools are searched where the open project lives: on this computer, in WSL or
 |---|---|
 | Tools that BeadSpec+ shows | Beads, OpenSpec, Gas City, GitNexus |
 | Helper programs | Dolt, Ruflo, GitHub CLI |
+| Needed for other tools | Homebrew, Git, Node.js |
 | Coding agents | Claude Code, Codex, OpenCode, Antigravity, Pi |
 | Agent environments | Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev, Orca |
 
@@ -47,6 +48,37 @@ The [setup page of a tool](../integrations.md#the-setup-page-of-a-tool) uses the
 
 If the command would be a different one by then, or the tool was started in the meantime, nothing is run.
 
+## Set up all
+
+**Set up all…** appears when one or more required tools are missing or too old. It lists every command in dependency order, including Node.js or Homebrew when another tool requires them first, before running anything.
+
+Steps that require an administrator password are shown as commands to copy into a terminal. Dependent steps wait until their prerequisite succeeds; if a prerequisite fails, dependent steps are skipped.
+
+| Tool | Linux, WSL | macOS | Windows | Needed first |
+|---|---|---|---|---|
+| Beads | Homebrew, script of the maker, npm | Homebrew, script of the maker, npm | winget, Scoop | curl, without Homebrew |
+| OpenSpec | npm, Homebrew, its own installer, pnpm, Bun, Yarn | npm, Homebrew, its own installer, pnpm, Bun, Yarn | npm, its own installer, pnpm, Bun, Yarn | curl, Homebrew, or Node.js 22.20 or newer (nothing on Windows) |
+| Gas City | Homebrew | Homebrew | No Windows version | Homebrew |
+| GitNexus | npm | npm | npm | Node.js 22.18 or 24.11 and newer |
+| Dolt | Homebrew, else a command to copy | Homebrew, else a command to copy | winget, Scoop | Nothing |
+| Ruflo | npm | npm | npm | Node.js 20 or newer |
+| GitHub CLI | Homebrew | Homebrew | winget, Scoop | Homebrew |
+| Claude Code | npm | Homebrew, npm | winget, Scoop, npm | Node.js, on macOS or Homebrew |
+| Codex | npm | Homebrew, npm | winget, Scoop, npm | Node.js, on macOS or Homebrew |
+| OpenCode | Homebrew, npm | Homebrew, npm | winget, Scoop, npm | Node.js, or Homebrew |
+| Antigravity | Command to copy | Homebrew, else a command to copy | winget, Scoop | Homebrew on macOS |
+| Pi | Homebrew, npm | Homebrew, npm | npm | Node.js 22.19 or newer, or Homebrew |
+| Herdr | Homebrew, else a command to copy | Homebrew, else a command to copy | winget, Scoop | Nothing |
+| OpenChamber | npm | npm | npm | Node.js 24.14 or newer |
+| T3 Code | Command to copy | Command to copy | Command to copy | Nothing |
+| Paseo | npm | npm | npm | Node.js 22.16 or newer |
+| Rex | Instructions of the maker | Instructions of the maker | Instructions of the maker | Nothing |
+| Paradev | Homebrew, else a command to copy | Homebrew, else a command to copy | Instructions of the maker | Nothing |
+| Orca | Instructions of the maker | Homebrew | winget | Homebrew on macOS |
+| Homebrew | Command to copy | Command to copy | No Windows version | Nothing |
+| Git | Homebrew, else a command to copy | Homebrew, else a command to copy | winget, Scoop | Nothing |
+| Node.js | Homebrew, download from nodejs.org | Homebrew, download from nodejs.org | winget, Scoop | curl, without Homebrew |
+
 ## Update several tools
 
 **Update all…** appears when two or more updates are available. It lists each update with the old and the new version, the command, notes and the release notes.
@@ -73,7 +105,7 @@ After an update of a copy from npm, Bun, pnpm or Yarn, **Go back to** installs t
 - only where the open project lives. An SSH host is contacted only while one of its projects is open
 - only the version. Nothing is installed
 
-New versions are counted next to **Tools & Updates** and listed once under the bell. If a site cannot be reached or refuses the request, the last known version stays and the check is repeated after an hour, without a message.
+New versions are counted next to **Tools & Updates** and listed once under the bell. When a required tool is outdated, a small amber indicator appears in the top bar and opens **Tools & Updates**. A non-intrusive toast appears only when a tool is far behind (a new major version or below the minimum supported version). If a site cannot be reached or refuses the request, the last known version stays and the check is repeated after an hour, without a message.
 
 The versions come from the npm registry, formulae.brew.sh and GitHub, depending on the installer. The request contains the name of the package and the version of BeadSpec+, and no data about you or your projects.
 

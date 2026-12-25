@@ -15,10 +15,14 @@
 //!   https://paseo.sh/docs/installation; Rex: https://www.superlogical.com/rex/docs/linux/upgrading
 //!   and its section Windows; Paradev: https://docs.paradev.com/cli/getting-started; Orca:
 //!   https://orca.dev/docs/install (read on 2026-12-24)
+//! - Node.js: https://nodejs.org/en/download and https://nodejs.org/dist/ (index and checksums);
+//!   Git: https://git-scm.com/downloads; Homebrew: https://docs.brew.sh/Installation and
+//!   https://docs.brew.sh/Homebrew-on-Linux (read on 2026-12-24)
 //! - Dolt: README of dolthub/dolt; GitHub CLI: `docs/install_*.md` of cli/cli; Ruflo: README
 
 use super::latest::Source;
 use super::plan::TargetOs;
+use super::version::SemVer;
 use super::ToolId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -28,8 +32,29 @@ pub enum ToolGroup {
     Core,
     /// Programs that these tools or single views use.
     Helper,
+    /// Programs that are needed to install or run the others.
+    Requirement,
     Agent,
     AgentEnvironment,
+}
+
+/// The versions of Node.js that a tool from npm works with.
+pub struct NodeNeeds {
+    pub text: &'static str,
+    /// The first version of each main version that works. Main versions after the last work too.
+    from: &'static [(u64, u64)],
+}
+
+impl NodeNeeds {
+    pub fn fits(&self, node: &SemVer) -> bool {
+        match self.from.iter().find(|(major, _)| *major == node.major) {
+            Some((_, minor)) => node.minor >= *minor,
+            None => self
+                .from
+                .last()
+                .is_none_or(|(major, _)| node.major > *major),
+        }
+    }
 }
 
 /// A Homebrew package.
@@ -76,7 +101,7 @@ pub struct Tool {
     pub npm: &'static [&'static str],
     pub npm_flags: &'static [&'static str],
     /// What the npm package needs.
-    pub node: Option<&'static str>,
+    pub node: Option<NodeNeeds>,
     pub brew: &'static [Brew],
     pub winget: Option<&'static str>,
     /// Bucket and app.
@@ -85,6 +110,8 @@ pub struct Tool {
     pub distro: &'static [Distro],
     pub own: Option<Own>,
     pub by_hand: &'static [ByHand],
+    /// The maker's command for a new copy, where no package manager has one.
+    pub terminal: &'static [(TargetOs, &'static str)],
     /// Where the newest version is read when the copy has no better source.
     pub latest: Option<Source>,
     /// What the tool does about updates itself.
@@ -142,6 +169,7 @@ const BASE: Tool = Tool {
     distro: &[],
     own: None,
     by_hand: &[],
+    terminal: &[],
     latest: None,
     self_update: None,
     running: None,
@@ -206,7 +234,10 @@ static OPENSPEC: Tool = Tool {
     release_notes: "https://github.com/Fission-AI/OpenSpec/releases",
     install_help: "https://openspec.dev/docs/installation",
     npm: &["@fission-ai/openspec"],
-    node: Some("22.20 or newer"),
+    node: Some(NodeNeeds {
+        text: "22.20 or newer",
+        from: &[(22, 20)],
+    }),
     brew: &[formula("openspec")],
     own: Some(Own {
         marks: &["/.local/bin/openspec$", "/programs/openspec/openspec.exe$"],
@@ -242,10 +273,15 @@ static GITNEXUS: Tool = Tool {
     install_help: "https://github.com/abhigyanpatwari/GitNexus#readme",
     min_supported_version: Some(crate::gitnexus::error::MIN_VERSION),
     npm: &["gitnexus"],
-    node: Some("22.18 or 24.11 and newer"),
+    node: Some(NodeNeeds {
+        text: "22.18 or 24.11 and newer",
+        from: &[(22, 18), (24, 11)],
+    }),
     latest: Some(Source::Npm("gitnexus")),
     ..BASE
 };
+
+const DOLT_SCRIPT: &str = "sudo bash -c 'curl -L https://github.com/dolthub/dolt/releases/latest/download/install.sh | bash'";
 
 static DOLT: Tool = Tool {
     id: "dolt",
@@ -263,8 +299,12 @@ static DOLT: Tool = Tool {
     by_hand: &[ByHand {
         marks: &["=/usr/local/bin/dolt"],
         reason: "Dolt's install script writes to this folder and needs an administrator password, which cannot be typed in BeadSpec+.",
-        command: Some("sudo bash -c 'curl -L https://github.com/dolthub/dolt/releases/latest/download/install.sh | bash'"),
+        command: Some(DOLT_SCRIPT),
     }],
+    terminal: &[
+        (TargetOs::Linux, DOLT_SCRIPT),
+        (TargetOs::MacOs, DOLT_SCRIPT),
+    ],
     latest: github("dolthub/dolt"),
     running: Some("A Dolt database is running. It keeps the old version until it is started again."),
     running_args: &["sql-server"],
@@ -281,7 +321,10 @@ static RUFLO: Tool = Tool {
     release_notes: "https://github.com/ruvnet/ruflo/releases",
     install_help: "https://github.com/ruvnet/ruflo#readme",
     npm: &["ruflo"],
-    node: Some("20 or newer"),
+    node: Some(NodeNeeds {
+        text: "20 or newer",
+        from: &[(20, 0)],
+    }),
     latest: Some(Source::Npm("ruflo")),
     ..BASE
 };
@@ -398,6 +441,20 @@ static ANTIGRAVITY: Tool = Tool {
         marks: &["/.local/bin/agy$"],
         args: &["update"],
     }),
+    terminal: &[
+        (
+            TargetOs::Linux,
+            "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+        ),
+        (
+            TargetOs::MacOs,
+            "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+        ),
+        (
+            TargetOs::Windows,
+            "irm https://antigravity.google/cli/install.ps1 | iex",
+        ),
+    ],
     latest: github("google-antigravity/antigravity-cli"),
     self_update: Some(
         "Copies from Antigravity's own installer update themselves in the background.",
@@ -417,7 +474,10 @@ static PI: Tool = Tool {
     install_help: "https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/quickstart.md",
     npm: &["@earendil-works/pi-coding-agent"],
     npm_flags: &["--ignore-scripts"],
-    node: Some("22.19 or newer"),
+    node: Some(NodeNeeds {
+        text: "22.19 or newer",
+        from: &[(22, 19)],
+    }),
     brew: &[formula("pi-coding-agent")],
     own: Some(Own {
         marks: &["/.pi/agent/"],
@@ -449,6 +509,11 @@ static HERDR: Tool = Tool {
         marks: &["/.local/bin/herdr$", "/programs/herdr/"],
         args: &["update"],
     }),
+    terminal: &[
+        (TargetOs::Linux, "curl -fsSL https://herdr.dev/install.sh | sh"),
+        (TargetOs::MacOs, "curl -fsSL https://herdr.dev/install.sh | sh"),
+        (TargetOs::Windows, "irm https://herdr.dev/install.ps1 | iex"),
+    ],
     latest: github("herdrdev/herdr"),
     self_update: Some("Herdr shows new versions in its window, but does not install them."),
     running: Some("Herdr is running. Its servers keep the old version, and the agents in them, until they are started again."),
@@ -465,7 +530,10 @@ static OPENCHAMBER: Tool = Tool {
     release_notes: "https://github.com/openchamber/openchamber/releases",
     install_help: "https://github.com/openchamber/openchamber/blob/main/packages/docs/content/docs/updates.mdx",
     npm: &["@openchamber/web"],
-    node: Some("24.14 or newer"),
+    node: Some(NodeNeeds {
+        text: "24.14 or newer",
+        from: &[(24, 14)],
+    }),
     latest: Some(Source::Npm("@openchamber/web")),
     self_update: Some("The desktop app installs its own updates."),
     running: Some("OpenChamber is running. The update can interrupt its sessions."),
@@ -486,6 +554,11 @@ static T3_CODE: Tool = Tool {
         reason: "T3 Code asks before it restarts its background service, and that question cannot be answered in BeadSpec+.",
         command: Some("t3 update"),
     }],
+    terminal: &[
+        (TargetOs::Linux, "curl -fsSL https://t3.codes/install.sh | sh"),
+        (TargetOs::MacOs, "curl -fsSL https://t3.codes/install.sh | sh"),
+        (TargetOs::Windows, "irm https://t3.codes/install.ps1 | iex"),
+    ],
     latest: Some(Source::Npm("t3")),
     self_update: Some("The desktop app installs its own updates."),
     running: Some("T3 Code is running. An update restarts its server, and running threads are paused."),
@@ -503,7 +576,10 @@ static PASEO: Tool = Tool {
     release_notes: "https://github.com/getpaseo/paseo/releases",
     install_help: "https://paseo.sh/docs/installation",
     npm: &["@getpaseo/cli"],
-    node: Some("22.16 or newer"),
+    node: Some(NodeNeeds {
+        text: "22.16 or newer",
+        from: &[(22, 16)],
+    }),
     latest: Some(Source::Npm("@getpaseo/cli")),
     self_update: Some("The desktop app installs its own updates."),
     running: Some("Paseo is running. Its server keeps the old version until it is started again, and the update can interrupt its agents."),
@@ -563,6 +639,10 @@ static PARADEV: Tool = Tool {
             command: None,
         },
     ],
+    terminal: &[
+        (TargetOs::Linux, "curl -fsSL https://paradev.com/cli/install.sh | sh"),
+        (TargetOs::MacOs, "curl -fsSL https://paradev.com/cli/install.sh | sh"),
+    ],
     latest: Some(Source::Github {
         repo: "ParadevAI/Paradev",
         prefix: "desktop-v",
@@ -618,8 +698,91 @@ static ORCA: Tool = Tool {
     ..BASE
 };
 
+/// The page of the maker names winget, Homebrew and version managers as well.
+static NODE: Tool = Tool {
+    id: "node",
+    name: "Node.js",
+    binary: "node",
+    group: ToolGroup::Requirement,
+    description: "Runs OpenSpec, GitNexus and other tools, and installs them with npm.",
+    homepage: "https://nodejs.org",
+    release_notes: "https://github.com/nodejs/node/releases",
+    install_help: "https://nodejs.org/en/download",
+    brew: &[formula("node"), formula("node@24"), formula("node@22")],
+    winget: Some("OpenJS.NodeJS.LTS"),
+    scoop: Some(("Main", "nodejs-lts")),
+    distro: &[Distro {
+        name: "nodejs",
+        only_from: Some("nodesource.com"),
+    }],
+    by_hand: &[
+        ByHand {
+            marks: &["/.nvm/"],
+            reason: "This copy came from nvm, which has a separate folder for each version. Tools from npm have to be installed again for a new version.",
+            command: Some("nvm install --lts"),
+        },
+        ByHand {
+            marks: &["/fnm/", "/fnm_multishells/"],
+            reason: "This copy came from fnm, which has a separate folder for each version. Tools from npm have to be installed again for a new version.",
+            command: Some("fnm install --lts"),
+        },
+        ByHand {
+            marks: &["/.volta/"],
+            reason: "This copy came from Volta.",
+            command: Some("volta install node"),
+        },
+        ByHand {
+            marks: &["=/usr/local/bin/node"],
+            reason: "This copy came from the installer of nodejs.org, which needs an administrator password. Download the current installer there.",
+            command: None,
+        },
+    ],
+    latest: Some(Source::NodeLts),
+    running: Some("Programs that use Node.js are running, such as coding agents. The update can interrupt them."),
+    ..BASE
+};
+
+static GIT: Tool = Tool {
+    id: "git",
+    name: "Git",
+    binary: "git",
+    group: ToolGroup::Requirement,
+    description: "Keeps the history of the project. Beads, Gas City and the Code changes tab use it.",
+    homepage: "https://git-scm.com",
+    release_notes: "https://github.com/git/git/tree/master/Documentation/RelNotes",
+    install_help: "https://git-scm.com/downloads",
+    brew: &[formula("git")],
+    winget: Some("Git.Git"),
+    scoop: Some(("Main", "git")),
+    distro: &[Distro {
+        name: "git",
+        only_from: Some("git-core"),
+    }],
+    by_hand: &[ByHand {
+        marks: &["=/usr/bin/git", "/commandlinetools/", "/xcode.app/"],
+        reason: "This copy belongs to Apple's command line tools. macOS updates it in System Settings > General > Software Update.",
+        command: None,
+    }],
+    terminal: &[(TargetOs::MacOs, "xcode-select --install")],
+    ..BASE
+};
+
+static HOMEBREW: Tool = Tool {
+    id: "brew",
+    name: "Homebrew",
+    binary: "brew",
+    group: ToolGroup::Requirement,
+    description:
+        "Installs Gas City with the programs it needs, and many other tools. For macOS and Linux.",
+    homepage: "https://brew.sh",
+    release_notes: "https://github.com/Homebrew/brew/releases",
+    install_help: "https://docs.brew.sh/Installation",
+    self_update: Some("Homebrew updates itself when it installs or updates a tool."),
+    ..BASE
+};
+
 impl ToolId {
-    pub const ALL: [Self; 19] = [
+    pub const ALL: [Self; 22] = [
         Self::Bd,
         Self::Openspec,
         Self::Gc,
@@ -639,6 +802,9 @@ impl ToolId {
         Self::Rex,
         Self::Paradev,
         Self::Orca,
+        Self::Brew,
+        Self::Git,
+        Self::Node,
     ];
 
     pub fn tool(self) -> &'static Tool {
@@ -662,6 +828,9 @@ impl ToolId {
             Self::Rex => &REX,
             Self::Paradev => &PARADEV,
             Self::Orca => &ORCA,
+            Self::Brew => &HOMEBREW,
+            Self::Git => &GIT,
+            Self::Node => &NODE,
         }
     }
 
@@ -704,9 +873,30 @@ mod tests {
                 assert_eq!(*mark, mark.to_ascii_lowercase());
             }
             // What runs for longer can be interrupted, so it needs a warning.
-            if !matches!(tool.group, ToolGroup::Core | ToolGroup::Helper) {
+            if matches!(tool.group, ToolGroup::Agent | ToolGroup::AgentEnvironment) {
                 assert!(tool.running.is_some(), "{}", tool.id);
             }
+        }
+    }
+
+    #[test]
+    fn a_tool_fits_the_versions_of_nodejs_that_its_maker_names() {
+        let fits = |id: ToolId, node: &str| {
+            let needs = id.tool().node.as_ref().unwrap();
+            needs.fits(&super::super::version::parse_version(node).unwrap())
+        };
+        for (id, node, expected) in [
+            (ToolId::Openspec, "18.19.1", false),
+            (ToolId::Openspec, "22.19.0", false),
+            (ToolId::Openspec, "22.20.0", true),
+            (ToolId::Openspec, "24.0.0", true),
+            // 22.18 or 24.11 and newer leaves out all of 23.
+            (ToolId::Gitnexus, "22.18.0", true),
+            (ToolId::Gitnexus, "23.9.0", false),
+            (ToolId::Gitnexus, "24.10.0", false),
+            (ToolId::Gitnexus, "26.0.0", true),
+        ] {
+            assert_eq!(fits(id, node), expected, "{id:?} {node}");
         }
     }
 
@@ -719,10 +909,7 @@ mod tests {
         );
         let facts = std::fs::read_to_string(facts).unwrap();
         for id in [ToolId::Herdr, ToolId::Orca] {
-            let mac = TargetPlatform {
-                os: TargetOs::MacOs,
-                arch: "arm64".into(),
-            };
+            let mac = TargetPlatform::new(TargetOs::MacOs, "arm64");
             let brew = ["brew".to_owned()];
             let plan = build_plan(id, ToolActionKind::Install, &mac, &brew, None, None).plan;
             assert!(plan.supported);

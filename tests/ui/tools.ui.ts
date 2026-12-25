@@ -15,7 +15,7 @@ test('Settings → Tools & Updates shows the tools by group, update badge, and r
 
   await expect(dialog.getByRole('heading', { name: 'Tools & Updates' })).toBeVisible()
   await expect(dialog.getByTestId('tools-env-badge')).toContainText('Demo (read-only)')
-  await expect(dialog.getByTestId('tools-summary')).toContainText('10 installed')
+  await expect(dialog.getByTestId('tools-summary')).toContainText('13 installed')
   // Opening Settings compares nothing with the internet
   await expect(dialog.getByTestId('tool-row-bd')).not.toContainText('Up to date')
   await dialog.getByRole('button', { name: 'Check for updates' }).click()
@@ -73,7 +73,7 @@ test('the tool list and the top bar agree about GitNexus', async ({ page, openDe
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Tools & Updates' }).click()
   await expect(page.getByTestId('tool-row-gitnexus')).toContainText('v1.6.12')
-  await expect(page.getByTestId('tools-summary')).toContainText('11 installed')
+  await expect(page.getByTestId('tools-summary')).toContainText('14 installed')
   await expect(page.getByRole('dialog').getByText(/^Not installed: /)).toHaveText('Not installed: Dolt, OpenCode')
   // Agent environments shows the same copy.
   await expect(page.getByTestId('tool-row-orca')).toContainText('v1.4.321')
@@ -144,6 +144,67 @@ test('the automatic check is off at first, then counts and lists new versions wi
 
   await page.getByRole('button', { name: 'Notifications, off while Live is off, 1 new' }).click()
   await page.getByRole('dialog', { name: 'Notifications' }).getByRole('button', { name: /6 new versions are available/ }).click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Tools & Updates' })).toBeVisible()
+})
+
+test('Set up all shows every command first, then runs them in order', async ({ page, openDemo }) => {
+  await openDemo({ tools: 'setup' })
+  const dialog = await openTools(page)
+  await dialog.getByRole('button', { name: 'Set up all…' }).click()
+
+  const panel = dialog.getByTestId('setup-all')
+  await expect(panel).toBeVisible()
+  // Every required command is previewed in dependency order before anything runs.
+  const steps = panel.locator('ol > li')
+  await expect(steps).toHaveCount(4)
+  await expect(steps.nth(0)).toContainText('Node.js')
+  await expect(steps.nth(0)).toContainText('Needed for: GitNexus')
+  await expect(steps.nth(1)).toContainText('Beads')
+  await expect(steps.nth(2)).toContainText('OpenSpec')
+  await expect(steps.nth(3)).toContainText('GitNexus')
+  await expect(steps.nth(3)).toContainText('After: Node.js')
+  await expect(panel.getByTestId('setup-command-node')).toContainText('nodejs.org')
+  await expect(panel.getByTestId('setup-command-gitnexus')).toContainText('npm install -g gitnexus@latest')
+
+  await panel.getByRole('button', { name: 'Run 4 commands' }).click()
+  await expect(panel).toContainText('4 done', { timeout: 15_000 })
+  await expect(dialog.getByTestId('tool-row-node')).toContainText('v24.12.0')
+  await expect(dialog.getByTestId('tool-row-bd')).toContainText('v1.4.2')
+  await expect(dialog.getByTestId('tool-row-openspec')).toContainText('v2.4.2')
+  await expect(dialog.getByTestId('tool-row-gitnexus')).toContainText('v1.6.12')
+})
+
+test('the top bar shows a quiet yellow indicator for slightly outdated tools without a pop-up', async ({ page, openDemo }) => {
+  await openDemo()
+  const dialog = await openTools(page)
+  await dialog.getByRole('button', { name: 'Check for updates' }).click()
+  await expect(dialog.getByTestId('tools-summary')).toContainText('5 updates available')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+
+  await expect(page.locator('[data-toast]')).toHaveCount(0)
+  const indicator = page.getByTestId('outdated-tools-indicator')
+  await expect(indicator).toBeVisible()
+  await expect(indicator).toHaveAttribute('data-severity', 'slightly')
+  await expect(indicator).toContainText('OpenSpec update')
+  await indicator.click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Tools & Updates' })).toBeVisible()
+})
+
+test('a far-behind tool shows a non-intrusive notification and amber indicator', async ({ page, openDemo }) => {
+  await openDemo({ gitnexus: 'outdated' })
+  const outdatedDialog = await openTools(page)
+  await outdatedDialog.getByRole('switch', { name: 'Check for new versions automatically' }).click()
+  await page.keyboard.press('Escape')
+  await expect(outdatedDialog).toBeHidden()
+
+  const toast = page.locator('[data-toast]')
+  await expect(toast).toContainText('GitNexus 1.6.2 is too old for BeadSpec+', { timeout: 15_000 })
+  const farIndicator = page.getByTestId('outdated-tools-indicator')
+  await expect(farIndicator).toBeVisible()
+  await expect(farIndicator).toHaveAttribute('data-severity', 'far_behind')
+  await expect(farIndicator).toContainText('GitNexus outdated')
+  await toast.getByRole('button', { name: 'Tools & Updates' }).click()
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Tools & Updates' })).toBeVisible()
 })
 

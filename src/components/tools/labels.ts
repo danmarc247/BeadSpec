@@ -44,6 +44,7 @@ export const ACTION_LABELS: Record<ToolActionKind, string> = {
 export const GROUPS: ReadonlyArray<{ group: ToolGroup; title: string }> = [
   { group: 'core', title: 'Tools that BeadSpec+ shows' },
   { group: 'helper', title: 'Helper programs' },
+  { group: 'requirement', title: 'Needed for other tools' },
   { group: 'agent', title: 'Coding agents' },
   { group: 'agent_environment', title: 'Agent environments' },
 ]

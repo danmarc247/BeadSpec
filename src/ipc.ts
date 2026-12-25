@@ -40,6 +40,7 @@ import type {
   ConfirmedAction,
   LatestCheck,
   ToolActionResult,
+  ToolSetup,
   ToolsEnvironmentReport,
   ValidationHistoryEntry,
   ValidationResult,
@@ -232,6 +233,10 @@ export function inspectTools(targetPath: string | null, check: LatestCheck): Pro
 
 export function checkAppRelease(check: LatestCheck): Promise<AppRelease> {
   return unwrap(commands.checkAppRelease(check))
+}
+
+export function planToolSetup(targetPath: string | null, toolIds: string[]): Promise<ToolSetup> {
+  return unwrap(commands.planToolSetup(targetPath, toolIds))
 }
 
 export function downloadAppUpdate(version: string): Promise<boolean> {

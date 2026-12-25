@@ -10,9 +10,9 @@
 //!
 //! The facts about each tool, with their sources, are in `catalog.rs`.
 
-use super::catalog::{github_releases, Brew, ByHand, Tool};
+use super::catalog::{github_releases, Brew, ByHand, Tool, ToolGroup};
 use super::latest::Source;
-use super::version::parse_version;
+use super::version::{parse_version, SemVer};
 use super::{InstallMethod, ToolActionKind, ToolActionPlan, ToolActionPlans, ToolId};
 
 pub const BEADS_INSTALL_SCRIPT: &str = "set -o pipefail; curl -fsSL https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh | bash";
@@ -20,8 +20,36 @@ pub const BEADS_INSTALL_SCRIPT: &str = "set -o pipefail; curl -fsSL https://raw.
 pub const OPENSPEC_INSTALL_SCRIPT: &str =
     "set -o pipefail; curl -fsSL https://openspec.dev/cli/install.sh | sh";
 const OPENSPEC_INSTALL_POWERSHELL: &str = "irm https://openspec.dev/cli/install.ps1 | iex";
-const NODE_URL: &str = "https://nodejs.org";
-const BREW_URL: &str = "https://brew.sh";
+
+/// Unpacks Node.js into `~/.local`, from where `npm install -g` also works without an
+/// administrator. The new copy has to run before the old one is replaced. In the index, the
+/// tenth column names the versions with long-term support.
+pub const NODE_INSTALL_SCRIPT: &str = r#"set -euo pipefail
+case "$(uname -s)" in Darwin) os=darwin ;; *) os=linux ;; esac
+case "$(uname -m)" in
+  x86_64 | amd64) cpu=x64 ;;
+  arm64 | aarch64) cpu=arm64 ;;
+  *) echo "nodejs.org has no download for this processor." >&2; exit 1 ;;
+esac
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+site=https://nodejs.org/dist
+curl -fsSL "$site/index.tab" -o index
+version=$(awk -F '\t' '$1 ~ /^v[0-9]/ && $10 != "-" && !done { print $1; done = 1 }' index)
+name=node-$version-$os-$cpu
+curl -fsSLO "$site/$version/$name.tar.gz"
+curl -fsSL "$site/$version/SHASUMS256.txt" -o sums
+grep " $name.tar.gz\$" sums >sum
+if command -v sha256sum >/dev/null; then sha256sum -c sum; else shasum -a 256 -c sum; fi
+tar -xzf "$name.tar.gz"
+"$name/bin/node" --version
+mkdir -p "$HOME/.local"
+rm -rf "$HOME/.local/lib/node_modules/npm"
+(cd "$name" && tar -cf - bin include lib share) | tar -xf - -C "$HOME/.local""#;
+
+/// Homebrew's own command. On Linux it needs a compiler and a few programs first.
+const BREW_INSTALL: &str = r#"/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)""#;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TargetOs {
@@ -52,6 +80,60 @@ impl TargetOs {
 pub struct TargetPlatform {
     pub os: TargetOs,
     pub arch: String,
+    /// Commands run as the administrator there, so that packages of the distribution need no
+    /// password. Homebrew refuses to run like this.
+    pub root: bool,
+    pub home: Option<String>,
+    /// The version of the Node.js that runs tools from npm. `None` when it is not known.
+    pub node: Option<SemVer>,
+    /// Where `npm install -g` puts tools. `None` when it is not known.
+    pub npm: Option<NpmFolder>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NpmFolder {
+    pub path: String,
+    pub writable: bool,
+}
+
+/// Where commands are planned for, and the package managers that are there.
+#[derive(Debug, Clone)]
+pub struct ToolSet {
+    pub platform: TargetPlatform,
+    pub managers: Vec<String>,
+}
+
+impl TargetPlatform {
+    pub fn new(os: TargetOs, arch: &str) -> Self {
+        Self {
+            os,
+            arch: arch.into(),
+            root: false,
+            home: None,
+            node: None,
+            npm: None,
+        }
+    }
+
+    /// Where npm can put a new tool when it may not write to its own folder, as with the
+    /// Node.js of a Linux distribution. BeadSpec+ looks for tools there on every computer.
+    fn other_npm_folder(&self) -> Option<String> {
+        let npm = self.npm.as_ref()?;
+        let home = self.home.as_deref()?;
+        let is_plain = home.starts_with('/') && !home.chars().any(char::is_control);
+        (!npm.writable && is_plain).then(|| format!("{}/.local", home.trim_end_matches('/')))
+    }
+
+    /// Why this Node.js cannot run the tool.
+    pub fn node_problem(&self, tool: &Tool) -> Option<String> {
+        let (needs, node) = (tool.node.as_ref()?, self.node.as_ref()?);
+        (!needs.fits(node)).then(|| {
+            format!(
+                "{} needs Node.js {}. The one found here is {node}.",
+                tool.name, needs.text
+            )
+        })
+    }
 }
 
 /// The copy of a tool that was found on the target.
@@ -272,6 +354,10 @@ pub fn origin(id: ToolId, copy: Option<InstalledCopy>) -> Origin {
         };
         return Origin::new(InstallMethod::Own, None, latest);
     }
+    // Where the script above puts it. nvm and others only have a link there.
+    if id == ToolId::Node && real.ends_with("/.local/bin/node") {
+        return Origin::new(InstallMethod::Binary, None, tool.latest);
+    }
     if matches!(id, ToolId::Bd | ToolId::Gc) {
         if path.contains("/go/bin/") {
             return Origin::new(InstallMethod::Go, None, tool.latest);
@@ -409,14 +495,11 @@ pub fn build_plan(
     copy: Option<InstalledCopy>,
     previous: Option<&str>,
 ) -> BuiltPlan {
-    let (method, executable) = match (action, copy) {
+    let (method, mut executable) = match (action, copy) {
         (ToolActionKind::Install, _) => install_ways(tool, platform, package_managers)
             .into_iter()
             .next()
-            .unwrap_or_else(|| {
-                let reason = no_way_to_install(tool, platform);
-                (InstallMethod::Unknown, unsupported(reason))
-            }),
+            .unwrap_or_else(|| no_way_to_install(tool, platform, package_managers)),
         (_, None) => (
             InstallMethod::Unknown,
             unsupported(format!("{} is not installed here.", tool.tool().name)),
@@ -435,7 +518,13 @@ pub fn build_plan(
             (origin.method, change.build())
         }
     };
-    describe(tool, action, method, executable)
+    let from_npm = method == InstallMethod::Npm && action == ToolActionKind::Update;
+    if from_npm && has_pm(package_managers, "npm") {
+        if let Some(problem) = platform.node_problem(tool.tool()) {
+            executable = unsupported(problem);
+        }
+    }
+    describe(tool, action, method, platform, executable)
 }
 
 /// All commands that install the tool here, the usual one first.
@@ -446,7 +535,7 @@ pub fn install_plans(
 ) -> Vec<BuiltPlan> {
     install_ways(tool, platform, package_managers)
         .into_iter()
-        .map(|(method, command)| describe(tool, ToolActionKind::Install, method, command))
+        .map(|(method, command)| describe(tool, ToolActionKind::Install, method, platform, command))
         .collect()
 }
 
@@ -454,6 +543,7 @@ fn describe(
     tool: ToolId,
     action: ToolActionKind,
     method: InstallMethod,
+    platform: &TargetPlatform,
     executable: ExecutablePlan,
 ) -> BuiltPlan {
     let label = match (method, action) {
@@ -464,7 +554,32 @@ fn describe(
         ExecutablePlan::Unsupported { reason, command } => {
             (false, command.clone(), vec![reason.clone()])
         }
-        _ => (true, None, notes(tool, action, method)),
+        _ => {
+            let mut notes = notes(tool, action, method);
+            let folder = platform.other_npm_folder();
+            if let (ToolActionKind::Install, InstallMethod::Npm, Some(folder)) =
+                (action, method, folder)
+            {
+                notes.insert(
+                    0,
+                    format!(
+                        "npm may not write to its own folder here. This puts {} into {folder}, which needs no administrator rights.",
+                        tool.tool().name
+                    ),
+                );
+            }
+            (true, None, notes)
+        }
+    };
+    let needs_first = match action {
+        _ if supported => None,
+        ToolActionKind::Install => requirement(tool, platform),
+        ToolActionKind::Update
+            if method == InstallMethod::Npm && platform.node_problem(tool.tool()).is_some() =>
+        {
+            Some(ToolId::Node)
+        }
+        _ => None,
     };
     BuiltPlan {
         plan: ToolActionPlan {
@@ -474,9 +589,125 @@ fn describe(
             method_label: label.into(),
             command_preview: executable.preview(),
             manual_command,
+            needs_first: needs_first.map(|id| id.as_str().into()),
             notes,
         },
         executable,
+    }
+}
+
+/// What makes it possible to install a tool that has no command here.
+fn requirement(id: ToolId, platform: &TargetPlatform) -> Option<ToolId> {
+    let tool = id.tool();
+    let brew = !tool.brew.is_empty() && platform.os != TargetOs::Windows && !platform.root;
+    match id {
+        // These need a program of the system, which their own texts name.
+        ToolId::Bd | ToolId::Node | ToolId::Git | ToolId::Brew => None,
+        // OpenSpec has its own standalone installer needing only curl; Node.js is only needed when
+        // npm is present with an incompatible Node.js version and curl is missing.
+        ToolId::Openspec => platform.node_problem(tool).map(|_| ToolId::Node),
+        _ if !tool.npm.is_empty() => Some(ToolId::Node),
+        // On Linux the maker's own command needs less than Homebrew does.
+        _ if brew && (platform.os == TargetOs::MacOs || tool.terminal.is_empty()) => {
+            (id != ToolId::Gh || platform.os == TargetOs::MacOs).then_some(ToolId::Brew)
+        }
+        _ => None,
+    }
+}
+
+/// The package manager of the Linux distribution, as `package_managers` lists it.
+fn distribution_manager(package_managers: &[String]) -> Option<&'static str> {
+    ["apt-get", "dnf", "zypper"]
+        .into_iter()
+        .find(|name| has_pm(package_managers, name))
+}
+
+/// Commands of the distribution. The administrator runs them without a question. Others need
+/// a password, which only a terminal can ask for.
+fn as_administrator(
+    platform: &TargetPlatform,
+    commands: &[String],
+    reason: String,
+) -> ExecutablePlan {
+    if platform.root {
+        let commands: Vec<String> = commands
+            .iter()
+            .map(|command| {
+                command
+                    .replacen("apt-get install", "apt-get install -y", 1)
+                    .replacen("apt-get remove", "apt-get remove -y", 1)
+                    .replacen("dnf ", "dnf -y ", 1)
+                    .replacen("zypper ", "zypper --non-interactive ", 1)
+            })
+            .collect();
+        let script = format!(
+            "export DEBIAN_FRONTEND=noninteractive; {}",
+            commands.join(" && ")
+        );
+        return argv("sh", &["-c", &script]);
+    }
+    let commands: Vec<String> = commands
+        .iter()
+        .map(|command| format!("sudo {command}"))
+        .collect();
+    ExecutablePlan::Unsupported {
+        reason,
+        command: Some(commands.join(" && ")),
+    }
+}
+
+fn distribution_install(manager: &str, packages: &str) -> Vec<String> {
+    if manager == "apt-get" {
+        vec![
+            "apt-get update".into(),
+            format!("apt-get install {packages}"),
+        ]
+    } else {
+        vec![format!("{manager} install {packages}")]
+    }
+}
+
+/// Most servers have curl. Without it nothing can be downloaded.
+fn needs_curl(
+    tool: &Tool,
+    platform: &TargetPlatform,
+    package_managers: &[String],
+) -> ExecutablePlan {
+    let reason = format!(
+        "BeadSpec+ downloads {} with curl, which was not found here. Install curl first, then check again.",
+        tool.name
+    );
+    let command = distribution_manager(package_managers).map(|manager| {
+        let sudo = if platform.root { "" } else { "sudo " };
+        let commands = distribution_install(manager, "curl");
+        let commands: Vec<_> = commands
+            .iter()
+            .map(|line| format!("{sudo}{line}"))
+            .collect();
+        commands.join(" && ")
+    });
+    ExecutablePlan::Unsupported { reason, command }
+}
+
+fn install_homebrew(platform: &TargetPlatform, package_managers: &[String]) -> ExecutablePlan {
+    if platform.os == TargetOs::Windows {
+        return unsupported("Homebrew has no Windows version.");
+    }
+    if platform.root {
+        return unsupported("Homebrew cannot be used as the administrator (root). Connect with another user of that computer.");
+    }
+    let before = match distribution_manager(package_managers) {
+        Some("apt-get") => {
+            "sudo apt-get update && sudo apt-get install build-essential procps curl file git && "
+        }
+        Some("dnf") => {
+            "sudo dnf group install development-tools && sudo dnf install procps-ng curl file && "
+        }
+        _ => "",
+    };
+    ExecutablePlan::Unsupported {
+        reason: "Homebrew's installer asks for an administrator password, which cannot be typed in BeadSpec+. Run this command in a terminal there, then check again.".into(),
+        command: Some(format!("{before}{BREW_INSTALL}")),
     }
 }
 
@@ -489,18 +720,23 @@ fn install_ways(
     let has = |name| has_pm(package_managers, name);
     let windows = platform.os == TargetOs::Windows;
     let by_javascript = |method| {
-        let package = tool
-            .npm
-            .first()
-            .filter(|_| manager_program(method).is_some_and(has))?;
-        let command = javascript_command(tool, method, package, Some("latest"));
+        let package = tool.npm.first().filter(|_| {
+            manager_program(method).is_some_and(has) && platform.node_problem(tool).is_none()
+        })?;
+        let folder = (method == InstallMethod::Npm)
+            .then(|| platform.other_npm_folder())
+            .flatten();
+        let command = javascript_command(tool, method, package, Some("latest"), folder.as_deref());
         Some((method, command))
     };
     let by_npm = || by_javascript(InstallMethod::Npm);
     let by_brew = || {
         // Homebrew has casks for Linux only for some programs.
         let brew = tool.brew.iter().find(|brew| {
-            !windows && has("brew") && (!brew.cask || platform.os == TargetOs::MacOs)
+            !windows
+                && !platform.root
+                && has("brew")
+                && (!brew.cask || platform.os == TargetOs::MacOs)
         })?;
         Some((InstallMethod::Homebrew, brew_command("install", brew)))
     };
@@ -536,6 +772,25 @@ fn install_ways(
                 by_javascript(InstallMethod::Yarn),
             ]
         }
+        ToolId::Node => vec![
+            by_winget(),
+            by_scoop(),
+            by_brew(),
+            by_script(InstallMethod::Binary, NODE_INSTALL_SCRIPT),
+        ],
+        ToolId::Git => {
+            let by_root_distro = || {
+                let manager = distribution_manager(package_managers).filter(|_| platform.root)?;
+                let method = if manager == "apt-get" {
+                    InstallMethod::Apt
+                } else {
+                    InstallMethod::Dnf
+                };
+                let commands = distribution_install(manager, "git");
+                Some((method, as_administrator(platform, &commands, String::new())))
+            };
+            vec![by_winget(), by_scoop(), by_brew(), by_root_distro()]
+        }
         ToolId::Gitnexus => vec![by_npm(), by_brew()],
         ToolId::Bd if windows => vec![by_winget(), by_scoop()],
         ToolId::Bd => vec![
@@ -548,34 +803,83 @@ fn install_ways(
     ways.into_iter().flatten().collect()
 }
 
-fn no_way_to_install(id: ToolId, platform: &TargetPlatform) -> String {
+fn no_way_to_install(
+    id: ToolId,
+    platform: &TargetPlatform,
+    package_managers: &[String],
+) -> (InstallMethod, ExecutablePlan) {
     let tool = id.tool();
     let windows = platform.os == TargetOs::Windows;
-    match id {
-        ToolId::Bd if windows => format!(
-            "Neither winget nor Scoop was found on this computer. See {} for other ways to install Beads.",
-            tool.install_help
-        ),
-        ToolId::Bd | ToolId::Openspec => format!(
-            "None of Homebrew, curl and npm was found here. See {} for other ways to install {}.",
-            tool.install_help, tool.name
-        ),
-        ToolId::Gc if windows => {
-            "Gas City has no Windows version. Open a project that is inside WSL to install it there."
-                .into()
+    let nothing = |reason: String| (InstallMethod::Unknown, unsupported(reason));
+    let no_windows_manager = windows && (tool.winget.is_some() || tool.scoop.is_some());
+    if id == ToolId::Git {
+        if let Some(manager) = distribution_manager(package_managers) {
+            let method = if manager == "apt-get" {
+                InstallMethod::Apt
+            } else {
+                InstallMethod::Dnf
+            };
+            let reason = "Git comes with your Linux distribution, whose packages need an administrator password. It cannot be typed in BeadSpec+, so run this command in a terminal there, then check again.";
+            let commands = distribution_install(manager, "git");
+            return (method, as_administrator(platform, &commands, reason.into()));
         }
-        ToolId::Gc => format!(
-            "BeadSpec+ installs Gas City with Homebrew, which also installs the programs it needs. Homebrew was not found here. Get it from {BREW_URL}, or follow {}.",
-            tool.install_help
+    }
+    match id {
+        ToolId::Brew => (
+            InstallMethod::Unknown,
+            install_homebrew(platform, package_managers),
         ),
-        _ if tool.node.is_some() => format!(
-            "{} needs Node.js, which was not found here. Install Node.js from {NODE_URL}, then check again.",
+        _ if platform.node_problem(tool).is_some() => {
+            nothing(platform.node_problem(tool).unwrap_or_default())
+        }
+        ToolId::Bd | ToolId::Node | ToolId::Openspec if !windows => (
+            InstallMethod::Unknown,
+            needs_curl(tool, platform, package_managers),
+        ),
+        ToolId::Gc if windows => nothing(
+            "Gas City has no Windows version. Open a project that is inside WSL to install it there."
+                .into(),
+        ),
+        ToolId::Gc if platform.root => nothing(
+            "BeadSpec+ installs Gas City with Homebrew, which cannot be used as the administrator (root). Connect with another user of that computer."
+                .into(),
+        ),
+        ToolId::Gc => nothing(
+            "BeadSpec+ installs Gas City with Homebrew, which also installs the programs it needs. Homebrew was not found here."
+                .into(),
+        ),
+        _ if no_windows_manager => nothing(format!(
+            "Neither winget nor Scoop was found on this computer. BeadSpec+ installs {} with one of them. winget is part of App Installer in the Microsoft Store.",
             tool.name
-        ),
-        _ => format!(
-            "BeadSpec+ has no command to install {} here. See {}.",
-            tool.name, tool.install_help
-        ),
+        )),
+        _ if !tool.npm.is_empty() => nothing(match &tool.node {
+            Some(needs) => format!(
+                "{} needs Node.js {}, which was not found here with npm.",
+                tool.name, needs.text
+            ),
+            None => format!(
+                "BeadSpec+ installs {} with npm, which comes with Node.js. It was not found here.",
+                tool.name
+            ),
+        }),
+        _ => {
+            let command = tool.terminal.iter().find(|(os, _)| *os == platform.os);
+            let reason = match command {
+                Some(_) => format!(
+                    "BeadSpec+ does not run the installer of {}. Its maker documents this command.",
+                    tool.name
+                ),
+                None => format!(
+                    "BeadSpec+ has no command to install {} here. The instructions of its maker say more.",
+                    tool.name
+                ),
+            };
+            let command = command.map(|(_, command)| (*command).to_owned());
+            (
+                InstallMethod::Unknown,
+                ExecutablePlan::Unsupported { reason, command },
+            )
+        }
     }
 }
 
@@ -587,12 +891,14 @@ fn brew_command(verb: &str, brew: &Brew) -> ExecutablePlan {
     }
 }
 
-/// Installs `version` of a global package, or removes the package.
+/// Installs `version` of a global package, or removes the package. `folder` is for npm, when
+/// its own folder is not the right one.
 fn javascript_command(
     tool: &Tool,
     method: InstallMethod,
     package: &str,
     version: Option<&str>,
+    folder: Option<&str>,
 ) -> ExecutablePlan {
     let (program, add, remove): (&str, &[&str], &[&str]) = match method {
         InstallMethod::Bun => ("bun", &["add", "-g"], &["remove", "-g"]),
@@ -600,12 +906,16 @@ fn javascript_command(
         InstallMethod::Yarn => ("yarn", &["global", "add"], &["global", "remove"]),
         _ => ("npm", &["install", "-g"], &["uninstall", "-g"]),
     };
+    let folder: Vec<&str> = folder.map_or_else(Vec::new, |folder| vec!["--prefix", folder]);
     match version {
         Some(version) => {
             let package = format!("{package}@{version}");
-            argv(program, &[add, tool.npm_flags, &[&package]].concat())
+            argv(
+                program,
+                &[add, tool.npm_flags, &folder, &[&package]].concat(),
+            )
         }
-        None => argv(program, &[remove, &[package]].concat()),
+        None => argv(program, &[remove, &folder, &[package]].concat()),
     }
 }
 
@@ -660,7 +970,19 @@ impl Change<'_> {
                     },
                     _ => None,
                 };
-                javascript_command(tool, method, package, version.as_deref())
+                let folder = self.npm_folder();
+                let command = |folder: Option<&str>| {
+                    javascript_command(tool, method, package, version.as_deref(), folder)
+                };
+                let own = self.platform.npm.as_ref();
+                match own.filter(|npm| method == InstallMethod::Npm && !npm.writable) {
+                    // The folder of another Node.js is not known well enough to say this.
+                    Some(npm) if folder.is_none() => ExecutablePlan::Unsupported {
+                        reason: format!("{} is in {}, where only the administrator may write. The password cannot be typed in BeadSpec+, so run this command in a terminal.", tool.name, npm.path),
+                        command: Some(format!("sudo {}", command(None).preview())),
+                    },
+                    _ => command(folder.as_deref()),
+                }
             }
             InstallMethod::Winget => match self.origin.package {
                 Some(id) => winget(if update { "upgrade" } else { "uninstall" }, id),
@@ -685,6 +1007,20 @@ impl Change<'_> {
                 Some(own) if update => argv(self.copy.path, own.args),
                 _ => self.by_hand("This copy came from the tool's own installer"),
             },
+            InstallMethod::Binary if self.id == ToolId::Node => {
+                if !update {
+                    return ExecutablePlan::Unsupported {
+                        reason: "Tools from npm need Node.js, so BeadSpec+ does not remove it. This command removes the copy in .local, but not the tools.".into(),
+                        command: Some("rm -rf ~/.local/bin/{node,npm,npx} ~/.local/include/node ~/.local/lib/node_modules/npm".into()),
+                    };
+                }
+                if !has_pm(self.package_managers, "curl") {
+                    return needs_curl(tool, self.platform, self.package_managers);
+                }
+                ExecutablePlan::Bash {
+                    script: NODE_INSTALL_SCRIPT,
+                }
+            }
             InstallMethod::Binary | InstallMethod::Go if !update && self.removable() => {
                 argv("rm", &["--", self.copy.path])
             }
@@ -706,7 +1042,24 @@ impl Change<'_> {
         }
     }
 
+    /// The folder of this copy, when npm would change a different one. That happens with more
+    /// than one Node.js, and with tools that were put into `.local`.
+    fn npm_folder(&self) -> Option<String> {
+        let npm = self.platform.npm.as_ref()?;
+        let real = self.copy.real_path?;
+        let (folder, _) = real.split_once("/lib/node_modules/")?;
+        // Volta has a folder for each tool and changes only its own.
+        let is_other = self.origin.method == InstallMethod::Npm
+            && !real.contains("/.volta/")
+            && folder != npm.path
+            && !folder.chars().any(char::is_control);
+        is_other.then(|| folder.to_owned())
+    }
+
     fn homebrew(&self, update: bool) -> ExecutablePlan {
+        if self.platform.root {
+            return unsupported("Homebrew cannot be used as the administrator (root). Connect with another user of that computer.");
+        }
         // The old Beads tap called its package `bd`; it gets no new versions.
         let old_tap = self.id == ToolId::Bd
             && self
@@ -733,18 +1086,20 @@ impl Change<'_> {
                 self.by_hand("This copy belongs to a package of your Linux distribution")
             });
         };
-        let command = match (self.origin.method, update) {
-            (InstallMethod::Apt, true) => {
-                format!("sudo apt-get update && sudo apt-get install --only-upgrade {package}")
-            }
-            (InstallMethod::Apt, false) => format!("sudo apt-get remove {package}"),
-            (_, true) => format!("sudo dnf upgrade --refresh {package}"),
-            (_, false) => format!("sudo dnf remove {package}"),
+        let zypper = distribution_manager(self.package_managers) == Some("zypper");
+        let commands = match (self.origin.method, update) {
+            (InstallMethod::Apt, true) => vec![
+                "apt-get update".to_owned(),
+                format!("apt-get install --only-upgrade {package}"),
+            ],
+            (InstallMethod::Apt, false) => vec![format!("apt-get remove {package}")],
+            (_, true) if zypper => vec![format!("zypper update {package}")],
+            (_, false) if zypper => vec![format!("zypper remove {package}")],
+            (_, true) => vec![format!("dnf upgrade --refresh {package}")],
+            (_, false) => vec![format!("dnf remove {package}")],
         };
-        ExecutablePlan::Unsupported {
-            reason: format!("{name} was installed with {manager}, which needs an administrator password. It cannot be typed in BeadSpec+, so run this command in a terminal."),
-            command: Some(command),
-        }
+        let reason = format!("{name} was installed with {manager}, which needs an administrator password. It cannot be typed in BeadSpec+, so run this command in a terminal.");
+        as_administrator(self.platform, &commands, reason)
     }
 
     fn by_hand(&self, how: &str) -> ExecutablePlan {
@@ -834,7 +1189,10 @@ fn notes(id: ToolId, action: ToolActionKind, method: InstallMethod) -> Vec<Strin
     let mut notes: Vec<String> = Vec::new();
     let mut say = |note: &str| notes.push(note.to_owned());
 
-    if method == InstallMethod::Binary && action != Uninstall {
+    if id == ToolId::Node && method == InstallMethod::Binary {
+        say("This downloads the newest version of Node.js with long-term support from nodejs.org, compares it with the published checksum and unpacks it into .local in your home folder. No administrator rights are needed.");
+    }
+    if id == ToolId::Bd && method == InstallMethod::Binary && action != Uninstall {
         say("This downloads a script from the Beads project on GitHub and runs it straight away. The script checks the download before it installs it.");
         say("It installs to /usr/local/bin if you may write there, otherwise to .local/bin in your home folder. It asks for administrator rights (sudo) only if it cannot write to either.");
     }
@@ -845,6 +1203,14 @@ fn notes(id: ToolId, action: ToolActionKind, method: InstallMethod) -> Vec<Strin
     if method == InstallMethod::Winget && action != Uninstall {
         say("This accepts the licence terms of winget and of the package for you.");
     }
+    if id.tool().group == ToolGroup::Requirement {
+        if method == InstallMethod::Winget && action != Uninstall {
+            say("Windows can ask for permission in a window of its own.");
+        }
+        if action == Uninstall {
+            say("Other programs can need this one and stop working without it.");
+        }
+    }
     match (id, action) {
         (ToolId::Bd, Update) => say("Back up important projects first: a new version can change how issues are stored. Reopen your project afterwards."),
         (ToolId::Bd, Restore) => say("An older version may not be able to read issues that a newer one has stored in a new way."),
@@ -853,13 +1219,13 @@ fn notes(id: ToolId, action: ToolActionKind, method: InstallMethod) -> Vec<Strin
         _ => {}
     }
     if action != Uninstall && can_go_back(method) {
-        if let Some(node) = id.tool().node {
+        if let Some(node) = &id.tool().node {
             let disk = if id == ToolId::Gitnexus {
                 "Uses about 1.9 GB of disk space and needs"
             } else {
                 "Needs"
             };
-            say(&format!("{disk} Node.js {node}."));
+            say(&format!("{disk} Node.js {}.", node.text));
         }
     }
     if action == Update {
@@ -893,10 +1259,7 @@ mod tests {
         copy: Option<(&str, Option<&str>)>,
     ) -> BuiltPlan {
         let managers: Vec<String> = managers.iter().map(|s| (*s).to_string()).collect();
-        let platform = TargetPlatform {
-            os,
-            arch: "x86_64".into(),
-        };
+        let platform = TargetPlatform::new(os, "x86_64");
         let copy = copy.map(|(path, real_path)| InstalledCopy {
             path,
             real_path,
@@ -974,10 +1337,7 @@ mod tests {
         use TargetOs::{Linux, MacOs, Windows};
         let ways = |os, managers: &[&str]| {
             let managers: Vec<String> = managers.iter().map(|s| (*s).to_string()).collect();
-            let platform = TargetPlatform {
-                os,
-                arch: "x86_64".into(),
-            };
+            let platform = TargetPlatform::new(os, "x86_64");
             let plans = build_all_plans(T::Openspec, &platform, &managers, None, None);
             std::iter::once(plans.install)
                 .chain(plans.other_installs)
@@ -1441,10 +1801,7 @@ mod tests {
     #[test]
     fn a_copy_with_no_safe_command_gets_the_official_one_to_copy() {
         let manual = |tool, os, path: &str, real: Option<&str>, owner| {
-            let platform = TargetPlatform {
-                os,
-                arch: "x86_64".into(),
-            };
+            let platform = TargetPlatform::new(os, "x86_64");
             let copy = InstalledCopy {
                 path,
                 real_path: real,
@@ -1491,10 +1848,7 @@ mod tests {
 
     #[test]
     fn only_the_javascript_package_managers_can_go_back() {
-        let platform = TargetPlatform {
-            os: TargetOs::Linux,
-            arch: "x86_64".into(),
-        };
+        let platform = TargetPlatform::new(TargetOs::Linux, "x86_64");
         let managers = ALL.map(str::to_owned);
         let plans = |tool, path, real, previous| {
             let copy = InstalledCopy {
@@ -1563,6 +1917,25 @@ mod tests {
         assert_eq!(claude, T::ClaudeCode.tool().latest);
         let orca = latest(T::Orca, "/opt/Orca/resources/bin/orca-ide", "apt:orca-ide");
         assert_eq!(orca, T::Orca.tool().latest);
+        // Node.js from a Linux distribution is not compared with nodejs.org, unlike NodeSource.
+        for owner in [
+            "apt:nodejs http://archive.ubuntu.com/ubuntu",
+            "dnf:nodejs https://mirrors.fedoraproject.org/metalink",
+            "apt:nodejs",
+            "dnf:nodejs",
+        ] {
+            assert_eq!(latest(T::Node, "/usr/bin/node", owner), None, "{owner}");
+        }
+        for owner in [
+            "apt:nodejs https://deb.nodesource.com/node_24.x",
+            "dnf:nodejs https://rpm.nodesource.com/pub_24.x/nodistro/rpm",
+        ] {
+            assert_eq!(
+                latest(T::Node, "/usr/bin/node", owner),
+                T::Node.tool().latest,
+                "{owner}"
+            );
+        }
     }
 
     #[test]
@@ -1610,5 +1983,249 @@ mod tests {
         ] {
             assert_eq!(found, Some(expected));
         }
+    }
+
+    fn plan_on(
+        platform: &TargetPlatform,
+        tool: ToolId,
+        action: ToolActionKind,
+        managers: &[&str],
+        copy: Option<(&str, &str)>,
+    ) -> ToolActionPlan {
+        let managers: Vec<String> = managers.iter().map(|name| (*name).to_owned()).collect();
+        let copy = copy.map(|(path, real)| InstalledCopy {
+            path,
+            real_path: Some(real),
+            ..InstalledCopy::default()
+        });
+        build_plan(tool, action, platform, &managers, copy, None).plan
+    }
+
+    #[test]
+    fn a_tool_says_what_has_to_be_there_first() {
+        use TargetOs::{Linux, MacOs, Windows};
+        for (tool, os, managers, expected) in [
+            (T::Openspec, Linux, &["curl"][..], None),
+            (T::Openspec, Windows, &["winget"], None),
+            (T::Gitnexus, Linux, &["curl"], Some("node")),
+            (T::Gitnexus, Windows, &["winget"], Some("node")),
+            (T::Ruflo, MacOs, &["brew"], Some("node")),
+            (T::Openspec, MacOs, &["brew"], None),
+            (T::Gc, Linux, &["curl"], Some("brew")),
+            (T::Gh, MacOs, &[], Some("brew")),
+            // Its page names the packages of the distribution first.
+            (T::Gh, Linux, &[], None),
+            // The maker's own command needs less than Homebrew does.
+            (T::Dolt, Linux, &[], None),
+            (T::Gc, Windows, &["winget"], None),
+            (T::Bd, Linux, &[], None),
+        ] {
+            let plan = plan_on(
+                &TargetPlatform::new(os, "x86_64"),
+                tool,
+                A::Install,
+                managers,
+                None,
+            );
+            assert_eq!(plan.needs_first.as_deref(), expected, "{tool:?} {os:?}");
+        }
+
+        let old_node = TargetPlatform {
+            node: parse_version("18.19.1"),
+            ..TargetPlatform::new(Linux, "x86_64")
+        };
+        let real = "/home/dev/.nvm/versions/node/v18.19.1/lib/node_modules/gitnexus/cli.js";
+        let copy = Some(("/home/dev/.nvm/versions/node/v18.19.1/bin/gitnexus", real));
+        for (action, copy) in [(A::Install, None), (A::Update, copy)] {
+            let plan = plan_on(&old_node, T::Gitnexus, action, &["npm"], copy);
+            assert_eq!(plan.needs_first.as_deref(), Some("node"), "{action:?}");
+            assert!(plan.notes[0].contains("The one found here is 18.19.1"));
+        }
+        let os_real =
+            "/home/dev/.nvm/versions/node/v18.19.1/lib/node_modules/@fission-ai/openspec/cli.js";
+        let os_copy = Some((
+            "/home/dev/.nvm/versions/node/v18.19.1/bin/openspec",
+            os_real,
+        ));
+        let os_update = plan_on(&old_node, T::Openspec, A::Update, &["npm"], os_copy);
+        assert_eq!(os_update.needs_first.as_deref(), Some("node"));
+    }
+
+    #[test]
+    fn npm_changes_only_folders_that_it_may_write_to() {
+        let on = |path: &str, writable| TargetPlatform {
+            home: Some("/home/dev".into()),
+            npm: Some(NpmFolder {
+                path: path.into(),
+                writable,
+            }),
+            ..TargetPlatform::new(TargetOs::Linux, "x86_64")
+        };
+        let run = |platform: &TargetPlatform, action, copy| {
+            plan_on(platform, T::Openspec, action, &["npm"], copy)
+        };
+        let there = |folder: &str| format!("{folder}/lib/node_modules/@fission-ai/openspec/cli.js");
+        let package = "@fission-ai/openspec";
+
+        let plan = run(&on("/usr/local", true), A::Install, None);
+        assert_eq!(
+            plan.command_preview,
+            format!("npm install -g {package}@latest")
+        );
+        let plan = run(&on("/usr/local", false), A::Install, None);
+        assert_eq!(
+            plan.command_preview,
+            format!("npm install -g --prefix /home/dev/.local {package}@latest")
+        );
+        assert!(plan.notes[0].contains("no administrator rights"));
+
+        // The copy that was put there is changed there.
+        let own = there("/home/dev/.local");
+        let copy = Some(("/home/dev/.local/bin/openspec", own.as_str()));
+        let closed = on("/usr/local", false);
+        assert_eq!(
+            run(&closed, A::Update, copy).command_preview,
+            format!("npm install -g --prefix /home/dev/.local {package}@latest")
+        );
+        assert_eq!(
+            run(&closed, A::Uninstall, copy).command_preview,
+            format!("npm uninstall -g --prefix /home/dev/.local {package}")
+        );
+
+        let system = there("/usr/local");
+        let copy = Some(("/usr/local/bin/openspec", system.as_str()));
+        let plan = run(&closed, A::Update, copy);
+        assert!(!plan.supported);
+        assert_eq!(
+            plan.manual_command,
+            Some(format!("sudo npm install -g {package}@latest"))
+        );
+    }
+
+    #[test]
+    fn what_other_tools_need_is_installed_or_explained() {
+        use TargetOs::{Linux, MacOs, Windows};
+        let user = |os| TargetPlatform::new(os, "x86_64");
+        let root = TargetPlatform {
+            root: true,
+            ..user(Linux)
+        };
+        let install = |platform: &TargetPlatform, tool, managers: &[&str]| {
+            plan_on(platform, tool, A::Install, managers, None)
+        };
+        for (os, managers, expected) in [
+            (Linux, &["curl", "apt-get"][..], NODE_INSTALL_SCRIPT),
+            (MacOs, &["curl"], NODE_INSTALL_SCRIPT),
+            (MacOs, &["curl", "brew"], "brew install node"),
+            (Windows, &["scoop"], "scoop install nodejs-lts"),
+        ] {
+            let plan = install(&user(os), T::Node, managers);
+            assert_eq!(plan.command_preview, expected, "{os:?}");
+        }
+        let winget = install(&user(Windows), T::Node, &["winget"]);
+        assert!(winget.command_preview.contains("OpenJS.NodeJS.LTS"));
+        assert!(winget.notes.concat().contains("Windows can ask"));
+
+        // Only a terminal can ask for the password.
+        for (os, managers, expected) in [
+            (
+                Linux,
+                &["apt-get"][..],
+                "sudo apt-get update && sudo apt-get install git",
+            ),
+            (Linux, &["dnf"], "sudo dnf install git"),
+            (Linux, &["zypper"], "sudo zypper install git"),
+            (MacOs, &[], "xcode-select --install"),
+        ] {
+            let plan = install(&user(os), T::Git, managers);
+            assert!(!plan.supported, "{managers:?}");
+            assert_eq!(plan.manual_command.as_deref(), Some(expected));
+        }
+        assert_eq!(
+            install(&root, T::Git, &["dnf"]).command_preview,
+            "sh -c 'export DEBIAN_FRONTEND=noninteractive; dnf -y install git'"
+        );
+        let curl = install(&user(Linux), T::Bd, &["apt-get"]);
+        assert!(curl.notes[0].contains("curl"));
+        assert_eq!(
+            curl.manual_command.as_deref(),
+            Some("sudo apt-get update && sudo apt-get install curl")
+        );
+
+        let brew = install(&user(MacOs), T::Brew, &["curl"]);
+        assert_eq!(brew.manual_command.as_deref(), Some(BREW_INSTALL));
+        for tool in [T::Brew, T::Gc] {
+            let plan = install(&root, tool, &["brew", "curl"]);
+            assert!(
+                !plan.supported && plan.notes[0].contains("(root)"),
+                "{plan:?}"
+            );
+            assert_eq!(plan.needs_first, None);
+        }
+    }
+
+    /// The script with a site in a folder instead of nodejs.org.
+    #[cfg(unix)]
+    #[test]
+    fn nodejs_is_unpacked_only_when_the_checksum_is_right() {
+        use crate::test_programs::write_program;
+        let folder = tempfile::tempdir().unwrap();
+        let at = |path: &str| folder.path().join(path);
+        write_program(
+            &at("bin/curl"),
+            format!(
+                "#!/bin/sh\nfor word; do case $word in https://nodejs.org/dist/*) url=$word ;; esac; done\nfile='{}'/${{url#https://nodejs.org/dist/}}\ncase $1 in -fsSLO) cp \"$file\" . ;; *) cp \"$file\" \"$4\" ;; esac\n",
+                at("site").display()
+            ),
+        );
+        write_program(
+            &at("bin/uname"),
+            "#!/bin/sh\n[ \"$1\" = -s ] && echo Linux || echo x86_64\n",
+        );
+        let name = "node-v26.15.1-linux-x64";
+        write_program(
+            &at(&format!("make/{name}/bin/node")),
+            "#!/bin/sh\necho v26.15.1\n",
+        );
+        for part in ["include", "lib", "share"] {
+            std::fs::create_dir_all(at(&format!("make/{name}/{part}"))).unwrap();
+        }
+        std::fs::create_dir_all(at("site/v26.15.1")).unwrap();
+        let sh = |script: &str| {
+            std::process::Command::new("bash")
+                .args(["-c", script])
+                .current_dir(folder.path())
+                .env("HOME", at("home"))
+                .env("PATH", format!("{}:/usr/bin:/bin", at("bin").display()))
+                .output()
+                .unwrap()
+        };
+        let archive = format!("site/v26.15.1/{name}.tar.gz");
+        assert!(sh(&format!("tar -czf {archive} -C make {name}"))
+            .status
+            .success());
+        // The first lines of the real index, shortened.
+        std::fs::write(at("site/index.tab"), "version\tdate\tfiles\tnpm\tv8\tuv\tzlib\topenssl\tmodules\tlts\tsecurity\nv27.1.0\t2026-12-16\tx\t11\t1\t1\t1\t1\t1\t-\tfalse\nv26.15.1\t2026-12-09\tx\t11\t1\t1\t1\t1\t1\tNewest\ttrue\nv24.12.0\t2026-12-02\tx\t11\t1\t1\t1\t1\t1\tKrypton\tfalse\n").unwrap();
+
+        std::fs::write(
+            at("site/v26.15.1/SHASUMS256.txt"),
+            format!("{}  {name}.tar.gz\n", "0".repeat(64)),
+        )
+        .unwrap();
+        let refused = sh(NODE_INSTALL_SCRIPT);
+        assert!(!refused.status.success());
+        assert!(!at("home/.local/bin/node").exists());
+
+        let sums = "cd site/v26.15.1; if command -v sha256sum >/dev/null; then sha256sum *.gz; else shasum -a 256 *.gz; fi >SHASUMS256.txt";
+        assert!(sh(sums).status.success());
+        // npm of the version before must not be mixed with the new one.
+        let old = at("home/.local/lib/node_modules/npm/old.js");
+        write_program(&old, "");
+        let kept = at("home/.local/lib/node_modules/gitnexus/cli.js");
+        write_program(&kept, "");
+        let done = sh(NODE_INSTALL_SCRIPT);
+        assert!(done.status.success(), "{done:?}");
+        assert!(at("home/.local/bin/node").exists());
+        assert!(!old.exists() && kept.exists());
     }
 }

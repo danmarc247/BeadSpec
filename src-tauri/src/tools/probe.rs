@@ -15,7 +15,7 @@ use crate::ssh::SshWorkspace;
 use crate::wsl::WslWorkspace;
 
 use super::catalog::{Tool, ToolGroup};
-use super::plan::{InstalledCopy, TargetOs, TargetPlatform};
+use super::plan::{InstalledCopy, NpmFolder, TargetOs, TargetPlatform};
 use super::version::parse_version;
 use super::{EnvironmentKind, ToolId};
 
@@ -26,7 +26,7 @@ const PROBE_OUTPUT_LIMIT: usize = 1024 * 1024;
 
 /// Keeps the tools from looking for updates, starting servers or sending statistics when they
 /// are only asked for their version. Each is documented by its tool.
-const QUIET: [(&str, &str); 7] = [
+const QUIET: [(&str, &str); 8] = [
     ("DO_NOT_TRACK", "1"),
     ("GC_DISABLE_USAGE_METRICS", "1"),
     ("DOLT_DISABLE_VERSION_CHECKS", "1"),
@@ -34,6 +34,7 @@ const QUIET: [(&str, &str); 7] = [
     ("DISABLE_AUTOUPDATER", "1"),
     ("CLAUDE_FLOW_AUTO_UPDATE", "false"),
     ("REX_AUTOSTART", "0"),
+    ("npm_config_update_notifier", "false"),
 ];
 
 /// Search path for looking at tools and for changing them, so that both see the
@@ -100,14 +101,27 @@ const REMOTE_PROBE_SCRIPT: &str = r#"
 printf 'UNAME_S=%s\n' "$(uname -s)"
 printf 'UNAME_M=%s\n' "$(uname -m)"
 pms=
-for pm in brew npm bun pnpm yarn curl; do
+for pm in brew npm bun pnpm yarn curl apt-get dnf zypper; do
   if command -v "$pm" >/dev/null 2>&1; then pms="$pms $pm"; fi
 done
 printf 'PMS=%s\n' "$pms"
+printf 'HOME=%s\n' "$HOME"
+printf 'USER_ID=%s\n' "$(id -u)"
 
 brief() {
   if command -v timeout >/dev/null 2>&1; then timeout 8 "$@"; else "$@"; fi
 }
+
+# Where `npm install -g` puts tools, and whether it may.
+npm_folder() {
+  prefix=$(brief npm prefix -g 2>/dev/null </dev/null | tail -n 1)
+  prefix=$(cd "$prefix" 2>/dev/null && pwd -P)
+  case $prefix in /*) ;; *) return ;; esac
+  dir=$prefix/lib/node_modules
+  while [ ! -e "$dir" ]; do dir=${dir%/*}; dir=${dir:-/}; done
+  if [ -w "$dir" ]; then printf 'NPM_OK=%s\n' "$prefix"; else printf 'NPM_CLOSED=%s\n' "$prefix"; fi
+}
+if command -v npm >/dev/null 2>&1; then npm_folder; fi
 
 look() {
   id=$1
@@ -129,6 +143,10 @@ look() {
     unset IFS
     file=$dir/$name
     if [ ! -f "$file" ] || [ ! -x "$file" ]; then continue; fi
+    # Without Apple's command line tools this file only opens a window that offers them.
+    if [ "$id" = git ] && [ "$file" = /usr/bin/git ] && [ "$(uname -s)" = Darwin ]; then
+      xcode-select -p >/dev/null 2>&1 || continue
+    fi
     # Other programs are called orca too, such as the screen reader of GNOME, which would
     # begin to speak. So the place counts, and nothing is started to find out.
     if [ "$name" = orca ]; then
@@ -281,6 +299,8 @@ impl ToolProbeResult {
         let version = match id.tool().version_args {
             // The message of a failure can name other versions, such as the one of Node.js.
             Some(_) if answer.failed => None,
+            // Git for Windows is `2.52.0.windows.1`.
+            Some(_) if id == ToolId::Git => parse_version(&said.replace(".windows.", "+windows.")),
             Some(_) => parse_version(said),
             // Homebrew names the folder after the version.
             None => real.as_deref().and_then(cellar_version),
@@ -567,6 +587,9 @@ impl ThisComputer {
                 ("pnpm", &["pnpm"]),
                 ("yarn", &["yarn"]),
                 ("curl", &["curl"]),
+                ("apt-get", &["apt-get"]),
+                ("dnf", &["dnf"]),
+                ("zypper", &["zypper"]),
             ]
         };
         candidates
@@ -579,6 +602,31 @@ impl ThisComputer {
             })
             .map(|(label, _)| (*label).to_owned())
             .collect()
+    }
+
+    /// On Windows npm has a folder that belongs to the user.
+    async fn npm_folder(&self) -> Option<NpmFolder> {
+        if cfg!(windows) || self.os == TargetOs::Windows {
+            return None;
+        }
+        let dirs = self.dirs.iter().chain(&self.more_dirs);
+        let npm = dirs
+            .map(|dir| dir.join("npm"))
+            .find(|npm| is_program(npm))?;
+        let answer = ask(&npm.to_string_lossy(), &["prefix", "-g"]).await;
+        let said = answer.said.lines().last().filter(|_| !answer.failed)?;
+        let path = Path::new(said.trim());
+        let path = dunce::canonicalize(path)
+            .ok()
+            .filter(|_| path.is_absolute())?;
+        let modules = path.join("lib/node_modules");
+        Some(NpmFolder {
+            writable: modules
+                .ancestors()
+                .find(|folder| folder.exists())
+                .is_some_and(may_write),
+            path: path.to_string_lossy().into_owned(),
+        })
     }
 
     async fn probe(&self, tools: &[ToolId]) -> EnvironmentProbe {
@@ -595,15 +643,22 @@ impl ThisComputer {
             let os = self.os;
             looks.spawn(async move { (id, look(id, copies, os).await) });
         }
+        let npm = self.npm_folder().await;
+        let tools = looks.join_all().await.into_iter().collect();
         EnvironmentProbe {
             environment_kind: EnvironmentKind::Local,
             environment_label: format!("This computer ({})", self.os.display_name()),
             platform: TargetPlatform {
-                os: self.os,
-                arch: normalize_arch(std::env::consts::ARCH),
+                root: self.same_as_app && is_administrator(),
+                home: crate::paths::home_dir()
+                    .filter(|_| self.same_as_app)
+                    .map(|home| home.to_string_lossy().into_owned()),
+                node: node_version(&tools),
+                npm,
+                ..TargetPlatform::new(self.os, &normalize_arch(std::env::consts::ARCH))
             },
             package_managers: self.package_managers(),
-            tools: looks.join_all().await.into_iter().collect(),
+            tools,
             processes: processes.filter(|list| !list.is_empty()),
         }
     }
@@ -660,6 +715,35 @@ fn is_windows_mount(dir: &Path) -> bool {
     })
 }
 
+#[cfg(unix)]
+fn may_write(folder: &Path) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(path) = std::ffi::CString::new(folder.as_os_str().as_bytes()) else {
+        return false;
+    };
+    // SAFETY: the path ends with a zero byte, and access only reads it.
+    unsafe { libc::access(path.as_ptr(), libc::W_OK) == 0 }
+}
+
+#[cfg(not(unix))]
+fn may_write(_folder: &Path) -> bool {
+    true
+}
+
+/// Programs start without a password as root. Windows asks in a window of its own.
+fn is_administrator() -> bool {
+    #[cfg(unix)]
+    // SAFETY: geteuid only reads the user of this process.
+    let root = unsafe { libc::geteuid() } == 0;
+    #[cfg(not(unix))]
+    let root = false;
+    root
+}
+
+fn node_version(tools: &HashMap<ToolId, ToolProbeResult>) -> Option<super::version::SemVer> {
+    parse_version(tools.get(&ToolId::Node)?.installed_version.as_deref()?)
+}
+
 async fn look(id: ToolId, copies: Vec<PathBuf>, os: TargetOs) -> ToolProbeResult {
     let mut note = None;
     for path in copies {
@@ -667,6 +751,13 @@ async fn look(id: ToolId, copies: Vec<PathBuf>, os: TargetOs) -> ToolProbeResult
         if id == ToolId::Orca && !is_orca(os, &path) {
             note = Some(other_program_note(id, &shown));
             continue;
+        }
+        // Without Apple's command line tools this file only opens a window that offers them.
+        if id == ToolId::Git && os == TargetOs::MacOs && shown == "/usr/bin/git" {
+            let tools = ask("xcode-select", &["-p"]).await;
+            if tools.failed {
+                continue;
+            }
         }
         // RexOps and others are scripts, which are not started.
         let script = id == ToolId::Rex && start_of(&path).starts_with("#!");
@@ -902,7 +993,7 @@ pub fn parse_remote_probe_output(
         .split_whitespace()
         .map(str::to_owned)
         .collect();
-    let tools = ToolId::ALL
+    let tools: HashMap<ToolId, ToolProbeResult> = ToolId::ALL
         .into_iter()
         .map(|id| {
             let tool_value =
@@ -947,8 +1038,16 @@ pub fn parse_remote_probe_output(
         environment_kind,
         environment_label,
         platform: TargetPlatform {
-            os,
-            arch: normalize_arch(value("UNAME_M").unwrap_or_default()),
+            root: value("USER_ID") == Some("0"),
+            home: value("HOME").map(str::to_owned),
+            node: node_version(&tools),
+            npm: [("NPM_OK", true), ("NPM_CLOSED", false)]
+                .into_iter()
+                .find_map(|(key, writable)| {
+                    let path = value(key)?.to_owned();
+                    Some(NpmFolder { path, writable })
+                }),
+            ..TargetPlatform::new(os, &normalize_arch(value("UNAME_M").unwrap_or_default()))
         },
         package_managers,
         tools,
@@ -1187,6 +1286,49 @@ OTHER_gc=/usr/bin/gc
         assert!(run(&show_path, "wsl").starts_with(&home.at("graphviz")));
     }
 
+    /// Where npm puts tools, whether it may, and the version of Node.js decide about the commands.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_folder_of_npm_is_found_and_tried_everywhere() {
+        use std::os::unix::fs::PermissionsExt;
+        let home = FakeHome::new();
+        home.program("linux/uname", "echo Linux");
+        home.program("bin/npm", &format!("echo {}", home.at("prefix")));
+        home.program("bin/node", "echo v26.15.1");
+        home.write("prefix/lib/other", "");
+        let is_root = is_administrator();
+        for closed in [false, true] {
+            let mode = if closed { 0o555 } else { 0o755 };
+            let lib = home.at("prefix/lib");
+            std::fs::set_permissions(&lib, std::fs::Permissions::from_mode(mode)).unwrap();
+            let output = std::process::Command::new("sh")
+                .args(["-c", &remote_script(&[ToolId::Node]), "beadspec", "ssh"])
+                .env_clear()
+                .env(
+                    "PATH",
+                    format!("{}:{}:/usr/bin:/bin", home.at("linux"), home.at("bin")),
+                )
+                .env("HOME", home.at("home"))
+                .output()
+                .unwrap();
+            let text = String::from_utf8(output.stdout).unwrap();
+            let there = parse_remote_probe_output(&text, EnvironmentKind::Ssh, "box".into());
+            assert_eq!(there.platform.home, Some(home.at("home")));
+            assert_eq!(there.platform.root, is_root);
+            let here = ThisComputer::fake(TargetOs::Linux, vec![home.at("bin").into()]);
+            for probe in [there, here.probe(&[ToolId::Node]).await] {
+                let expected = NpmFolder {
+                    path: home.at("prefix"),
+                    writable: !closed || is_root,
+                };
+                assert_eq!(probe.platform.npm, Some(expected));
+                assert_eq!(probe.platform.node, parse_version("26.15.1"));
+            }
+        }
+        let open = std::fs::Permissions::from_mode(0o755);
+        std::fs::set_permissions(home.at("prefix/lib"), open).unwrap();
+    }
+
     #[cfg(unix)]
     #[tokio::test]
     async fn this_computer_is_read_by_the_same_rules_as_another_one() {
@@ -1225,6 +1367,9 @@ OTHER_gc=/usr/bin/gc
             | ToolId::T3code
             | ToolId::Paseo
             | ToolId::Orca => ("1.17.4", "1.17.4"),
+            ToolId::Node => ("v26.15.1", "26.15.1"),
+            ToolId::Git => ("git version 2.52.0.windows.1", "2.52.0"),
+            ToolId::Brew => ("Homebrew 5.0.6\nHomebrew/homebrew-core (git revision 1a2b3c4d5e6; last commit 2026-12-20)", "5.0.6"),
             // It is not started, so its folder tells the version.
             ToolId::Paradev => return None,
         })
@@ -1553,6 +1698,87 @@ OTHER_gc=/usr/bin/gc
             home.write("policy", &versions.replace("CANDIDATE", candidate));
             assert_eq!(owner(), expected, "{candidate}");
         }
+    }
+
+    /// Multi-arch apt packages, merged /bin paths, ignored /usr/local paths, and disabled dnf
+    /// sections with `enabled=0` before or after `baseurl` all resolve the right authority.
+    #[cfg(unix)]
+    #[test]
+    fn owner_script_handles_multiarch_usrmerge_local_and_disabled_repos() {
+        let home = FakeHome::new();
+        for name in ["sh", "cat", "sed", "awk", "head", "tr"] {
+            let real = ["/usr/bin", "/bin"].map(|dir| Path::new(dir).join(name));
+            let real = real.into_iter().find(|path| path.exists()).unwrap();
+            std::fs::create_dir_all(home.at("bin")).unwrap();
+            std::os::unix::fs::symlink(real, home.at(&format!("bin/{name}"))).unwrap();
+        }
+        let owner_for = |file: &str| {
+            let script = OWNER_SCRIPT
+                .replace("/etc/yum.repos.d", &home.at("repos"))
+                .replace("/etc/zypp/repos.d", &home.at("zypp"));
+            let output = std::process::Command::new(home.at("bin/sh"))
+                .current_dir(home.at("."))
+                .args(["-c", &format!("set -f\n{script}owner_of '{file}'")])
+                .env_clear()
+                .env("PATH", home.at("bin"))
+                .output()
+                .unwrap();
+            String::from_utf8(output.stdout).unwrap().trim().to_owned()
+        };
+
+        // /usr/local and home directories never belong to a distro package manager.
+        home.program("bin/rpm", "printf should-not-run");
+        assert_eq!(owner_for("/usr/local/bin/node"), "");
+        assert_eq!(owner_for("/home/dev/.local/bin/node"), "");
+
+        // dnf repo with enabled=0 BEFORE baseurl is skipped; enabled repo with mirrorlist is kept.
+        home.program("bin/rpm", "printf nodejs");
+        home.write(
+            "repos/nodesource.repo",
+            "[disabled-before]\nenabled = 0\nbaseurl = https://deb.nodesource.com/old\n\n\
+             [nodesource]\nenabled=1\nbaseurl=https://rpm.nodesource.com/pub_24.x/nodistro/rpm\n\n\
+             [fedora]\nmirrorlist = https://mirrors.fedoraproject.org/mirrorlist\n",
+        );
+        assert_eq!(
+            owner_for("/usr/bin/node"),
+            "dnf:nodejs https://rpm.nodesource.com/pub_24.x/nodistro/rpm https://mirrors.fedoraproject.org/mirrorlist"
+        );
+
+        // apt multi-arch name (`nodejs:amd64`) and usrmerge (`/bin/git` fallback for `/usr/bin/git`).
+        home.program(
+            "bin/dpkg-query",
+            "case \"$2\" in\n\
+               /usr/bin/node) echo 'nodejs:amd64: /usr/bin/node' ;;\n\
+               /bin/git) echo 'git: /bin/git' ;;\n\
+               *) exit 1 ;;\n\
+             esac",
+        );
+        home.program(
+            "bin/apt-cache",
+            "case \"$2\" in\n\
+               nodejs) cat policy-node ;;\n\
+               git) cat policy-git ;;\n\
+             esac",
+        );
+        home.write(
+            "policy-node",
+            "nodejs:\n  Installed: 24.12.0-1nodesource1\n  Candidate: 24.12.0-1nodesource1\n  Version table:\n\
+             *** 24.12.0-1nodesource1 500\n        500 https://deb.nodesource.com/node_24.x nodistro/main amd64 Packages\n        100 /var/lib/dpkg/status\n\
+                 18.19.1+dfsg-6ubuntu5 500\n        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages\n",
+        );
+        home.write(
+            "policy-git",
+            "git:\n  Installed: 1:2.43.0-1ubuntu7\n  Candidate: 1:2.43.0-1ubuntu7\n  Version table:\n\
+             *** 1:2.43.0-1ubuntu7 500\n        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages\n        100 /var/lib/dpkg/status\n",
+        );
+        assert_eq!(
+            owner_for("/usr/bin/node"),
+            "apt:nodejs https://deb.nodesource.com/node_24.x"
+        );
+        assert_eq!(
+            owner_for("/usr/bin/git"),
+            "apt:git http://archive.ubuntu.com/ubuntu"
+        );
     }
 
     /// `ps` prints one line without a sign where the program ends.

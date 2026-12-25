@@ -20,12 +20,13 @@ interface Props {
   result?: ToolActionResult
   error?: string
   onOpen: (action: ToolActionKind | null) => void
+  onSetup?: (toolId: string) => void
   onRun: (plan: ToolActionPlan) => void
   onStop: () => void
   onDismiss: () => void
 }
 
-export function ToolRow({ tool, report, pending, running, stopping, busy, result, error, onOpen, onRun, onStop, onDismiss }: Props) {
+export function ToolRow({ tool, report, pending, running, stopping, busy, result, error, onOpen, onSetup, onRun, onStop, onDismiss }: Props) {
   const badge = STATUS_BADGE[tool.status]
   const wantsUpdate = hasUpdate(tool) || tool.status === 'outdated_unsupported'
   const { install, update, uninstall, restore } = tool.plans
@@ -58,8 +59,14 @@ export function ToolRow({ tool, report, pending, running, stopping, busy, result
           {!tool.installed && install.supported && (
             <Button variant="primary" size="sm" disabled={busy} aria-label={`Install ${tool.name}`} onClick={() => onOpen('install')}>Install</Button>
           )}
+          {!tool.installed && !install.supported && install.needs_first && onSetup && (
+            <Button variant="secondary" size="sm" disabled={busy} aria-label={`Set up ${tool.name}`} onClick={() => onSetup(tool.id)}>Set up…</Button>
+          )}
           {tool.installed && wantsUpdate && update.supported && (
             <Button variant="primary" size="sm" disabled={busy} aria-label={`Update ${tool.name}`} onClick={() => onOpen('update')}>Update</Button>
+          )}
+          {tool.installed && wantsUpdate && !update.supported && update.needs_first && onSetup && (
+            <Button variant="secondary" size="sm" disabled={busy} aria-label={`Set up ${tool.name}`} onClick={() => onSetup(tool.id)}>Set up…</Button>
           )}
           {tool.installed && restore && (
             <Button variant="ghost" size="sm" disabled={busy} aria-label={`Go back to ${tool.name} ${tool.previous_version}`} onClick={() => onOpen('restore')}>

@@ -496,6 +496,8 @@ export const commands = {
 	inspectTools: (targetPath: string | null, check: LatestCheck, options?: InvokeOptions) => typedError<ToolsEnvironmentReport, string>(__TAURI_INVOKE("inspect_tools", { targetPath, check }, options)),
 	/** Whether there is a newer version of BeadSpec+, and what it changes. */
 	checkAppRelease: (check: LatestCheck, options?: InvokeOptions) => typedError<AppRelease, string>(__TAURI_INVOKE("check_app_release", { check }, options)),
+	/** The commands that install the named tools and what they need, in the right order. */
+	planToolSetup: (targetPath: string | null, toolIds: string[], options?: InvokeOptions) => typedError<ToolSetup, string>(__TAURI_INVOKE("plan_tool_setup", { targetPath, toolIds }, options)),
 	/**
 	 * Install, update, restore or remove one tool. Only the command that the user
 	 * agreed to is run; any other command is refused.
@@ -6700,6 +6702,32 @@ export type SetupFile = {
 	action: string,
 };
 
+export type SetupStep_Deserialize = {
+	tool_id: string,
+	name: string,
+	action: ToolActionKind,
+	/**  The names of the tools that cannot be installed without this one. */
+	needed_for: string[],
+	/**  The ids of the steps that have to be done first. */
+	after: string[],
+	plan: ToolActionPlan_Deserialize,
+	install_help: string,
+	warnings: UpdateWarning[],
+};
+
+export type SetupStep = {
+	tool_id: string,
+	name: string,
+	action: ToolActionKind,
+	/**  The names of the tools that cannot be installed without this one. */
+	needed_for: string[],
+	/**  The ids of the steps that have to be done first. */
+	after: string[],
+	plan: ToolActionPlan,
+	install_help: string,
+	warnings: UpdateWarning[],
+};
+
 export type SharedItem_Deserialize = {
 	pieces: number[],
 	state: ItemState,
@@ -7303,6 +7331,8 @@ export type ToolActionPlan_Deserialize = {
 	command_preview: string,
 	/**  An official command that BeadSpec+ does not run, for a terminal. */
 	manual_command?: string | null,
+	/**  The id of the tool that has to be installed or updated before this is possible. */
+	needs_first?: string | null,
 	notes: string[],
 };
 
@@ -7314,6 +7344,8 @@ export type ToolActionPlan = {
 	command_preview: string,
 	/**  An official command that BeadSpec+ does not run, for a terminal. */
 	manual_command: string | null,
+	/**  The id of the tool that has to be installed or updated before this is possible. */
+	needs_first: string | null,
 	notes: string[],
 };
 
@@ -7353,7 +7385,23 @@ export type ToolGroup =
 /**  The tools that BeadSpec+ shows the data of. */
 "core" | 
 /**  Programs that these tools or single views use. */
-"helper" | "agent" | "agent_environment";
+"helper" | 
+/**  Programs that are needed to install or run the others. */
+"requirement" | "agent" | "agent_environment";
+
+export type ToolSetup_Deserialize = {
+	environment_label: string,
+	read_only: boolean,
+	/**  Empty when nothing is missing. */
+	steps: SetupStep_Deserialize[],
+};
+
+export type ToolSetup = {
+	environment_label: string,
+	read_only: boolean,
+	/**  Empty when nothing is missing. */
+	steps: SetupStep[],
+};
 
 export type ToolStatusKind = 
 /**  Installed, but its version or the newest version is not known. */

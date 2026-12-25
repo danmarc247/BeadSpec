@@ -79,6 +79,9 @@ const EVERY_TOOL: &str =
     "src/tools/probe.rs::every_tool_is_found_missing_too_old_and_broken_in_the_same_way_everywhere";
 const NO_ANSWER: &str =
     "src/tools/probe.rs::a_tool_that_gives_no_answer_is_told_from_one_that_fails";
+const NEEDED_FIRST: &str = "src/tools/plan.rs::what_other_tools_need_is_installed_or_explained";
+const SET_UP_ALL: &str =
+    "tests/ui/tools.ui.ts::Set up all shows every command first, then runs them in order";
 const TIMEOUT: [&str; 2] = [
     "src/bd/runner.rs::a_timeout_names_the_program_and_how_long_it_had",
     "src/bd/runner.rs::spawn_managed_times_out_and_kills_child",
@@ -432,12 +435,14 @@ fn contracts() -> Vec<Contract> {
                 (&[Wsl], Proof::Tests(&[WSL_PROBE])),
             ],
         ),
-        contract(
-            vec![Other("git")],
+        managed_contract(
+            vec![Tool("git")],
             vec![
                 (
                     &[Missing],
                     Proof::Tests(&[
+                        EVERY_TOOL,
+                        NEEDED_FIRST,
                         "src/traceability/tests.rs::places_without_history_are_explained",
                         "src/agent_env/open.rs::a_worktree_needs_git_and_an_issue_id_as_its_name",
                     ]),
@@ -463,7 +468,6 @@ fn contracts() -> Vec<Contract> {
                     Proof::Tests(&[PARTS_OFF, "tests/ui/modular.ui.ts::manager mode shows no Git details in any view and never asks Git or GitNexus"]),
                 ),
                 (&[Timeout], Proof::Tests(&TIMEOUT)),
-                (&[Install, Update, Remove], Proof::None("Every developer computer has git, so BeadSpec+ does not manage it.")),
                 (
                     &[Interface],
                     Proof::Tests(&[
@@ -473,6 +477,41 @@ fn contracts() -> Vec<Contract> {
                 ),
                 (&[Windows], Proof::Tests(&["src/traceability/tests.rs::paths_work_when_the_project_is_a_subfolder"])),
                 (&[Wsl], Proof::Tests(&["src/traceability/tests.rs::an_ssh_project_gets_the_same_arguments_and_protection", WSL_ARGUMENTS])),
+            ],
+        ),
+        managed_contract(
+            vec![Tool("node")],
+            vec![
+                (&[Missing], Proof::Tests(&[EVERY_TOOL, NEEDED_FIRST, "src/tools/setup.rs::a_new_ubuntu_gets_nodejs_before_npm_tools_and_needs_no_password"])),
+                (
+                    &[TooOld],
+                    Proof::Tests(&[
+                        "src/tools/setup.rs::a_nodejs_that_is_too_old_is_dealt_with_first",
+                        "src/tools/catalog.rs::a_tool_fits_the_versions_of_nodejs_that_its_maker_names",
+                    ]),
+                ),
+                (&[Broken], Proof::Tests(&[EVERY_TOOL])),
+                (&[Works], Proof::Tests(&[EVERY_TOOL, "src/tools/plan.rs::npm_changes_only_folders_that_it_may_write_to"])),
+                (&[Off], Proof::None("BeadSpec+ never starts it by itself. It is only looked for with the other tools.")),
+                (&[Failure], Proof::Tests(&["src/tools/plan.rs::nodejs_is_unpacked_only_when_the_checksum_is_right"])),
+                (&[Timeout], Proof::Tests(&[NO_ANSWER])),
+                (&[Interface], Proof::Tests(&[SET_UP_ALL])),
+                (&[Windows], Proof::Tests(&[SHIM, NEEDED_FIRST])),
+                (&[Wsl], Proof::Tests(&[WSL_PROBE])),
+            ],
+        ),
+        managed_contract(
+            vec![Tool("brew")],
+            vec![
+                (&[Missing], Proof::Tests(&[EVERY_TOOL, NEEDED_FIRST, "src/tools/setup.rs::everything_waits_for_homebrew_when_gas_city_needs_it"])),
+                (&[TooOld], Proof::None("Homebrew updates itself whenever it installs or updates a tool.")),
+                (&[Broken, Works], Proof::Tests(&[EVERY_TOOL])),
+                (&[Off], Proof::None("It is only started for a command that the person agreed to.")),
+                (&[Failure], Proof::Tests(&["src/tools/setup.rs::the_administrator_needs_no_terminal_but_cannot_use_homebrew"])),
+                (&[Timeout], Proof::Tests(&[NO_ANSWER])),
+                (&[Interface], Proof::Tests(&[SET_UP_ALL])),
+                (&[Windows], Proof::None("Homebrew has no Windows version, so it is not listed there.")),
+                (&[Wsl], Proof::Tests(&[WSL_PROBE])),
             ],
         ),
         managed_contract(

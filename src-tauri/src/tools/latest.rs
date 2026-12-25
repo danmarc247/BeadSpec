@@ -33,6 +33,8 @@ pub enum Source {
         prefix: &'static str,
     },
     Winget(&'static str),
+    /// The newest version of Node.js with long-term support.
+    NodeLts,
     Scoop {
         bucket: &'static str,
         app: &'static str,
@@ -46,6 +48,7 @@ pub struct Endpoints {
     pub brew: String,
     pub github_api: String,
     pub github_raw: String,
+    pub node: String,
 }
 
 impl Default for Endpoints {
@@ -55,6 +58,7 @@ impl Default for Endpoints {
             brew: "https://formulae.brew.sh/api".into(),
             github_api: "https://api.github.com".into(),
             github_raw: "https://raw.githubusercontent.com".into(),
+            node: "https://nodejs.org/dist".into(),
         }
     }
 }
@@ -68,6 +72,7 @@ impl Source {
             Self::Cask(name) => format!("cask:{name}"),
             Self::Github { repo, .. } => format!("github:{repo}"),
             Self::Winget(id) => format!("winget:{id}"),
+            Self::NodeLts => "node:lts".into(),
             Self::Scoop { bucket, app } => format!("scoop:{bucket}/{app}"),
         }
     }
@@ -84,6 +89,7 @@ impl Source {
                 id[..1].to_ascii_lowercase(),
                 id.replace('.', "/")
             ),
+            Self::NodeLts => format!("{}/index.json", at.node),
             Self::Scoop { bucket, app } => format!(
                 "{}/ScoopInstaller/{bucket}/master/bucket/{app}.json",
                 at.github_raw
@@ -102,6 +108,12 @@ impl Source {
                 let tag = text(&body["tag_name"])?;
                 parse_version(tag.strip_prefix(prefix).unwrap_or(&tag))
             }
+            // The newest version is the first one. `lts` is a name, or false.
+            Self::NodeLts => body
+                .as_array()?
+                .iter()
+                .find(|entry| entry["lts"].is_string())
+                .and_then(|entry| parse_version(entry["version"].as_str()?)),
             // One folder for each version.
             Self::Winget(_) => body
                 .as_array()?
@@ -444,6 +456,7 @@ pub(super) mod tests {
                     brew: format!("{base}/brew"),
                     github_api: format!("{base}/api"),
                     github_raw: format!("{base}/raw"),
+                    node: format!("{base}/node"),
                 },
                 requests,
                 server,
@@ -462,7 +475,11 @@ pub(super) mod tests {
     }
 
     /// Shortened answers of the real lists from 2026-12-23.
-    const ANSWERS: [(&str, &str); 6] = [
+    const ANSWERS: [(&str, &str); 7] = [
+        (
+            "/node/index.json",
+            r#"[{"version":"v27.1.0","lts":false},{"version":"v26.15.1","lts":"Newest"},{"version":"v24.12.0","lts":"Krypton"}]"#,
+        ),
         (
             "/npm/@openai/codex/latest",
             r#"{"name":"@openai/codex","version":"0.180.0"}"#,
@@ -514,6 +531,7 @@ pub(super) mod tests {
                 "2.0.23",
             ),
             (Source::Winget("GitHub.cli"), "2.108.0"),
+            (Source::NodeLts, "26.15.1"),
             (
                 Source::Scoop {
                     bucket: "Main",
@@ -577,7 +595,7 @@ pub(super) mod tests {
             first.look_up_at([CODEX].into(), LatestCheck::Now, 0).await;
 
             let refusing =
-                MockLists::start(&[("/npm/@openai/codex/latest", refusal), ANSWERS[1]]).await;
+                MockLists::start(&[("/npm/@openai/codex/latest", refusal), ANSWERS[2]]).await;
             let book = book(&refusing);
             // The next hour tries again.
             for (requests, now) in [(1, 5 * DAY_MS), (2, 5 * DAY_MS + HOUR)] {
@@ -620,7 +638,8 @@ pub(super) mod tests {
             npm: closed.clone(),
             brew: closed.clone(),
             github_api: closed.clone(),
-            github_raw: closed,
+            github_raw: closed.clone(),
+            node: closed,
         };
         let book = VersionBook::new(Some(folder.path().into()), offline);
         let known = book

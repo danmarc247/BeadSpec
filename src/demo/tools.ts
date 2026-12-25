@@ -1,5 +1,5 @@
 import type {
-  AppRelease, ConfirmedAction, InstallMethod, LatestCheck, ToolActionKind, ToolActionPlan, ToolActionResult, ToolGroup, ToolStatus,
+  AppRelease, ConfirmedAction, InstallMethod, LatestCheck, SetupStep, ToolActionKind, ToolActionPlan, ToolActionResult, ToolGroup, ToolSetup, ToolStatus,
   ToolsEnvironmentReport, UpdateWarning,
 } from '../bindings'
 import { emit } from '@tauri-apps/api/event'
@@ -7,19 +7,20 @@ import { NOW } from './data'
 import { fail } from './ipc'
 import type { DemoOptions } from './options'
 
-function demoEnvironmentLabel(targetPath: string | null): string {
+function demoEnvironmentLabel(targetPath: string | null, readOnly = true): string {
+  const suffix = readOnly ? ' (read-only)' : ' (nothing is really run)'
   if (targetPath?.startsWith('ssh://')) {
     const rest = targetPath.slice('ssh://'.length)
     const host = rest.split('/')[0] || 'remote'
-    return `Demo · SSH · ${host} (read-only)`
+    return `Demo · SSH · ${host}${suffix}`
   }
   if (targetPath && (targetPath.startsWith('\\\\wsl.localhost\\') || targetPath.startsWith('wsl://'))) {
     const distro = targetPath.startsWith('wsl://')
       ? targetPath.slice('wsl://'.length).split('/')[0]
       : targetPath.slice('\\\\wsl.localhost\\'.length).split('\\')[0]
-    return `Demo · WSL · ${distro || 'Ubuntu'} (read-only)`
+    return `Demo · WSL · ${distro || 'Ubuntu'}${suffix}`
   }
-  return 'Demo (read-only)'
+  return `Demo${suffix}`
 }
 
 interface DemoTool {
@@ -32,7 +33,7 @@ interface DemoTool {
   home: string
   path?: string
   version?: string
-  latest: string
+  latest?: string
   minimum?: string
   method: InstallMethod
   label: string
@@ -45,12 +46,17 @@ interface DemoTool {
   running?: string
   warnings?: UpdateWarning[]
   previous?: string
+  /** Tool id needed first when installing without its package manager. */
+  needsFirst?: string
 }
 
 const KEPT = 'This removes only the program. Your projects, issues, plans and settings stay.'
 const BREW_KEPT = 'Homebrew also removes programs that it installed only for this one, which can include Beads (bd) and Dolt.'
 const CAN_GO_BACK = 'BeadSpec+ can install the old version again afterwards.'
 const CANNOT_GO_BACK = 'BeadSpec+ cannot go back to the old version of this copy.'
+const DEMO_NODE_SCRIPT = 'curl -fsSL https://nodejs.org/dist/index.tab # installs Node.js LTS into ~/.local'
+const DEMO_BEADS_SCRIPT = 'set -o pipefail; curl -fsSL https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh | bash'
+const DEMO_BREW_INSTALL = '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
 
 const brew = (name: string) => ({
   method: 'homebrew' as const, label: 'Homebrew',
@@ -62,7 +68,7 @@ const npm = (name: string, previous?: string) => ({
 })
 
 const OPENSPEC_ALONE: ToolActionPlan = {
-  action: 'install', supported: true, method: 'own', method_label: 'Its own installer', manual_command: null,
+  action: 'install', supported: true, method: 'own', method_label: 'Its own installer', manual_command: null, needs_first: null,
   command_preview: 'set -o pipefail; curl -fsSL https://openspec.dev/cli/install.sh | sh',
   notes: ['The program needs no Node.js and no administrator rights.'],
 }
@@ -83,7 +89,7 @@ const TOOLS: readonly DemoTool[] = [
   {
     id: 'gc', name: 'Gas City', binary: 'gc', group: 'core', home: 'gastownhall/gascity', ...brew('gascity'),
     description: 'Runs coding agents that work on your issues. Optional.',
-    path: '/opt/homebrew/bin/gc', version: '1.5.3', latest: '1.5.3',
+    path: '/opt/homebrew/bin/gc', version: '1.5.3', latest: '1.5.3', needsFirst: 'brew',
     running: 'Gas City is running. Its agents can be working on issues, and the update can interrupt them.',
     notes: {
       update: ['Homebrew also updates Beads (bd) when needed. Run `gc start` for each city afterwards.'],
@@ -93,7 +99,7 @@ const TOOLS: readonly DemoTool[] = [
   {
     id: 'gitnexus', name: 'GitNexus', binary: 'gitnexus', group: 'core', home: 'abhigyanpatwari/GitNexus', ...npm('gitnexus'),
     description: 'Maps your code, to show what a change can affect. Optional.',
-    path: '/opt/homebrew/bin/gitnexus', version: '1.6.12', latest: '1.6.12', minimum: '1.6.5',
+    path: '/opt/homebrew/bin/gitnexus', version: '1.6.12', latest: '1.6.12', minimum: '1.6.5', needsFirst: 'node',
     notes: {
       install: ['Uses about 1.9 GB of disk space and needs Node.js 22.18 or 24.11 and newer.'],
       update: ['Uses about 1.9 GB of disk space and needs Node.js 22.18 or 24.11 and newer.'],
@@ -112,7 +118,23 @@ const TOOLS: readonly DemoTool[] = [
   {
     id: 'ruflo', name: 'Ruflo', binary: 'ruflo', group: 'helper', home: 'ruvnet/ruflo', ...npm('ruflo', '3.87.0'),
     description: 'Keeps notes of coding agents. BeadSpec+ shows them in Memory.',
-    path: '/opt/homebrew/bin/ruflo', version: '3.88.1', latest: '3.88.1',
+    path: '/opt/homebrew/bin/ruflo', version: '3.88.1', latest: '3.88.1', needsFirst: 'node',
+  },
+  {
+    id: 'node', name: 'Node.js', binary: 'node', group: 'requirement', home: 'nodejs/node', ...brew('node'),
+    description: 'Runs OpenSpec, GitNexus and other tools, and installs them with npm.',
+    path: '/opt/homebrew/bin/node', version: '24.12.0', latest: '24.12.0',
+  },
+  {
+    id: 'git', name: 'Git', binary: 'git', group: 'requirement', home: 'git/git', ...brew('git'),
+    description: 'Keeps the history of the project. Beads, Gas City and the Code changes tab use it.',
+    path: '/opt/homebrew/bin/git', version: '2.52.0',
+  },
+  {
+    id: 'brew', name: 'Homebrew', binary: 'brew', group: 'requirement', home: 'Homebrew/brew', method: 'unknown', label: 'By hand',
+    description: 'Installs Gas City with the programs it needs, and many other tools. For macOS and Linux.',
+    path: '/opt/homebrew/bin/brew', version: '5.0.6',
+    selfUpdate: 'Homebrew updates itself when it installs or updates a tool.',
   },
   {
     id: 'claude_code', name: 'Claude Code', binary: 'claude', group: 'agent', home: 'anthropics/claude-code', method: 'own', label: 'Its own update command',
@@ -158,7 +180,14 @@ export function demoInstallOf(id: 't3code' | 'herdr' | 'orca'): { path: string; 
   return { path, version }
 }
 
-function planOf(tool: DemoTool, action: ToolActionKind): ToolActionPlan {
+function planOf(tool: DemoTool, action: ToolActionKind, missingNode = false): ToolActionPlan {
+  if (action === 'install' && missingNode && tool.needsFirst === 'node') {
+    return {
+      action, supported: false, method: 'unknown', method_label: 'By hand', command_preview: '',
+      manual_command: null, needs_first: 'node',
+      notes: [`${tool.name} needs Node.js, which was not found here with npm.`],
+    }
+  }
   const command = tool.commands?.[action]
   const canGoBack = tool.method === 'npm'
   const notes = command
@@ -170,13 +199,15 @@ function planOf(tool: DemoTool, action: ToolActionKind): ToolActionPlan {
     : [action === 'update' && tool.byHand ? tool.byHand[0] : `This copy came from the tool's own installer (${tool.path ?? tool.binary}). See https://github.com/${tool.home}.`]
   return {
     action, supported: command !== undefined, method: tool.method, method_label: tool.label, command_preview: command ?? '',
-    manual_command: action === 'update' && tool.byHand ? tool.byHand[1] : null, notes,
+    manual_command: action === 'update' && tool.byHand ? tool.byHand[1] : null,
+    needs_first: null,
+    notes,
   }
 }
 
-function statusOf(tool: DemoTool, check: LatestCheck): ToolStatus {
+function statusOf(tool: DemoTool, check: LatestCheck, missingNode = false): ToolStatus {
   const installed = tool.version !== undefined
-  const latest = check === 'known' ? null : tool.latest
+  const latest = check === 'known' ? null : tool.latest ?? null
   const tooOld = installed && tool.id === 'gitnexus' && tool.version !== tool.latest
   const update = latest !== null && installed && tool.version !== latest
   const warnings: UpdateWarning[] = tool.running ? [{ kind: 'running', text: tool.running }] : []
@@ -198,7 +229,7 @@ function statusOf(tool: DemoTool, check: LatestCheck): ToolStatus {
     update_warnings: installed ? warnings : [],
     previous_version: installed ? tool.previous ?? null : null,
     plans: {
-      install: planOf(tool, 'install'),
+      install: planOf(tool, 'install', missingNode),
       other_installs: tool.id === 'openspec' ? [OPENSPEC_ALONE] : [],
       update: planOf(tool, 'update'),
       uninstall: planOf(tool, 'uninstall'),
@@ -218,6 +249,7 @@ export function buildDemoToolsReport(
   const tools = TOOLS
     .map(tool => tool.id === 'gitnexus' ? { ...tool, version: gitnexusVersion } : tool)
     .map(tool => tool.id in versions ? { ...tool, version: versions[tool.id] } : tool)
+  const missingNode = tools.find(tool => tool.id === 'node')?.version === undefined
   return {
     environment_kind: 'demo',
     environment_label: demoEnvironmentLabel(targetPath),
@@ -225,9 +257,9 @@ export function buildDemoToolsReport(
     read_only: true,
     os: 'macos',
     arch: 'arm64',
-    package_managers: ['brew', 'npm', 'curl'],
+    package_managers: missingNode ? ['curl', 'apt-get'] : ['brew', 'npm', 'curl'],
     latest_checked_at: check === 'known' ? null : NOW,
-    tools: tools.map(tool => statusOf(tool, check)),
+    tools: tools.map(tool => statusOf(tool, check, missingNode)),
   }
 }
 
@@ -263,12 +295,14 @@ const NPM_FAILURE = [
 ].join('\n')
 
 /**
- * `failing`, `working` and `lost` pretend to run commands. With `working`, only the update of
- * OpenSpec fails. With `lost`, the connection breaks off after the first command, until the next try.
+ * `failing`, `working`, `lost` and `setup` pretend to run commands. With `working`, only the
+ * update of OpenSpec fails. With `lost`, the connection breaks off after the first command, until
+ * the next try. With `setup`, Node.js, Beads, OpenSpec and GitNexus start missing and install in order.
  */
 export function createToolsHandlers({ tools: mode, update, gitnexus, openspec, gascity, ruflo }: Pick<DemoOptions, 'tools' | 'update' | 'gitnexus' | 'openspec' | 'gascity' | 'ruflo'>) {
   const isMissing = (id: string) =>
-    (id === 'gc' ? gascity === 'not-installed' : mode === 'missing')
+    (mode === 'setup' && ['node', 'bd', 'openspec', 'gitnexus'].includes(id))
+    || (id === 'gc' ? gascity === 'not-installed' : mode === 'missing' && !['node', 'git', 'brew'].includes(id))
     || (id === 'openspec' && openspec === 'off')
     || (id === 'ruflo' && ruflo === 'off')
   const versions: Record<string, string | undefined> =
@@ -276,14 +310,115 @@ export function createToolsHandlers({ tools: mode, update, gitnexus, openspec, g
   let checked = false
   let connection: 'open' | 'used' | 'lost' = 'open'
   const LOST = 'The connection to the computer of the project was lost.'
+  const readOnly = mode === 'preview' || mode === 'missing'
   const report = (targetPath: string | null, check: LatestCheck): ToolsEnvironmentReport => {
     // Like the app, the demo keeps what it was told.
     checked ||= check !== 'known'
     const preview = buildDemoToolsReport(targetPath, checked ? 'now' : 'known', gitnexus, versions)
-    return mode === 'preview' || mode === 'missing'
+    return readOnly
       ? preview
-      : { ...preview, read_only: false, environment_label: 'Demo (nothing is really run)' }
+      : { ...preview, read_only: false, environment_label: demoEnvironmentLabel(targetPath, false) }
   }
+  const buildSetup = (targetPath: string | null, toolIds: string[]): ToolSetup => {
+    const current = report(targetPath, 'known')
+    const byId = new Map(current.tools.map(tool => [tool.id, tool]))
+    const open = ['brew', 'git', 'node', ...current.tools.map(tool => tool.id)]
+      .filter((id, index, all) => all.indexOf(id) === index && toolIds.includes(id))
+      .map(id => byId.get(id))
+      .filter((tool): tool is ToolStatus => tool !== undefined && (!tool.installed || tool.status === 'outdated_unsupported'))
+
+    const steps: SetupStep[] = []
+    const added = new Set<string>()
+    const nodeMissing = !byId.get('node')?.installed
+    const brewMissing = !byId.get('brew')?.installed
+
+    if (brewMissing && open.some(tool => tool.id === 'gc')) {
+      const brewTool = byId.get('brew')!
+      steps.push({
+        tool_id: 'brew',
+        name: brewTool.name,
+        action: 'install',
+        needed_for: ['Gas City'],
+        after: [],
+        plan: {
+          action: 'install', supported: false, method: 'unknown', method_label: 'By hand',
+          command_preview: '', manual_command: DEMO_BREW_INSTALL, needs_first: null,
+          notes: ['Homebrew\'s installer asks for an administrator password, which cannot be typed in BeadSpec+. Run this command in a terminal there, then check again.'],
+        },
+        install_help: brewTool.install_help,
+        warnings: [],
+      })
+      added.add('brew')
+    }
+
+    const npmTools = open.filter(tool => tool.id === 'gitnexus' || tool.id === 'ruflo')
+    if (nodeMissing && npmTools.length > 0) {
+      const nodeTool = byId.get('node')!
+      steps.push({
+        tool_id: 'node',
+        name: nodeTool.name,
+        action: 'install',
+        needed_for: npmTools.map(tool => tool.name),
+        after: added.has('brew') ? ['brew'] : [],
+        plan: {
+          action: 'install', supported: true,
+          method: added.has('brew') ? 'homebrew' : 'binary',
+          method_label: added.has('brew') ? 'Homebrew' : 'Direct download',
+          command_preview: added.has('brew') ? 'brew install node' : DEMO_NODE_SCRIPT,
+          manual_command: null, needs_first: null,
+          notes: added.has('brew')
+            ? []
+            : ['This downloads the newest version of Node.js with long-term support from nodejs.org and unpacks it into .local in your home folder.'],
+        },
+        install_help: nodeTool.install_help,
+        warnings: [],
+      })
+      added.add('node')
+    }
+
+    for (const tool of open) {
+      if (steps.some(step => step.tool_id === tool.id)) continue
+      const action: ToolActionKind = tool.installed ? 'update' : 'install'
+      let plan = action === 'install' ? tool.plans.install : tool.plans.update
+      let after: string[] = []
+      if (action === 'install' && tool.id === 'bd' && mode === 'setup') {
+        plan = {
+          action: 'install', supported: true, method: 'binary', method_label: 'Direct download',
+          command_preview: DEMO_BEADS_SCRIPT, manual_command: null, needs_first: null,
+          notes: ['This downloads a script from the Beads project on GitHub and runs it straight away.'],
+        }
+      } else if (action === 'install' && tool.id === 'openspec' && mode === 'setup') {
+        plan = OPENSPEC_ALONE
+      } else if (action === 'install' && (tool.id === 'gitnexus' || tool.id === 'ruflo') && added.has('node')) {
+        const pkg = tool.id === 'gitnexus' ? 'gitnexus' : 'ruflo'
+        plan = {
+          action: 'install', supported: true, method: 'npm', method_label: 'npm',
+          command_preview: `npm install -g ${pkg}@latest`, manual_command: null, needs_first: null,
+          notes: tool.plans.install.notes,
+        }
+        after = ['node']
+      } else if (action === 'install' && tool.id === 'gc' && added.has('brew')) {
+        after = ['brew']
+      }
+      steps.push({
+        tool_id: tool.id,
+        name: tool.name,
+        action,
+        needed_for: [],
+        after,
+        plan,
+        install_help: tool.install_help,
+        warnings: tool.installed ? tool.update_warnings : [],
+      })
+    }
+
+    return {
+      environment_label: current.environment_label,
+      read_only: current.read_only,
+      steps,
+    }
+  }
+
   let releaseChecked = false
   let isDownloadStopped = false
   return {
@@ -297,6 +432,10 @@ export function createToolsHandlers({ tools: mode, update, gitnexus, openspec, g
     checkAppRelease: (check: LatestCheck) => {
       releaseChecked ||= check !== 'known'
       return buildDemoAppRelease(releaseChecked ? 'now' : 'known', update)
+    },
+    planToolSetup: (targetPath: string | null, toolIds: string[]) => {
+      if (connection === 'lost') return fail(LOST)
+      return buildSetup(targetPath, toolIds)
     },
     downloadAppUpdate: async () => {
       const total = 96_400_000
@@ -317,7 +456,7 @@ export function createToolsHandlers({ tools: mode, update, gitnexus, openspec, g
     installAppUpdate: () => fail({ kind: 'other', message: 'This is the demo. Nothing is installed.', detail: null }),
     cancelToolAction: () => false,
     runToolAction: async (targetPath: string | null, { tool_id, action, command }: ConfirmedAction): Promise<ToolActionResult> => {
-      if (mode === 'preview' || mode === 'missing') return fail('This is the demo. Commands are shown but not run.')
+      if (readOnly) return fail('This is the demo. Commands are shown but not run.')
       const shared = { tool_id, action, environment_label: report(targetPath, 'known').environment_label, command_preview: command, truncated: false }
       if (mode === 'lost') {
         if (connection !== 'open') {
@@ -329,10 +468,14 @@ export function createToolsHandlers({ tools: mode, update, gitnexus, openspec, g
       if (mode === 'failing' || (mode === 'working' && tool_id === 'openspec')) {
         return { ...shared, outcome: 'failed', message: 'The command failed with exit code 243.', output: NPM_FAILURE }
       }
+      if (mode === 'setup' && (tool_id === 'gitnexus' || tool_id === 'ruflo') && versions.node === undefined) {
+        return { ...shared, outcome: 'failed', message: 'Node.js is not installed yet.', output: 'sh: npm: command not found' }
+      }
       const tool = TOOLS.find(({ id }) => id === tool_id)
-      await new Promise(resolve => setTimeout(resolve, 400))
-      if (tool) versions[tool_id] = action === 'restore' ? tool.previous ?? tool.latest : tool.latest
-      return { ...shared, outcome: 'succeeded', message: `${tool?.name} ${versions[tool_id]} is installed now.`, output: 'changed 1 package in 2s' }
+      await new Promise(resolve => setTimeout(resolve, mode === 'setup' ? 80 : 400))
+      if (tool) versions[tool_id] = action === 'restore' ? tool.previous ?? tool.latest : tool.latest ?? tool.version ?? '1.0.0'
+      const verb = action === 'install' ? 'installed' : 'installed now'
+      return { ...shared, outcome: 'succeeded', message: `${tool?.name} ${versions[tool_id]} is ${verb}.`, output: 'changed 1 package in 2s' }
     },
   }
 }

@@ -119,7 +119,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `ruflo` | `on`, `off` |
 | `rufloPart` | `on`, `off` (the part is switched off in the settings; `ruflo=off` means that it is not installed) |
 | `doctor` | `on`, `unsupported` (a database that `bd doctor` cannot check) |
-| `tools` | `preview`, `failing` (pretends to run a command that fails), `missing` (no tool is installed, except Gas City, which follows `gascity`), `working` (pretends to run commands, and only OpenSpec fails) |
+| `tools` | `preview`, `failing` (pretends to run a command that fails), `missing` (no tool is installed, except Gas City, which follows `gascity`), `working` (pretends to run commands, and only OpenSpec fails), `lost` (loses the connection after the first command), `setup` (Node.js, Beads, OpenSpec and GitNexus start missing and install in dependency order) |
 | `place` | What **Add project** finds: `found`, `empty`, `plans-only` (OpenSpec without Beads), or a problem: `folder-missing`, `not-a-folder`, `no-permission`, `ssh-missing`, `host-key-unknown`, `host-key-changed`, `not-signed-in`, `host-not-found`, `host-unreachable`, `wsl-missing`, `distribution-missing`, `other` |
 | `found` | `some`, `none` (no project in the usual folders) |
 | `wsl` | `on`, `off` (a computer without WSL) |

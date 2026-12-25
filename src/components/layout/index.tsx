@@ -12,6 +12,7 @@ import { TaskListPanel } from '../task-list/TaskListPanel'
 import { NotificationBell } from '../notifications/NotificationBell'
 import { RigBadge } from '../gas-city/RigBadge'
 import { GitnexusBadge } from '../gitnexus/GitnexusBadge'
+import { OutdatedToolsIndicator } from './OutdatedToolsIndicator'
 import { RefreshButton } from './RefreshButton'
 import { LiveModeToggle } from './LiveModeToggle'
 import { onDemand } from '../onDemand'
@@ -155,6 +156,7 @@ const TopBar = memo(function TopBar() {
 
         {/* Live mode + notifications + refresh + settings */}
         <div className="ml-auto flex flex-shrink-0 flex-wrap items-center gap-1 max-w-full">
+          {!isMobile && <OutdatedToolsIndicator />}
           {showGitnexusBadge && <GitnexusBadge />}
           {!isMobile && <LiveModeToggle />}
           <div className="flex items-center">

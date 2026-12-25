@@ -347,6 +347,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::agents::apply_coding_agent_change,
         commands::tools::inspect_tools,
         commands::tools::check_app_release,
+        commands::tools::plan_tool_setup,
         commands::tools::run_tool_action,
         commands::tools::cancel_tool_action,
         commands::self_update::download_app_update,

@@ -6,10 +6,13 @@
 pub mod beads_setup;
 pub mod catalog;
 pub mod exec;
+#[cfg(test)]
+mod guide_tests;
 pub mod latest;
 pub mod plan;
 pub mod probe;
 pub mod release;
+pub mod setup;
 pub mod version;
 
 use serde::{Deserialize, Serialize};
@@ -19,7 +22,7 @@ use std::collections::HashSet;
 use self::catalog::{ToolGroup, TESTED_BEADS};
 use self::exec::{ActionSlot, ExecEnd};
 use self::latest::{LatestCheck, LatestLookup, VersionBook};
-use self::plan::{build_all_plans, build_plan, install_plans, origin, ExecutablePlan};
+use self::plan::{build_all_plans, build_plan, install_plans, origin, ExecutablePlan, TargetOs};
 use self::probe::{
     probe_environment, EnvironmentProbe, TargetEnvironment, ThisComputer, ToolProbeResult,
 };
@@ -48,6 +51,9 @@ pub enum ToolId {
     Rex,
     Paradev,
     Orca,
+    Brew,
+    Git,
+    Node,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -108,6 +114,8 @@ pub struct ToolActionPlan {
     pub command_preview: String,
     /// An official command that BeadSpec+ does not run, for a terminal.
     pub manual_command: Option<String>,
+    /// The id of the tool that has to be installed or updated before this is possible.
+    pub needs_first: Option<String>,
     pub notes: Vec<String>,
 }
 
@@ -378,6 +386,7 @@ pub async fn inspect(
     let known = book.look_up(sources, check).await;
     let tools = found
         .iter()
+        .filter(|(id, ..)| *id != ToolId::Brew || env.platform.os != TargetOs::Windows)
         .map(|(id, probe, source)| {
             let latest = source.and_then(|source| known.versions.get(&source));
             let previous = version_to_restore(book, &env, *id, probe);
@@ -421,7 +430,12 @@ pub async fn run_action(
     let action = confirmed.action;
     let target = TargetEnvironment::resolve(target_path.as_deref())?;
     let slot = ActionSlot::take()?;
-    let env = probe_environment(&target, here, &[tool]).await?;
+    // Its version decides whether a tool from npm can run.
+    let looked_at: &[ToolId] = match tool {
+        ToolId::Node => &[ToolId::Node],
+        _ => &[tool, ToolId::Node],
+    };
+    let env = probe_environment(&target, here, looked_at).await?;
     let before = env.tool(tool);
     let previous = version_to_restore(book, &env, tool, &before);
     let chosen_way = (action == ToolActionKind::Install)
@@ -747,6 +761,47 @@ mod tests {
             ),
             (ToolId::Gh, "apt:gh", NOT_KNOWN, true),
             (ToolId::Gh, "dnf:gh", NOT_KNOWN, true),
+            // Node.js has the same split between Linux distributions and NodeSource.
+            (
+                ToolId::Node,
+                "apt:nodejs http://archive.ubuntu.com/ubuntu",
+                DISTRIBUTION,
+                false,
+            ),
+            (
+                ToolId::Node,
+                "dnf:nodejs https://mirrors.fedoraproject.org/metalink",
+                DISTRIBUTION,
+                false,
+            ),
+            (
+                ToolId::Node,
+                "apt:nodejs https://deb.nodesource.com/node_24.x",
+                None,
+                false,
+            ),
+            (
+                ToolId::Node,
+                "dnf:nodejs https://rpm.nodesource.com/pub_24.x/nodistro/rpm",
+                None,
+                false,
+            ),
+            (ToolId::Node, "apt:nodejs", NOT_KNOWN, true),
+            (ToolId::Node, "dnf:nodejs", NOT_KNOWN, true),
+            // Maker's own package name needs no repo match.
+            (
+                ToolId::ClaudeCode,
+                "apt:claude-code",
+                ToolId::ClaudeCode.tool().self_update,
+                false,
+            ),
+            // Distribution's own unrelated package with the same name.
+            (
+                ToolId::Pi,
+                "apt:pi http://archive.ubuntu.com/ubuntu",
+                DISTRIBUTION,
+                false,
+            ),
         ] {
             let probe = ToolProbeResult {
                 installed: true,
@@ -755,9 +810,71 @@ mod tests {
                 ..ToolProbeResult::default()
             };
             let status = build_tool_status(id, &probe_of(&[]), &probe, None, None);
-            assert_eq!(status.self_update.as_deref(), text, "{owner}");
-            assert_eq!(status.update_source_unknown, not_known, "{owner}");
+            assert_eq!(status.self_update.as_deref(), text, "{id:?} {owner}");
+            assert_eq!(status.update_source_unknown, not_known, "{id:?} {owner}");
         }
+    }
+
+    #[test]
+    fn ssh_apt_and_dnf_packages_use_their_authority_for_updates_and_commands() {
+        // SSH host running Ubuntu with distro nodejs, official gh repo, and manual .deb gh.
+        let ubuntu = probe::parse_remote_probe_output(
+            "UNAME_S=Linux\nHOME=/home/dev\nUSER_ID=1000\nPMS=apt-get curl\n\
+             PATH_node=/usr/bin/node\nREAL_node=/usr/bin/node\nVER_node=v18.19.1\n\
+             OWNER_node=apt:nodejs http://archive.ubuntu.com/ubuntu\n\
+             PATH_gh=/usr/bin/gh\nREAL_gh=/usr/bin/gh\nVER_gh=gh version 2.45.0\n\
+             OWNER_gh=apt:gh https://cli.github.com/packages\nDONE=1\n",
+            EnvironmentKind::Ssh,
+            "SSH host: ubuntu-box".into(),
+        );
+        let node_probe = ubuntu.tool(ToolId::Node);
+        assert_eq!(origin(ToolId::Node, node_probe.copy()).latest, None);
+        let node_status = build_tool_status(ToolId::Node, &ubuntu, &node_probe, None, None);
+        assert_eq!(node_status.status, ToolStatusKind::Installed);
+        assert_eq!(
+            node_status.self_update.as_deref(),
+            Some("Your Linux distribution decides which version this copy gets.")
+        );
+        assert!(!node_status.update_source_unknown);
+        assert!(!node_status.plans.update.supported);
+        assert_eq!(
+            node_status.plans.update.manual_command.as_deref(),
+            Some("sudo apt-get update && sudo apt-get install --only-upgrade nodejs")
+        );
+
+        let gh_probe = ubuntu.tool(ToolId::Gh);
+        assert_eq!(
+            origin(ToolId::Gh, gh_probe.copy()).latest,
+            ToolId::Gh.tool().latest
+        );
+        let latest_gh = LatestLookup {
+            version: Some("2.108.0".into()),
+            problem: None,
+        };
+        let gh_status = build_tool_status(ToolId::Gh, &ubuntu, &gh_probe, Some(&latest_gh), None);
+        assert_eq!(gh_status.status, ToolStatusKind::UpdateAvailable);
+        assert_eq!(gh_status.self_update, None);
+
+        // SSH host as root on Fedora: dnf package update runs non-interactively without sudo.
+        let fedora_root = probe::parse_remote_probe_output(
+            "UNAME_S=Linux\nHOME=/root\nUSER_ID=0\nPMS=dnf curl\n\
+             PATH_gh=/usr/bin/gh\nREAL_gh=/usr/bin/gh\nVER_gh=gh version 2.45.0\n\
+             OWNER_gh=dnf:gh https://mirrors.fedoraproject.org/metalink\nDONE=1\n",
+            EnvironmentKind::Ssh,
+            "SSH host: fedora-root".into(),
+        );
+        let root_gh = fedora_root.tool(ToolId::Gh);
+        assert_eq!(origin(ToolId::Gh, root_gh.copy()).latest, None);
+        let root_gh_status = build_tool_status(ToolId::Gh, &fedora_root, &root_gh, None, None);
+        assert_eq!(
+            root_gh_status.self_update.as_deref(),
+            Some("Your Linux distribution decides which version this copy gets.")
+        );
+        assert!(root_gh_status.plans.update.supported);
+        assert_eq!(
+            root_gh_status.plans.update.command_preview,
+            "sh -c 'export DEBIAN_FRONTEND=noninteractive; dnf -y upgrade --refresh gh'"
+        );
     }
 
     #[test]
@@ -828,8 +945,9 @@ mod tests {
                 std::fs::create_dir_all(home.at("bin")).unwrap();
                 std::os::unix::fs::symlink(home.at(CODEX), home.at("bin/codex")).unwrap();
                 let calls = home.at("calls");
+                home.program("bin/node", "echo v24.12.0");
                 home.program("bin/npm", &format!(
-                    "echo \"$*\" >>'{calls}'\nwanted=${{3##*@}}\n[ \"$wanted\" = latest ] && wanted=0.180.0\nprintf %s \"$wanted\" >'{version}'\necho \"changed 1 package\""
+                    "[ \"$1\" = prefix ] && exit 1\necho \"$*\" >>'{calls}'\nwanted=${{3##*@}}\n[ \"$wanted\" = latest ] && wanted=0.180.0\nprintf %s \"$wanted\" >'{version}'\necho \"changed 1 package\""
                 ));
                 let lists =
                     MockLists::start(&[("/npm/@openai/codex/latest", r#"{"version":"0.180.0"}"#)])
