@@ -18,6 +18,7 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
     section: 'Your view', keywords: 'modules workspace mode preset',
     settings: [
       { label: 'Role', words: 'developer project manager pm mode preset workspace' },
+      { label: 'Advanced mode', words: 'power user diagnostics health activity memory code flows past sessions dolt binary paths environments' },
       { label: 'OpenSpec', words: 'module plans' },
       ...tabs('view', ['OpenSpec']),
       { label: 'Gas City', words: 'module agents' },

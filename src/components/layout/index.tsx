@@ -226,6 +226,7 @@ export function AppLayout() {
 
 /** Its parts follow what they show, so another view does not render all of it. */
 const TopBar = memo(function TopBar({ onOpenDrawer, drawerOpen }: { onOpenDrawer: () => void; drawerOpen: boolean }) {
+  const { settings } = useSettings()
   const project = useActiveProject()
   const { gascity: enableGasCity, gitnexus: enableGitnexus } = useProjectIntegrations(project)
   const isViewOnly = useIsViewOnly(project)
@@ -285,7 +286,7 @@ const TopBar = memo(function TopBar({ onOpenDrawer, drawerOpen }: { onOpenDrawer
         {/* Live mode + notifications + refresh + settings */}
         <div className="ml-auto flex flex-shrink-0 flex-wrap items-center gap-1 max-w-full">
           {!isMobile && <OutdatedToolsIndicator />}
-          {!isMobile && hasBeads && <DoltSyncIndicator />}
+          {!isMobile && hasBeads && settings.advancedMode && <DoltSyncIndicator />}
           {showGitnexusBadge && <GitnexusBadge />}
           {!isMobile && <LiveModeToggle />}
           <div className="flex items-center">

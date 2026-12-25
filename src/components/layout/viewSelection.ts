@@ -1,3 +1,4 @@
+import { isAdvancedView } from '../../lib/advancedMode'
 import { tabKey, type TabKey, type TopLevelView } from '../../lib/tabs'
 import type { WorkspaceRole } from '../../stores/moduleSettings'
 import type { IconName } from '../ui/Icon'
@@ -84,6 +85,8 @@ export interface ViewContext {
   sessionSearchEnabled?: boolean
   /** Whether plan documents are open in tabs. */
   hasOpenDocuments?: boolean
+  /** Whether power-user views (Health, Activity, Memory, Code flows, Past sessions) appear in the sidebar. */
+  advancedMode?: boolean
   capabilities: ViewCapabilities | null
 }
 
@@ -97,22 +100,24 @@ const DOCUMENTS_VIEW: ViewItem = { id: 'all', label: 'Documents', description: '
 
 /** Every view whose part is on. One whose tool is missing or not set up is among them, because it explains that. */
 export function getAvailableViews(ctx: ViewContext): AvailableView[] {
-  const { hasProject, capabilities } = ctx
+  const { hasProject, capabilities, advancedMode = true } = ctx
   const withoutBeads = capabilities !== null && !capabilities.has_beads
   const gitnexusEnabled = ctx.gitnexusEnabled ?? ctx.gitCodeViewsEnabled
   const isOn = { openspec: ctx.openspecEnabled, gascity: ctx.gasCityEnabled, git: ctx.gitCodeViewsEnabled, ruflo: ctx.rufloEnabled, tracker: Boolean(ctx.trackerName), sessions: Boolean(ctx.sessionSearchEnabled) }
+  const withAdvanced = (view: AvailableView): AvailableView =>
+    !advancedMode && isAdvancedView(view.id) ? { ...view, unlisted: true } : view
 
   return ALL_VIEWS.flatMap((view): AvailableView[] => {
-    if (view.id === 'processes') return hasProject && gitnexusEnabled ? [view] : []
+    if (view.id === 'processes') return hasProject && gitnexusEnabled ? [withAdvanced(view)] : []
     if (view.feature && !isOn[view.feature]) return []
     switch (view.id) {
       case 'needs-you':
       case 'activity':
       case 'past-sessions':
-        return hasProject ? [view] : []
+        return hasProject ? [withAdvanced(view)] : []
       case 'memory':
         // Notes of agents are rarely what a manager looks for, so without Ruflo it is not advertised there.
-        return hasProject ? [{ ...view, unlisted: !ctx.rufloAvailable && ctx.role === 'manager' }] : []
+        return hasProject ? [withAdvanced({ ...view, unlisted: !ctx.rufloAvailable && ctx.role === 'manager' })] : []
       case 'all':
         return [withoutBeads && ctx.openspecEnabled && ctx.hasOpenDocuments ? DOCUMENTS_VIEW : view]
       case 'focus':
@@ -120,7 +125,7 @@ export function getAvailableViews(ctx: ViewContext): AvailableView[] {
       case 'board':
       case 'health':
         // One tab is enough to say that the project has no Beads.
-        return [{ ...view, unlisted: withoutBeads }]
+        return [withAdvanced({ ...view, unlisted: withoutBeads })]
       case 'progress':
       case 'costs':
         return withoutBeads && !(capabilities.has_openspec && ctx.openspecEnabled) ? [] : [view]

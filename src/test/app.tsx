@@ -81,7 +81,11 @@ export async function renderApp(options: AppOptions = {}) {
   const project = options.project === undefined ? PROJECT : options.project
   const tasks = options.tasks ?? HARBOR.tasks
   const stored: Record<string, unknown> = { 'last-active-project': project, ...options.stored }
-  if (options.settings) stored.settings = options.settings
+  stored.settings = {
+    advancedMode: true,
+    ...((stored.settings as Record<string, unknown> | undefined) ?? {}),
+    ...((options.settings as Record<string, unknown> | undefined) ?? {}),
+  }
   if (options.modules) window.localStorage.setItem('beadspec:module-settings', JSON.stringify(options.modules))
   for (const [key, value] of Object.entries(options.local ?? {})) window.localStorage.setItem(key, value)
   const calls: Array<{ command: string; args: Record<string, unknown> }> = []

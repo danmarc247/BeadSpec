@@ -6,6 +6,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 
 ### Added
 - **OpenSpec change worktrees:** create, inspect, open in editor or folder, and safely remove a dedicated Git/Beads worktree (`change/<slug>`) per change with confirmation before removing uncommitted or unmerged work
+- **Advanced mode option in Settings → Your view:** keeps everyday work clean by hiding power-user/diagnostics views (`Health`, `Activity`, `Memory`, `Code flows`, `Past sessions`), low-level Settings pages (`Integrations`, `Agent environments`, `Environments & Web View`, `Binary Paths`), and the top-bar `Dolt` sync pill unless Advanced mode is switched on (everything remains reachable via Command Palette and Settings search)
 - **Opt-in local coding-agent cost & token ingestion:** strictly local read-only JSONL scanner for `~/.claude`, `~/.codex`, and OpenCode logs with bundled pricing table, toggled in **Settings > Coding agents** or **Costs** (off by default)
 - **Confirmed two-way issue tracker sync:** preview-first **Sync…** workflow in the Issue Tracker view (`bd <tracker> sync --dry-run` → confirmed pull, push, or two-way sync) with conflict warnings and view-only protection
 - **Gas City spend guardrails & WSL city support:** configurable daily USD cap with warning/exceeded banners, optional once-per-day auto-suspend (`gc suspend`), and WSL city discovery/command routing

@@ -95,6 +95,13 @@ describe('the views on offer', () => {
     expect(choose({ capabilities: OPENSPEC_ONLY }, 'all').activeView).toBe('all')
   })
 
+  it('hides advanced views from the sidebar when advancedMode is false, while keeping them reachable', () => {
+    const standard = choose({ advancedMode: false })
+    expect(ids(standard.listed)).not.toEqual(expect.arrayContaining(['health', 'activity', 'memory', 'processes']))
+    expect(ids(standard.listed)).toEqual(expect.arrayContaining(['needs-you', 'all', 'progress', 'costs', 'changes', 'gascity']))
+    expect(choose({ advancedMode: false }, 'health').activeView).toBe('health')
+  })
+
   it('calls the work area Documents while plan documents are open without Beads', () => {
     const label = (more: Partial<ViewContext>) => choose({ capabilities: OPENSPEC_ONLY, ...more }).views.find(view => view.id === 'all')?.label
     expect(label({})).toBe('All')

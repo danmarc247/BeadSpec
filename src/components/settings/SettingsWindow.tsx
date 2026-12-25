@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { cn } from '../../lib/cn'
+import { isAdvancedSettingsPage } from '../../lib/advancedMode'
 import { searchSettings } from '../../lib/actions/settingsIndex'
+import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject } from '../../hooks/useProject'
 import { closeSettings, showSettings, useSettingsWindow } from '../../stores/settingsWindow'
 import { useUpdateCount } from '../../stores/toolUpdatesStore'
@@ -58,8 +60,8 @@ const COMPONENTS: Record<SettingsPageId, ComponentType> = {
   credits: CreditsPage,
 }
 
-type Entry = SettingsPage & { Page: ComponentType }
-const PAGES = (Object.keys(SETTINGS_PAGES) as SettingsPageId[]).map((id): Entry => ({ ...SETTINGS_PAGES[id], Page: COMPONENTS[id] }))
+type Entry = SettingsPage & { id: SettingsPageId; Page: ComponentType }
+const PAGES = (Object.keys(SETTINGS_PAGES) as SettingsPageId[]).map((id): Entry => ({ id, ...SETTINGS_PAGES[id], Page: COMPONENTS[id] }))
 
 /** The settings themselves. SettingsDialog.tsx opens them. */
 export function SettingsWindow() {
@@ -79,10 +81,16 @@ export function SettingsWindow() {
 }
 
 function SettingsContent({ page }: { page: Entry }) {
+  const { settings, updateSettings } = useSettings()
   const [query, setQuery] = useState('')
   const setting = useSettingsWindow(state => state.setting)
   const updates = useUpdateCount(useActiveProject())
   const results = useMemo(() => searchSettings(query), [query])
+  const visiblePages = useMemo(
+    () => settings.advancedMode ? PAGES : PAGES.filter(entry => !isAdvancedSettingsPage(entry.id) || entry.id === page.id),
+    [page.id, settings.advancedMode],
+  )
+  const hiddenAdvancedCount = PAGES.length - visiblePages.length
   const content = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -125,20 +133,37 @@ function SettingsContent({ page }: { page: Entry }) {
                   </NavButton>
                 ))}
               </>
-            ) : PAGES.map((entry, index) => (
-              <div key={entry.title}>
-                {entry.group && entry.group !== PAGES[index - 1]?.group && <h3 className="px-2 pt-4 pb-1.5 text-xs text-(--color-fg-subtle)">{entry.group}</h3>}
-                <NavButton current={entry === page} onClick={() => open(entry.title)}>
-                  <Icon name={entry.icon} className="shrink-0" />
-                  <span className="truncate">{entry.title}</span>
-                  {entry.title === SETTINGS_PAGES.tools.title && updates > 0 && (
-                    <span className="ml-auto rounded-full bg-(--color-accent-subtle) px-1.5 text-2xs text-(--color-accent-text) tabular-nums">
-                      <span className="sr-only">, </span>{updates}<span className="sr-only"> {updates === 1 ? 'update' : 'updates'}</span>
-                    </span>
-                  )}
-                </NavButton>
-              </div>
-            ))}
+            ) : (
+              <>
+                {visiblePages.map((entry, index) => (
+                  <div key={entry.title}>
+                    {entry.group && entry.group !== visiblePages[index - 1]?.group && <h3 className="px-2 pt-4 pb-1.5 text-xs text-(--color-fg-subtle)">{entry.group}</h3>}
+                    <NavButton current={entry === page} onClick={() => open(entry.title)}>
+                      <Icon name={entry.icon} className="shrink-0" />
+                      <span className="truncate">{entry.title}</span>
+                      {entry.title === SETTINGS_PAGES.tools.title && updates > 0 && (
+                        <span className="ml-auto rounded-full bg-(--color-accent-subtle) px-1.5 text-2xs text-(--color-accent-text) tabular-nums">
+                          <span className="sr-only">, </span>{updates}<span className="sr-only"> {updates === 1 ? 'update' : 'updates'}</span>
+                        </span>
+                      )}
+                    </NavButton>
+                  </div>
+                ))}
+                {!settings.advancedMode && hiddenAdvancedCount > 0 && (
+                  <div className="mt-3 border-t border-(--color-border) pt-2">
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => updateSettings({ advancedMode: true })}
+                      className="h-auto w-full justify-start gap-2 border-0 px-2 py-1.5 text-left text-xs text-(--color-fg-subtle) hover:text-(--color-fg)"
+                    >
+                      <Icon name="SlidersHorizontal" size="sm" className="shrink-0" />
+                      <span>Show advanced ({hiddenAdvancedCount})</span>
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
           </nav>
         </div>
 

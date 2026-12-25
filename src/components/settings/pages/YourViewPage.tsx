@@ -81,6 +81,18 @@ export function YourViewPage() {
         )}
       </section>
 
+      <SettingsGroup
+        title="Advanced mode"
+        note="Keep the sidebar and Settings focused on everyday work. Hidden views still open from the command palette or links."
+      >
+        <SwitchRow
+          label="Advanced mode"
+          checked={settings.advancedMode}
+          onChange={advancedMode => updateSettings({ advancedMode })}
+          description="Show Health, Activity, Memory, Code flows, Past sessions, Dolt sync, and low-level settings (Integrations, Environments, Binary Paths)."
+        />
+      </SettingsGroup>
+
       <SettingsGroup title="Parts of the app" note="A part that is off is hidden everywhere, with its tabs. Nothing is deleted, and nothing stops running.">
         <SwitchRow label="OpenSpec" {...part(openspec, 'openspec', 'Written plans, their specs and tasks')} onChange={setOpenSpec} />
         <TabSwitch nested place="view" tab={tabKey('view', 'changes')} label="OpenSpec" partIsOn={openspec} />

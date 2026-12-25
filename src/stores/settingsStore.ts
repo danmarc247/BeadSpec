@@ -60,6 +60,8 @@ export interface AppSettings {
   followMcp: boolean
   /** Opt-in: read local coding-agent token logs (~/.claude, ~/.codex, OpenCode) for Cost analysis. */
   localAgentCosts: boolean
+  /** Reveal power-user views (Health, Activity, Memory, Code flows, Past sessions), advanced settings pages, and Dolt sync. */
+  advancedMode: boolean
   /** The agent environments that "Open in" offers. BeadSpec+ does not look for the others. */
   agentEnvironments: EnvironmentId[]
   /** Look for new versions of the tools and of BeadSpec+ once a day. */
@@ -86,6 +88,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   tooltips: { enabled: true, delayMs: 500 },
   followMcp: false,
   localAgentCosts: false,
+  advancedMode: false,
   agentEnvironments: [],
   autoCheckTools: false,
   editor: null,

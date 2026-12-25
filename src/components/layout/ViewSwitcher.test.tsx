@@ -7,7 +7,8 @@ import { SettingsProvider } from '../../contexts/SettingsContext'
 import { AppTooltipProvider } from '../ui/Tooltip'
 import { useProjectStore } from '../../hooks/useProject'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
-import { cleanUp, click, find, render } from '../../test/render'
+import { DEFAULT_SETTINGS } from '../../stores/settingsStore'
+import { cleanUp, click, find, mockBackend, render } from '../../test/render'
 import { ViewSwitcher } from './ViewSwitcher'
 
 function ActiveViewProbe() {
@@ -43,6 +44,7 @@ describe('ViewSwitcher modular visibility', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
     window.location.hash = ''
+    mockBackend({ stored: { settings: { ...DEFAULT_SETTINGS, advancedMode: true } } })
     useModuleSettingsStore.getState().reset()
     useProjectStore.setState({
       activeProject: '/home/dev/code/harbor',

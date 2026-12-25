@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useAppStateValue } from '../../contexts/HashStateContext'
+import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject, useProjectCapabilities } from '../../hooks/useProject'
 import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
 import { useTracker } from '../../hooks/useTracker'
@@ -12,6 +13,7 @@ import { chooseViews, getAvailableViews, type ChosenViews, type ViewContext } fr
 /** The views on offer, and the one to show: never one whose part is off. */
 export function useViews(): ChosenViews {
   const requested = useAppStateValue(state => state.view)
+  const { settings } = useSettings()
   const project = useActiveProject()
   const capabilities = useProjectCapabilities()
   const integrations = useProjectIntegrations(project)
@@ -35,6 +37,7 @@ export function useViews(): ChosenViews {
       trackerName: integrations.trackers ? trackerName : null,
       sessionSearchEnabled,
       hasOpenDocuments,
+      advancedMode: settings.advancedMode,
       capabilities,
     }
     const chosen = chooseViews(context, { requested, hidden })
@@ -53,6 +56,7 @@ export function useViews(): ChosenViews {
     trackerName,
     sessionSearchEnabled,
     hasOpenDocuments,
+    settings.advancedMode,
     capabilities,
     role,
     hidden,
