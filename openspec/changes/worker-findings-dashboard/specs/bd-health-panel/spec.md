@@ -19,6 +19,15 @@ The app SHALL provide a "Health" view accessible from the top navigation area. T
 - **THEN** the previous check results SHALL be re-shown without re-running
 - **AND** the `Re-run` button SHALL be visible again
 
+#### Scenario: User switches to Sessions sub-tab
+- **WHEN** the user clicks the "Sessions" tab
+- **THEN** the Checks markup is hidden and the Sessions timeline is rendered in its place
+- **AND** the "Re-run" button is hidden (each tab owns its own refresh control)
+
+#### Scenario: User switches back to Checks sub-tab
+- **WHEN** the user clicks the "Checks" tab while on Sessions
+- **THEN** the Sessions content is hidden, the Checks content and the "Re-run" button are shown again
+
 #### Scenario: All checks pass
 - **WHEN** all five commands exit with code 0 and no issues
 - **THEN** the `Checks` tab SHALL show a green "All checks passed" summary

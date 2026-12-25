@@ -58,3 +58,8 @@ The system SHALL provide a rich text editor (TipTap) for task descriptions and c
 - **WHEN** the user closes the app window while any open tab has unpersisted edits
 - **THEN** the same "Save / Discard / Cancel" prompt SHALL appear once, listing affected tabs
 - **AND** picking Save SHALL persist all unsaved edits before exit
+
+#### Scenario: Markdown round-trip is byte-identical with the symbol-mention extension loaded
+- **WHEN** a description is loaded into the editor and immediately serialized via `editor.storage.markdown.getMarkdown()`
+- **THEN** the output SHALL equal the input byte-for-byte
+- **AND** the symbol-mention extension SHALL NOT have added any nodes or marks to the document JSON

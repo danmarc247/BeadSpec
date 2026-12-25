@@ -5,7 +5,9 @@
 Defines the right-side detail panel for a selected task: inline editing of all fields, the rich-text markdown editor with slash commands, task reference autocomplete, the activity/history timeline with diff view, and breadcrumb navigation for tasks deep in dependency chains.
 
 ---
+
 ## Requirements
+
 ### Requirement: Task detail panel tabs respect feature flags
 The task detail panel SHALL conditionally render the OpenSpec panel section and the Ruflo memory panel section based on the corresponding feature flags. When a feature is disabled, its panel SHALL be entirely absent — not rendered, not hidden with CSS, and no Tauri IPC calls made for it.
 
@@ -29,7 +31,29 @@ The task detail panel SHALL conditionally render the OpenSpec panel section and 
 
 ### Requirement: Detail Panel is Controlled by Workspace Tab
 
-The system SHALL render `TaskDetailPanel` as a controlled component that receives its `taskId` as a prop from the enclosing workspace tab, allowing multiple `TaskDetailPanel` instances to coexist (one per workspace tab) without sharing state.
+Each workspace tab SHALL pass its taskId to an independent, controlled `TaskDetailPanel`. The system SHALL render `TaskDetailPanel` with a fixed set of inner sub-tabs: `details`, `dependencies`, `activity`, and `impact`. Each `TaskDetailPanel` SHALL remember its active inner sub-tab keyed by `${paneId}:${taskId}` in `useWorkspaceStore.innerSubTab`. The valid `TabId` union is `"details" | "dependencies" | "activity" | "impact"`.
+
+#### Scenario: Impact tab is present in every task's tab row
+
+- **WHEN** the user opens any task in `TaskDetailPanel`
+- **THEN** the tab row SHALL render the four tabs `Details`, `Dependencies`, `Activity`, and `Impact` in that order
+- **AND** the `Impact` tab SHALL be present regardless of the task's labels or status
+
+#### Scenario: Impact tab selection persists across task switches
+
+- **GIVEN** the user has Task A and Task B open in the same pane
+- **AND** Task A's inner sub-tab is set to `Impact`
+- **AND** Task B's inner sub-tab is set to `Activity`
+- **WHEN** the user switches between Task A and Task B
+- **THEN** Task A SHALL restore the `Impact` tab and Task B SHALL restore the `Activity` tab
+- **AND** both states SHALL be keyed independently by `${paneId}:${taskId}`
+
+#### Scenario: Impact tab selection persists across workspace tab switch
+
+- **GIVEN** the active task detail is on the `Impact` tab
+- **WHEN** the user switches to a different workspace tab and switches back
+- **THEN** the `Impact` tab SHALL remain selected
+- **AND** the `ImpactPanel` SHALL render its initial empty state (no cached result from the previous mount)
 
 #### Scenario: Multiple tabs show different tasks simultaneously
 - **GIVEN** the user has two pinned tabs (Task A and Task B) in the same pane
@@ -49,8 +73,6 @@ The system SHALL render `TaskDetailPanel` as a controlled component that receive
 - **WHEN** a workspace tab is closed
 - **THEN** the corresponding `TaskDetailPanel` instance SHALL unmount
 - **AND** its inner sub-tab state SHALL be discarded
-
----
 
 ### Requirement: Inline Editing of All Task Fields
 
@@ -84,7 +106,7 @@ The system SHALL allow all task fields — title, status, priority, assignee, la
 
 ### Requirement: Rich Markdown Editor with Slash Commands
 
-The system SHALL provide a rich text editor (TipTap) for task descriptions and comments, supporting markdown rendering, live preview, and slash commands. Unsaved-edits prompts SHALL fire on workspace tab close and on app exit (not only on navigation away from the task).
+The system SHALL provide a TipTap editor for task descriptions and comments with Markdown rendering, live preview and slash commands. It SHALL prompt for unsaved edits when leaving a task, closing a workspace tab or exiting the app. Symbol mentions SHALL use render-only decorations. The output of `editor.storage.markdown.getMarkdown()` SHALL be byte-identical with and without the extension.
 
 #### Scenario: User opens the description editor
 - **WHEN** the user clicks the task description area
@@ -118,6 +140,11 @@ The system SHALL provide a rich text editor (TipTap) for task descriptions and c
 - **WHEN** the user closes the app window while any open tab has unpersisted edits
 - **THEN** the same "Save / Discard / Cancel" prompt SHALL appear once, listing affected tabs
 - **AND** picking Save SHALL persist all unsaved edits before exit
+
+#### Scenario: Markdown round-trip is byte-identical with the symbol-mention extension loaded
+- **WHEN** a description is loaded into the editor and immediately serialized via `editor.storage.markdown.getMarkdown()`
+- **THEN** the output SHALL equal the input byte-for-byte
+- **AND** the symbol-mention extension SHALL NOT have added any nodes or marks to the document JSON
 
 ---
 
@@ -221,3 +248,46 @@ The system SHALL merge structured comments, native audit history and available c
 #### Scenario: Embedded task history
 - **WHEN** task history is opened in an embedded workspace
 - **THEN** native history and comments SHALL populate the timeline without SQL reads
+
+### Requirement: Inline GitNexus impact on symbol mentions in description editor
+
+`DescriptionEditor` SHALL decorate symbols in rendered text that match the active project's GitNexus index. Hover SHALL show an impact summary and link to the full impact panel. Decorations SHALL never persist. Match inline-code tokens first, then CamelCase with a lowercase-to-uppercase boundary, then snake_case with an underscore and length > 4. Tokens shorter than 3 characters or on the built-in stoplist SHALL be excluded.
+
+#### Scenario: Backtick-fenced symbol with a GitNexus match
+- **GIVEN** a description containing `` `lookup_symbols` `` and GitNexus has a matching symbol
+- **WHEN** the editor renders the description
+- **THEN** the token `lookup_symbols` SHALL appear with a subtle 1px dotted underline
+- **AND** hovering the token SHALL open a popover showing the qualified path, a 1-line description, a risk badge, and up to 3 upstream callers
+
+#### Scenario: Token with no GitNexus match renders plain
+- **GIVEN** a description contains the CamelCase token `RandomNonExistentSymbol`
+- **WHEN** `lookup_symbols` returns `None` for it
+- **THEN** no underline SHALL be applied
+- **AND** no popover SHALL be available for that token
+
+#### Scenario: "Open full impact" deep-links to the Impact tab
+- **GIVEN** the popover is open for a matched symbol
+- **WHEN** the user activates the "Open full impact" CTA
+- **THEN** the parent `TaskDetailPanel` SHALL switch to its Impact inner sub-tab with the symbol pre-selected
+- **AND** the state update SHALL use `{ view: 'all', taskId, innerTab: 'impact', impactSymbol: qualifiedPath }` per the contract supplied by the `gitnexus-impact-panel` change
+- **AND** if the Impact tab is not yet registered, the CTA SHALL silently no-op without throwing an error
+
+#### Scenario: GitNexus unavailable degrades gracefully
+- **WHEN** the `lookup_symbols` Tauri command returns an error (e.g. GitNexus not installed or index stale)
+- **THEN** no decorations SHALL be applied
+- **AND** the editor SHALL remain fully functional
+- **AND** no user-visible error banner SHALL appear in the editor surface
+
+#### Scenario: Markdown round-trip is preserved with decorations present
+- **WHEN** the editor serializes a description that contains decorated symbol tokens
+- **THEN** the serialized markdown SHALL be byte-identical to the input markdown
+
+#### Scenario: Stoplisted token is not decorated
+- **GIVEN** a description contains `useEffect` (in the built-in stoplist)
+- **WHEN** the editor renders the description
+- **THEN** the token SHALL render as plain text regardless of whether GitNexus could match it
+
+#### Scenario: Lookup is debounced and batched
+- **WHEN** the user types continuously in the editor
+- **THEN** at most one `lookup_symbols` Tauri call SHALL be in-flight per editor instance at a time
+- **AND** the call SHALL batch all candidate token names accumulated within the 300 ms debounce window

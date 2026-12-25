@@ -46,3 +46,8 @@ The system SHALL provide a rich text editor (TipTap) for task descriptions and c
 - **WHEN** a task description stored in the database contains raw HTML
 - **THEN** the frontend SHALL pass it through DOMPurify before handing it to the TipTap editor
 - **AND** the sanitized version SHALL be displayed; the raw HTML SHALL NOT be parsed by TipTap
+
+#### Scenario: Markdown round-trip is byte-identical with the symbol-mention extension loaded
+- **WHEN** a description is loaded into the editor and immediately serialized via `editor.storage.markdown.getMarkdown()`
+- **THEN** the output SHALL equal the input byte-for-byte
+- **AND** the symbol-mention extension SHALL NOT have added any nodes or marks to the document JSON
