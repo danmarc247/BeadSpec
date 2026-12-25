@@ -40,6 +40,11 @@ export const commands = {
 	/** Host names from the user's own SSH configuration, as suggestions. */
 	listSshHosts: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_ssh_hosts", undefined, options),
 	listWslDistributions: (options?: InvokeOptions) => typedError<WslDistributions, string>(__TAURI_INVOKE("list_wsl_distributions", undefined, options)),
+	listEnvironments: (savedHosts: string[] | null, options?: InvokeOptions) => typedError<EnvironmentEntry[], string>(__TAURI_INVOKE("list_environments", { savedHosts }, options)),
+	checkEnvironmentHealth: (environmentId: string, options?: InvokeOptions) => typedError<EnvironmentHealth, string>(__TAURI_INVOKE("check_environment_health", { environmentId }, options)),
+	startWebCompanion: (port: number | null, bindHost: string | null, options?: InvokeOptions) => typedError<WebCompanionStatus, string>(__TAURI_INVOKE("start_web_companion", { port, bindHost }, options)),
+	stopWebCompanion: (options?: InvokeOptions) => typedError<WebCompanionStatus, string>(__TAURI_INVOKE("stop_web_companion", undefined, options)),
+	webCompanionStatus: (options?: InvokeOptions) => typedError<WebCompanionStatus, string>(__TAURI_INVOKE("web_companion_status", undefined, options)),
 	/** The command that would start a Beads work list in this folder. Runs nothing. */
 	previewBeadsSetup: (address: string, options?: InvokeOptions) => typedError<BeadsSetupPlan, string>(__TAURI_INVOKE("preview_beads_setup", { address }, options)),
 	/**
@@ -3392,6 +3397,48 @@ export type EditorFile = {
 	/**  Relative to `root`, with `/`. */
 	path: string,
 	line: number | null,
+};
+
+export type EnvironmentEntry_Deserialize = {
+	id: string,
+	kind: WorkspaceEnvironmentKind,
+	label: string,
+	address: string,
+	source: string,
+	default_distro?: boolean | null,
+	running?: boolean | null,
+};
+
+export type EnvironmentEntry = {
+	id: string,
+	kind: WorkspaceEnvironmentKind,
+	label: string,
+	address: string,
+	source: string,
+	default_distro: boolean | null,
+	running: boolean | null,
+};
+
+export type EnvironmentHealthStatus = "reachable" | "unreachable" | "unknown";
+
+export type EnvironmentHealth_Deserialize = {
+	id: string,
+	status: EnvironmentHealthStatus,
+	os?: string | null,
+	arch?: string | null,
+	login_path?: string | null,
+	detail?: string | null,
+	checked_at: string,
+};
+
+export type EnvironmentHealth = {
+	id: string,
+	status: EnvironmentHealthStatus,
+	os: string | null,
+	arch: string | null,
+	login_path: string | null,
+	detail: string | null,
+	checked_at: string,
 };
 
 export type EnvironmentKind = "local" | "wsl" | "ssh" | "demo";
@@ -8262,6 +8309,26 @@ export type WaitingItem = {
 	needs_you: string | null,
 };
 
+export type WebCompanionStatus_Deserialize = {
+	running: boolean,
+	bind_addr?: string | null,
+	port?: number | null,
+	url?: string | null,
+	token?: string | null,
+	tailscale_command?: string | null,
+	ssh_tunnel_command?: string | null,
+};
+
+export type WebCompanionStatus = {
+	running: boolean,
+	bind_addr: string | null,
+	port: number | null,
+	url: string | null,
+	token: string | null,
+	tailscale_command: string | null,
+	ssh_tunnel_command: string | null,
+};
+
 /**  A text for project managers and one for developers. */
 export type Wording = {
 	manager: string,
@@ -8427,6 +8494,8 @@ export type WorkspaceContext = {
 	label_worktree: string,
 	label_repo: string,
 };
+
+export type WorkspaceEnvironmentKind = "local" | "wsl" | "remote_ssh" | "demo";
 
 /**  Outcome of attempting to remove a change worktree. */
 export type WorktreeRemoveOutcome = { outcome: "removed"; path: string } | 
