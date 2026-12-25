@@ -205,7 +205,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
           <p
             role="status"
             data-testid="issue-view-only-notice"
-            className="mt-2.5 flex items-center gap-1.5 rounded-md border border-(--color-border) bg-(--color-surface) px-2.5 py-1.5 text-xs text-(--color-fg-muted)"
+            className="mt-(--space-inline) flex items-center gap-(--space-inline) rounded-md border border-(--color-border) bg-(--color-surface) px-(--space-inline) py-(--space-tight) text-xs text-(--color-fg-muted)"
           >
             <Icon name="Eye" size="sm" className="shrink-0" />
             <span>{VIEW_ONLY_EXPLANATION}</span>
