@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useSettings } from '../../../contexts/SettingsContext'
 import { useModules } from '../../../hooks/useModules'
 import { useHasBeads } from '../../../hooks/useProject'
 import { useTracker } from '../../../hooks/useTracker'
@@ -15,8 +16,11 @@ import { useSetup } from '../setupContext'
 
 export function PartsStep() {
   const { role } = useSetup()
+  const { settings, updateSettings } = useSettings()
   const { openspec, setOpenSpec } = useModules()
   const { enableGasCity, setEnableGasCity, enableGitCodeViews, setEnableGitCodeViews } = useModuleSettingsStore()
+  const ruflo = settings.features.ruflo
+  const setRuflo = (on: boolean) => updateSettings({ features: { ...settings.features, ruflo: on } })
   const { project, facts, connection } = useTracker()
   const hasBeads = useHasBeads()
   const setTrackerSetup = useTrackerSetup(state => state.setOpen)
@@ -37,8 +41,12 @@ export function PartsStep() {
           <Part icon="Building2" topic="gas-city.what" name={manager ? 'Agent teams' : 'Gas City'} checked={enableGasCity} onChange={setEnableGasCity}
             text={manager ? 'What AI workers are doing, and which of them need an answer.' : 'Teams of coding agents: who works on what, and who is stuck.'} />
           {!manager && (
-            <Part icon="GitBranch" name="Git and code" checked={enableGitCodeViews} onChange={setEnableGitCodeViews}
-              text="Commits, pull requests and the code behind each issue." />
+            <>
+              <Part icon="GitBranch" name="Git and code" checked={enableGitCodeViews} onChange={setEnableGitCodeViews}
+                text="Commits, pull requests and the code behind each issue." />
+              <Part icon="NotebookText" topic="beadspec.memory" name="Memory (Ruflo)" checked={ruflo} onChange={setRuflo}
+                text="Optional agent notes via ruvnet/ruflo (formerly Claude Flow). Independent of Gas City." />
+            </>
           )}
         </ul>
         <section>

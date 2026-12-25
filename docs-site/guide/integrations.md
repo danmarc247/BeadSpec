@@ -53,7 +53,7 @@ GitNexus is licensed for noncommercial use only and is not available in SSH proj
 
 ## Ruflo
 
-[Ruflo](https://github.com/ruvnet/ruflo) is a command-line tool that stores notes of coding agents. BeadSpec+ adds:
+[Ruflo (`ruvnet/ruflo`, formerly Claude Flow)](https://github.com/ruvnet/ruflo) is an optional command-line tool that stores notes of coding agents. Other tools share the name “Ruflo”; BeadSpec+ only works with `ruvnet/ruflo` (npm package `ruflo`). Ruflo is independent of Gas City — neither tool requires the other. BeadSpec+ adds:
 
 - **Memory**: the notes that Ruflo keeps in the current project, in the [Memory view](./features/ruflo-memory.md) and in issues.
 - **Ruflo filters**: filters for labels whose name contains `ruflo`.

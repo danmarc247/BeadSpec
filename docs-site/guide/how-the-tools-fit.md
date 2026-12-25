@@ -15,7 +15,7 @@ The same page is in BeadSpec+ under **Learn**, where project managers get their 
 | Coding agents (Claude Code, Codex and others) | Write the code. An AI model reads and edits your files and runs commands. | Code in your repository, plus their own settings and session history, usually in your home folder, such as `~/.claude` or `~/.codex`. |
 | Gas City | Starts several coding agents, gives them beads, and starts them again when they fail. | Its configuration, in a folder of its own called a city. Messages, sessions and groups of issues (convoys) are entries in Beads. Each project in the city, called a rig, keeps its own list of issues. |
 | GitNexus | Reads the code and maps what calls what, so that you can see what a change may affect. | An index, the map of your code, in the project’s `.gitnexus` folder. It also holds copies of your source text, and Git ignores it. It describes one commit and is out of date after new ones, until you update it. |
-| Ruflo | Keeps notes that agents save for later sessions. | A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec+’s Memory view shows the notes of the open project. |
+| Ruflo | Keeps notes that agents save for later sessions (ruvnet/ruflo, formerly Claude Flow). | A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec+’s Memory view shows the notes of the open project. |
 | CASS | A search in the past sessions of all coding agents on a computer. | An index of the sessions, in its own folder on the same computer. The sessions themselves stay with the agents. |
 | Linear, Jira, GitHub and GitLab | The team tracks its issues there, outside Beads. | Their own servers. `bd` can copy issues in both directions. Each copy in Beads names its original in the field `external_ref`. |
 | T3 Code, Paseo, Herdr, Rex, Paradev, OpenChamber and Orca | A place to run and watch coding agents. | Their own sessions. Issues and plans stay in the project. |
@@ -31,6 +31,7 @@ You look for an issue that nothing blocks (`bd ready`), claim it, comment on it 
 - **What it changes:** On the computer: the program `bd`. In the project: the folder `.beads` and entries in `.gitignore`. `bd init` can make a commit, and it starts a Git repository if there is none.
 - **Do you need it?** Yes, for everything about issues. Beads alone is enough to track work.
 - **If it is missing:** Install it in Settings > Tools & Updates. Then run `bd init` in the project folder. That makes a Git commit; `bd init --stealth --skip-agents` does not.
+- **Website:** [Beads on GitHub](https://github.com/gastownhall/beads)
 
 ### OpenSpec
 
@@ -41,6 +42,7 @@ You write a change before the code and review it like code. After the work you a
 - **What it changes:** On the computer: the program `openspec`. It sends anonymous usage numbers unless `OPENSPEC_TELEMETRY=0` is set. BeadSpec+ switches them off for every run that it starts. In the project: the folder `openspec`. `openspec init` also adds instruction files for the agents that you choose, which can be in your home folder.
 - **Do you need it?** No. It helps when people or agents have to agree on behaviour first. A typo does not need a change.
 - **If it is missing:** The OpenSpec view shows the steps: install it, then run `openspec init` in the project folder. It asks for which agents it should add instruction files.
+- **Website:** [OpenSpec on GitHub](https://github.com/Fission-AI/OpenSpec)
 
 ### Coding agents (Claude Code, Codex and others)
 
@@ -60,6 +62,7 @@ You hand an issue to an agent with `gc sling`, watch the agents in the Gas City 
 - **What it changes:** On the computer: the program `gc` and the programs it needs, a folder for the city, and a background service that starts with the computer. The tab Computer of the Gas City view removes the service. In the project: `gc rig add` sets up Beads, edits `.gitignore` and may make a commit.
 - **Do you need it?** No. It is not needed for one agent that you start yourself. It needs Beads.
 - **If it is missing:** Install it in Settings > Tools & Updates. Then follow the steps in the Gas City view: a form creates a city, and the tab Rigs of the city adds your project.
+- **Website:** [Gas City documentation](https://docs.gascity.com/getting-started/installation)
 
 ### GitNexus
 
@@ -70,16 +73,18 @@ Before you change a function, you look at the **Impact** tab of the issue to see
 - **What it changes:** On the computer: the program `gitnexus`, about 1.9 GB. In the project: the folder `.gitnexus`, which Git ignores. Your own files are not changed.
 - **Do you need it?** No. Everything except Impact and Code flows works without it. It is free for noncommercial use only.
 - **If it is missing:** Read the licence first. Then open **Code flows**: BeadSpec+ installs GitNexus there and makes the index with `gitnexus analyze --index-only`.
+- **Website:** [GitNexus on GitHub](https://github.com/abhigyanpatwari/GitNexus)
 
 ### Ruflo
 
 Agents save a note at the end of a session and search the notes in the next one. You read them in the Memory view.
 
 - **Example:** While it works on `harbor-4fd`, an agent stores: “The importer drops the last row if the file has no final newline.” The next session finds the note with `ruflo memory search`.
-- **What it does not do:** A note changes nothing in Beads or OpenSpec, and is not corrected automatically when it is no longer true. Decisions belong in the issue or the change.
+- **What it does not do:** A note changes nothing in Beads, OpenSpec or Gas City, and is not corrected automatically when it is no longer true. Decisions belong in the issue or the change.
 - **What it changes:** On the computer: the program `ruflo`. In the project: the folder `.swarm`, once a note is saved. Only `ruflo init` adds many more files, among them `CLAUDE.md`. BeadSpec+ does not need it.
-- **Do you need it?** No. It is useful only if your agents already work with it. BeadSpec+ uses only its notes, saved sessions and reviews.
+- **Do you need it?** No. It is completely optional and independent of Gas City: Gas City does not use or depend on Ruflo. Other tools share the name Ruflo; BeadSpec+ only works with `ruvnet/ruflo` (formerly Claude Flow). BeadSpec+ uses only its notes, saved sessions and reviews.
 - **If it is missing:** You do not have to do anything: everything else works. If you want it, the Memory view shows the steps. You can also hide that view.
+- **Website:** [Ruflo (ruvnet/ruflo) on GitHub](https://github.com/ruvnet/ruflo)
 
 ### CASS
 
@@ -90,6 +95,7 @@ You search for an error message, a file or an issue ID, and read the part of the
 - **What it changes:** It reads the sessions of all supported agents, from every project, and builds an index that can become large. Sessions can contain private texts and secrets. It does not change projects or sessions.
 - **Do you need it?** No. It helps when several agents are used, or when their history is long.
 - **If it is missing:** You do not have to do anything: everything else works. If you want it, switch on **Search past sessions** in Settings > Coding agents. A guide explains the licence first.
+- **Website:** [cass-tool.com](https://cass-tool.com/)
 
 ### Linear, Jira, GitHub and GitLab
 

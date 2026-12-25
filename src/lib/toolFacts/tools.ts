@@ -14,7 +14,7 @@ export const TOOL_SITES = {
   openspec: { label: 'OpenSpec on GitHub', url: 'https://github.com/Fission-AI/OpenSpec' },
   gasCity: { label: 'Gas City documentation', url: 'https://docs.gascity.com/getting-started/installation' },
   gitnexus: { label: 'GitNexus on GitHub', url: 'https://github.com/abhigyanpatwari/GitNexus' },
-  ruflo: { label: 'Ruflo on GitHub', url: 'https://github.com/ruvnet/ruflo' },
+  ruflo: { label: 'Ruflo (ruvnet/ruflo) on GitHub', url: 'https://github.com/ruvnet/ruflo' },
 } as const
 
 export const TOOLS = [
@@ -185,7 +185,7 @@ export const TOOLS = [
     id: 'ruflo',
     name: 'Ruflo',
     needed: false,
-    summary: 'Keeps notes that agents save for later sessions.',
+    summary: 'Keeps notes that agents save for later sessions (ruvnet/ruflo, formerly Claude Flow).',
     stores: {
       manager: 'A database of its own on the computer where the agent works.',
       developer: 'A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec+’s Memory view shows the notes of the open project.',
@@ -205,12 +205,12 @@ export const TOOLS = [
         developer: 'While it works on `harbor-4fd`, an agent stores: “The importer drops the last row if the file has no final newline.” The next session finds the note with `ruflo memory search`.',
       },
       limits: {
-        manager: 'Notes are separate from issues and plans. A note that is no longer true is not corrected automatically.',
-        developer: 'A note changes nothing in Beads or OpenSpec, and is not corrected automatically when it is no longer true. Decisions belong in the issue or the change.',
+        manager: 'Notes are separate from issues, plans and Gas City. A note that is no longer true is not corrected automatically.',
+        developer: 'A note changes nothing in Beads, OpenSpec or Gas City, and is not corrected automatically when it is no longer true. Decisions belong in the issue or the change.',
       },
       need: {
-        manager: 'No. It is useful only if your agents already work with it.',
-        developer: 'No. It is useful only if your agents already work with it. BeadSpec+ uses only its notes, saved sessions and reviews.',
+        manager: 'No. It is completely optional and independent of Gas City: neither tool needs the other. Other tools share the name Ruflo; BeadSpec+ only works with ruvnet/ruflo (formerly Claude Flow). It is useful only if your agents already work with it.',
+        developer: 'No. It is completely optional and independent of Gas City: Gas City does not use or depend on Ruflo. Other tools share the name Ruflo; BeadSpec+ only works with `ruvnet/ruflo` (formerly Claude Flow). BeadSpec+ uses only its notes, saved sessions and reviews.',
       },
       missing: {
         manager: 'You do not have to do anything: everything else works. If your agents should keep notes, ask a developer. The Memory view shows the steps.',

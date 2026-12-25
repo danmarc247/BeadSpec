@@ -1,8 +1,10 @@
 # Ruflo Memory
 
-> **Optional.** Requires the `ruflo` CLI and **Settings → Your view → Ruflo integration** enabled. If Ruflo is not installed, Memory shows [how to install it](../integrations.md#the-setup-page-of-a-tool), and the notes in issues are hidden.
+> **Optional and independent of Gas City.** Requires the `ruflo` CLI from [ruvnet/ruflo](https://github.com/ruvnet/ruflo) (formerly Claude Flow) and **Settings → Your view → Ruflo integration** enabled. Gas City does not use or depend on Ruflo. If Ruflo is not installed, Memory shows [how to install it](../integrations.md#the-setup-page-of-a-tool), and the notes in issues are hidden.
 
-Agents can save notes with [Ruflo](https://github.com/ruvnet/ruflo), a separate CLI tool. Ruflo keeps them per project, in the folder `.swarm`. BeadSpec+ shows the notes of the project you have open.
+> **Which Ruflo?** Other tools share the name “Ruflo”. BeadSpec+ only integrates with **[ruvnet/ruflo](https://github.com/ruvnet/ruflo)** (formerly Claude Flow, npm package `ruflo`).
+
+Agents can save notes with [Ruflo (`ruvnet/ruflo`)](https://github.com/ruvnet/ruflo), a separate CLI tool. Ruflo keeps them per project, in the folder `.swarm`. BeadSpec+ shows the notes of the project you have open.
 
 ## The Memory view
 

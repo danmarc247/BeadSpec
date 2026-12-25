@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { openUrl } from '@tauri-apps/plugin-opener'
 import { wordingFor, type HelpAudience, type Wording } from '../../lib/help'
 import {
   forReader, GAPS, INTRO, SETUPS, STEPS, STORY, storyText, TOOLS, TOOLS_CHECKED,
@@ -111,7 +112,16 @@ function ToolRow({ tool, read }: { tool: ToolFacts; read: (text: Wording) => str
               <Fact name="Do you need it?">{read(need)}</Fact>
               <Fact name="If it is missing">{read(missing)}</Fact>
             </dl>
-            {intro && <Button size="sm" className="mt-4" leadingIcon={<Icon name="GraduationCap" size="sm" />} onClick={() => openIntroduction(intro.id)}>Try it step by step</Button>}
+            {(intro || tool.site) && (
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                {intro && <Button size="sm" leadingIcon={<Icon name="GraduationCap" size="sm" />} onClick={() => openIntroduction(intro.id)}>Try it step by step</Button>}
+                {tool.site && (
+                  <Button variant="link" className="text-sm" trailingIcon={<Icon name="ExternalLink" size="sm" />} onClick={() => void openUrl(tool.site!.url)}>
+                    {tool.site.label}
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         )}
       </details>

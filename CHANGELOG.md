@@ -6,6 +6,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 
 ### Added
 - **OpenSpec change worktrees:** create, inspect, open in editor or folder, and safely remove a dedicated Git/Beads worktree (`change/<slug>`) per change with confirmation before removing uncommitted or unmerged work
+- Clearer **Ruflo** onboarding, help, and documentation explicitly identifying **[ruvnet/ruflo](https://github.com/ruvnet/ruflo)** (formerly Claude Flow), disambiguating it from other tools named Ruflo, clarifying that it is optional and independent of Gas City, and exposing an optional **Memory (Ruflo)** toggle in First Setup
 - **Agent run engine with local fake-agent harness:** normalized event streaming, Rust-enforced `plan_only` / `ask_before_write` / `workspace_write` permissions, configurable duration/budget/turn limits, clean process-group cancellation, and sanitized bounded run logs
 - **OpenSpec Explore & Build view:** lazy-loaded Explore (chat + Notes, Open Questions, Decisions), Draft / Outline (preview and apply files), and Build (worktree run controls, approval prompts, Stop, or Gas City handoff) with opt-in confirmation required for external agents
 - Generic **Choose how work is done** workflow picker covering Superpowers, Compound Engineering, gstack, BMAD, PR Pipeline (with unsafe formulas hidden), and Gas City Base, with a pre-launch project setup check and explicit confirmation before adding check files
