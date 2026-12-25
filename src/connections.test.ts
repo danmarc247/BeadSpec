@@ -38,7 +38,7 @@ const CONTACTED = [
 /** Pages that open in the browser after a click, sources of packs and tools, and addresses of this computer. */
 const NAMED_ONLY = [
   'antigravity.google', 'brew.sh', 'claude.com', 'cli.github.com', 'code.claude.com', 'developers.openai.com',
-  'docs.gascity.com', 'docs.paradev.com', 'gascity.com', 'herdr.dev', 'nodejs.org', 'openchamber.dev', 'opencode.ai',
+  'docs.brew.sh', 'docs.gascity.com', 'docs.paradev.com', 'gascity.com', 'git-scm.com', 'herdr.dev', 'nodejs.org', 'openchamber.dev', 'opencode.ai',
   'openspec.dev', 'orca.dev', 'paradev.com', 'paseo.sh', 'pi.dev', 't3.codes', 'www.superlogical.com',
   // In code that checks addresses, and the servers of Beads and Gas City on this computer.
   '.', 'example.atlassian.net.', '127.0.0.1', '127.0.0.1:8372',
