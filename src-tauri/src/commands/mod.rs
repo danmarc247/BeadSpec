@@ -24,6 +24,7 @@ pub mod gascity;
 pub mod gitnexus;
 pub mod issue_changes;
 pub mod issue_fields;
+pub mod local_costs;
 pub mod locations;
 pub mod needs_you;
 pub mod openspec;

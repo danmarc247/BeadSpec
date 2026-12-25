@@ -506,6 +506,14 @@ export const commands = {
 	stopAgentRun: (runId: string, options?: InvokeOptions) => typedError<AgentRunSummary, string>(__TAURI_INVOKE("stop_agent_run", { runId }, options)),
 	/** Returns the persisted run summary and bounded sanitized event log for `run_id`. */
 	getAgentRunLog: (runId: string, options?: InvokeOptions) => typedError<AgentRunLog, string>(__TAURI_INVOKE("get_agent_run_log", { runId }, options)),
+	/**
+	 * Reads token and estimated cost counters from local coding-agent session logs
+	 * (`~/.claude`, `~/.codex`, OpenCode) matching `project_path`.
+	 * 
+	 * Strictly read-only, local-only, and invoked only when the user opts in via
+	 * `settings.localAgentCosts`.
+	 */
+	listLocalAgentCosts: (projectPath: string, options?: InvokeOptions) => typedError<LocalAgentCost[], string>(__TAURI_INVOKE("list_local_agent_costs", { projectPath }, options)),
 	listReviews: (projectPath: string, scope: ReviewScope, options?: InvokeOptions) => typedError<ReviewEntry[], string>(__TAURI_INVOKE("list_reviews", { projectPath, scope }, options)),
 	getEpicReadySnapshot: (projectPath: string, epicId: string, options?: InvokeOptions) => typedError<EpicReadySnapshot, string>(__TAURI_INVOKE("get_epic_ready_snapshot", { projectPath, epicId }, options)),
 	claimTask: (projectPath: string, taskId: string, options?: InvokeOptions) => typedError<Task, string>(__TAURI_INVOKE("claim_task", { projectPath, taskId }, options)),
@@ -4656,6 +4664,42 @@ export type LinkedPullRequests = {
 };
 
 export type LiveUpdateMode = "streaming" | "polling" | "disabled" | "reconnecting";
+
+/**  Token and estimated cost summary for a single local coding-agent session. */
+export type LocalAgentCost_Deserialize = {
+	session_id: string,
+	/**  `"claude-code"`, `"codex"`, or `"opencode"`. */
+	agent: string,
+	model?: string | null,
+	project_cwd?: string | null,
+	issue_id?: string | null,
+	input_tokens: number | null,
+	output_tokens: number | null,
+	cache_tokens: number | null,
+	model_calls: number,
+	cost_usd_estimate: number | null,
+	/**  Number of model calls whose model had no entry in the bundled pricing table. */
+	unpriced: number,
+	updated_at_ms: number | null,
+};
+
+/**  Token and estimated cost summary for a single local coding-agent session. */
+export type LocalAgentCost = {
+	session_id: string,
+	/**  `"claude-code"`, `"codex"`, or `"opencode"`. */
+	agent: string,
+	model: string | null,
+	project_cwd: string | null,
+	issue_id: string | null,
+	input_tokens: number | null,
+	output_tokens: number | null,
+	cache_tokens: number | null,
+	model_calls: number,
+	cost_usd_estimate: number | null,
+	/**  Number of model calls whose model had no entry in the bundled pricing table. */
+	unpriced: number,
+	updated_at_ms: number | null,
+};
 
 /**  What stands in the way. The interface has the words and the next step for each one. */
 export type LocationProblemKind = 

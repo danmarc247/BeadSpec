@@ -757,6 +757,20 @@ fn contracts() -> Vec<Contract> {
                 (&[Windows, Wsl], Proof::Tests(&["src/tools/release.rs::each_system_gets_its_own_file_and_only_a_newer_version_is_an_update"])),
             ],
         ),
+        contract(
+            vec![Other("local coding-agent logs")],
+            vec![
+                (&[Missing], Proof::Tests(&["src/local_agent_costs.rs::malformed_lines_and_missing_dirs_do_not_fail"])),
+                (&[TooOld], Proof::None("Reads standard JSON/JSONL token counters and skips unknown shapes cleanly.")),
+                (&[Broken, Failure], Proof::Tests(&["src/local_agent_costs.rs::malformed_lines_and_missing_dirs_do_not_fail", "src/local_agent_costs.rs::unknown_models_return_zero_cost_with_unpriced_count"])),
+                (&[Works], Proof::Tests(&["src/local_agent_costs.rs::parses_claude_codex_and_opencode_fixtures_filtered_to_project", "src/local_agent_costs.rs::pricing_table_covers_major_model_families"])),
+                (&[Off], Proof::None("Strictly opt-in via settings.localAgentCosts (off by default); never scanned unless enabled.")),
+                (&[Timeout], Proof::Tests(&["src/local_agent_costs.rs::respects_max_files_limit"])),
+                (&[Install, Update, Remove], Proof::None("Strictly read-only scanner over existing local agent log files; installs or modifies nothing.")),
+                (&[Interface], Proof::Tests(&["src/lib/workCosts.test.ts::"])),
+                (&[Windows, Wsl], Proof::Tests(&["src/paths.rs::home_dir_falls_back_to_userprofile_when_home_unset_or_empty"])),
+            ],
+        ),
     ]
 }
 

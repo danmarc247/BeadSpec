@@ -6,6 +6,7 @@ import type {
   AgentRunLog,
   AgentRunSummary,
   ChangeWorktree,
+  LocalAgentCost,
   WorktreeRemoveOutcome,
 } from '../bindings'
 import { fail, type CommandHandlers } from './ipc'
@@ -33,6 +34,7 @@ export function createAgentRunHandlers(repoName: string): Pick<
   | 'answerAgentRun'
   | 'stopAgentRun'
   | 'getAgentRunLog'
+  | 'listLocalAgentCosts'
 > {
   const worktrees = new Map<string, DemoWorktreeRecord>()
   const runs = new Map<string, DemoRunRecord>()
@@ -473,5 +475,36 @@ export function createAgentRunHandlers(repoName: string): Pick<
         truncated: false,
       }
     },
+
+    listLocalAgentCosts: (projectPath: string): LocalAgentCost[] => [
+      {
+        session_id: 'demo-claude-session-1',
+        agent: 'claude-code',
+        model: 'claude-sonnet-4-5-20250929',
+        project_cwd: projectPath,
+        issue_id: `${repoName}-9k2.2`,
+        input_tokens: 42_000,
+        output_tokens: 8_500,
+        cache_tokens: 120_000,
+        model_calls: 4,
+        cost_usd_estimate: 0.29,
+        unpriced: 0,
+        updated_at_ms: Date.now() - 18 * 60_000,
+      },
+      {
+        session_id: 'demo-codex-session-1',
+        agent: 'codex',
+        model: 'o3',
+        project_cwd: projectPath,
+        issue_id: `${repoName}-4fd`,
+        input_tokens: 30_000,
+        output_tokens: 6_000,
+        cache_tokens: 15_000,
+        model_calls: 2,
+        cost_usd_estimate: 0.12,
+        unpriced: 0,
+        updated_at_ms: Date.now() - 45 * 60_000,
+      },
+    ],
   }
 }

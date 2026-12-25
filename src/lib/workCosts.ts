@@ -1,11 +1,11 @@
-import type { AgentRunSummary, CityUsage, RunCost, Task, UsageWindow } from '../bindings'
+import type { AgentRunSummary, CityUsage, LocalAgentCost, RunCost, Task, UsageWindow } from '../bindings'
 
 const compactFormat = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 })
 const moneyFormat = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' })
 const compact = (value: number | null) => value === null ? '?' : compactFormat.format(value)
 const money = (value: number | null) => value === null ? '?' : moneyFormat.format(value)
 
-export type CostSource = 'gas-city' | 'agent-runs'
+export type CostSource = 'gas-city' | 'agent-runs' | 'local-agents'
 
 export interface WorkCost {
   costUsd: number
@@ -94,6 +94,23 @@ export function fromAgentRun(run: Pick<AgentRunSummary, 'cost_usd_estimate' | 'i
   )
 }
 
+export function fromLocalAgentCost(
+  entry: Pick<LocalAgentCost, 'cost_usd_estimate' | 'input_tokens' | 'output_tokens' | 'cache_tokens' | 'model_calls' | 'unpriced'>,
+): WorkCost {
+  return mergeWorkCost(
+    emptyWorkCost(),
+    {
+      costUsd: finite(entry.cost_usd_estimate),
+      inputTokens: finite(entry.input_tokens),
+      outputTokens: finite(entry.output_tokens),
+      cacheTokens: finite(entry.cache_tokens),
+      modelCalls: finite(entry.model_calls),
+      unpriced: finite(entry.unpriced),
+    },
+    'local-agents',
+  )
+}
+
 function addToMap(map: Map<string, WorkCost>, key: string, add: WorkCost) {
   if (!hasWorkCostData(add)) return
   const existing = map.get(key) ?? emptyWorkCost()
@@ -116,14 +133,15 @@ function extractChangeSlugs(labels: readonly string[]): string[] {
 }
 
 /**
- * Combines Gas City per-run costs and BeadSpec+ agent run usage into per-issue,
- * per-OpenSpec-change, and project-wide totals.
+ * Combines Gas City per-run costs, BeadSpec+ agent run usage, and opt-in local
+ * coding-agent token logs into per-issue, per-OpenSpec-change, and project-wide totals.
  */
 export function aggregateWorkCosts(
   runCosts: readonly RunCost[],
   agentRuns: readonly AgentRunSummary[],
   tasks: readonly Pick<Task, 'id' | 'labels'>[],
   cityUsage?: CityUsage | null,
+  localCosts: readonly LocalAgentCost[] = [],
 ): AggregatedWorkCosts {
   const byIssue = new Map<string, WorkCost>()
   const byChange = new Map<string, WorkCost>()
@@ -155,6 +173,21 @@ export function aggregateWorkCosts(
     const slug = run.change_name.replace(/^\d{4}-\d\d-\d\d-/, '')
     if (slug) {
       addToMap(byChange, slug, cost)
+    }
+  }
+
+  for (const entry of localCosts) {
+    const cost = fromLocalAgentCost(entry)
+    if (!hasWorkCostData(cost)) continue
+    total = mergeWorkCost(total, cost, 'local-agents')
+    if (entry.issue_id) {
+      addToMap(byIssue, entry.issue_id, cost)
+      const slugs = changesByTask.get(entry.issue_id)
+      if (slugs) {
+        for (const slug of slugs) {
+          addToMap(byChange, slug, cost)
+        }
+      }
     }
   }
 

@@ -40,6 +40,8 @@ pub struct AppSettings {
     pub quick_capture_shortcut: String,
     /// Whether an MCP client may choose what the window shows.
     pub follow_mcp: bool,
+    /// Opt-in: read local coding-agent token logs (~/.claude, ~/.codex, OpenCode) for Cost analysis.
+    pub local_agent_costs: bool,
     /// Explicit permission level per project path (`view_only`, `normal`, `full`).
     pub project_permissions: BTreeMap<String, ProjectPermission>,
     /// Per-project overrides for integrations (`openspec`, `gascity`, `gitnexus`, `ruflo`, `git`, `trackers`).
@@ -56,6 +58,7 @@ impl Default for AppSettings {
             actor: "me".to_string(),
             quick_capture_shortcut: "CmdOrCtrl+Shift+N".to_string(),
             follow_mcp: false,
+            local_agent_costs: false,
             project_permissions: BTreeMap::new(),
             project_integrations: BTreeMap::new(),
             project_extensions: BTreeMap::new(),

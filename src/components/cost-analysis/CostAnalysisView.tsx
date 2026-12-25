@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSetAppState } from '../../contexts/HashStateContext'
+import { useSettings } from '../../contexts/SettingsContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useActiveProject } from '../../hooks/useProject'
 import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
@@ -40,6 +41,7 @@ const SPEC_BADGE: Record<SpecCostFinding['status'], { label: string; variant: 'd
 export function CostAnalysisView() {
   const project = useActiveProject()
   const setState = useSetAppState()
+  const { settings, updateSettings } = useSettings()
   const { openTask } = useOpenTask()
   const { gascity: gasCityEnabled, openspec: openSpecEnabled } = useProjectIntegrations(project)
   const [lens, setLens] = useState<Lens>('overview')
@@ -87,6 +89,15 @@ export function CostAnalysisView() {
         help="beadspec.costs"
         actions={(
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant={settings.localAgentCosts ? 'primary' : 'secondary'}
+              size="xs"
+              aria-pressed={settings.localAgentCosts}
+              title="Opt-in: read token and model counters locally from ~/.claude, ~/.codex, and OpenCode. Never reads or stores prompt text."
+              onClick={() => updateSettings({ localAgentCosts: !settings.localAgentCosts })}
+            >
+              {settings.localAgentCosts ? 'Local logs: On' : 'Local logs: Off'}
+            </Button>
             <Button variant="secondary" size="xs" onClick={() => setState({ view: 'progress' })}>Progress</Button>
             {gasCityEnabled && (
               <Button variant="secondary" size="xs" onClick={() => setState({ view: 'gascity' })}>Gas City</Button>
@@ -100,8 +111,21 @@ export function CostAnalysisView() {
           <EmptyState
             icon={<Icon name="BarChart3" size="lg" />}
             title="No cost or token usage recorded yet"
-            description="Cost analysis combines Gas City run costs (gc costs) and BeadSpec+ Explore, Draft, and Build agent runs. Usage appears here automatically once runs are recorded."
-            action={gasCityEnabled ? <Button size="sm" onClick={() => setState({ view: 'gascity' })}>Open Gas City</Button> : undefined}
+            description="Cost analysis combines Gas City run costs (gc costs), BeadSpec+ Explore, Draft, and Build agent runs, and optional local coding-agent token logs (~/.claude, ~/.codex, OpenCode)."
+            action={(
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {!settings.localAgentCosts && (
+                  <Button size="sm" onClick={() => updateSettings({ localAgentCosts: true })}>
+                    Enable local agent logs
+                  </Button>
+                )}
+                {gasCityEnabled && (
+                  <Button size="sm" variant={settings.localAgentCosts ? 'primary' : 'secondary'} onClick={() => setState({ view: 'gascity' })}>
+                    Open Gas City
+                  </Button>
+                )}
+              </div>
+            )}
           />
         </div>
       ) : (

@@ -1,12 +1,14 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
-import type { AgentRunSummary, CityRunCosts, CityUsage, Task } from '../bindings'
+import type { AgentRunSummary, CityRunCosts, CityUsage, LocalAgentCost, Task } from '../bindings'
+import { useSettings } from '../contexts/SettingsContext'
 import { useProjectIntegrations } from './useProjectIntegrations'
 import { aggregateWorkCosts, type AggregatedWorkCosts } from '../lib/workCosts'
 
 const NO_RUN_COSTS: CityRunCosts['runs'] = []
 const NO_AGENT_RUNS: AgentRunSummary[] = []
+const NO_LOCAL_COSTS: LocalAgentCost[] = []
 const NO_TASKS: Pick<Task, 'id' | 'labels'>[] = []
 
 /**
@@ -14,11 +16,14 @@ const NO_TASKS: Pick<Task, 'id' | 'labels'>[] = []
  * 1. BeadSpec+ local agent runs (`listAgentRuns`, zero side effects)
  * 2. Gas City (`listRunCosts` & `getCityUsage`), ONLY when Gas City is enabled
  *    for this project and its city is already running (never starts a stopped city).
+ * 3. Opt-in local coding-agent token logs (`listLocalAgentCosts`), ONLY when
+ *    `settings.localAgentCosts` is `true`.
  */
 export function useWorkCosts(
   project: string | null,
   tasks: readonly Pick<Task, 'id' | 'labels'>[] = NO_TASKS,
 ): AggregatedWorkCosts {
+  const { settings } = useSettings()
   const { gascity: gasCityEnabled } = useProjectIntegrations(project)
 
   const cityContext = useQuery({
@@ -69,12 +74,21 @@ export function useWorkCosts(
     retry: false,
   })
 
+  const localCostsQuery = useQuery<LocalAgentCost[]>({
+    queryKey: ['work-costs', 'local-agents', project],
+    queryFn: () => unwrap(commands.listLocalAgentCosts(project!)),
+    enabled: settings.localAgentCosts && !!project,
+    staleTime: 60_000,
+    retry: false,
+  })
+
   const runCosts = runCostsQuery.data?.runs ?? NO_RUN_COSTS
   const agentRuns = agentRunsQuery.data ?? NO_AGENT_RUNS
+  const localCosts = settings.localAgentCosts ? (localCostsQuery.data ?? NO_LOCAL_COSTS) : NO_LOCAL_COSTS
   const cityUsage = cityUsageQuery.data ?? null
 
   return useMemo(
-    () => aggregateWorkCosts(runCosts, agentRuns, tasks, cityUsage),
-    [runCosts, agentRuns, tasks, cityUsage],
+    () => aggregateWorkCosts(runCosts, agentRuns, tasks, cityUsage, localCosts),
+    [runCosts, agentRuns, tasks, cityUsage, localCosts],
   )
 }

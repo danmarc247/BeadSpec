@@ -15,6 +15,12 @@ export function CodingAgentsPage() {
           checked={settings.followMcp}
           onChange={followMcp => updateSettings({ followMcp })}
         />
+        <SwitchRow
+          label="Read local coding-agent token logs"
+          description="Read token and model counters locally from ~/.claude, ~/.codex, and OpenCode for Cost analysis. Off by default; never stores prompt text."
+          checked={settings.localAgentCosts}
+          onChange={localAgentCosts => updateSettings({ localAgentCosts })}
+        />
       </SettingsGroup>
       <SessionSearchSettings />
     </>

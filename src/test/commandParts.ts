@@ -31,7 +31,7 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
     'getWorkspaceContext',
     // For Gas City and for OpenSpec. The first argument says for which.
     'listCliCommands', 'listPackCommands', 'previewCliCommand', 'runCliCommand', 'openCliInTerminal', 'cancelCliCommand', 'readCliHelp',
-    'findSimilarIssues', 'pickScanFile', 'readCodeScan', 'importCodeFindings', 'showMainWindow',
+    'findSimilarIssues', 'pickScanFile', 'readCodeScan', 'importCodeFindings', 'showMainWindow', 'listLocalAgentCosts',
   ]),
   ...all(['openspec'], [
     'listChanges', 'listChangeSummaries', 'readChangeArtifact', 'getChangeProgress', 'getChangeBeadsProgress',

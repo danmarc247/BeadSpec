@@ -58,6 +58,8 @@ export interface AppSettings {
   tooltips: TooltipPrefs
   /** Whether an MCP client may choose what the window shows. */
   followMcp: boolean
+  /** Opt-in: read local coding-agent token logs (~/.claude, ~/.codex, OpenCode) for Cost analysis. */
+  localAgentCosts: boolean
   /** The agent environments that "Open in" offers. BeadSpec+ does not look for the others. */
   agentEnvironments: EnvironmentId[]
   /** Look for new versions of the tools and of BeadSpec+ once a day. */
@@ -83,6 +85,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   notificationPrefs: { enabled: true, issues: true, plans: true },
   tooltips: { enabled: true, delayMs: 500 },
   followMcp: false,
+  localAgentCosts: false,
   agentEnvironments: [],
   autoCheckTools: false,
   editor: null,
@@ -129,6 +132,7 @@ export async function loadSettings(): Promise<AppSettings> {
       notificationPrefs: readNotificationPrefs(raw.notificationPrefs),
       tooltips: { ...DEFAULT_SETTINGS.tooltips, ...raw.tooltips },
       agentEnvironments: readEnvironmentIds(raw.agentEnvironments),
+      localAgentCosts: raw.localAgentCosts === true,
       autoCheckTools: raw.autoCheckTools === true,
       editor: readEditorChoice(raw.editor),
       projectPermissions: readProjectPermissions(raw.projectPermissions),

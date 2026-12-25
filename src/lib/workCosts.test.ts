@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { AgentRunSummary, CityUsage, RunCost, Task } from '../bindings'
+import type { AgentRunSummary, CityUsage, LocalAgentCost, RunCost, Task } from '../bindings'
 import { aggregateWorkCosts, formatWorkCostBadge, formatWorkCostDetail, totalTokens } from './workCosts'
 
 const runCost = (run_id: string, cost_usd: number, input_tokens: number, output_tokens: number, cache_tokens = 0): RunCost => ({
@@ -93,5 +93,65 @@ describe('workCosts', () => {
     expect(formatWorkCostBadge(cost)).toContain('15K tok')
     expect(formatWorkCostDetail(cost)).toContain('+1 unpriced')
     expect(formatWorkCostDetail(cost)).toContain('5K cache')
+  })
+
+  it('aggregates opt-in local coding-agent token logs by issue, change, and project total', () => {
+    const tasks: Pick<Task, 'id' | 'labels'>[] = [
+      { id: 'harbor-9k2.2', labels: ['openspec:add-berth-reservations'] },
+      { id: 'harbor-4fd', labels: [] },
+    ]
+    const localCosts: LocalAgentCost[] = [
+      {
+        session_id: 'sess-claude',
+        agent: 'claude-code',
+        model: 'claude-sonnet-4-5',
+        project_cwd: '/repo/harbor',
+        issue_id: 'harbor-9k2.2',
+        input_tokens: 50_000,
+        output_tokens: 10_000,
+        cache_tokens: 25_000,
+        model_calls: 3,
+        cost_usd_estimate: 0.31,
+        unpriced: 0,
+        updated_at_ms: 1_700_000_000_000,
+      },
+      {
+        session_id: 'sess-codex-unpriced',
+        agent: 'codex',
+        model: 'mystery-local-model',
+        project_cwd: '/repo/harbor',
+        issue_id: null,
+        input_tokens: 10_000,
+        output_tokens: 2_000,
+        cache_tokens: 0,
+        model_calls: 1,
+        cost_usd_estimate: 0,
+        unpriced: 1,
+        updated_at_ms: 1_700_000_001_000,
+      },
+    ]
+
+    const result = aggregateWorkCosts(
+      [runCost('harbor-9k2.2', 0.42, 12_000, 3_000, 5_000)],
+      [],
+      tasks,
+      null,
+      localCosts,
+    )
+
+    expect(result.hasAny).toBe(true)
+    const issueCost = result.byIssue.get('harbor-9k2.2')
+    expect(issueCost?.costUsd).toBeCloseTo(0.73)
+    expect(issueCost?.cacheTokens).toBe(30_000)
+    expect(issueCost?.sources).toEqual(['gas-city', 'local-agents'])
+
+    const changeCost = result.byChange.get('add-berth-reservations')
+    expect(changeCost?.costUsd).toBeCloseTo(0.73)
+    expect(changeCost?.sources).toEqual(['gas-city', 'local-agents'])
+
+    expect(result.total.costUsd).toBeCloseTo(0.73)
+    expect(totalTokens(result.total)).toBe(87_000)
+    expect(result.total.unpriced).toBe(1)
+    expect(result.total.sources).toEqual(['gas-city', 'local-agents'])
   })
 })

@@ -21,6 +21,7 @@ pub mod gascity;
 pub mod gitnexus;
 mod instance;
 mod launch;
+pub mod local_agent_costs;
 pub mod locations;
 mod main_window;
 pub mod mcp;
@@ -361,6 +362,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::agent_runs::answer_agent_run,
         commands::agent_runs::stop_agent_run,
         commands::agent_runs::get_agent_run_log,
+        commands::local_costs::list_local_agent_costs,
         commands::reviews::list_reviews,
         commands::bd_mol::get_epic_ready_snapshot,
         commands::bd_mol::claim_task,
