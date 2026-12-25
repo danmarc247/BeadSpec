@@ -1,6 +1,6 @@
 {
   "program": "ruflo",
-  "version": "3.5.0",
+  "version": "3.8.0",
   "commands": [
     {
       "path": ["memory", "list"],
@@ -314,6 +314,51 @@
       "args": [],
       "needs": [],
       "flags": [],
+      "secret_flags": []
+    },
+    {
+      "path": ["tui"],
+      "group": "Diagnostics & Runtime",
+      "title": "Launch interactive Ruflo TUI (v3.8)",
+      "description": "Open the interactive Terminal User Interface to monitor agents, swarms, and AgentDB state.",
+      "usage": "ruflo tui",
+      "examples": ["ruflo tui"],
+      "risk": "read",
+      "mode": "terminal",
+      "why": "Interactive full-screen terminal interface.",
+      "scope": "project",
+      "json": false,
+      "passthrough": false,
+      "files_only": false,
+      "view": "memory",
+      "note": null,
+      "args": [],
+      "needs": [],
+      "flags": [],
+      "secret_flags": []
+    },
+    {
+      "path": ["memory", "export"],
+      "group": "Shared Memory",
+      "title": "Export shared memory snapshot",
+      "description": "Export AgentDB memory entries for backup or inspection.",
+      "usage": "ruflo memory export [flags]",
+      "examples": ["ruflo memory export --format=json"],
+      "risk": "read",
+      "mode": "run",
+      "why": "",
+      "scope": "project",
+      "json": true,
+      "passthrough": false,
+      "files_only": false,
+      "view": "memory",
+      "note": null,
+      "args": [],
+      "needs": [],
+      "flags": [
+        { "name": "format", "short": null, "kind": "text", "many": false, "value_name": "fmt", "default": "json", "help": "Output format", "risk": null, "mode": null, "choices": ["json", "markdown"] },
+        { "name": "namespace", "short": "n", "kind": "text", "many": false, "value_name": "ns", "default": null, "help": "Filter export by namespace", "risk": null, "mode": null, "choices": [] }
+      ],
       "secret_flags": []
     }
   ]

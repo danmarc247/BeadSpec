@@ -201,6 +201,10 @@ Deferred issues and the steps of workflow runs are not listed. Paused issues are
 
 The overview of a change runs `openspec validate` and lists what it found. **Check all** at the top of the view checks all changes, specs and the project configuration, and links each result to its page. **Strict** counts warnings as errors. **Archived changes** checks whether all their tasks are done. In an issue, **Re-validate** checks the change it belongs to.
 
+## Task mapping and syncing missing tasks
+
+Each change card includes a **Task mapping** disclosure showing every numbered item in `tasks.md` alongside its linked Beads issue and status. BeadSpec+ resolves links first by explicit `task:<N.M>` label and then by `N.M ` title prefix. When tasks in `tasks.md` have no corresponding Beads issue yet, **Sync missing tasks** creates the missing Beads issues in one confirmed action (respecting view-only mode) and flags legacy unmapped orphans when present.
+
 ## Projects without OpenSpec
 
 If a project has no `openspec/` directory, OpenSpec can be switched off in **Settings → Your view**. This only hides the view.

@@ -104,7 +104,23 @@ export function CommandCatalogue({ program, place, rigs = [], onOpenView }: Comm
             <span role="status">{count} {count === 1 ? 'command' : 'commands'}</span>
             <Button size="sm" variant="ghost" aria-pressed={withAgents} onClick={() => setWithAgents(!withAgents)}>{withAgents ? 'Hide commands for agents' : 'Show commands for agents'}</Button>
           </div>
-          {count === 0 && <p className="py-4 text-(--color-fg-muted)">No command matches this search.</p>}
+          {count === 0 && (
+            <div className="space-y-2 py-4">
+              <p className="text-(--color-fg-muted)">No command matches this search.</p>
+              <div className="flex flex-wrap gap-2">
+                {search && (
+                  <Button size="xs" variant="secondary" onClick={() => setSearch('')}>
+                    Clear search
+                  </Button>
+                )}
+                {!withAgents && (
+                  <Button size="xs" variant="ghost" onClick={() => setWithAgents(true)}>
+                    Include agent commands
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
           <div className="space-y-1 @3xl:max-h-[36rem] @3xl:overflow-y-auto @3xl:pr-1">
             {groups.map(([group, rows]) => (
               <details key={group} open={search !== '' || rows.some(row => nameOf(row) === chosen) || undefined} className="group rounded-md border border-(--color-border)">

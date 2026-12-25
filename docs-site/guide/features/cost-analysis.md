@@ -1,0 +1,39 @@
+# Cost Analysis
+
+The **Costs** view analyzes spend and token efficiency across OpenSpec plans, Beads issues, Gas City agent runs, and optional local coding-agent token logs.
+
+## What questions it answers
+
+Use the four lenses at the top of the view to focus on specific decisions:
+
+| Lens | Question answered |
+|---|---|
+| **Overview** | Total spend, total tokens, breakdown by source, and top findings across the project |
+| **Pricey & stalled specs** | Which OpenSpec plans consumed significant budget and were abandoned, paused, or stalled |
+| **Token-efficient quick wins** | Which completed issues delivered results with the fewest tokens |
+| **Stuck & open burn** | Where budget is currently tied up in open or blocked work |
+
+Click any spec or issue row to jump straight to its OpenSpec change or issue detail panel.
+
+## Where cost data comes from
+
+BeadSpec+ combines up to three sources, all kept strictly on your machine:
+
+1. **Gas City runs** (`gc costs`) — recorded automatically when Gas City is enabled for the project.
+2. **BeadSpec+ agent runs** — recorded for Explore, Draft, and Build sessions started inside BeadSpec+.
+3. **Local coding-agent token logs** (optional, **off by default**) — when you switch on **Local logs: On** in the Costs view (or **Settings → Coding agents → Read local coding-agent token logs**), BeadSpec+ reads token counters and model names locally from:
+   - `~/.claude/projects/**/*.jsonl` (Claude Code)
+   - `~/.codex/sessions/**/*.jsonl` (Codex)
+   - `~/.local/share/opencode/**/*.json*` (OpenCode)
+
+::: info Privacy and pricing
+- Local log reading is strictly read-only, runs locally with zero network calls or child processes, and **never reads, returns, or stores prompt text or secrets**.
+- Token counts are priced using a bundled static model pricing table (Claude, GPT, o3/o4, Gemini). Unknown models are reported at `$0.00` and counted as unpriced rather than estimated.
+- Scan bounds are capped (up to 200 newest files, 8 MiB per file) so large home directories stay fast.
+:::
+
+## Related views
+
+- [Progress](./views.md#progress) shows delivery pace and remaining work alongside spend.
+- [Gas City](./gas-city.md#spend-guardrails) lets you set a daily spend cap and optional auto-suspend guardrail per city.
+- [Privacy](../privacy.md) explains every local-only boundary.

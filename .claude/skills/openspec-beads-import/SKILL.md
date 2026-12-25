@@ -79,7 +79,7 @@ obws_init import || return 1
          "title": "1.1: <task title>",
          "type": "task",
          "priority": 2,
-         "labels": ["openspec:<change-id>"],
+         "labels": ["openspec:<change-id>", "task:1.1"],
          "description": "openspec/changes/<change-id>/tasks.md §1.1. <verbatim task>",
          "metadata": {"openspec_change": "<change-id>", "task_ref": "1.1", "local_key": "task-1-1"},
          "dependencies": [{"key": "epic", "type": "parent-child"}]
@@ -87,6 +87,8 @@ obws_init import || return 1
      ]
    }
    ```
+
+   **Title MUST begin with `N.M ` (the dotted-decimal task number) and labels MUST include both `openspec:<change-id>` and `task:N.M` (plus the three context labels applied by `obws_tag_context`).** Required for label-first and title-fallback task mapping.
 
 5. **Import atomically and tag**
 

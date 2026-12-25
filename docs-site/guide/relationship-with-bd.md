@@ -16,6 +16,10 @@ Journal events refresh the affected views. All data is also refreshed every 30 s
 
 For snapshot caching, virtualization, limits, and safe database compaction (`bd gc --skip-decay`), see [Large Projects](./large-projects.md).
 
+## Dolt sync indicator
+
+When a Beads project has a configured Dolt remote, a quiet **Dolt** pill appears in the top bar. It summarizes sync status and lets you run confirmed **Pull** (`bd dolt pull`) or **Push** (`bd dolt push`) operations directly (disabled in view-only mode). Projects without a Dolt remote hide the pill completely.
+
 ## Projects on a shared server
 
 A project that was joined to a `bd serve` with `bd connect` opens like any other project. BeadSpec+ does not talk to that server itself. It runs `bd`, which uses the address and the token that Beads has for the project. BeadSpec+ does not store the token.
@@ -45,7 +49,7 @@ If the project does not open because of the token, see [Troubleshooting](./troub
 | Scripting and CI | Yes | No |
 | Hooks | Yes | Run by `bd` |
 | Branch operations | `bd dolt branch` | No |
-| Merge and push | `bd dolt push` | No |
+| Dolt pull and push | `bd dolt pull`, `bd dolt push` | Confirmed **Dolt** indicator in the top bar (when a Dolt remote is configured) |
 
 ## When to use which
 

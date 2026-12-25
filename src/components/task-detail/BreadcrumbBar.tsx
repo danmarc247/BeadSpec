@@ -4,6 +4,7 @@ import { useOpenTask } from '../../hooks/useOpenTask'
 import { getTaskSummaries } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
 import { shortcutLabel } from '../../lib/shortcuts'
+import { formatBreadcrumbLabel } from '../../lib/usability/helpers'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
@@ -52,13 +53,19 @@ export function BreadcrumbBar({ taskId }: { taskId: string }) {
           {index === null ? (
             <span className="text-(--color-fg-subtle)">…</span>
           ) : index === last ? (
-            <span aria-current="page" className="max-w-32 truncate font-medium text-(--color-fg)">
+            <span
+              aria-current="page"
+              title={formatBreadcrumbLabel(trail[index], titles[trail[index]])}
+              className="max-w-32 truncate font-medium text-(--color-fg)"
+            >
               {titles[trail[index]] ?? trail[index]}
             </span>
           ) : (
             <Button
               variant="ghost"
               size="xs"
+              title={formatBreadcrumbLabel(trail[index], titles[trail[index]])}
+              aria-label={`Jump to ${formatBreadcrumbLabel(trail[index], titles[trail[index]])}`}
               onClick={() => goBack(index)}
               className="h-auto max-w-32 border-0 px-0 py-0 font-normal text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
             >

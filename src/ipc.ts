@@ -14,6 +14,7 @@ import type {
   ChangeInfo,
   ChangeProgress,
   ChangeSummariesResponse,
+  ChangeTaskMapping,
   DoltSyncAction,
   DoltSyncResult,
   DoltSyncStatus,
@@ -34,6 +35,7 @@ import type {
   ReviewEntry,
   ReviewScope,
   SessionSnapshot,
+  SyncMissingResult,
   StoreHealth,
   SymbolDetail,
   Task,
@@ -143,6 +145,14 @@ export function getChangeProgress(projectPath: string, change: string): Promise<
 
 export function getChangeBeadsProgress(projectPath: string, changeSlug: string): Promise<ChangeBeadsProgress> {
   return unwrap(commands.getChangeBeadsProgress(projectPath, changeSlug))
+}
+
+export function getChangeTaskMapping(projectPath: string, changeSlug: string): Promise<ChangeTaskMapping> {
+  return unwrap(commands.getChangeTaskMapping(projectPath, changeSlug))
+}
+
+export function syncMissingBeadsTasks(projectPath: string, changeSlug: string, epicId: string): Promise<SyncMissingResult> {
+  return unwrap(commands.syncMissingBeadsTasks(projectPath, changeSlug, epicId))
 }
 
 export function runOpenspecValidate(projectPath: string, change: string): Promise<ValidationResult> {

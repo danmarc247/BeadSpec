@@ -4,7 +4,7 @@ BeadSpec+ can show which bead belongs to which issue in Linear, Jira, GitHub or 
 
 This is optional and off at first. A project without a tracker loses nothing.
 
-BeadSpec+ only reads. It never changes a bead or an issue, and it does not run `bd` sync, pull or push.
+BeadSpec+ reads by default and never changes a bead or an outside issue without your confirmation. When you want to synchronize changes, **Sync…** previews the exact `bd` `--dry-run` plan first and runs Pull, Push, or Two-way sync only after you confirm.
 
 ## Set it up
 
@@ -60,6 +60,14 @@ Two more places use the same data:
 
 - **Progress** shows how much unfinished work is linked.
 - The details of a bead show its outside issue.
+
+## Confirmed two-way sync
+
+Select **Sync…** in the tracker view (hidden in view-only mode) to synchronize between Beads and your connected tracker:
+
+1. Choose **Pull**, **Push**, or **Two-way sync**.
+2. BeadSpec+ runs a `--dry-run` preview and displays the exact `bd` command, planned creates and updates, any conflict warnings, and optional raw output.
+3. Confirm to execute the sync. BeadSpec+ refreshes tasks, ready issues, and tracker mappings automatically when finished.
 
 ## Limits
 

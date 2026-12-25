@@ -26,6 +26,10 @@ A blue mark is a suggestion and does not mean an error. Red means a problem, or 
 
 **Beads connection**, below the checks, says how fast changes by others show up, and can turn on live updates for the project.
 
+### Close merged orphans
+
+When **Git & PR / Code views** is enabled and `bd orphans` reports open issues referenced by merged commits, the **Merged orphans** panel lets you review each issue, select which ones to close, and confirm **Close selected orphans** in one step (disabled in view-only mode).
+
 ### When `bd` is not found
 
 The tab says so instead of showing results. **Open tools** leads to **Settings → Tools & Updates**, where you can install Beads. If it is installed in an unusual place, set the path in **Settings → Binary Paths → bd**.

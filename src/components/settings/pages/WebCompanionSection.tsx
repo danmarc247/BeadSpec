@@ -9,6 +9,8 @@ import {
   webCompanionStatus,
 } from '../../../ipc'
 import { useActiveProject } from '../../../hooks/useProject'
+import { formatRelativeWhen } from '../../../lib/usability/helpers'
+import { useCopyFeedback } from '../../../lib/usability/useCopyFeedback'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { SettingsGroup, SwitchRow } from '../parts'
@@ -33,7 +35,7 @@ export function WebCompanionSection() {
   const [busy, setBusy] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [copied, setCopied] = useState<string | null>(null)
+  const { copiedKey: copied, copy: copyText } = useCopyFeedback()
   const [showToken, setShowToken] = useState(false)
 
   const refresh = useCallback(async () => {
@@ -100,16 +102,6 @@ export function WebCompanionSection() {
       setBusy(false)
     }
   }, [refresh])
-
-  const copyText = useCallback(async (label: string, value: string) => {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopied(label)
-      setTimeout(() => setCopied(prev => (prev === label ? null : prev)), 2000)
-    } catch {
-      setCopied(null)
-    }
-  }, [])
 
   const canAddActiveProject = Boolean(
     activeProjectPath && !status.observed_projects.includes(activeProjectPath),
@@ -220,7 +212,17 @@ export function WebCompanionSection() {
       <div className="flex flex-col gap-3 border-t border-(--color-border) py-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="font-medium text-(--color-fg)">Observed projects ({status.observed_projects.length})</div>
+            <div className="font-medium text-(--color-fg)">
+              Observed projects ({status.observed_projects.length})
+              {overview?.generated_at && (
+                <span
+                  title={overview.generated_at}
+                  className="ml-2 font-normal text-(--color-fg-subtle)"
+                >
+                  · Updated {formatRelativeWhen(overview.generated_at) || 'just now'}
+                </span>
+              )}
+            </div>
             <div className="text-(--color-fg-subtle)">
               Observe multiple repositories simultaneously in the Web View companion and headless CLI server.
             </div>

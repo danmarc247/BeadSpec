@@ -243,3 +243,14 @@ This tab is about everything that the cities of a computer share. Without a city
 - **Usage reports** shows whether Gas City reports which commands are used, and switches that on or off. Commands that BeadSpec+ runs are not reported.
 
 On Linux, services of your user may still run after you log out. If nothing else needs that, switch it off with `loginctl disable-linger`.
+
+## Spend guardrails
+
+In the **Usage** panel of the Gas City overview, you can set a daily spend cap in USD per city:
+
+- A progress bar highlights **warning** (`>= 80%`) and **exceeded** (`>= 100%`) states with remaining or over-budget amounts and a one-click **Suspend city** button.
+- Switch on **Auto-suspend city when daily cap is reached** to have BeadSpec+ run `gc suspend` once per calendar day if the cap is reached while the app is open (Gas City itself has no native spend cap).
+
+## WSL cities
+
+On Windows, Gas City projects inside WSL (`wsl://` or `\\wsl.localhost\...` UNC paths) run `gc` directly inside the target WSL distribution via `wsl.exe --exec` with privacy environment variables applied and clear guidance if `gc` is missing from the distribution's `PATH`.

@@ -75,10 +75,12 @@ pub(crate) fn write_atomically(path: &Path, content: &[u8]) -> std::io::Result<(
 }
 
 /// Run blocking file work off the async runtime.
+/// Uses `tokio::task::spawn_blocking` directly (not `tauri::async_runtime`) so
+/// headless binaries like `beadspec-mcp` never link desktop/GUI libraries.
 async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
-    tauri::async_runtime::spawn_blocking(work)
+    tokio::task::spawn_blocking(work)
         .await
         .map_err(|error| format!("The task stopped unexpectedly: {error}"))?
 }

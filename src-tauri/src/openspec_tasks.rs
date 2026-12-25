@@ -374,6 +374,12 @@ fn add_row_to_changes(
         }
     };
     let (title_number, title_text) = split_number(&row.task.title);
+    let label_number = row
+        .task
+        .labels
+        .iter()
+        .find_map(|label| label.strip_prefix("task:"))
+        .filter(|value| is_task_number(value));
     for change in names {
         if only.is_some_and(|wanted| !wanted.contains(&change)) {
             continue;
@@ -386,6 +392,7 @@ fn add_row_to_changes(
             number: link
                 .map(|(_, number, _)| number)
                 .or(reference)
+                .or(label_number)
                 .or(title_number)
                 .map(str::to_owned),
             hash: link.and_then(|(.., hash)| hash).map(str::to_owned),

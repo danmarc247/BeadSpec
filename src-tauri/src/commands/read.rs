@@ -204,6 +204,45 @@ fn merge_filters(direct: Option<Vec<String>>, legacy: Option<&Vec<String>>) -> V
     values
 }
 
+/// Zero-allocation ASCII case-insensitive substring match, falling back to full Unicode
+/// lowercasing only when non-ASCII bytes are present.
+#[inline]
+fn contains_case_insensitive(haystack: &str, needle_lower: &str) -> bool {
+    if needle_lower.is_empty() {
+        return true;
+    }
+    if haystack.is_ascii() && needle_lower.is_ascii() {
+        let h = haystack.as_bytes();
+        let n = needle_lower.as_bytes();
+        if n.len() > h.len() {
+            return false;
+        }
+        return h.windows(n.len()).any(|window| {
+            window
+                .iter()
+                .zip(n)
+                .all(|(a, b)| a.to_ascii_lowercase() == *b)
+        });
+    }
+    haystack.to_lowercase().contains(needle_lower)
+}
+
+/// Zero-allocation ASCII case-insensitive ordering, falling back to full Unicode lowercasing
+/// only when either operand contains non-ASCII bytes.
+#[inline]
+fn cmp_case_insensitive(a: &str, b: &str) -> std::cmp::Ordering {
+    if a.is_ascii() && b.is_ascii() {
+        for (&x, &y) in a.as_bytes().iter().zip(b.as_bytes()) {
+            let ord = x.to_ascii_lowercase().cmp(&y.to_ascii_lowercase());
+            if ord != std::cmp::Ordering::Equal {
+                return ord;
+            }
+        }
+        return a.len().cmp(&b.len());
+    }
+    a.to_lowercase().cmp(&b.to_lowercase())
+}
+
 pub(crate) fn filter_tasks(
     mut tasks: Vec<Task>,
     filters: Option<TaskFilters>,
@@ -224,19 +263,20 @@ pub(crate) fn filter_tasks(
             && labels.iter().all(|label| task.labels.contains(label))
             && filters.as_ref().is_none_or(|f| {
                 (f.priority.is_empty() || f.priority.contains(&task.priority))
-                    && search.as_ref().is_none_or(|query| {
-                        task.id.to_lowercase().contains(query)
-                            || task.title.to_lowercase().contains(query)
+                    && search.as_deref().is_none_or(|query| {
+                        contains_case_insensitive(&task.id, query)
+                            || contains_case_insensitive(&task.title, query)
                     })
             })
     });
     let ascending = sort_dir
         .as_deref()
         .is_some_and(|s| s.eq_ignore_ascii_case("asc"));
+    let col = sort_col.as_deref().unwrap_or("priority");
     tasks.sort_by(|a, b| {
-        let primary = match sort_col.as_deref().unwrap_or("priority") {
-            "status" => a.status.to_lowercase().cmp(&b.status.to_lowercase()),
-            "title" => a.title.to_lowercase().cmp(&b.title.to_lowercase()),
+        let primary = match col {
+            "status" => cmp_case_insensitive(&a.status, &b.status),
+            "title" => cmp_case_insensitive(&a.title, &b.title),
             "created_at" => compare_timestamps(&a.created_at, &b.created_at),
             _ => a.priority.cmp(&b.priority),
         };
@@ -260,8 +300,8 @@ pub(crate) fn summaries_from_snapshot(
     snapshot: &IssueSnapshot,
     ids: &[String],
 ) -> TaskSummariesResponse {
-    let mut seen = HashSet::new();
-    let mut tasks = Vec::new();
+    let mut seen = HashSet::with_capacity(ids.len());
+    let mut tasks = Vec::with_capacity(ids.len());
     let mut missing = Vec::new();
     for id in ids {
         if !seen.insert(id.as_str()) {
@@ -271,8 +311,8 @@ pub(crate) fn summaries_from_snapshot(
             missing.push(id.clone());
             continue;
         };
-        let mut links = Vec::new();
-        let mut dependencies = Vec::new();
+        let mut links = Vec::with_capacity(row.links.len());
+        let mut dependencies = Vec::with_capacity(row.links.len());
         for link in &row.links {
             links.push(TaskLink {
                 id: link.target.clone(),

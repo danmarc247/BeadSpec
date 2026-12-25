@@ -39,6 +39,9 @@ const FILLERS: &[&str] = &[
 
 /// Lower case without accents, so that "Überprüfen" and "uberprufen" are the same word.
 fn fold(text: &str) -> String {
+    if text.is_ascii() {
+        return text.to_ascii_lowercase();
+    }
     let mut folded = String::with_capacity(text.len());
     for c in text.nfkd().filter(|c| !is_combining_mark(*c)) {
         for c in c.to_lowercase() {
@@ -116,29 +119,67 @@ fn trigrams(word: &[char]) -> impl Iterator<Item = [char; 3]> + '_ {
 }
 
 /// Insertions, deletions, changed letters and swapped neighbours between two words, or `None`
-/// when there are more than `most`.
+/// when there are more than `most`. Uses stack-allocated row buffers for typical words (<= 63 chars)
+/// for zero heap allocations on the hot typing path.
 fn typing_errors(a: &[char], b: &[char], most: usize) -> Option<usize> {
     if a.len().abs_diff(b.len()) > most {
         return None;
     }
-    let mut before_last: Vec<usize> = Vec::new();
-    let mut last: Vec<usize> = (0..=b.len()).collect();
+    let cols = b.len() + 1;
+    if cols <= 64 {
+        let mut r0 = [0usize; 64];
+        let mut r1 = [0usize; 64];
+        let mut r2 = [0usize; 64];
+        for (j, slot) in r1.iter_mut().take(cols).enumerate() {
+            *slot = j;
+        }
+        return typing_errors_in_buffers(
+            a,
+            b,
+            most,
+            &mut r0[..cols],
+            &mut r1[..cols],
+            &mut r2[..cols],
+        );
+    }
+    let mut r0 = vec![0usize; cols];
+    let mut r1: Vec<usize> = (0..cols).collect();
+    let mut r2 = vec![0usize; cols];
+    typing_errors_in_buffers(a, b, most, &mut r0, &mut r1, &mut r2)
+}
+
+#[inline]
+fn typing_errors_in_buffers<'a>(
+    a: &[char],
+    b: &[char],
+    most: usize,
+    mut before_last: &'a mut [usize],
+    mut last: &'a mut [usize],
+    mut curr: &'a mut [usize],
+) -> Option<usize> {
     for i in 1..=a.len() {
-        let mut row = vec![i];
+        curr[0] = i;
+        let mut row_min = i;
+        let ai = a[i - 1];
         for j in 1..=b.len() {
-            let changed = last[j - 1] + usize::from(a[i - 1] != b[j - 1]);
-            let mut errors = changed.min(last[j] + 1).min(row[j - 1] + 1);
-            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+            let changed = last[j - 1] + usize::from(ai != b[j - 1]);
+            let mut errors = changed.min(last[j] + 1).min(curr[j - 1] + 1);
+            if i > 1 && j > 1 && ai == b[j - 2] && a[i - 2] == b[j - 1] {
                 errors = errors.min(before_last[j - 2] + 1);
             }
-            row.push(errors);
+            curr[j] = errors;
+            if errors < row_min {
+                row_min = errors;
+            }
         }
-        if row.iter().min() > Some(&most) {
+        if row_min > most {
             return None;
         }
-        before_last = std::mem::replace(&mut last, row);
+        std::mem::swap(&mut before_last, &mut last);
+        std::mem::swap(&mut last, &mut curr);
     }
-    Some(last[b.len()]).filter(|errors| *errors <= most)
+    let final_err = last[b.len()];
+    (final_err <= most).then_some(final_err)
 }
 
 /// How much two words mean the same, from 0 to 1.

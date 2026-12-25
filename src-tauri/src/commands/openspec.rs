@@ -253,6 +253,133 @@ fn extract_task_num(s: &str) -> Option<String> {
     .then(|| number.to_owned())
 }
 
+/// Resolve a task number from an issue's `task:<N.M>` label first, falling back to `extract_task_num(title)`.
+fn resolve_task_num_from_labels_then_title(labels: &[String], title: &str) -> Option<String> {
+    if let Some(num) = labels
+        .iter()
+        .find_map(|label| label.strip_prefix("task:"))
+        .and_then(extract_task_num)
+    {
+        return Some(num);
+    }
+    extract_task_num(title)
+}
+
+/// Parse ordered `(num, description, checked)` entries from `tasks.md`.
+fn parse_tasks_md_entries(tasks_md: &str) -> Vec<(String, String, bool)> {
+    let mut entries = Vec::new();
+    for line in tasks_md.lines() {
+        let trimmed = line.trim_start();
+        let (checked, rest) = if let Some(r) = trimmed.strip_prefix("- [ ] ") {
+            (false, r)
+        } else if let Some(r) = trimmed
+            .strip_prefix("- [x] ")
+            .or_else(|| trimmed.strip_prefix("- [X] "))
+        {
+            (true, r)
+        } else {
+            continue;
+        };
+        let Some(num) = extract_task_num(rest) else {
+            continue;
+        };
+        let desc = rest
+            .strip_prefix(&num)
+            .map(str::trim)
+            .unwrap_or("")
+            .to_string();
+        entries.push((num, desc, checked));
+    }
+    entries
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct TaskMappingEntry {
+    pub num: String,
+    pub description: String,
+    pub checked: bool,
+    pub beads_issue_id: Option<String>,
+    pub beads_status: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct ChangeTaskMapping {
+    pub tasks: Vec<TaskMappingEntry>,
+    pub has_legacy_orphans: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct SyncMissingResult {
+    pub created: Vec<String>,
+    pub errors: Vec<String>,
+}
+
+fn build_change_task_mapping(
+    tasks_md: &str,
+    snapshot: &IssueSnapshot,
+    change_slug: &str,
+) -> ChangeTaskMapping {
+    let parsed = parse_tasks_md_entries(tasks_md);
+    let mut by_num: HashMap<String, (String, String)> = HashMap::new();
+    let mut unresolved_count = 0usize;
+
+    for row in snapshot.change_issues(change_slug) {
+        if row.is_epic() || row.task.task_type == "feature" || row.is_deleted() {
+            continue;
+        }
+        match resolve_task_num_from_labels_then_title(&row.task.labels, &row.task.title) {
+            Some(num) => {
+                by_num
+                    .entry(num)
+                    .or_insert_with(|| (row.task.id.clone(), row.task.status.clone()));
+            }
+            None => unresolved_count += 1,
+        }
+    }
+
+    let tasks = parsed
+        .into_iter()
+        .map(|(num, description, checked)| {
+            let (beads_issue_id, beads_status) = match by_num.get(&num) {
+                Some((id, status)) => (Some(id.clone()), Some(status.clone())),
+                None => (None, None),
+            };
+            TaskMappingEntry {
+                num,
+                description,
+                checked,
+                beads_issue_id,
+                beads_status,
+            }
+        })
+        .collect();
+
+    ChangeTaskMapping {
+        tasks,
+        has_legacy_orphans: unresolved_count > 0,
+    }
+}
+
+fn extract_created_issue_id(stdout: &str) -> Option<String> {
+    if let Ok(json) = serde_json::from_str::<serde_json::Value>(stdout.trim()) {
+        if let Some(id) = json.get("id").and_then(serde_json::Value::as_str) {
+            return Some(id.to_string());
+        }
+    }
+    stdout
+        .split_whitespace()
+        .find(|token| {
+            token.contains('-')
+                && token
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+        })
+        .map(|s| {
+            s.trim_end_matches(|c: char| !c.is_ascii_alphanumeric())
+                .to_string()
+        })
+}
+
 /// Read a numbered markdown checkbox and its checked state.
 fn parse_task_line(line: &str) -> Option<(bool, String)> {
     let line = line.trim_start();
@@ -781,6 +908,152 @@ pub async fn get_change_beads_progress(
         &*source.snapshot().await?,
         &change_slug,
     ))
+}
+
+/// Map every numbered task in `tasks.md` for `change_slug` to its linked Beads issue (if any)
+/// and report whether legacy orphan issues without `task:<N.M>` / `N.M ` titles exist.
+#[tauri::command]
+pub async fn get_change_task_mapping(
+    project_path: String,
+    change_slug: String,
+    registry: tauri::State<'_, Arc<ProjectRegistry>>,
+) -> Result<ChangeTaskMapping, String> {
+    let tasks_md = read_change_artifact(
+        project_path.clone(),
+        change_slug.clone(),
+        "tasks.md".to_string(),
+    )
+    .await?;
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            let tasks = parse_tasks_md_entries(&tasks_md)
+                .into_iter()
+                .map(|(num, description, checked)| TaskMappingEntry {
+                    num,
+                    description,
+                    checked,
+                    beads_issue_id: None,
+                    beads_status: None,
+                })
+                .collect();
+            return Ok(ChangeTaskMapping {
+                tasks,
+                has_legacy_orphans: false,
+            });
+        }
+        Err(_) => {
+            return Err(format!(
+                "Project not connected — call connect_project first for '{project_path}'"
+            ));
+        }
+    };
+    let snapshot = source.snapshot().await?;
+    Ok(build_change_task_mapping(
+        &tasks_md,
+        &snapshot,
+        &change_slug,
+    ))
+}
+
+/// Create Beads tasks for every unbound entry in `tasks.md` for `change_slug`, tagging each
+/// with `openspec:<change_slug>` and `task:<N.M>` and linking it to `epic_id`.
+/// Refuses cleanly when `has_legacy_orphans` is true.
+#[tauri::command]
+pub async fn sync_missing_beads_tasks(
+    project_path: String,
+    change_slug: String,
+    epic_id: String,
+    registry: tauri::State<'_, Arc<ProjectRegistry>>,
+    settings: tauri::State<'_, Arc<std::sync::Mutex<crate::settings::AppSettings>>>,
+) -> Result<SyncMissingResult, String> {
+    crate::permissions::require_write_state(&settings, &project_path)?;
+    let source = registry.get(&project_path).await?;
+    crate::permissions::require_write_for_source(&settings, &source)?;
+    let tasks_md = read_change_artifact(
+        project_path.clone(),
+        change_slug.clone(),
+        "tasks.md".to_string(),
+    )
+    .await?;
+    let snapshot = source.snapshot().await?;
+    let mapping = build_change_task_mapping(&tasks_md, &snapshot, &change_slug);
+    if mapping.has_legacy_orphans {
+        return Err(format!(
+            "legacy import detected for change {change_slug} — sync disabled. Resolve manually or remove the orphan label."
+        ));
+    }
+    let change_label = format!("openspec:{change_slug}");
+    let mut created = Vec::new();
+    let mut errors = Vec::new();
+
+    for entry in mapping
+        .tasks
+        .into_iter()
+        .filter(|entry| entry.beads_issue_id.is_none())
+    {
+        let title = if entry.description.is_empty() {
+            entry.num.clone()
+        } else {
+            format!("{} {}", entry.num, entry.description)
+        };
+        let description = format!(
+            "openspec/changes/{change_slug}/tasks.md §{}. {}",
+            entry.num, entry.description
+        );
+        let create_out = source
+            .run_cli(&[
+                "create",
+                "--title",
+                &title,
+                "--description",
+                &description,
+                "--type=task",
+                "--priority=2",
+                "--json",
+            ])
+            .await;
+        let new_id = match create_out {
+            Ok(out) => match extract_created_issue_id(&out) {
+                Some(id) => id,
+                None => {
+                    errors.push(format!("{}: could not parse created issue ID", entry.num));
+                    continue;
+                }
+            },
+            Err(err) => {
+                errors.push(format!("{}: {err}", entry.num));
+                continue;
+            }
+        };
+
+        let task_label = format!("task:{}", entry.num);
+        if let Err(err) = source
+            .run_cli(&[
+                "update",
+                &new_id,
+                "--add-label",
+                &change_label,
+                "--add-label",
+                &task_label,
+            ])
+            .await
+        {
+            errors.push(format!("{new_id}: {err}"));
+        }
+        if !epic_id.trim().is_empty() {
+            if let Err(err) = source.run_cli(&["dep", "add", &new_id, &epic_id]).await {
+                errors.push(format!("{new_id}: {err}"));
+            }
+        }
+        created.push(new_id);
+    }
+
+    if !created.is_empty() {
+        let _ = source.snapshot().await;
+    }
+
+    Ok(SyncMissingResult { created, errors })
 }
 
 fn change_beads_progress(snapshot: &IssueSnapshot, change_slug: &str) -> ChangeBeadsProgress {
@@ -2314,6 +2587,89 @@ mod tests {
             std::fs::read_to_string(&tasks_path).unwrap(),
             format!("- [ ] 1.1 First\n<!-- edit {counter} -->\n")
         );
+    }
+
+    #[test]
+    fn resolve_task_num_label_first() {
+        let labels = vec!["openspec:demo".to_string(), "task:2.1".to_string()];
+        assert_eq!(
+            resolve_task_num_from_labels_then_title(&labels, "Rewritten title without number"),
+            Some("2.1".to_string())
+        );
+    }
+
+    #[test]
+    fn resolve_task_num_title_fallback() {
+        let labels = vec!["openspec:demo".to_string()];
+        assert_eq!(
+            resolve_task_num_from_labels_then_title(&labels, "1.1 something to build"),
+            Some("1.1".to_string())
+        );
+    }
+
+    #[test]
+    fn resolve_task_num_unbound() {
+        let labels = vec!["openspec:demo".to_string()];
+        assert_eq!(
+            resolve_task_num_from_labels_then_title(&labels, "Task 1: Coupons"),
+            None
+        );
+    }
+
+    #[test]
+    fn parse_tasks_md_entries_preserves_order() {
+        let md =
+            "## Section\n- [ ] 2.1 Second first\n- [x] 1.3 First second\n- [ ] unnumbered bullet\n";
+        assert_eq!(
+            parse_tasks_md_entries(md),
+            vec![
+                ("2.1".to_string(), "Second first".to_string(), false),
+                ("1.3".to_string(), "First second".to_string(), true),
+            ]
+        );
+    }
+
+    #[test]
+    fn get_change_task_mapping_binds_label_and_title_without_legacy_flag() {
+        let md = "- [ ] 1.1 First\n- [x] 1.2 Second\n- [ ] 2.1 Third\n- [ ] 2.2 Unbound\n";
+        let snapshot = IssueSnapshot::from_values(&[
+            serde_json::json!({
+                "id": "BEAD-1", "title": "Renamed first", "status": "open", "priority": 2,
+                "issue_type": "task", "labels": ["openspec:alpha", "task:1.1"]
+            }),
+            serde_json::json!({
+                "id": "BEAD-2", "title": "Renamed second", "status": "closed", "priority": 2,
+                "issue_type": "task", "labels": ["openspec:alpha", "task:1.2"]
+            }),
+            serde_json::json!({
+                "id": "BEAD-3", "title": "2.1 Third via title", "status": "in_progress", "priority": 2,
+                "issue_type": "task", "labels": ["openspec:alpha"]
+            }),
+            serde_json::json!({
+                "id": "BEAD-EPIC", "title": "Alpha epic", "status": "open", "priority": 1,
+                "issue_type": "epic", "labels": ["openspec:alpha"]
+            }),
+        ]);
+        let mapping = build_change_task_mapping(md, &snapshot, "alpha");
+        assert!(!mapping.has_legacy_orphans);
+        assert_eq!(mapping.tasks.len(), 4);
+        assert_eq!(mapping.tasks[0].beads_issue_id.as_deref(), Some("BEAD-1"));
+        assert_eq!(mapping.tasks[1].beads_issue_id.as_deref(), Some("BEAD-2"));
+        assert_eq!(mapping.tasks[1].beads_status.as_deref(), Some("closed"));
+        assert_eq!(mapping.tasks[2].beads_issue_id.as_deref(), Some("BEAD-3"));
+        assert_eq!(mapping.tasks[3].beads_issue_id, None);
+    }
+
+    #[test]
+    fn get_change_task_mapping_flags_legacy_orphans() {
+        let md = "- [ ] 1.1 First\n";
+        let snapshot = IssueSnapshot::from_values(&[serde_json::json!({
+            "id": "BEAD-OLD", "title": "Task 1: Legacy style", "status": "open", "priority": 2,
+            "issue_type": "task", "labels": ["openspec:alpha"]
+        })]);
+        let mapping = build_change_task_mapping(md, &snapshot, "alpha");
+        assert!(mapping.has_legacy_orphans);
+        assert_eq!(mapping.tasks[0].beads_issue_id, None);
     }
 }
 

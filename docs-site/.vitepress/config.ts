@@ -37,6 +37,7 @@ export default defineConfig({
         items: [
           { text: 'Projects & Environments', link: '/guide/features/projects' },
           { text: 'Views', link: '/guide/features/views' },
+          { text: 'Cost Analysis', link: '/guide/features/cost-analysis' },
           { text: 'Task List', link: '/guide/features/task-list' },
           { text: 'Task Detail', link: '/guide/features/task-detail' },
           { text: 'Code Changes', link: '/guide/features/code-changes' },
@@ -49,6 +50,7 @@ export default defineConfig({
           { text: 'System Tray', link: '/guide/features/tray' },
           { text: 'Notifications', link: '/guide/features/notifications' },
           { text: 'Settings', link: '/guide/features/settings' },
+          { text: 'Web View & CLI Server', link: '/guide/features/web-companion' },
           { text: 'Tools & Updates', link: '/guide/features/tools-and-updates' },
           { text: 'Learn', link: '/guide/features/learn' },
           { text: 'Help', link: '/guide/features/help' },

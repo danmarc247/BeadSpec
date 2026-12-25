@@ -118,6 +118,14 @@ BeadSpec+ includes an [MCP server](docs-site/guide/mcp-server.md) through which 
 
 ![Coding agents in Settings, with a pending change](docs-site/public/screenshots/coding-agents.webp)
 
+### Cost analysis
+
+The [Cost Analysis](docs-site/guide/features/cost-analysis.md) view combines Gas City spend, BeadSpec+ agent runs, and opt-in local coding-agent token logs (`~/.claude`, `~/.codex`, OpenCode) to highlight pricey stalled specs, token-efficient quick wins, and open burn.
+
+### Web View & headless `--server` mode
+
+Observe one or more projects from a browser or over Tailscale Serve / SSH via the opt-in loopback [Web View companion & headless CLI server](docs-site/guide/features/web-companion.md) (`beadspec --server --port 7788 --project /path/to/repo`).
+
 ### Other features
 
 - [Issue trackers](docs-site/guide/features/issue-trackers.md): compares Beads issues with Linear, Jira, GitHub or GitLab. Read-only.

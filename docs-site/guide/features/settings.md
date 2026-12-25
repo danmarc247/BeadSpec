@@ -92,6 +92,10 @@ Shows which programs are installed where the open project lives, with their vers
 |---|---|
 | Check for new versions automatically | Requests the newest versions at most once a day for each installed tool. Off at first |
 
+## Integrations
+
+Per-project integration switches (**OpenSpec**, **Gas City**, **Git & PR / Code views**, **GitNexus**, **Ruflo**, **Issue tracker**, **Past sessions**) and a curated **Extensions** catalogue so you can enable only what a repository uses.
+
 ## Task source
 
 **Issue tracker** is off at first and belongs to the open project. See [Issue Trackers](./issue-trackers.md).
@@ -104,10 +108,15 @@ Sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with
 |---|---|
 | Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off at first. See [MCP server](../mcp-server.md) |
 | Search past sessions | Searches earlier sessions of coding agents with CASS. Off at first, and a guide explains its licence before it is switched on. See [Past Sessions](./past-sessions.md) |
+| Read local coding-agent token logs | Opt-in local-only scanner for token and model counters in `~/.claude`, `~/.codex`, and OpenCode. Never reads prompt text. Off at first. See [Cost Analysis](./cost-analysis.md) |
 
 ## Agent environments
 
 Has a guide for Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca. **I use this** is off for each at first. See [Agent environments](../agent-environments.md).
+
+## Environments & Web View
+
+Shows unified environments (Local, WSL distributions, SSH hosts from `~/.ssh/config` and saved hosts, and Demo) with health checks, plus the opt-in loopback **Web View companion & headless server** and multi-project observer list. See [Web View & CLI Server](./web-companion.md).
 
 ## Editor
 
@@ -128,3 +137,7 @@ The path of each command-line tool. An empty field means that the tool is looked
 | `ruflo` | Required for Ruflo integration features. |
 
 Enter the full path, for example `/usr/local/bin/bd`.
+
+## Credits
+
+Lists BeadSpec+ authors, bundled npm and Rust dependencies, integrated external tools, and their licences (`THIRD-PARTY-NOTICES`). Loaded on demand so it adds nothing to startup time.

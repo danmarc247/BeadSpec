@@ -9,6 +9,7 @@ import {
 import { countIssues, type IssueInfo } from '../lib/issueChanges'
 import { shortcutLabel } from '../lib/shortcuts'
 import { statusLabel } from '../lib/status'
+import { paletteEmptyAction } from '../lib/usability/helpers'
 import { rememberItem, useRecentItems } from '../stores/recentItems'
 import { takeHeldKeys } from './actions/heldKeys'
 import { usePalette } from './actions/uiState'
@@ -204,12 +205,33 @@ function Palette({ actionId, given, close }: PaletteProps) {
           </div>
         ))}
       </div>
-      <p role="status" className="px-4 text-center text-sm text-(--color-fg-muted) not-empty:pb-4">
+      <div role="status" className="px-4 text-center text-sm text-(--color-fg-muted) not-empty:pb-4">
         {search.error !== null ? 'Could not search the issues. Try again in a moment.'
-          : items.length > 0 ? ''
+          : items.length > 0 ? null
             : search.searching ? 'Searching…'
-              : page && hasOptions(page) && page.typed ? typedProblem(page, context, text) : `Nothing found for “${text}”`}
-      </p>
+              : page && hasOptions(page) && page.typed ? typedProblem(page, context, text) : (
+                <div className="flex flex-col items-center gap-2">
+                  <span>Nothing found for “{text}”</span>
+                  {(() => {
+                    const recovery = paletteEmptyAction(query, scope)
+                    return (
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        {recovery.broadenedQuery && recovery.broadenLabel && (
+                          <Button size="xs" variant="secondary" onClick={() => { setQuery(recovery.broadenedQuery!); setPicked(null) }}>
+                            {recovery.broadenLabel}
+                          </Button>
+                        )}
+                        {recovery.canClear && (
+                          <Button size="xs" variant="ghost" onClick={() => { setQuery(''); setPicked(null) }}>
+                            Clear search
+                          </Button>
+                        )}
+                      </div>
+                    )
+                  })()}
+                </div>
+              )}
+      </div>
 
       <div className="flex shrink-0 items-center gap-4 border-t border-(--color-border) px-4 py-2 text-xs text-(--color-fg-subtle)">
         <span className="flex items-center gap-1.5"><Kbd>Enter</Kbd> choose</span>

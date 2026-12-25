@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
 import { useProjectStore } from '../../hooks/useProject'
 import { useAddToProjects, useProjectList } from '../../hooks/useProjectList'
 import { useSwitchProject } from '../../hooks/useSwitchProject'
 import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
 import { openAddProject } from '../../stores/addProject'
 import { errorMessage } from '../../lib/errorMessage'
+import { filterProjects } from '../../lib/usability/helpers'
 import { LocalCityProjects } from '../gas-city/LocalCityProjects'
 import { projectBaseName, projectOriginTag } from '../../lib/projectPath'
 import { Button } from '../ui/Button'
@@ -21,7 +22,39 @@ export function ProjectSwitcher() {
   const projects = useProjectList()
   const [connecting, setConnecting] = useState(false)
   const [connectError, setConnectError] = useState<string | null>(null)
+  const [projectQuery, setProjectQuery] = useState('')
+  const [highlighted, setHighlighted] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+
+  const filteredProjects = useMemo(
+    () => filterProjects(projects, projectQuery),
+    [projects, projectQuery],
+  )
+  const activeIndex = filteredProjects.length > 0 ? Math.min(highlighted, filteredProjects.length - 1) : -1
+
+  const closeMenu = (restoreFocus = false) => {
+    setOpen(false)
+    setProjectQuery('')
+    setHighlighted(0)
+    if (restoreFocus) triggerRef.current?.focus()
+  }
+
+  const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      closeMenu(true)
+    } else if (event.key === 'ArrowDown' && filteredProjects.length > 0) {
+      event.preventDefault()
+      setHighlighted(prev => (prev + 1) % filteredProjects.length)
+    } else if (event.key === 'ArrowUp' && filteredProjects.length > 0) {
+      event.preventDefault()
+      setHighlighted(prev => (prev - 1 + filteredProjects.length) % filteredProjects.length)
+    } else if (event.key === 'Enter' && activeIndex >= 0) {
+      event.preventDefault()
+      void switchProject(filteredProjects[activeIndex].project_path)
+    }
+  }
 
   const activeName = projects.find(p => p.project_path === activeProject)?.name
     ?? (activeProject ? projectBaseName(activeProject) : 'No project')
@@ -55,9 +88,13 @@ export function ProjectSwitcher() {
   return (
     <div ref={ref} className="relative">
       <Button
+        ref={triggerRef}
         variant="ghost"
         size="sm"
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (open) closeMenu()
+          else setOpen(true)
+        }}
         className="h-auto px-2.5 py-1 text-(--color-fg)"
         disabled={connecting}
       >
@@ -80,22 +117,47 @@ export function ProjectSwitcher() {
       )}
 
       {open && (
-        <div className="absolute top-full left-0 mt-1 w-64 bg-(--color-surface) border border-(--color-border-strong) rounded-lg shadow-xl z-50 py-1">
-          {projects.length === 0 && (
-            <div className="px-3 py-2 text-xs text-(--color-fg-subtle)">No projects found</div>
+        <div
+          role="menu"
+          tabIndex={-1}
+          onKeyDown={onMenuKeyDown}
+          className="absolute top-full left-0 mt-1 w-64 bg-(--color-surface) border border-(--color-border-strong) rounded-lg shadow-xl z-50 py-1"
+        >
+          {projects.length >= 4 && (
+            <div className="border-b border-(--color-border) px-2 py-2">
+              <input
+                ref={el => { if (el && open) el.focus() }}
+                type="search"
+                value={projectQuery}
+                onChange={e => {
+                  setProjectQuery(e.target.value)
+                  setHighlighted(0)
+                }}
+                placeholder="Filter projects…"
+                aria-label="Filter projects"
+                className="h-(--control-h-sm) w-full rounded-sm border border-(--color-border-control) bg-(--color-bg) px-2 text-xs text-(--color-fg) placeholder:text-(--color-fg-subtle) focus:border-(--color-accent-text) focus:outline-none"
+              />
+            </div>
+          )}
+          {filteredProjects.length === 0 && (
+            <div className="px-3 py-2 text-xs text-(--color-fg-subtle)">
+              {projects.length === 0 ? 'No projects found' : 'No matching projects'}
+            </div>
           )}
           <div className="max-h-72 overflow-y-auto">
-          {projects.map(p => {
+          {filteredProjects.map((p, idx) => {
             const origin = projectOriginTag(p.project_path)
             return (
               <Button
                 key={p.project_path}
                 variant="ghost"
                 size="sm"
+                onMouseEnter={() => setHighlighted(idx)}
                 onClick={() => switchProject(p.project_path)}
                 title={p.project_path}
                 className={[
                   'h-auto w-full justify-between gap-2 rounded-none px-3 py-2 text-left',
+                  idx === activeIndex && projectQuery ? 'bg-(--color-surface-hi)' : '',
                   p.project_path === activeProject ? 'text-(--color-accent-text)' : 'text-(--color-fg)',
                 ].join(' ')}
               >

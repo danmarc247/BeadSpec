@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { Task } from '../../bindings'
 import type { WorkerProvenance } from '../../lib/worker-findings'
 import { parsePausedNote } from '../../lib/parsePausedNote'
@@ -47,7 +48,7 @@ interface TaskListItemProps {
   onFocus?: () => void
 }
 
-export function TaskListItem({ task, provenance, cost, news, isActive, isFocused, isSelected, onClick, onDoubleClick, onFocus }: TaskListItemProps) {
+export const TaskListItem = memo(function TaskListItem({ task, provenance, cost, news, isActive, isFocused, isSelected, onClick, onDoubleClick, onFocus }: TaskListItemProps) {
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
   // The worker that filed the issue has a chip of its own.
   const filteredLabels = task.labels.filter(l =>
@@ -166,4 +167,4 @@ export function TaskListItem({ task, provenance, cost, news, isActive, isFocused
       </span>
     </Button>
   )
-}
+})

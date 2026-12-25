@@ -1,6 +1,6 @@
 # Views
 
-The navigation bar at the top of the window lists the views. Which ones appear depends on the project and on the parts that are switched on in **Settings → Your view**.
+The collapsible left sidebar (grouped into **Work**, **Planning**, **Automation**, and **Code**) lists the views. It can collapse to a narrow icon rail on desktop, switches to a slide-over drawer on narrow desktop windows, and uses a bottom navigation bar on phones. Which views appear depends on the project and on the parts that are switched on in **Settings → Your view**.
 
 | View | What it shows | Appears |
 |---|---|---|
@@ -10,6 +10,7 @@ The navigation bar at the top of the window lists the views. Which ones appear d
 | **Ready** | Issues without open blockers | With Beads |
 | **Board** | Issues as cards in columns | With Beads. Hidden at first for project managers |
 | **Progress** | How far open plans and items are | With Beads or OpenSpec |
+| **Costs** | Spend, token efficiency, pricey stalled specs, and quick wins. See [Cost Analysis](./cost-analysis.md) | With Beads or OpenSpec |
 | **Health** | Checks, worker findings, formulas, sessions and reviews | With Beads |
 | **Activity** | Recent events in the project | Always |
 | **Code flows** | How the code runs, from a GitNexus index. See [GitNexus](./gitnexus.md#code-flows) | When **Git & PR / Code views** is on |

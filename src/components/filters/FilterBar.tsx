@@ -33,6 +33,7 @@ import { DUE_GROUP_LABELS, DUE_GROUPS } from '../../lib/dueDate'
 import { PRIORITIES, priorityLabel } from '../../lib/priority'
 import { statusLabel, statusesInUse } from '../../lib/status'
 import { shortcutLabel } from '../../lib/shortcuts'
+import { summarizeActiveFilters } from '../../lib/usability/helpers'
 import { useBoard } from '../../stores/board'
 import { openNewIssue } from '../../stores/newIssue'
 import type { TaskView } from '../../lib/taskView'
@@ -548,17 +549,22 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
         {layout === 'board' ? <ColumnsMenu /> : <GroupByDropdown allTasks={projectTasks} visibleTasks={visible} />}
 
         {/* Clear all — shown if any filter or group is active */}
-        {(hasActiveFilters(activeFilters) || isGrouped || state.changedOnly === 'on') && (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={clearAll}
-            className="ml-auto h-auto border-0 bg-transparent px-0 py-0 font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
-          >
-            <Icon name="X" size="sm" className="h-3 w-3" />
-            Clear
-          </Button>
-        )}
+        {(hasActiveFilters(activeFilters) || isGrouped || state.changedOnly === 'on') && (() => {
+          const filterSummary = summarizeActiveFilters(activeFilters)
+          return (
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-label="Clear"
+              title={filterSummary.summary || 'Reset filters and grouping'}
+              onClick={clearAll}
+              className="ml-auto h-auto border-0 bg-transparent px-0 py-0 font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
+            >
+              <Icon name="X" size="sm" className="h-3 w-3" />
+              {filterSummary.count > 0 ? `Clear (${filterSummary.count})` : 'Clear'}
+            </Button>
+          )
+        })()}
       </div>
 
       {/* Row 2: Active chips strip for secondary filters */}

@@ -416,6 +416,17 @@ export const commands = {
 	 * feature/epic-typed issue, if present).
 	 */
 	getChangeBeadsProgress: (projectPath: string, changeSlug: string, options?: InvokeOptions) => typedError<ChangeBeadsProgress, string>(__TAURI_INVOKE("get_change_beads_progress", { projectPath, changeSlug }, options)),
+	/**
+	 * Map every numbered task in `tasks.md` for `change_slug` to its linked Beads issue (if any)
+	 * and report whether legacy orphan issues without `task:<N.M>` / `N.M ` titles exist.
+	 */
+	getChangeTaskMapping: (projectPath: string, changeSlug: string, options?: InvokeOptions) => typedError<ChangeTaskMapping, string>(__TAURI_INVOKE("get_change_task_mapping", { projectPath, changeSlug }, options)),
+	/**
+	 * Create Beads tasks for every unbound entry in `tasks.md` for `change_slug`, tagging each
+	 * with `openspec:<change_slug>` and `task:<N.M>` and linking it to `epic_id`.
+	 * Refuses cleanly when `has_legacy_orphans` is true.
+	 */
+	syncMissingBeadsTasks: (projectPath: string, changeSlug: string, epicId: string, options?: InvokeOptions) => typedError<SyncMissingResult, string>(__TAURI_INVOKE("sync_missing_beads_tasks", { projectPath, changeSlug, epicId }, options)),
 	/** Run OpenSpec directly and read its structured validation report. */
 	runOpenspecValidate: (projectPath: string, change: string, options?: InvokeOptions) => typedError<ValidationResult, string>(__TAURI_INVOKE("run_openspec_validate", { projectPath, change }, options)),
 	/** Show what an import of a change into Beads would create and what is there already. */
@@ -1595,6 +1606,16 @@ export type ChangeSummary = {
 	info: ChangeInfo,
 	tasks: TaskProgressState,
 	beads: BeadsChangeState,
+};
+
+export type ChangeTaskMapping_Deserialize = {
+	tasks: TaskMappingEntry_Deserialize[],
+	has_legacy_orphans: boolean,
+};
+
+export type ChangeTaskMapping = {
+	tasks: TaskMappingEntry[],
+	has_legacy_orphans: boolean,
 };
 
 /**  One Git worktree linked to an OpenSpec change. */
@@ -7617,6 +7638,11 @@ export type SymbolRef = {
 	file: string,
 };
 
+export type SyncMissingResult = {
+	created: string[],
+	errors: string[],
+};
+
 export type TaskDetail_Deserialize = {
 	id: string,
 	title: string,
@@ -7715,6 +7741,22 @@ export type TaskLink = {
 	kind: string,
 	/**  True when this issue points at `id`, false when `id` points at this issue. */
 	outgoing: boolean,
+};
+
+export type TaskMappingEntry_Deserialize = {
+	num: string,
+	description: string,
+	checked: boolean,
+	beads_issue_id?: string | null,
+	beads_status?: string | null,
+};
+
+export type TaskMappingEntry = {
+	num: string,
+	description: string,
+	checked: boolean,
+	beads_issue_id: string | null,
+	beads_status: string | null,
 };
 
 /**  Progress of `tasks.md` for a single change. */

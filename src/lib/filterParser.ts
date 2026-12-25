@@ -92,16 +92,29 @@ export function groupTasks(tasks: Task[], config: GroupConfig): GroupedSection[]
   }
 
   const prefix = config.prefix + ':'
+  const prefixLen = prefix.length
   const none: Task[] = []
   const bySuffix = new Map<string, Task[]>()
   for (const task of tasks) {
-    const suffixes = task.labels.filter(l => l.startsWith(prefix)).map(l => l.slice(prefix.length))
-    if (suffixes.length === 0) none.push(task)
-    for (const suffix of new Set(suffixes)) {
+    let firstSuffix: string | null = null
+    let seenMulti: Set<string> | null = null
+    for (const label of task.labels) {
+      if (!label.startsWith(prefix)) continue
+      const suffix = label.slice(prefixLen)
+      if (firstSuffix === null) {
+        firstSuffix = suffix
+      } else if (suffix === firstSuffix) {
+        continue
+      } else {
+        if (seenMulti === null) seenMulti = new Set([firstSuffix])
+        if (seenMulti.has(suffix)) continue
+        seenMulti.add(suffix)
+      }
       const bucket = bySuffix.get(suffix)
       if (bucket) bucket.push(task)
       else bySuffix.set(suffix, [task])
     }
+    if (firstSuffix === null) none.push(task)
   }
   const sections: GroupedSection[] = [...bySuffix.entries()]
     .sort(([a], [b]) => a.localeCompare(b))

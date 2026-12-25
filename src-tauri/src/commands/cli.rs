@@ -34,7 +34,7 @@ fn in_chosen_store(request: CliRequest) -> CliRequest {
 /// Runs off the Tauri UI thread so initial catalogue deserialization never stalls input.
 #[tauri::command]
 pub async fn list_cli_commands(program: CliProgram) -> CliCatalogue {
-    tauri::async_runtime::spawn_blocking(move || catalogue(program).clone())
+    tokio::task::spawn_blocking(move || catalogue(program).clone())
         .await
         .unwrap_or_else(|_| catalogue(program).clone())
 }

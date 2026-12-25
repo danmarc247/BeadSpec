@@ -134,3 +134,14 @@ To update in BeadSpec+:
 Nothing is downloaded or installed without these two clicks. The second button stays off while a text is not saved or a command is running. The page lists what is still open. On Windows, sessions of coding agents that use the MCP server of BeadSpec+ have to be ended too.
 
 On macOS, the app must be in a folder such as **Applications**, not on the disk image. macOS may ask for an administrator password. The app is not notarized by Apple, so macOS may also ask again for permissions that it had before.
+
+## Project-pinned tool versions
+
+If the open project defines tool version pins in `.beadspec-tools.json`, `mise.toml`, or `.tool-versions` (checked in that priority order), **Tools & Updates** displays a **Pinned versions** panel comparing installed versions against the project pins.
+
+- Click **Align to project versions…** to preview and run confirmed version-pinned installs for supported JS package managers (`npm`, `bun`, `pnpm`, `yarn`), or see exact manual commands for Homebrew, `apt`, or `dnf`.
+- When remote SSH or WSL environments are configured, a **Multi-environment drift** note links to **Settings → Environments & Web View**.
+
+## Platform Command Center
+
+Under **Tools & Updates**, the **Platform Command Center** provides a unified, searchable command catalogue across all six supported external CLIs — **Beads (`bd`)**, **OpenSpec**, **Gas City (`gc`)**, **GitNexus**, **Ruflo**, and **CASS** — with typed parameter forms, read-only instant execution, and preview-before-run confirmation for mutating commands.

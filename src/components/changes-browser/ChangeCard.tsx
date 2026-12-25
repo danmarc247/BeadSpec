@@ -8,6 +8,7 @@ import { Tooltip } from '../ui/Tooltip'
 import { planNewsParts, planNewsSentence, type PlanNews } from '../../lib/unseen'
 import { NewsMark } from '../unseen/News'
 import { ImportDialog } from '../openspec/ImportDialog'
+import { TaskMappingPanel } from './TaskMappingPanel'
 import type { ChangeDepLink, ChangeInfo, ChangeSummary } from '../../bindings'
 import { Button } from '../ui/Button'
 import { formatWorkCostBadge, formatWorkCostDetail, type WorkCost } from '../../lib/workCosts'
@@ -124,6 +125,7 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, cost, n
   const project = useActiveProject()
   const hasBeads = useHasBeads()
   const [isImporting, setImporting] = useState(false)
+  const [tasksOpen, setTasksOpen] = useState(false)
 
   const { info: change, tasks: taskState, beads } = summary
   const changeStatus = deriveChangeStatus(summary)
@@ -226,7 +228,31 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, cost, n
         {beadsTotal > 0 && (
           <ProgressBar done={beadsDone} total={beadsTotal} color="green" label="beads" />
         )}
+        {importedEpicId && (
+          <div>
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-expanded={tasksOpen}
+              onClick={e => {
+                e.stopPropagation()
+                setTasksOpen(open => !open)
+              }}
+              className="h-auto px-0 py-0 text-2xs text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg)"
+            >
+              {tasksOpen ? '▾ Hide tasks' : '▸ View tasks'}
+            </Button>
+          </div>
+        )}
       </div>
+
+      {tasksOpen && importedEpicId && (
+        <TaskMappingPanel
+          changeSlug={change.slug}
+          epicId={importedEpicId}
+          isReadOnly={isReadOnly}
+        />
+      )}
 
       {/* Artifact links + action row */}
       <div className="flex flex-wrap items-center justify-between gap-2">

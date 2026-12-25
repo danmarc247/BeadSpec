@@ -47,6 +47,8 @@ import { useWorkCosts } from "../../hooks/useWorkCosts";
 import { formatWorkCostBadge, formatWorkCostDetail } from "../../lib/workCosts";
 import { findScopeChangeChild } from "../../lib/findScopeChangeChild";
 import { errorMessage } from "../../lib/errorMessage";
+import { formatIssueReference } from "../../lib/usability/helpers";
+import { useCopyFeedback } from "../../lib/usability/useCopyFeedback";
 import { Button } from "../ui/Button";
 import { ActionMenu } from "../actions/ActionMenu";
 import { Icon } from "../ui/Icon";
@@ -103,6 +105,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
     staleTime: 30_000,
   });
 
+  const { copiedKey, copy: copyReference } = useCopyFeedback();
   const scopeChangeChild = useTasksValue(tasks => {
     const child = task && findScopeChangeChild(task, tasks, [...task.dependencies, ...task.dependents]);
     return child ? { id: child.id, title: child.title } : null;
@@ -173,6 +176,16 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
             <span className="text-2xs text-(--color-fg-subtle) font-mono select-all">
               {task.id}
             </span>
+            <IconButton
+              size="sm"
+              label={copiedKey === "issue-ref" ? "Copied issue reference" : "Copy issue reference (Shift+click for Markdown)"}
+              onClick={(event) => {
+                const style = event.shiftKey ? "markdown" : "plain";
+                void copyReference("issue-ref", formatIssueReference(task.id, task.title, style));
+              }}
+            >
+              <Icon name={copiedKey === "issue-ref" ? "Check" : "Copy"} size="sm" />
+            </IconButton>
             <OpenInMenu issue={task} project={project ?? ""} />
             <TaskHeaderActions task={task} project={project ?? ""} />
           </div>

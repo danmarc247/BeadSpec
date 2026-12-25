@@ -411,6 +411,43 @@ export function createHandlers(
         epic_id: issues.find(t => t.task_type === 'epic')?.id ?? null,
       }
     },
+    getChangeTaskMapping: (_path, slug) => {
+      const md = project.document(slug, 'tasks.md')
+      const children = project
+        .labelled(`openspec:${slug}`)
+        .filter(t => t.task_type !== 'epic' && t.task_type !== 'feature')
+      const byNum = new Map<string, { id: string; status: string }>()
+      let unresolved = 0
+      for (const child of children) {
+        const labelNum = child.labels.find(l => l.startsWith('task:'))?.slice(5)
+        const titleNum = /^\d+(?:\.\d+)+(?=\s|$)/.exec(child.title)?.[0]
+        const num = labelNum || titleNum
+        if (num) byNum.set(num, { id: child.id, status: child.status })
+        else unresolved += 1
+      }
+      const tasks = md
+        .split('\n')
+        .map(line => line.trim())
+        .flatMap(line => {
+          const match = /^- \[([ xX])\] (\d+(?:\.\d+)+)\s*(.*)$/.exec(line)
+          if (!match) return []
+          const num = match[2]
+          const found = byNum.get(num)
+          return [{
+            num,
+            description: match[3].trim(),
+            checked: match[1].toLowerCase() === 'x',
+            beads_issue_id: found?.id ?? null,
+            beads_status: found?.status ?? null,
+          }]
+        })
+      return { tasks, has_legacy_orphans: unresolved > 0 }
+    },
+    syncMissingBeadsTasks: (path, _slug, _epicId) => {
+      requireWritable(path)
+      needsBd()
+      return { created: [], errors: [] }
+    },
     getProgressOverview: (_path, slotStarts, includePlans) => {
       if (scenario === 'loading') return never
       if (scenario === 'error') return fail('connection_failed: could not load project progress')

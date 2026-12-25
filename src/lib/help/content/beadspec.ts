@@ -170,7 +170,7 @@ Doctor needs a project that uses a Dolt server. For a project with an embedded d
       title: 'Issues in Linear, Jira, GitHub or GitLab',
       text: `Shows which bead belongs to which issue in the tracker of your team, what is missing on either side, and what differs. It is optional: switch on **Issue tracker** in Settings > Task source. Projects without a tracker lose nothing.
 
-BeadSpec+ only reads. It contacts the tracker when you select **Read**, and changes neither beads nor issues. Copying issues is done with \`bd\` in a terminal.
+BeadSpec+ reads by default and contacts the tracker when you select **Read**. To synchronize changes, **Sync…** previews the exact \`bd\` \`--dry-run\` plan first and runs Pull, Push, or Two-way sync only after you confirm.
 
 These can be connected:
 - Linear
@@ -222,10 +222,23 @@ Sessions can contain private texts and secrets. BeadSpec+ does not store them, d
       title: 'Cost analysis: spend and token efficiency',
       text: {
         manager: 'Cost analysis combines recorded AI spend across plans and work items so you can spot expensive stalled plans, quick wins that cost very little, and open work with spend already invested.',
-        developer: 'Cost analysis combines Gas City run costs (`gc costs`) and BeadSpec+ Explore, Draft, and Build agent runs. Use the question lenses to find pricey abandoned or stalled OpenSpec changes, token-efficient closed quick wins, open or blocked items with high burn, and prompt cache reuse.',
+        developer: 'Cost analysis combines Gas City run costs (`gc costs`), BeadSpec+ Explore, Draft, and Build agent runs, and optional local coding-agent token logs (`~/.claude`, `~/.codex`, OpenCode — off by default, never reading prompt text). Use the question lenses to find pricey abandoned or stalled OpenSpec changes, token-efficient closed quick wins, open or blocked items with high burn, and prompt cache reuse.',
       },
-      keywords: ['cost', 'tokens', 'spend', 'budget', 'efficiency', 'cache', 'quick wins', 'abandoned'],
-      related: ['beadspec.modules', 'gas-city.what'],
+      keywords: ['cost', 'tokens', 'spend', 'budget', 'efficiency', 'cache', 'quick wins', 'abandoned', 'local logs', 'claude', 'codex', 'opencode'],
+      related: ['beadspec.modules', 'gas-city.what', 'beadspec.privacy'],
+      source: { label: 'Cost Analysis', url: guideLink('features/cost-analysis') },
+    },
+    {
+      id: 'beadspec.web-companion',
+      kind: 'explain',
+      title: 'Web View companion & headless --server mode',
+      text: {
+        manager: 'Lets you observe one or more projects in a browser on this computer, or privately over Tailscale Serve or SSH. Off by default and protected by a per-session token.',
+        developer: 'Start the strictly loopback (`127.0.0.1`) HTTP/SSE companion server from **Settings > Environments & Web View**, or run headless with `beadspec --server --port 7788 --project /path/to/repo`. Add multiple projects to observe them concurrently. Off by default, bearer-token protected, and rejects cross-origin requests.',
+      },
+      keywords: ['web', 'companion', 'server', 'cli', 'headless', 'tailscale', 'ssh', 'tunnel', 'multi-project', 'loopback', 'browser'],
+      related: ['beadspec.projects', 'beadspec.privacy'],
+      source: { label: 'Web View & CLI Server', url: guideLink('features/web-companion') },
     },
     {
       id: 'beadspec.live',
