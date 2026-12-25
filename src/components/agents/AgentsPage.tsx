@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { AgentActionResult, AgentPart, AgentPartKind, AgentPartState, AgentPlan, CodingAgent } from '../../bindings'
 import { useActiveProject } from '../../hooks/useProject'
 import { useApplyAgentPlan, useCodingAgents, type AgentRequest } from '../../hooks/useCodingAgents'
+import { errorMessage } from '../../lib/errorMessage'
 import { environmentIcon } from '../tools/labels'
 import { Badge, type BadgeVariant } from '../ui/Badge'
 import { Button } from '../ui/Button'
@@ -73,7 +74,7 @@ function AgentList({ targetPath }: { targetPath: string | null }) {
         <ErrorState
           title="Could not look for coding agents"
           description="BeadSpec+ could not find out what is installed where this project lives."
-          details={String(error)}
+          details={errorMessage(error, 'Could not look for coding agents.')}
           retry={() => void refetch()}
         />
       ) : !report ? (

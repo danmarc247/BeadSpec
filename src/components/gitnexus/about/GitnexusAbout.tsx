@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { GITNEXUS_HELP, GITNEXUS_LICENCE } from '../../../lib/help/content/gitnexus'
+import { errorMessage } from '../../../lib/errorMessage'
 import { Flow } from '../../explainer/Flow'
 import { DiagramArrow, FactList } from '../../explainer/parts'
 import { HelpLink } from '../../help/HelpLink'
@@ -39,7 +40,7 @@ const LIMITS: { name: string; text: ReactNode }[] = [
 /** "What is GitNexus?" Every text is our own; its licence does not allow copying it into BeadSpec+. */
 export function GitnexusAbout() {
   const { toast } = useToast()
-  const open = (url: string) => { openUrl(url).catch(error => toast(`Could not open the link: ${String(error)}`)) }
+  const open = (url: string) => { openUrl(url).catch(error => toast(`Could not open the link: ${errorMessage(error, 'Unknown error')}`)) }
   return (
     <div data-tour="gitnexus-about" className="@container mx-auto w-full max-w-6xl px-(--space-page-x) py-(--space-page-y)">
       <Stack gap="section">

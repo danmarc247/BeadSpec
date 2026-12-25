@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { ValidationItem, ValidationScope } from '../../bindings'
 import type { OpenSpecState } from '../../hooks/useHashState'
 import { commands, unwrap } from '../../ipc'
+import { errorMessage } from '../../lib/errorMessage'
 import { explainItem } from '../../lib/openspec/validation'
 import { Button } from '../ui/Button'
 import { Choice } from '../ui/Choice'
@@ -67,7 +68,7 @@ export function ValidateAllDialog({ project, onClose, onOpen, onOpenTool }: Vali
               <Skeleton className="h-10 w-full" />
             </div>
           ) : error ? (
-            <Notice tone="danger" role="alert"><span className="whitespace-pre-wrap">{String(error)}</span></Notice>
+            <Notice tone="danger" role="alert"><span className="whitespace-pre-wrap">{errorMessage(error, 'Validation failed.')}</span></Notice>
           ) : data && (
             <>
               <Notice tone={failed.length > 0 ? 'danger' : 'success'} role="status">{summary(archived, data.total, failed.length)}</Notice>

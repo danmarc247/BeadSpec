@@ -3,6 +3,7 @@ import type { ProjectCapabilities, ToolStatus } from '../../../bindings'
 import { useActiveProject, useProjectCapabilities } from '../../../hooks/useProject'
 import { useToolsReport } from '../../../hooks/useTools'
 import { wordingFor, type TopicId, type Wording } from '../../../lib/help'
+import { errorMessage } from '../../../lib/errorMessage'
 import { toolFacts, type ToolId } from '../../../lib/toolFacts'
 import type { WorkspaceRole } from '../../../stores/moduleSettings'
 import { HelpLink } from '../../help/HelpLink'
@@ -57,7 +58,7 @@ export function ToolsStep() {
     <StepPage title={title} lead={lead}>
       {error && !open
         ? (
-          <Notice title="Could not look for the tools" details={String(error)} actions={<Button size="sm" onClick={() => void refetch()}>Try again</Button>}>
+          <Notice title="Could not look for the tools" details={errorMessage(error, 'Unknown error')} actions={<Button size="sm" onClick={() => void refetch()}>Try again</Button>}>
             You can go on. Settings shows the tools later.
           </Notice>
         )

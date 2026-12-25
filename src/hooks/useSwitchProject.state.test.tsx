@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { act } from 'react'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { HashStateProvider, useAppState } from '../contexts/HashStateContext'
 import { DEFAULT_FILTERS, encodeHash, type AppHashState } from '../lib/hashState'
+import { draftKey, startDraft, editDraft, useFieldDrafts } from '../stores/fieldDrafts'
 import { cleanUp, mockBackend, render } from '../test/render'
 import { useProjectStore } from './useProject'
 import { useSwitchProject } from './useSwitchProject'
@@ -27,6 +29,7 @@ beforeEach(() => {
 afterEach(async () => {
   await cleanUp()
   useProjectStore.setState({ activeProject: null })
+  useFieldDrafts.setState({ drafts: {}, justSaved: null })
   window.location.hash = ''
 })
 
@@ -46,4 +49,50 @@ it('takes nothing of the last project along: no open change, tracker entry or me
 
   const left = Object.fromEntries(Object.entries(state).filter(([, value]) => value !== undefined))
   expect(left).toEqual({ filters: DEFAULT_FILTERS, groupBy: null })
+})
+
+it('names the live issue in the unsaved draft warning and skips drafts for deleted issues', async () => {
+  const project = '/home/dev/code/harbor'
+  const client = new QueryClient()
+  client.setQueryData(['tasks', project], {
+    tasks: [
+      { id: 'harbor-4fd', title: 'Refund bank fee', status: 'open', priority: 1, task_type: 'task', assignee: null, due_at: null, labels: [], worker_provenance: null, is_system: false, run_id: null, created_at: '', updated_at: '' },
+    ],
+    total_count: 1,
+    revision: 1,
+  })
+  useProjectStore.setState({ activeProject: project })
+
+  // One live draft + one stale draft for a deleted issue.
+  const liveKey = draftKey(project, 'harbor-4fd', 'description')
+  startDraft(liveKey, 'old')
+  editDraft(liveKey, 'edited')
+  const deletedKey = draftKey(project, 'harbor-deleted', 'description')
+  startDraft(deletedKey, 'old')
+  editDraft(deletedKey, 'stale')
+
+  const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  await render(
+    <QueryClientProvider client={client}>
+      <HashStateProvider><Probe /></HashStateProvider>
+    </QueryClientProvider>,
+    { parts: false },
+  )
+
+  const switched = await act(async () => switchProject('/home/dev/code/other'))
+  expect(switched).toBeNull()
+  expect(confirmSpy).toHaveBeenCalledTimes(1)
+  expect(confirmSpy.mock.calls[0][0]).toContain('harbor-4fd (Refund bank fee)')
+  expect(confirmSpy.mock.calls[0][0]).not.toContain('harbor-deleted')
+
+  // Removing the live draft leaves only the deleted issue's draft, so switching no longer warns.
+  useFieldDrafts.setState(({ drafts }) => {
+    const { [liveKey]: _removed, ...rest } = drafts
+    return { drafts: rest }
+  })
+  confirmSpy.mockClear()
+  const switchedAfter = await act(async () => switchProject('/home/dev/code/other'))
+  expect(switchedAfter).not.toBeNull()
+  expect(confirmSpy).not.toHaveBeenCalled()
+  confirmSpy.mockRestore()
 })

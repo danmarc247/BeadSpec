@@ -15,8 +15,14 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - The **Gas City overview** starts with what needs you, then shows a map with one street per project and one house per agent, beads closed in the last hours, and an estimated per-session usage breakdown
 - **Needs you**, **OpenSpec Changes**, and the **GitNexus** overview views use the shared header, toolbar, section, and spacing tokens
 - Usage statistics and update checks for spawned tools (Beads, Dolt, OpenSpec, Gas City, GitNexus, Ruflo, GitHub CLI, Homebrew and npm) are switched off per command locally, in WSL and over SSH without changing your own settings
+- Deduplicated Tauri plugin-store loads on startup, removed redundant initial writes, deferred idle chunk prefetching on WebKit, and lazy-loaded help prose so startup loads ~105 kB less JavaScript
+- Eliminated no-op background refresh re-renders on the Progress view, single-passed core filter facet counts, deferred search updates with debounced URL replacement, lazily mounted Radix tooltips and closed issue menus, isolated the Needs-you badge, lazily rendered Learn detail panels, and virtualized large checklists and long lists
 
 ### Fixed
+- French AZERTY `Ctrl+-` no longer triggers `Ctrl+6` tab switching alongside zoom out
+- Issue rows now show the record type badge (`gate`, `molecule`, `event`, etc.) for system items
+- Unsaved-draft warnings when switching projects now name the affected issue(s) and ignore deleted issues
+- Replaced remaining raw `String(error)` UI messages with formatted error messages, fixed the unguarded `useEffect` in `CommandPalette`, and enabled `react-hooks` lint rules
 - Dragging a tab now targets the pane, slot or edge directly under the pointer, handles Escape cancellation, and reorders forward without off-by-one jumps
 - Undo history cleanup now breaks ties by entry ID when multiple entries are recorded in the same millisecond
 - Bulk archive and memory dialogs no longer label timed-out or unknown-outcome writes as failed

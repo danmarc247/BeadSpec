@@ -5,6 +5,7 @@ import { useChangePlan, useTaskFiles, type ChangeReview, type ChangeValidation }
 import { useHasBeads } from '../../hooks/useProject'
 import { getChangeBeadsProgress } from '../../ipc'
 import { cn } from '../../lib/cn'
+import { errorMessage } from '../../lib/errorMessage'
 import { isSample } from '../../lib/learn/sample'
 import { ArtifactInstructions } from './ArtifactInstructions'
 import { changeStages, nextStep, type NextAction, type Stage, type StageState } from '../../lib/openspec/stages'
@@ -195,7 +196,7 @@ function Checks({ validation, onShow }: {
   validation: ChangeValidation; onShow: (issue: ExplainedIssue) => (() => void) | undefined
 }) {
   const { issues, error, isChecked, isChecking } = validation
-  if (error) return <Notice tone="warning" role="alert">Could not run the checks. {String(error)}</Notice>
+  if (error) return <Notice tone="warning" role="alert">Could not run the checks. {errorMessage(error, 'Unknown error')}</Notice>
   if (!isChecked && isChecking && issues.length === 0) return <Skeleton className="h-10 w-full" />
   if (issues.length === 0) return <Notice tone="success" role="status">OpenSpec found no problems.</Notice>
   return (

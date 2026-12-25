@@ -38,6 +38,7 @@ export const HELP_TOPICS_META = [
   { id: 'beadspec.projects', title: 'Add a project, also in WSL or over SSH', product: 'beadspec' },
   { id: 'beadspec.tools', title: 'Install or update a tool', product: 'beadspec' },
   { id: 'beadspec.new-versions', title: 'Hear about new versions', product: 'beadspec' },
+  { id: 'beadspec.privacy', title: 'Privacy: what BeadSpec+ sends', product: 'beadspec' },
   { id: 'beadspec.bd-missing', title: '“bd CLI not found”', product: 'beadspec' },
   { id: 'beadspec.connection', title: 'The project does not open', product: 'beadspec' },
   { id: 'beadspec.ssh', title: 'The SSH connection does not work', product: 'beadspec' },

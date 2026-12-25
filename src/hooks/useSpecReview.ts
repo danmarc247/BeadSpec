@@ -4,6 +4,7 @@ import { emit, listen } from '@tauri-apps/api/event'
 import type { ReviewUpdate, StoredReview } from '../bindings'
 import { useToast } from '../components/ui/useToast'
 import { commands, listChanges, unwrap } from '../ipc'
+import { errorMessage } from '../lib/errorMessage'
 import { isSshProject, isWslProject } from '../lib/projectPath'
 import { findQuestions } from '../lib/openspec/openQuestions'
 import {
@@ -115,7 +116,7 @@ export function useReviewActions(project: string, change: string) {
     onSettled: (result, error) => {
       waiting.current--
       if (error) {
-        toast(`Could not save the review: ${String(error)}`)
+        toast(`Could not save the review: ${errorMessage(error, 'Unknown error')}`)
         void client.invalidateQueries({ queryKey: key })
       } else if (result && waiting.current === 0) client.setQueryData(key, result)
     },

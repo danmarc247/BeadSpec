@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useSettings } from '../../../contexts/SettingsContext'
 import { commands, unwrap } from '../../../ipc'
+import { errorMessage } from '../../../lib/errorMessage'
 import { TextInput } from '../../ui/Field'
 import { SettingRow, SettingsGroup } from '../parts'
 
@@ -16,7 +17,7 @@ export function QuickCapturePage() {
       await unwrap(commands.registerQuickCaptureShortcut(shortcut))
       updateSettings({ quickCaptureShortcut: shortcut })
     } catch (e) {
-      setError(String(e))
+      setError(errorMessage(e, 'Could not update shortcut.'))
     }
   }, [shortcut, settings.quickCaptureShortcut, updateSettings])
 

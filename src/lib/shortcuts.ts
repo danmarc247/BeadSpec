@@ -90,27 +90,49 @@ function physicalCode(key: string): string | undefined {
 
 export type KeyPress = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>
 
-/**
- * Match by the character typed, so punctuation works on any keyboard layout.
- * With a modifier held, fall back to the physical key, because then the character
- * may differ (Shift+\ gives "|") or belong to another script.
- */
-export function matchesCombo(event: KeyPress, combo: string, mac: boolean): boolean {
-  const want = parseCombo(combo)
+const ALL_COMBOS = (Object.entries(SHORTCUTS) as Array<[ShortcutId, ShortcutDef]>).flatMap(([id, def]) =>
+  def.combos.map(combo => ({ id, combo, parsed: parseCombo(combo) })),
+)
+const COMBO_OWNER = new Map<string, ShortcutId>(ALL_COMBOS.map(entry => [entry.combo, entry.id]))
+
+function matchesDirectKey(event: KeyPress, want: Combo, mac: boolean): boolean {
   const meta = want.mod && mac
   const ctrl = want.ctrl || (want.mod && !mac)
   if (event.metaKey !== meta || event.ctrlKey !== ctrl || event.altKey !== want.alt) return false
 
   const typed = event.key === ' ' ? 'space' : event.key.toLowerCase()
+  if (typed !== want.key) return false
   const code = physicalCode(want.key)
-  if (typed === want.key) {
-    const isPunctuation = want.key.length === 1 && !/[a-z0-9]/.test(want.key)
-    // Shift that was only needed to type the character is not a modifier.
-    if (isPunctuation && event.shiftKey && event.code !== code) return !want.shift
-    return event.shiftKey === want.shift
-  }
+  const isPunctuation = want.key.length === 1 && !/[a-z0-9]/.test(want.key)
+  // Shift that was only needed to type the character is not a modifier.
+  if (isPunctuation && event.shiftKey && event.code !== code) return !want.shift
+  return event.shiftKey === want.shift
+}
+
+/**
+ * Match by the character typed, so punctuation works on any keyboard layout.
+ * With a modifier held, fall back to the physical key, because then the character
+ * may differ (Shift+\ gives "|") or belong to another script — unless the typed
+ * character already directly matches another shortcut (e.g. AZERTY Ctrl+- on Digit6).
+ */
+export function matchesCombo(event: KeyPress, combo: string, mac: boolean): boolean {
+  const want = parseCombo(combo)
+  if (matchesDirectKey(event, want, mac)) return true
+
+  const meta = want.mod && mac
+  const ctrl = want.ctrl || (want.mod && !mac)
+  if (event.metaKey !== meta || event.ctrlKey !== ctrl || event.altKey !== want.alt) return false
   if (!meta && !ctrl) return false
+
+  const typed = event.key === ' ' ? 'space' : event.key.toLowerCase()
   if (/^[a-z]$/.test(want.key) && /^[a-z]$/.test(typed)) return false
+
+  const owner = COMBO_OWNER.get(combo)
+  if (ALL_COMBOS.some(entry => entry.id !== owner && matchesDirectKey(event, entry.parsed, mac))) {
+    return false
+  }
+
+  const code = physicalCode(want.key)
   return event.shiftKey === want.shift && code !== undefined && event.code === code
 }
 

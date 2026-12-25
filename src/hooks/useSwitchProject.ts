@@ -1,10 +1,11 @@
-import { useCallback } from 'react'
+import { useCallback, useContext } from 'react'
+import { QueryClientContext } from '@tanstack/react-query'
 import { commands } from '../ipc'
-import type { ProjectMeta } from '../bindings'
+import type { ProjectMeta, Task, TaskDetail } from '../bindings'
 import { useSetAppState } from '../contexts/HashStateContext'
 import { whenProjectIsIdle } from '../lib/changeRunner'
 import { NEW_PROJECT_STATE } from '../lib/hashState'
-import { hasUnsavedFields } from '../stores/fieldDrafts'
+import { unsavedTaskIds } from '../stores/fieldDrafts'
 import { useSelection } from '../stores/selection'
 import { useWorkspaceStore } from '../stores/workspace'
 import { writeGroupBy } from '../stores/layoutStore'
@@ -27,6 +28,25 @@ export function connectError(e: unknown): Error {
   return new Error(e)
 }
 
+export interface UnsavedIssueRef {
+  id: string
+  title?: string | null
+}
+
+const MAX_NAMED_DRAFTS = 3
+
+/** Builds a confirmation prompt naming the issue(s) with unsaved drafts. */
+export function formatUnsavedDraftWarning(issues: readonly UnsavedIssueRef[]): string {
+  const formatOne = ({ id, title }: UnsavedIssueRef) => (title ? `${id} (${title})` : id)
+  if (issues.length === 1) {
+    return `Unsaved changes on ${formatOne(issues[0])}. They are kept as a draft on that issue. Switch project anyway?`
+  }
+  const shown = issues.slice(0, MAX_NAMED_DRAFTS).map(formatOne).join(', ')
+  const rest = issues.length - MAX_NAMED_DRAFTS
+  const list = rest > 0 ? `${shown} and ${rest} more` : shown
+  return `Unsaved changes on ${list}. They are kept as drafts on those issues. Switch project anyway?`
+}
+
 /** Close the connection of a project that was left, once its running changes are done. */
 async function releaseProject(project: string) {
   await whenProjectIsIdle(project)
@@ -41,6 +61,7 @@ async function releaseProject(project: string) {
  */
 export function useSwitchProject() {
   const setState = useSetAppState()
+  const queryClient = useContext(QueryClientContext)
 
   return useCallback(async (path: string): Promise<ProjectMeta | null> => {
     const {
@@ -52,9 +73,20 @@ export function useSwitchProject() {
       setCapabilities,
       setWorkspaceContext,
     } = useProjectStore.getState()
-    if (hasUnsavedFields(previous)) {
-      const message = 'An issue in this project has unsaved changes. They are kept as a draft on that issue. Switch project anyway?'
-      if (!window.confirm(message)) return null
+    const dirtyIds = unsavedTaskIds(previous)
+    if (dirtyIds.length > 0 && previous !== null) {
+      const cachedTasks = queryClient?.getQueryData<{ tasks: Task[] }>(['tasks', previous])?.tasks
+      const byId = cachedTasks ? new Map(cachedTasks.map(task => [task.id, task])) : null
+      // Skip stale drafts belonging to issues that were already deleted.
+      const liveIds = byId ? dirtyIds.filter(id => byId.has(id)) : dirtyIds
+      if (liveIds.length > 0) {
+        const named = liveIds.map(id => {
+          const title = byId?.get(id)?.title
+            ?? queryClient?.getQueryData<TaskDetail>(['task', previous, id])?.title
+          return { id, title }
+        })
+        if (!window.confirm(formatUnsavedDraftWarning(named))) return null
+      }
     }
     // Clear the active project before connecting, so React Query stops asking the
     // old pool (prevents connection contention).
@@ -76,5 +108,5 @@ export function useSwitchProject() {
       setActiveProject(previous, activeProjectId)
       throw connectError(e)
     }
-  }, [setState])
+  }, [queryClient, setState])
 }

@@ -36,6 +36,8 @@ export default [
     },
     rules: {
       ...jsxA11yRules,
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "error",
       "jsx-a11y/label-has-for": [
         "error",
         {

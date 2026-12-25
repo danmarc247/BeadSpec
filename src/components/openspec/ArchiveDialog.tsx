@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ArchivePreview } from '../../bindings'
 import { invalidateSpecs } from '../../hooks/useSpecReview'
 import { commands, unwrap } from '../../ipc'
+import { errorMessage } from '../../lib/errorMessage'
 import type { ReviewProgress } from '../../lib/openspec/review'
 import { summariseMerge, type MergeSummary } from '../../lib/openspec/specMerge'
 import { openChangePrompt } from '../../stores/changePrompt'
@@ -51,7 +52,7 @@ export function ArchiveDialog({ project, change, progress, onClose, onShow, onAr
       await invalidateSpecs(client, project)
       onArchived(archived)
     } catch (reason) {
-      setError(String(reason))
+      setError(errorMessage(reason, 'Could not archive change.'))
       setArchiving(false)
       void refetch()
     }

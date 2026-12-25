@@ -3,6 +3,7 @@ import type { ReviewComment } from '../../bindings'
 import type { ChangeReview, ChangeValidation, ReviewActions } from '../../hooks/useSpecReview'
 import { useViewFilters } from '../../hooks/useViewFilters'
 import { cn } from '../../lib/cn'
+import { errorMessage } from '../../lib/errorMessage'
 import { nextCardView, type CardView } from '../../lib/openspec/cardViews'
 import { buildFeedbackPrompt, feedbackCount } from '../../lib/openspec/feedback'
 import { cycleRequirementFilter, requirementFilters } from '../../lib/openspec/filters'
@@ -150,7 +151,7 @@ export function RequirementReview({ project, review, validation, actions, canEdi
       await navigator.clipboard.writeText(prompt)
       toast(`Copied ${comments} ${comments === 1 ? 'comment' : 'comments'} as a prompt. Paste it into your coding agent.`)
     } catch (reason) {
-      toast(`Could not copy: ${String(reason)}`)
+      toast(`Could not copy: ${errorMessage(reason, 'Clipboard write failed.')}`)
     }
   }
 

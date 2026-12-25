@@ -1,6 +1,7 @@
 import type { AgentChange, AgentChangeLine, AgentLineKind, AgentPlan } from '../../bindings'
 import { useAgentPlan, type AgentRequest } from '../../hooks/useCodingAgents'
 import { cn } from '../../lib/cn'
+import { errorMessage } from '../../lib/errorMessage'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
@@ -49,7 +50,7 @@ export function AgentPlanPanel({ name, targetPath, request, demo, busy, onReplac
       <p className="text-sm font-medium text-(--color-fg)">{QUESTION[action](name)}</p>
 
       {error ? (
-        <p role="alert" className="text-xs text-(--color-danger-fg)">{String(error)}</p>
+        <p role="alert" className="text-xs text-(--color-danger-fg)">{errorMessage(error, 'Could not load plan.')}</p>
       ) : !plan ? (
         <div aria-busy="true"><Skeleton className="h-20 w-full rounded-md" /></div>
       ) : (

@@ -64,8 +64,24 @@ export const useFieldDrafts = create<FieldDraftsState>()(persist(
 export const getDraft = (key: string): FieldDraft | undefined => useFieldDrafts.getState().drafts[key]
 
 export function hasUnsavedFields(project: string | null) {
-  return project !== null && Object.entries(useFieldDrafts.getState().drafts)
-    .some(([key, draft]) => key.startsWith(projectPrefix(project)) && isDirty(key, draft))
+  return unsavedTaskIds(project).length > 0
+}
+
+/** Unique issue IDs with unsaved field drafts in `project`, in insertion order. */
+export function unsavedTaskIds(project: string | null): string[] {
+  if (project === null) return []
+  const prefix = projectPrefix(project)
+  const ids: string[] = []
+  const seen = new Set<string>()
+  for (const [key, draft] of Object.entries(useFieldDrafts.getState().drafts)) {
+    if (!key.startsWith(prefix) || !isDirty(key, draft)) continue
+    const taskId = key.slice(prefix.length).split('\n')[0]
+    if (taskId && !seen.has(taskId)) {
+      seen.add(taskId)
+      ids.push(taskId)
+    }
+  }
+  return ids
 }
 
 export function setDraft(key: string, draft: FieldDraft | null) {

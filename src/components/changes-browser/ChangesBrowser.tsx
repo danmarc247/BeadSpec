@@ -6,6 +6,7 @@ import { useActiveProject } from '../../hooks/useProject'
 import { useMarkAllSeen, useUnseenPlans } from '../../hooks/useUnseen'
 import { useViewFilters, type ViewFiltersHandle } from '../../hooks/useViewFilters'
 import type { ChangeInfo, ChangeSummary } from '../../bindings'
+import { errorMessage } from '../../lib/errorMessage'
 import { isSshProject, isWslProject } from '../../lib/projectPath'
 import { withSearch } from '../../lib/view-filters'
 import { ChangeCard } from './ChangeCard'
@@ -126,7 +127,7 @@ export function ChangesBrowser() {
     )
   }
 
-  const loadError = error ? String(error) : null
+  const loadError = error ? errorMessage(error, 'Could not load changes.') : null
 
   if (loadError && allSummaries.length === 0) {
     return (

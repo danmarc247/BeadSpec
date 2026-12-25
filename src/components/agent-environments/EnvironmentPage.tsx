@@ -6,6 +6,7 @@ import { openAction, projectPrompt } from '../../lib/agentEnvironments/open'
 import { environmentAbout } from '../../lib/agentEnvironments/about'
 import type { Environment, Product, Support } from '../../lib/agentEnvironments/types'
 import { guideLink } from '../../lib/guideLink'
+import { errorMessage } from '../../lib/errorMessage'
 import { wordingFor, type Wording } from '../../lib/help/types'
 import { useHelpAudience } from '../help/useHelp'
 import { MarkdownView } from '../markdown/MarkdownView'
@@ -237,7 +238,7 @@ function Findings({ look, isOn, environment }: { look: Look; isOn: boolean; envi
   const again = () => void look.refetch()
   if (!report && isFetching) return <Skeleton className="h-10 w-full rounded-md" />
   if (error) {
-    return <ErrorState title={`Could not look for ${environment.name}`} description="BeadSpec+ could not search for its programs." details={String(error)} retry={again} />
+    return <ErrorState title={`Could not look for ${environment.name}`} description="BeadSpec+ could not search for its programs." details={errorMessage(error, 'Unknown error')} retry={again} />
   }
   return (
     <div className="flex flex-col gap-2 text-sm text-(--color-fg-muted)">

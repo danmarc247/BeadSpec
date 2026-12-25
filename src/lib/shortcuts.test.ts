@@ -65,6 +65,21 @@ describe('matchesCombo', () => {
     expect(matchesCombo(key('z', 'KeyW', { ctrlKey: true }), 'mod+w', false)).toBe(false)
   })
 
+  it('does not trigger Digit6 jumpToTab when AZERTY Ctrl+- directly matches zoomOut', () => {
+    // French AZERTY: "-" sits on the physical Digit6 key without Shift.
+    const azertyMinus = key('-', 'Digit6', { ctrlKey: true })
+    expect(matchesCombo(azertyMinus, 'mod+-', false)).toBe(true)
+    expect(matchesCombo(azertyMinus, 'mod+6', false)).toBe(false)
+
+    // macOS Cmd+- on AZERTY Digit6 behaves the same.
+    const macAzertyMinus = key('-', 'Digit6', { metaKey: true })
+    expect(matchesCombo(macAzertyMinus, 'mod+-', true)).toBe(true)
+    expect(matchesCombo(macAzertyMinus, 'mod+6', true)).toBe(false)
+
+    // AZERTY digits that type non-shortcut characters (like "&" on Digit1) still match jumpToTab.
+    expect(matchesCombo(key('&', 'Digit1', { ctrlKey: true }), 'mod+1', false)).toBe(true)
+  })
+
   it('does not take keys with other modifiers', () => {
     expect(matchesCombo(key('k', 'KeyK', { ctrlKey: true, altKey: true }), 'mod+k', false)).toBe(false)
     expect(matchesCombo(key('K', 'KeyK', { ctrlKey: true, shiftKey: true }), 'mod+k', false)).toBe(false)

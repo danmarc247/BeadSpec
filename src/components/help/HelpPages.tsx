@@ -4,6 +4,7 @@ import {
   findTopic, productsFor, termsFor, wordingFor,
   type HelpAudience, type HelpModule, type HelpTopic, type ProductHelp, type TopicEntry, type TopicId,
 } from '../../lib/help'
+import { errorMessage } from '../../lib/errorMessage'
 import { SHORTCUTS, shortcutLabel } from '../../lib/shortcuts'
 import { isSample } from '../../lib/learn/sample'
 import { openAddProject } from '../../stores/addProject'
@@ -155,7 +156,7 @@ function Source({ topic, product }: { topic: HelpTopic; product: ProductHelp }) 
         className="border-0 text-xs font-normal"
         trailingIcon={<Icon name="ExternalLink" size="sm" />}
         title={url}
-        onClick={() => { openUrl(url).catch(error => toast(`Could not open the link: ${String(error)}`)) }}
+        onClick={() => { openUrl(url).catch(error => toast(`Could not open the link: ${errorMessage(error, 'Unknown error')}`)) }}
       >
         {label}
       </Button>

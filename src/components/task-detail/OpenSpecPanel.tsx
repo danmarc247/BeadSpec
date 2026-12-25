@@ -4,6 +4,7 @@ import { useWorkspaceStore } from '../../stores/workspace'
 import { useShallow } from 'zustand/react/shallow'
 import { Tooltip } from '../ui/Tooltip'
 import { useOpenTask } from '../../hooks/useOpenTask'
+import { errorMessage } from '../../lib/errorMessage'
 import { parsePausedNote } from '../../lib/parsePausedNote'
 import {
   listChanges,
@@ -184,7 +185,7 @@ function ValidateSection({
       await recordOpenspecValidation(projectRoot, changeName, JSON.stringify(outcome))
       await queryClient.invalidateQueries({ queryKey: ['validation-history', projectRoot, changeName] })
     } catch (e) {
-      setNotRecorded(String(e))
+      setNotRecorded(errorMessage(e, 'Could not record validation.'))
     }
   }
 
@@ -197,8 +198,9 @@ function ValidateSection({
       setTimestamp(new Date().toLocaleTimeString())
       void record(r)
     } catch (e) {
-      setErr(String(e))
-      void record({ valid: false, errors: [String(e)] })
+      const message = errorMessage(e, 'Validation failed.')
+      setErr(message)
+      void record({ valid: false, errors: [message] })
     } finally {
       setLoading(false)
     }
@@ -282,7 +284,7 @@ function ValidationHistory({ projectRoot, changeName }: { projectRoot: string; c
     return <div className="text-xs text-(--color-fg-subtle)">Validation history requires the ruflo CLI.</div>
   }
   if (history.error) {
-    return <div role="alert" className="text-xs text-(--color-danger-fg)">Could not load the validation history. {String(history.error)}</div>
+    return <div role="alert" className="text-xs text-(--color-danger-fg)">Could not load the validation history. {errorMessage(history.error, 'Unknown error')}</div>
   }
   const entries = history.data ?? []
   const visible = showAll ? entries : entries.slice(0, 5)

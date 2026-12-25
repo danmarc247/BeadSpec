@@ -1,4 +1,5 @@
 import { useProjectBackendStatus } from '../../hooks/useProjectBackendStatus'
+import { errorMessage } from '../../lib/errorMessage'
 import { ErrorState } from '../ui/ErrorState'
 import { ProjectBackendStatusView } from './ProjectBackendStatusView'
 
@@ -12,9 +13,9 @@ export function ProjectBackendPanel({ project }: { project: string }) {
           ? <ProjectBackendStatusView backend={status.data} enabling={enable.isPending} onEnable={() => enable.mutate()} />
           : status.isPending
             ? <p className="text-sm text-(--color-fg-muted)">Checking the connection…</p>
-            : <ErrorState title="Could not check the connection" details={String(status.error)} retry={() => void status.refetch()} />}
+            : <ErrorState title="Could not check the connection" details={errorMessage(status.error, 'Unknown error')} retry={() => void status.refetch()} />}
         {enable.error && (
-          <p role="alert" className="mt-2 text-sm text-(--color-danger-fg)">Live updates could not be turned on. {String(enable.error)}</p>
+          <p role="alert" className="mt-2 text-sm text-(--color-danger-fg)">Live updates could not be turned on. {errorMessage(enable.error, 'Unknown error')}</p>
         )}
       </div>
     </section>

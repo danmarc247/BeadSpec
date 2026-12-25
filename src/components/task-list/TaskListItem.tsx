@@ -26,7 +26,13 @@ export function labelChipClass(_label: string): string {
 }
 
 interface TaskListItemProps {
-  task: Pick<Task, 'id' | 'title' | 'status' | 'priority' | 'labels'> & { due_at?: string | null; notes?: string | null; description?: string | null }
+  task: Pick<Task, 'id' | 'title' | 'status' | 'priority' | 'labels'> & {
+    due_at?: string | null
+    notes?: string | null
+    description?: string | null
+    is_system?: boolean
+    task_type?: string
+  }
   provenance?: WorkerProvenance | null
   /** What changed since the user last looked at it. */
   news?: IssueNews
@@ -44,7 +50,8 @@ export function TaskListItem({ task, provenance, news, isActive, isFocused, isSe
   const filteredLabels = task.labels.filter(l =>
     (enableGitCodeViews || !isGitContextLabel(l)) && l !== `worker:${provenance?.worker}`)
   const visibleLabels = filteredLabels.slice(0, 2)
-  const hasMetadata = Boolean(provenance) || visibleLabels.length > 0
+  const systemType = task.is_system && task.task_type ? task.task_type : null
+  const hasMetadata = Boolean(provenance) || Boolean(systemType) || visibleLabels.length > 0
   const isPaused = task.labels.includes('openspec:paused')
   const pauseReason = parsePausedNote(task.notes ?? task.description ?? null) ?? undefined
   const palette = STATUS_PALETTE[isPaused ? 'paused' : task.status] ?? STATUS_PALETTE.open
@@ -90,6 +97,15 @@ export function TaskListItem({ task, provenance, news, isActive, isFocused, isSe
         {hasMetadata && (
           <div className="flex items-center gap-1 mt-1">
             <span className="flex-shrink-0 text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
+            {systemType && (
+              <span
+                data-system-type={systemType}
+                title={`System record: ${systemType}`}
+                className="flex-shrink-0 rounded-sm border border-(--color-border) bg-(--color-surface-hi) px-1.5 py-0 font-mono text-2xs leading-4 text-(--color-fg-muted)"
+              >
+                {systemType}
+              </span>
+            )}
             {newsMark}
             <DueNote status={task.status} dueAt={task.due_at} className="text-2xs" />
             {provenance && (

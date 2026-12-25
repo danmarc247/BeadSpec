@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
+import { errorMessage } from '../../lib/errorMessage'
 import type { UpdateAnswer, UpdatePlan } from '../../lib/openspec/updatePlan'
 import { Button } from '../ui/Button'
 import { Notice } from './parts'
@@ -45,7 +46,7 @@ export function UpdateInstructions({ project, onBusy }: { project: string; onBus
         void client.invalidateQueries({ queryKey: ['openspec-setup', project] })
       }
     } catch (reason) {
-      setError(String(reason))
+      setError(errorMessage(reason, 'Could not update instructions.'))
     } finally {
       setBusy(false)
       onBusy(false)

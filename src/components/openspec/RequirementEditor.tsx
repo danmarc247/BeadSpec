@@ -4,6 +4,7 @@ import type { ChangeSource } from '../../bindings'
 import type { ReviewActions } from '../../hooks/useSpecReview'
 import { invalidateSpecs } from '../../hooks/useSpecReview'
 import { commands, unwrap } from '../../ipc'
+import { errorMessage } from '../../lib/errorMessage'
 import { editProblem, readRequirement, requirementKey, type ReviewItem } from '../../lib/openspec/review'
 import { draftId, useSpecDrafts } from '../../stores/specDrafts'
 import { Button } from '../ui/Button'
@@ -52,7 +53,7 @@ export function RequirementEditor({ project, source, item, actions, onSaved }: R
       onSaved(name === requirement.name ? item.key : key)
       return true
     } catch (reason) {
-      setError(`Could not save: ${String(reason)}`)
+      setError(`Could not save: ${errorMessage(reason, 'Unknown error')}`)
       return false
     }
   }

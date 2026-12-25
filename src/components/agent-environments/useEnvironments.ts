@@ -5,6 +5,7 @@ import { ENVIRONMENT_IDS } from '../../lib/agentEnvironments/types'
 import { commands, findAgentApps, openInAgentApp } from '../../ipc'
 import type { OpenAction } from '../../lib/agentEnvironments/open'
 import type { AgentApp } from '../../bindings'
+import { errorMessage } from '../../lib/errorMessage'
 import { useToast } from '../ui/useToast'
 
 /** Which environments are switched on. All are off at first. */
@@ -54,7 +55,7 @@ export function useOpenIn() {
       try {
         await openInAgentApp(app, request)
       } catch (error) {
-        toast(String(error), { duration: 10_000 })
+        toast(errorMessage(error, 'Could not open agent app.'), { duration: 10_000 })
       }
     },
     async copy(text: string, what: string) {

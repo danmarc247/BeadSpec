@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { Task, TaskDetail } from '../bindings'
 import { useIssueSearch } from '../hooks/useIssueSearch'
@@ -129,11 +129,11 @@ function Palette({ actionId, given, close }: PaletteProps) {
     list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
   }, [active?.key])
 
-  const choose = (item: Item | undefined) => {
+  const choose = useCallback((item: Item | undefined) => {
     if (!item || item.reason) return
     if (item.open) item.open()
     else item.run?.()
-  }
+  }, [])
 
   // What was typed before this field was there.
   const [isSent, setSent] = useState(false)
@@ -148,7 +148,7 @@ function Palette({ actionId, given, close }: PaletteProps) {
     if (!isSent) return
     setSent(false)
     choose(active)
-  })
+  }, [isSent, active, choose])
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return

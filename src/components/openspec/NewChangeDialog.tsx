@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { invalidateSpecs } from '../../hooks/useSpecReview'
 import { commands, listChanges, unwrap } from '../../ipc'
+import { errorMessage } from '../../lib/errorMessage'
 import { changeNameProblem, suggestChangeName } from '../../lib/openspec/changeName'
 import { cn } from '../../lib/cn'
 import { openProjectPrompt } from '../../stores/changePrompt'
@@ -49,7 +50,7 @@ export function NewChangeDialog({ project, onClose, onCreated }: { project: stri
       await invalidateSpecs(client, project)
       onCreated(name)
     } catch (reason) {
-      setError(String(reason))
+      setError(errorMessage(reason, 'Could not create change.'))
       setCreating(false)
     }
   }

@@ -4,6 +4,7 @@ import type { Task } from '../../bindings'
 import { useHasBeads } from '../../hooks/useProject'
 import { useChangePlan, useChangeReview, useTaskFiles } from '../../hooks/useSpecReview'
 import { commands, unwrap } from '../../ipc'
+import { errorMessage } from '../../lib/errorMessage'
 import { ENVIRONMENTS } from '../../lib/agentEnvironments/facts'
 import { openAction } from '../../lib/agentEnvironments/open'
 import { changePrompt, projectPrompt, promptKinds, type ProjectPromptKind, type PromptKind } from '../../lib/openspec/prompt'
@@ -99,7 +100,7 @@ function Content({ project, change, kind, refusal }: { project: string; change: 
       {error ? (
         <div className="p-5">
           <Notice tone="warning" role="alert" action={<Button size="xs" onClick={() => { review.retry(); void plan.refetch() }}>Try again</Button>}>
-            Could not read this change. {String(error)}
+            Could not read this change. {errorMessage(error, 'Unknown error')}
           </Notice>
         </div>
       ) : !isReady ? (

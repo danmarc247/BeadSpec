@@ -4,6 +4,7 @@ import type { OpenSpecState } from '../../hooks/useHashState'
 import { useViewFilters } from '../../hooks/useViewFilters'
 import { commands, unwrap } from '../../ipc'
 import { cn } from '../../lib/cn'
+import { errorMessage } from '../../lib/errorMessage'
 import { specsFilters } from '../../lib/openspec/filters'
 import { plainView } from '../../lib/openspec/review'
 import { matchingRequirements, summariseSpecs, type SpecSummary } from '../../lib/openspec/specSearch'
@@ -38,7 +39,7 @@ export function SpecsBrowser({ project, selected, onNavigate }: {
   const index = current ? found.indexOf(current) : -1
   useEffect(() => { if (index >= 0) list.current?.scrollTo(index) }, [index])
 
-  if (error) return <ErrorState title="Could not read the specs" description={String(error)} retry={() => void refetch()} />
+  if (error) return <ErrorState title="Could not read the specs" description={errorMessage(error, 'Unknown error')} retry={() => void refetch()} />
   if (isPending) {
     return <div role="status" aria-label="Loading specs" className="space-y-3 p-5">{[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
   }
