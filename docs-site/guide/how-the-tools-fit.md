@@ -82,7 +82,7 @@ Agents save a note at the end of a session and search the notes in the next one.
 - **Example:** While it works on `harbor-4fd`, an agent stores: “The importer drops the last row if the file has no final newline.” The next session finds the note with `ruflo memory search`.
 - **What it does not do:** A note changes nothing in Beads, OpenSpec or Gas City, and is not corrected automatically when it is no longer true. Decisions belong in the issue or the change.
 - **What it changes:** On the computer: the program `ruflo`. In the project: the folder `.swarm`, once a note is saved. Only `ruflo init` adds many more files, among them `CLAUDE.md`. BeadSpec+ does not need it.
-- **Do you need it?** No. It is completely optional and independent of Gas City: Gas City does not use or depend on Ruflo. Other tools share the name Ruflo; BeadSpec+ only works with `ruvnet/ruflo` (formerly Claude Flow). BeadSpec+ uses only its notes, saved sessions and reviews.
+- **Do you need it?** No. It is completely optional and independent of Gas City: Gas City does not use or depend on Ruflo. Other tools share the name Ruflo; BeadSpec+ uses `ruvnet/ruflo` (or `claude-flow`), and Settings > Binary Paths > ruflo accepts any compatible memory CLI or adapter script. BeadSpec+ uses only its notes, saved sessions and reviews.
 - **If it is missing:** You do not have to do anything: everything else works. If you want it, the Memory view shows the steps. You can also hide that view.
 - **Website:** [Ruflo (ruvnet/ruflo) on GitHub](https://github.com/ruvnet/ruflo)
 

@@ -2,9 +2,9 @@
 
 > **Optional and independent of Gas City.** Requires the `ruflo` CLI from [ruvnet/ruflo](https://github.com/ruvnet/ruflo) (formerly Claude Flow) and **Settings → Your view → Ruflo integration** enabled. Gas City does not use or depend on Ruflo. If Ruflo is not installed, Memory shows [how to install it](../integrations.md#the-setup-page-of-a-tool), and the notes in issues are hidden.
 
-> **Which Ruflo?** Other tools share the name “Ruflo”. BeadSpec+ only integrates with **[ruvnet/ruflo](https://github.com/ruvnet/ruflo)** (formerly Claude Flow, npm package `ruflo`).
+> **Which Ruflo?** Other tools share the name “Ruflo”. Out of the box, BeadSpec+ uses **[ruvnet/ruflo](https://github.com/ruvnet/ruflo)** (formerly Claude Flow, npm package `ruflo`, or its earlier `claude-flow` CLI). You can also connect another shared memory provider via a compatible CLI or adapter script in **Settings → Binary Paths → ruflo** (see below).
 
-Agents can save notes with [Ruflo (`ruvnet/ruflo`)](https://github.com/ruvnet/ruflo), a separate CLI tool. Ruflo keeps them per project, in the folder `.swarm`. BeadSpec+ shows the notes of the project you have open.
+Agents can save notes with [Ruflo (`ruvnet/ruflo`)](https://github.com/ruvnet/ruflo) or another compatible shared memory CLI. Ruflo keeps them per project, in the folder `.swarm`. BeadSpec+ shows the notes of the project you have open.
 
 ## The Memory view
 
@@ -24,11 +24,22 @@ Select **+** to store a note yourself. Separate the parts of its key with commas
 
 | Project | Ruflo |
 |---|---|
-| On this computer | The one on your `PATH`, or set in **Settings → Binary Paths → ruflo** |
-| Inside WSL | The one installed in that WSL distribution |
+| On this computer | The `ruflo` (or `claude-flow`) binary on your `PATH`, or any compatible CLI/adapter set in **Settings → Binary Paths → ruflo** |
+| Inside WSL | The `ruflo` binary in that WSL distribution, or a Linux path (starting with `/`) set in **Settings → Binary Paths → ruflo** |
 | Over SSH | Not available |
 
 BeadSpec+ never starts Ruflo's background daemon. While the Activity view is open, it looks for new events in Ruflo notes every 30 seconds.
+
+## Using another shared memory provider
+
+Any shared memory backend (such as Mem0, OpenMemory, Engram, SQLite, or a custom team store) can be used with BeadSpec+'s Memory view by pointing **Settings → Binary Paths → ruflo** to a compatible CLI or wrapper script that implements these subcommands and prints JSON to stdout:
+
+- `<bin> --version` — prints any version line and exits `0`.
+- `<bin> memory list --format=json --limit=<N>` (and optional `--embeddings`) — returns an array (or `{ "entries": [...] }`) of `{ "key", "namespace", "updatedAt", "content" }`.
+- `<bin> memory retrieve --key=<key> --namespace=<ns> --format=json` — returns `{ "content": "..." }` (`value` or `body` are also accepted).
+- `<bin> memory search --query=<query> --format=json` — returns an array (or `{ "results": [...] }`) of `{ "key", "namespace", "preview" }`.
+- `<bin> memory store --key=<key> --value=<value>` — stores the note and exits `0`.
+- `<bin> memory delete --key=<key> --namespace=<ns>` — removes the note and exits `0`.
 
 ## Ruflo filter chips
 

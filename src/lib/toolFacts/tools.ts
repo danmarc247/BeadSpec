@@ -209,8 +209,8 @@ export const TOOLS = [
         developer: 'A note changes nothing in Beads, OpenSpec or Gas City, and is not corrected automatically when it is no longer true. Decisions belong in the issue or the change.',
       },
       need: {
-        manager: 'No. It is completely optional and independent of Gas City: neither tool needs the other. Other tools share the name Ruflo; BeadSpec+ only works with ruvnet/ruflo (formerly Claude Flow). It is useful only if your agents already work with it.',
-        developer: 'No. It is completely optional and independent of Gas City: Gas City does not use or depend on Ruflo. Other tools share the name Ruflo; BeadSpec+ only works with `ruvnet/ruflo` (formerly Claude Flow). BeadSpec+ uses only its notes, saved sessions and reviews.',
+        manager: 'No. It is completely optional and independent of Gas City: neither tool needs the other. Other tools share the name Ruflo; BeadSpec+ uses ruvnet/ruflo (formerly Claude Flow), or a compatible shared memory provider set in Settings. It is useful only if your agents already work with it.',
+        developer: 'No. It is completely optional and independent of Gas City: Gas City does not use or depend on Ruflo. Other tools share the name Ruflo; BeadSpec+ uses `ruvnet/ruflo` (or `claude-flow`), and Settings > Binary Paths > ruflo accepts any compatible memory CLI or adapter script. BeadSpec+ uses only its notes, saved sessions and reviews.',
       },
       missing: {
         manager: 'You do not have to do anything: everything else works. If your agents should keep notes, ask a developer. The Memory view shows the steps.',

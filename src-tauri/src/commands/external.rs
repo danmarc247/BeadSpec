@@ -52,55 +52,61 @@ pub struct DoltRevision {
 
 // ── Path helpers ──────────────────────────────────────────────────────────────
 
-/// Locate `ruflo` — check settings override first, then nvm dirs, then PATH.
+/// Locate `ruflo` (or a compatible memory provider such as `claude-flow`) — check settings
+/// override first, then nvm dirs, then PATH.
 pub(crate) fn find_ruflo_with_override(settings_path: &str) -> Option<std::path::PathBuf> {
     let settings_path = settings_path.trim();
-    // Section 5.2: settings override takes priority
+    // Section 5.2: settings override takes priority (supports any compatible CLI or adapter script)
     if !settings_path.is_empty() {
         let p = std::path::PathBuf::from(settings_path);
         if p.is_file() {
             return Some(p);
         }
     }
-    let nvm_candidates: Vec<std::path::PathBuf> = if let Some(home) = crate::paths::home_dir() {
+    let nvm_names = ["ruflo", "claude-flow"];
+    if let Some(home) = crate::paths::home_dir() {
         let nvm_dir = home.join(".nvm").join("versions").join("node");
         if let Ok(entries) = std::fs::read_dir(&nvm_dir) {
-            let mut paths: Vec<_> = entries
-                .flatten()
-                .filter_map(|e| {
-                    let p = e.path().join("bin").join("ruflo");
-                    if p.is_file() {
-                        Some(p)
-                    } else {
-                        None
-                    }
-                })
-                .collect();
+            let mut dirs: Vec<_> = entries.flatten().map(|e| e.path()).collect();
             // Sort descending so newest node version wins
-            paths.sort();
-            paths.reverse();
-            paths
-        } else {
-            vec![]
+            dirs.sort();
+            dirs.reverse();
+            for name in nvm_names {
+                if let Some(p) = dirs
+                    .iter()
+                    .map(|dir| dir.join("bin").join(name))
+                    .find(|p| p.is_file())
+                {
+                    return Some(p);
+                }
+            }
         }
-    } else {
-        vec![]
-    };
-    if let Some(p) = nvm_candidates.into_iter().next() {
-        return Some(p);
     }
-    // Fall back to PATH search
+    // Fall back to PATH search (`ruflo` first, then `claude-flow`)
     let names: &[&str] = if cfg!(windows) {
-        &["ruflo.cmd", "ruflo.exe", "ruflo"]
+        &[
+            "ruflo.cmd",
+            "ruflo.exe",
+            "ruflo",
+            "claude-flow.cmd",
+            "claude-flow.exe",
+            "claude-flow",
+        ]
     } else {
-        &["ruflo"]
+        &["ruflo", "claude-flow"]
     };
-    std::env::var_os("PATH").and_then(|p| {
-        std::env::split_paths(&p).find_map(|dir| {
-            names.iter().find_map(|name| {
-                let c = dir.join(name);
-                c.is_file().then_some(c)
-            })
+    std::env::var_os("PATH").and_then(|p| find_executable_in_paths(&p, names))
+}
+
+fn find_executable_in_paths(
+    path_var: &std::ffi::OsStr,
+    names: &[&str],
+) -> Option<std::path::PathBuf> {
+    let dirs: Vec<_> = std::env::split_paths(path_var).collect();
+    names.iter().find_map(|name| {
+        dirs.iter().find_map(|dir| {
+            let c = dir.join(name);
+            c.is_file().then_some(c)
         })
     })
 }
@@ -489,5 +495,24 @@ mod ipc_allowlist_tests {
 
         // binary_path cannot be renderer-supplied: enforced by typed IPC signatures
         // above (the `as fn(_, _, ...)` coercions would fail to compile otherwise).
+    }
+
+    #[test]
+    fn find_executable_in_paths_falls_back_to_claude_flow() {
+        let dir = tempfile::tempdir().unwrap();
+        let cf = dir.path().join("claude-flow");
+        std::fs::write(&cf, "#!/bin/sh\n").unwrap();
+        let path_var = std::env::join_paths([dir.path()]).unwrap();
+        assert_eq!(
+            super::find_executable_in_paths(&path_var, &["ruflo", "claude-flow"]),
+            Some(cf.clone())
+        );
+
+        let ruflo = dir.path().join("ruflo");
+        std::fs::write(&ruflo, "#!/bin/sh\n").unwrap();
+        assert_eq!(
+            super::find_executable_in_paths(&path_var, &["ruflo", "claude-flow"]),
+            Some(ruflo)
+        );
     }
 }

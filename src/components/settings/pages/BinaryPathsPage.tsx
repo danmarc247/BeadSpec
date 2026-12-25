@@ -11,7 +11,7 @@ import { DiagnosticsSection } from './DiagnosticsSection'
 const PROGRAMS: ReadonlyArray<{ id: keyof BinaryPaths; text: string }> = [
   { id: 'bd', text: 'Beads, which stores the issues' },
   { id: 'openspec', text: 'OpenSpec, which keeps the plans' },
-  { id: 'ruflo', text: 'Ruflo, which keeps the notes of agents' },
+  { id: 'ruflo', text: 'Ruflo (ruvnet/ruflo), claude-flow, or any compatible memory CLI/adapter script' },
   { id: 'gitnexus', text: 'GitNexus, which maps the code' },
 ]
 

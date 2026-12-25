@@ -28,9 +28,14 @@ export function RufloSetup({ project, tab }: { project: string; tab: TabKey }) {
       title="Ruflo is not installed"
       where={where}
       notice={(
-        <SetupNotice title="Optional, independent of Gas City — ruvnet/ruflo only">
+        <SetupNotice title={manager
+          ? 'Optional, independent of Gas City — ruvnet/ruflo or compatible provider'
+          : 'Optional, independent of Gas City — ruvnet/ruflo or compatible CLI'}
+        >
           <p>
-            Other tools share the name “Ruflo”. BeadSpec+ only works with <strong>ruvnet/ruflo</strong> (formerly Claude Flow). It is completely optional and independent of Gas City: neither tool needs the other.
+            {manager
+              ? <>Other tools share the name “Ruflo”. Out of the box, BeadSpec+ uses <strong>ruvnet/ruflo</strong> (formerly Claude Flow), or a compatible shared memory provider configured by a developer in Settings. It is completely optional and independent of Gas City.</>
+              : <>Other tools share the name “Ruflo”. Out of the box, BeadSpec+ uses <strong>ruvnet/ruflo</strong> (formerly Claude Flow) or <code>claude-flow</code>. You can also connect another shared memory provider by pointing <strong>Settings → Binary Paths → ruflo</strong> to a compatible CLI or adapter script. It is completely optional and independent of Gas City.</>}
           </p>
           <div className="mt-1.5">
             <Button variant="link" className="text-sm" trailingIcon={<Icon name="ExternalLink" size="sm" />} onClick={() => void openUrl(TOOL_SITES.ruflo.url)}>

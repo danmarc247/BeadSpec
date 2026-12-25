@@ -36,7 +36,7 @@ pub enum NotesPlace {
 #[derive(Debug, Clone, PartialEq)]
 enum Place {
     Local { program: PathBuf, folder: PathBuf },
-    Wsl(WslWorkspace),
+    Wsl { wsl: WslWorkspace, program: String },
 }
 
 /// The `ruflo` command in one folder.
@@ -78,7 +78,14 @@ impl Ruflo {
             return Err(NOT_FOR_SSH.into());
         }
         if let Some(wsl) = WslWorkspace::parse(project_path)? {
-            return Ok(Self(Place::Wsl(wsl)));
+            let configured = settings
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .binary_paths
+                .ruflo
+                .clone();
+            let program = wsl_program(&configured);
+            return Ok(Self(Place::Wsl { wsl, program }));
         }
         Self::local(PathBuf::from(project_path), settings)
     }
@@ -123,8 +130,8 @@ impl Ruflo {
             )
             .await
             .map_err(|error| error.to_string())?,
-            Place::Wsl(wsl) => {
-                let mut command = vec!["ruflo"];
+            Place::Wsl { wsl, program } => {
+                let mut command = vec![program.as_str()];
                 command.extend(args);
                 wsl.run_with_options(&command, ENV, TIMEOUT, MAX_OUTPUT)
                     .await?
@@ -260,6 +267,16 @@ impl Ruflo {
         ])
         .await
         .map(drop)
+    }
+}
+
+/// Linux paths set in Binary Paths are forwarded into WSL so custom memory adapters work there too.
+fn wsl_program(configured: &str) -> String {
+    let trimmed = configured.trim();
+    if trimmed.starts_with('/') {
+        trimmed.to_string()
+    } else {
+        "ruflo".to_string()
     }
 }
 
@@ -462,7 +479,9 @@ mod tests {
     fn projects_run_where_they_are_and_ssh_projects_say_no() {
         let settings = Arc::new(Mutex::new(AppSettings::default()));
         let wsl = Ruflo::for_project(r"\\wsl.localhost\Ubuntu\home\dev\harbor", &settings).unwrap();
-        assert!(matches!(&wsl.0, Place::Wsl(wsl) if wsl.linux_path == "/home/dev/harbor"));
+        assert!(
+            matches!(&wsl.0, Place::Wsl { wsl, program } if wsl.linux_path == "/home/dev/harbor" && program == "ruflo")
+        );
         let ssh = Ruflo::for_project("ssh://dev-box/srv/harbor", &settings).unwrap_err();
         assert_eq!(ssh, NOT_FOR_SSH);
     }
@@ -657,6 +676,16 @@ mod tests {
             let hits = fake.ruflo.search("--x").await.unwrap();
             assert_eq!(hits[0].preview, "Used an...");
             assert_eq!(fake.calls(), ["memory|search|--query=--x|--format=json"]);
+        }
+
+        #[test]
+        fn wsl_program_uses_linux_override_or_falls_back_to_ruflo() {
+            assert_eq!(wsl_program(""), "ruflo");
+            assert_eq!(wsl_program("C:\\Tools\\ruflo.exe"), "ruflo");
+            assert_eq!(
+                wsl_program(" /usr/local/bin/my-memory-adapter "),
+                "/usr/local/bin/my-memory-adapter"
+            );
         }
     }
 

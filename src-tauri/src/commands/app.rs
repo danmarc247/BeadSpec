@@ -47,8 +47,8 @@ fn check_program_path(path: &str, windows: bool) -> Result<(), String> {
 /// Check the path that the settings name for `tool`, one of the fields of `BinaryPaths`.
 #[tauri::command]
 pub async fn validate_binary_path(tool: String, path: String) -> Result<(), String> {
-    // GitNexus also runs inside WSL, with the same setting. Windows cannot see such a path.
-    if cfg!(windows) && tool == "gitnexus" && path.trim().starts_with('/') {
+    // GitNexus and Ruflo (or compatible memory CLI) also run inside WSL with a Linux path.
+    if cfg!(windows) && (tool == "gitnexus" || tool == "ruflo") && path.trim().starts_with('/') {
         return Ok(());
     }
     // A path in the network can take a while.
