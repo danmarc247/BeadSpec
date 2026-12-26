@@ -98,6 +98,18 @@ async function runScenario(prompt) {
     return;
   }
 
+  if (effective === 'leave-child') {
+    // A background service that outlives the agent and keeps its stdout and stderr open.
+    const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 20000)'], {
+      stdio: ['ignore', 'inherit', 'inherit'],
+      detached: true,
+    });
+    send({ type: 'message', id: 'm-child', text: `grandchild_pid:${child.pid}`, streaming: false });
+    if (prompt.includes('finish')) send({ type: 'completed', summary: 'Left a service running.' });
+    process.stdout.write('', () => process.exit(0));
+    return;
+  }
+
   if (effective === 'cost-limit') {
     for (let i = 1; i <= 20; i += 1) {
       if (stopped) return;

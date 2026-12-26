@@ -518,6 +518,56 @@ async fn stop_agent_run_kills_process_tree_including_grandchild() {
 }
 
 #[tokio::test]
+async fn a_run_ends_with_its_agent_when_a_background_process_keeps_the_pipes_open() {
+    let data_dir = tempfile::tempdir().unwrap();
+    let project = tempfile::tempdir().unwrap();
+    let manager = AgentRunManager::new(Some(data_dir.path().to_path_buf()));
+
+    // With and without a final message of the agent.
+    for prompt in ["finish and exit", "just exit"] {
+        let (events, sink) = collector();
+        let mut request = make_request(
+            project.path(),
+            AgentRunMode::Build,
+            PermissionMode::PlanOnly,
+            "leave-child",
+            None,
+        );
+        request.prompt = prompt.into();
+        let run = manager.start_run(request, sink).unwrap();
+        let ended = wait_until(Duration::from_secs(10), || {
+            let runs = manager.list_runs(&project.path().to_string_lossy(), None);
+            runs.unwrap()
+                .iter()
+                .any(|r| r.run_id == run.run_id && r.status == AgentRunStatus::Completed)
+        })
+        .await;
+        // An active run accepts answers, a finished one does not.
+        let released = wait_until(Duration::from_secs(5), || {
+            let answer = AgentRunAnswer::UserMessage { text: "hi".into() };
+            manager.answer_run(&run.run_id, answer).is_err()
+        })
+        .await;
+
+        #[cfg(unix)]
+        for envelope in events.lock().unwrap().iter() {
+            if let AgentRunEvent::Message { text, .. } = &envelope.event {
+                if let Some(pid) = text.strip_prefix("grandchild_pid:") {
+                    let pid: i32 = pid.parse().unwrap();
+                    // The service was alive the whole time, so it really held the pipes.
+                    assert_eq!(unsafe { libc::kill(pid, libc::SIGKILL) }, 0);
+                }
+            }
+        }
+        assert!(
+            ended && released,
+            "{prompt}: ended {ended}, released {released}"
+        );
+        drop(events);
+    }
+}
+
+#[tokio::test]
 async fn crash_and_bad_notes_and_external_opt_in_are_handled_safely() {
     let data_dir = tempfile::tempdir().unwrap();
     let project = tempfile::tempdir().unwrap();

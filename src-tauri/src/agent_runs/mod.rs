@@ -39,6 +39,10 @@ const MAX_STDERR_BYTES: usize = 64 * 1024;
 /// Maximum consecutive malformed stdout lines before aborting the run.
 const MAX_CONSECUTIVE_BAD_LINES: u32 = 20;
 
+/// How long to read the output of an ended agent. A background process that it
+/// started may keep the pipes open for as long as it runs.
+const PIPE_GRACE: Duration = Duration::from_secs(1);
+
 static RUN_COUNTER: AtomicU32 = AtomicU32::new(1);
 static ACTIVE_RUN_COUNT: AtomicUsize = AtomicUsize::new(0);
 
@@ -497,7 +501,7 @@ async fn run_driver_loop(mut ctx: RunTaskContext) {
             Some("Could not send initial message to agent.".into()),
         );
         ctx.tree.stop(&mut ctx.child).await;
-        let _ = stderr_task.await;
+        finish_stderr(stderr_task).await;
         return;
     }
 
@@ -511,9 +515,21 @@ async fn run_driver_loop(mut ctx: RunTaskContext) {
 
     let deadline = tokio::time::sleep(Duration::from_secs(u64::from(ctx.limits.max_duration_secs)));
     tokio::pin!(deadline);
+    let mut agent_ended = false;
+    let output_deadline = tokio::time::sleep(PIPE_GRACE);
+    tokio::pin!(output_deadline);
 
     loop {
         tokio::select! {
+            _ = ctx.child.wait(), if !agent_ended => {
+                agent_ended = true;
+                output_deadline
+                    .as_mut()
+                    .reset(tokio::time::Instant::now() + PIPE_GRACE);
+            }
+            _ = &mut output_deadline, if agent_ended => {
+                break;
+            }
             _ = &mut deadline => {
                 let reason = format!(
                     "Time limit reached ({} seconds).",
@@ -1103,7 +1119,7 @@ async fn run_driver_loop(mut ctx: RunTaskContext) {
                 Some(reason),
             );
         }
-        let _ = stderr_task.await;
+        finish_stderr(stderr_task).await;
         return;
     }
 
@@ -1119,7 +1135,7 @@ async fn run_driver_loop(mut ctx: RunTaskContext) {
             None
         }
     };
-    let _ = stderr_task.await;
+    finish_stderr(stderr_task).await;
 
     if !terminal_emitted {
         let stderr_text = {
@@ -1172,6 +1188,12 @@ async fn run_driver_loop(mut ctx: RunTaskContext) {
                 Some(message),
             );
         }
+    }
+}
+
+async fn finish_stderr(mut task: tokio::task::JoinHandle<()>) {
+    if tokio::time::timeout(PIPE_GRACE, &mut task).await.is_err() {
+        task.abort();
     }
 }
 
