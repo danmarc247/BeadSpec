@@ -1,215 +1,556 @@
-/* BeadSpec+ Website Theme — True OLED Black default, toggleable to crisp Light mode */
+/* BeadSpec+ Website Theme — IBM Carbon-inspired Editorial Grid on True OLED Black + Electric Blue Accent */
 
 :root {
-  --vp-c-brand-1: #2563eb;
-  --vp-c-brand-2: #1d4ed8;
-  --vp-c-brand-3: #1e40af;
-  --vp-c-brand-soft: rgba(37, 99, 235, 0.12);
+  --bs-accent: #0f62fe;
+  --bs-accent-hover: #0353e9;
+  --bs-accent-text: #0f62fe;
+  --bs-accent-soft: rgba(15, 98, 254, 0.08);
 
-  --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(120deg, #1d4ed8 20%, #0ea5e9 100%);
-  --vp-home-hero-image-background-image: radial-gradient(circle at center, rgba(37, 99, 235, 0.18), transparent 68%);
-  --vp-home-hero-image-filter: blur(48px);
+  --vp-c-brand-1: #0f62fe;
+  --vp-c-brand-2: #0353e9;
+  --vp-c-brand-3: #0043ce;
+  --vp-c-brand-soft: rgba(15, 98, 254, 0.1);
 
-  --bs-card-bg: #f8fafc;
-  --bs-card-border: #e2e8f0;
-  --bs-shot-shadow: 0 20px 50px -16px rgba(15, 23, 42, 0.18);
+  --bs-surface-0: #ffffff;
+  --bs-surface-1: #f4f4f4;
+  --bs-surface-2: #e8e8e8;
+  --bs-hairline: #d4d4d8;
+  --bs-hairline-strong: #a1a1aa;
+  --bs-card-bg: #f4f4f4;
+  --bs-card-border: #d4d4d8;
+  --bs-shot-shadow: 0 18px 40px -20px rgba(15, 23, 42, 0.22);
 }
 
 .dark {
+  --bs-accent: #0f62fe;
+  --bs-accent-hover: #3578ff;
+  --bs-accent-text: #6ea6ff;
+  --bs-accent-soft: rgba(15, 98, 254, 0.16);
+
   --vp-c-bg: #000000;
-  --vp-c-bg-alt: #050608;
-  --vp-c-bg-elv: #0a0c10;
-  --vp-c-bg-soft: #090b0f;
+  --vp-c-bg-alt: #08080a;
+  --vp-c-bg-elv: #0d0f12;
+  --vp-c-bg-soft: #0a0b0e;
 
-  --vp-c-border: #1e232e;
-  --vp-c-divider: #171b24;
-  --vp-c-gutter: #12151c;
+  --vp-c-border: #262626;
+  --vp-c-divider: #1f1f22;
+  --vp-c-gutter: #18181b;
 
-  --vp-c-text-1: #eef1f7;
-  --vp-c-text-2: #9ba3b4;
-  --vp-c-text-3: #6c7486;
+  --vp-c-text-1: #f4f4f4;
+  --vp-c-text-2: #a8a8b3;
+  --vp-c-text-3: #787885;
 
-  --vp-c-brand-1: #9cbcf7;
-  --vp-c-brand-2: #b8cdf5;
-  --vp-c-brand-3: #6d98ea;
-  --vp-c-brand-soft: rgba(156, 188, 247, 0.14);
+  --vp-c-brand-1: #6ea6ff;
+  --vp-c-brand-2: #4589ff;
+  --vp-c-brand-3: #0f62fe;
+  --vp-c-brand-soft: rgba(15, 98, 254, 0.18);
 
-  --vp-button-brand-border: #9cbcf7;
-  --vp-button-brand-text: #060a12;
-  --vp-button-brand-bg: #b8cdf5;
-  --vp-button-brand-hover-border: #d0dff9;
-  --vp-button-brand-hover-text: #060a12;
-  --vp-button-brand-hover-bg: #d0dff9;
+  --vp-button-brand-border: #0f62fe;
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-bg: #0f62fe;
+  --vp-button-brand-hover-border: #3578ff;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-hover-bg: #3578ff;
 
-  --vp-button-alt-border: #252b38;
-  --vp-button-alt-text: #e6eaf2;
-  --vp-button-alt-bg: #0c0f15;
-  --vp-button-alt-hover-border: #3d475c;
-  --vp-button-alt-hover-bg: #141923;
+  --vp-button-alt-border: #393939;
+  --vp-button-alt-text: #f4f4f4;
+  --vp-button-alt-bg: #000000;
+  --vp-button-alt-hover-border: #6ea6ff;
+  --vp-button-alt-hover-bg: #0d0f14;
 
-  --vp-code-block-bg: #07090d;
-  --vp-nav-bg-color: rgba(0, 0, 0, 0.88);
-  --vp-sidebar-bg-color: #030406;
+  --vp-code-block-bg: #0a0a0c;
+  --vp-nav-bg-color: rgba(0, 0, 0, 0.92);
+  --vp-sidebar-bg-color: #050507;
 
-  --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(120deg, #eef4ff 10%, #9cbcf7 60%, #7dd3fc 100%);
-  --vp-home-hero-image-background-image: radial-gradient(circle at center, rgba(156, 188, 247, 0.22), transparent 68%);
-  --vp-home-hero-image-filter: blur(56px);
-
-  --bs-card-bg: #07090d;
-  --bs-card-border: #1e232e;
-  --bs-shot-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(156, 188, 247, 0.12);
+  --bs-surface-0: #000000;
+  --bs-surface-1: #0b0b0d;
+  --bs-surface-2: #141418;
+  --bs-hairline: #26262a;
+  --bs-hairline-strong: #3f3f46;
+  --bs-card-bg: #0b0b0d;
+  --bs-card-border: #26262a;
+  --bs-shot-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(69, 137, 255, 0.16);
 }
 
-.VPHero .image-src {
-  border-radius: 12px;
-  border: 1px solid var(--bs-card-border);
-  box-shadow: var(--bs-shot-shadow);
-  max-width: 100%;
-}
-
-.VPFeature {
-  background-color: var(--bs-card-bg) !important;
-  border: 1px solid var(--bs-card-border) !important;
-  transition: border-color 0.2s ease, transform 0.2s ease;
-}
-
-.VPFeature:hover {
-  border-color: var(--vp-c-brand-1) !important;
+/* Crisp architectural top nav bar */
+.VPNavBar {
+  border-bottom: 1px solid var(--bs-hairline) !important;
 }
 
 .vp-doc img {
-  border-radius: 10px;
-  border: 1px solid var(--bs-card-border);
+  border-radius: 2px;
+  border: 1px solid var(--bs-hairline);
   box-shadow: var(--bs-shot-shadow);
 }
 
 .bs-fit-page {
-  max-width: 920px;
+  max-width: 980px;
   margin: 0 auto;
-  padding: 36px 24px 64px;
+  padding: 40px 24px 72px;
 }
 
-/* Promotional landing showcase sections */
+/* ==========================================================================
+   IBM-inspired Editorial Landing Page Layout (True OLED Black + Accent Blue)
+   ========================================================================== */
+
+.ibm-landing {
+  background: var(--bs-surface-0);
+  color: var(--vp-c-text-1);
+}
+
+.ibm-container {
+  max-width: 1312px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+/* Leadspace (Asymmetric Editorial Hero) */
+.ibm-leadspace {
+  border-bottom: 1px solid var(--bs-hairline);
+  padding: 56px 0 48px;
+  position: relative;
+}
+
+.ibm-leadspace::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--bs-accent) 0%, var(--bs-accent-text) 38%, transparent 100%);
+}
+
+.ibm-lead-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.ibm-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bs-accent-text);
+  margin-bottom: 16px;
+}
+
+.ibm-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  background: var(--bs-accent);
+}
+
+.ibm-display {
+  margin: 0 0 20px !important;
+  padding: 0 !important;
+  border: none !important;
+  font-size: clamp(34px, 4.1vw, 54px) !important;
+  font-weight: 400 !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.03em;
+  color: var(--vp-c-text-1);
+}
+
+.ibm-display strong {
+  font-weight: 600;
+}
+
+.ibm-lead-copy {
+  margin: 0 0 28px;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--vp-c-text-2);
+  max-width: 540px;
+}
+
+.ibm-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.ibm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  cursor: pointer;
+}
+
+.ibm-btn-primary {
+  background: var(--bs-accent);
+  color: #ffffff !important;
+  border: 1px solid var(--bs-accent);
+}
+
+.ibm-btn-primary:hover {
+  background: var(--bs-accent-hover);
+  border-color: var(--bs-accent-hover);
+}
+
+.ibm-btn-secondary {
+  background: transparent;
+  color: var(--vp-c-text-1) !important;
+  border: 1px solid var(--bs-hairline-strong);
+}
+
+.ibm-btn-secondary:hover {
+  border-color: var(--bs-accent-text);
+  background: var(--bs-accent-soft);
+}
+
+.ibm-sub-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  font-size: 13.5px;
+}
+
+.ibm-inline-link {
+  color: var(--bs-accent-text);
+  text-decoration: none !important;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ibm-inline-link:hover {
+  text-decoration: underline !important;
+}
+
+.ibm-lead-media {
+  position: relative;
+  border: 1px solid var(--bs-hairline);
+  background: var(--bs-surface-1);
+  padding: 10px;
+  box-shadow: var(--bs-shot-shadow);
+}
+
+.ibm-lead-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--bs-hairline);
+}
+
+.ibm-media-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  font-size: 12px;
+  color: var(--vp-c-text-3);
+}
+
+.ibm-media-caption strong {
+  color: var(--vp-c-text-2);
+  font-weight: 500;
+}
+
+/* 4-column Architectural Fact Rail */
+.ibm-fact-rail {
+  border-bottom: 1px solid var(--bs-hairline);
+  background: var(--bs-surface-1);
+}
+
+.ibm-fact-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ibm-fact-cell {
+  padding: 20px 24px 20px 0;
+  border-right: 1px solid var(--bs-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ibm-fact-cell:not(:first-child) {
+  padding-left: 24px;
+}
+
+.ibm-fact-cell:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+.ibm-fact-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bs-accent-text);
+}
+
+.ibm-fact-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+
+.ibm-fact-desc {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--vp-c-text-2);
+}
+
+/* Editorial Bands (IBM 4 / 8 split) */
+.ibm-band {
+  border-bottom: 1px solid var(--bs-hairline);
+  padding: 64px 0;
+}
+
+.ibm-band-alt {
+  background: var(--bs-surface-1);
+}
+
+.ibm-split {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.ibm-rail {
+  position: sticky;
+  top: 84px;
+}
+
+.ibm-section-title {
+  margin: 0 0 14px !important;
+  padding: 0 !important;
+  border: none !important;
+  font-size: clamp(24px, 2.6vw, 34px) !important;
+  font-weight: 400 !important;
+  line-height: 1.18 !important;
+  letter-spacing: -0.025em;
+  color: var(--vp-c-text-1);
+}
+
+.ibm-section-lead {
+  margin: 0 0 20px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+}
+
+/* Collapsed Hairline Capability Tiles (Signature IBM Carbon Look) */
+.ibm-tile-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--bs-hairline);
+  border-left: 1px solid var(--bs-hairline);
+}
+
+.ibm-tile-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--bs-hairline);
+  border-left: 1px solid var(--bs-hairline);
+}
+
+.ibm-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px;
+  background: var(--bs-surface-0);
+  border-right: 1px solid var(--bs-hairline);
+  border-bottom: 1px solid var(--bs-hairline);
+  text-decoration: none !important;
+  color: inherit !important;
+  transition: background-color 0.15s ease;
+}
+
+.ibm-tile::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--bs-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s ease;
+}
+
+.ibm-tile:hover {
+  background: var(--bs-surface-2);
+}
+
+.ibm-tile:hover::before {
+  transform: scaleX(1);
+}
+
+.ibm-tile-num {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--bs-accent-text);
+  margin-bottom: 8px;
+}
+
+.ibm-tile h3 {
+  margin: 0 0 8px !important;
+  padding: 0 !important;
+  border: none !important;
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
+  color: var(--vp-c-text-1);
+}
+
+.ibm-tile p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--vp-c-text-2);
+}
+
+.ibm-tile-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--bs-accent-text);
+}
+
+.ibm-tile-arrow {
+  transition: transform 0.15s ease;
+}
+
+.ibm-tile:hover .ibm-tile-arrow {
+  transform: translateX(4px);
+}
+
+/* Framed Screenshot Showcase Cards */
+.ibm-shot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.ibm-shot-card {
+  background: var(--bs-surface-0);
+  border: 1px solid var(--bs-hairline);
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s ease;
+}
+
+.ibm-shot-card:hover {
+  border-color: var(--bs-accent-text);
+}
+
+.ibm-shot-frame {
+  border-bottom: 1px solid var(--bs-hairline);
+  background: #000000;
+  overflow: hidden;
+}
+
+.ibm-shot-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ibm-shot-body {
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.ibm-shot-body h3 {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  font-size: 17px !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
+  color: var(--vp-c-text-1);
+}
+
+.ibm-shot-body p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--vp-c-text-2);
+  flex: 1;
+}
+
+.ibm-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ibm-link-row a {
+  color: var(--bs-accent-text);
+  text-decoration: none !important;
+}
+
+.ibm-link-row a:hover {
+  text-decoration: underline !important;
+}
+
+/* Closing Build-from-Source Band */
+.ibm-build-box {
+  border: 1px solid var(--bs-hairline);
+  border-top: 2px solid var(--bs-accent);
+  background: var(--bs-surface-0);
+  padding: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+
+.ibm-build-box pre {
+  margin: 0;
+  padding: 18px 20px;
+  background: var(--vp-code-block-bg);
+  border: 1px solid var(--bs-hairline);
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Legacy helpers kept for inner guide pages */
 .bs-section {
   max-width: 1152px;
   margin: 0 auto;
   padding: 48px 24px;
   border-top: 1px solid var(--vp-c-divider);
-}
-
-.bs-section-head {
-  max-width: 720px;
-  margin-bottom: 28px;
-}
-
-.bs-eyebrow {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--vp-c-brand-1);
-  margin-bottom: 8px;
-}
-
-.bs-section h2 {
-  border-top: none !important;
-  margin: 0 0 10px !important;
-  padding-top: 0 !important;
-  font-size: 28px !important;
-  line-height: 1.25 !important;
-  letter-spacing: -0.02em;
-}
-
-.bs-lead {
-  color: var(--vp-c-text-2);
-  font-size: 16px;
-  line-height: 1.6;
-  margin: 0;
-}
-
-.bs-grid-2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 24px;
-  align-items: start;
-}
-
-.bs-grid-3 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 18px;
-}
-
-.bs-card {
-  background: var(--bs-card-bg);
-  border: 1px solid var(--bs-card-border);
-  border-radius: 14px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.bs-card h3 {
-  margin: 0 !important;
-  font-size: 17px !important;
-  line-height: 1.35 !important;
-}
-
-.bs-card p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--vp-c-text-2);
-}
-
-.bs-shot {
-  width: 100%;
-  height: auto;
-  display: block;
-  border-radius: 10px;
-  border: 1px solid var(--bs-card-border);
-  box-shadow: var(--bs-shot-shadow);
-}
-
-.bs-pill-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.bs-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  background: var(--vp-c-brand-soft);
-  color: var(--vp-c-brand-1);
-}
-
-.bs-callout {
-  background: var(--bs-card-bg);
-  border: 1px solid var(--vp-c-brand-1);
-  border-radius: 14px;
-  padding: 24px;
-  display: grid;
-  gap: 12px;
-}
-
-.bs-callout pre {
-  margin: 0;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: var(--vp-code-block-bg);
-  border: 1px solid var(--bs-card-border);
-  overflow-x: auto;
-  font-size: 13px;
 }
 
 .bs-link-row {
@@ -218,4 +559,47 @@
   gap: 14px;
   font-size: 14px;
   font-weight: 500;
+}
+
+@media (max-width: 1024px) {
+  .ibm-lead-grid,
+  .ibm-split,
+  .ibm-build-box {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .ibm-rail {
+    position: static;
+  }
+
+  .ibm-fact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ibm-fact-cell {
+    padding: 16px !important;
+    border-bottom: 1px solid var(--bs-hairline);
+  }
+
+  .ibm-tile-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .ibm-container {
+    padding: 0 18px;
+  }
+
+  .ibm-fact-grid,
+  .ibm-tile-grid-3,
+  .ibm-tile-grid-2,
+  .ibm-shot-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ibm-fact-cell {
+    border-right: none;
+  }
 }
