@@ -39,6 +39,7 @@ import { ReviewsSection } from "../reviews/ReviewsSection";
 import { useFeatureFlag } from "../../contexts/SettingsContext";
 import { useAppStateValue, useSetAppState } from "../../contexts/HashStateContext";
 import { useProjectIntegrations } from "../../hooks/useProjectIntegrations";
+import { isWebCompanionBrowser } from "../../lib/ipcTransport";
 import { useWebEditor } from "../../hooks/useWebEditor";
 import { useIsViewOnly } from "../../hooks/useProjectPermission";
 import { viewOnlyExplanation } from "../../lib/projectGovernance";
@@ -71,7 +72,10 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   const setState = useSetAppState();
   const hidden = useModuleSettingsStore((s) => s.hidden);
   const { tabProps, menu: tabMenu } = useTabMenu();
-  const { git: enableGitCodeViews, gitnexus: enableGitnexus } = useProjectIntegrations(project);
+  const integrations = useProjectIntegrations(project);
+  const desktop = !isWebCompanionBrowser();
+  const enableGitCodeViews = desktop && integrations.git;
+  const enableGitnexus = desktop && integrations.gitnexus;
   const editor = useWebEditor(project);
   const isViewOnly = useIsViewOnly(project) && !editor;
 
@@ -272,6 +276,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
             <DetailsTab
               task={task}
               project={project ?? ""}
+              enableGitnexus={enableGitnexus}
               rufloAvailable={rufloAvailable}
               paneId={paneId}
               scopeChangeChild={scopeChangeChild}
@@ -404,18 +409,19 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
 function DetailsTab({
   task,
   project,
+  enableGitnexus,
   rufloAvailable,
   paneId,
   scopeChangeChild,
 }: {
   task: TaskDetail;
   project: string;
+  enableGitnexus: boolean;
   rufloAvailable: boolean;
   paneId: string;
   scopeChangeChild: { id: string; title: string } | null;
 }) {
   const openspecEnabled = useFeatureFlag("openspec");
-  const { gitnexus: enableGitnexus } = useProjectIntegrations(project);
   const setInnerSubTab = useWorkspaceStore(s => s.setInnerSubTab);
   const setState = useSetAppState();
 

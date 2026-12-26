@@ -28,7 +28,7 @@ export const HELP_TOPICS_META = [
   { id: 'beadspec.past-sessions', title: 'Past sessions: what agents said and tried', product: 'beadspec' },
   { id: 'beadspec.memory', title: 'Memory: notes that agents keep', product: 'beadspec' },
   { id: 'beadspec.costs', title: 'Cost analysis: spend and token efficiency', product: 'beadspec' },
-  { id: 'beadspec.web-companion', title: 'Web View companion & headless --server mode', product: 'beadspec' },
+  { id: 'beadspec.web-companion', title: 'Open BeadSpec+ in a browser', product: 'beadspec' },
   { id: 'beadspec.live', title: 'Live mode', product: 'beadspec' },
   { id: 'beadspec.notifications', title: 'Messages about finished work', product: 'beadspec' },
   { id: 'beadspec.coding-agents', title: 'Let a coding agent use BeadSpec+', product: 'beadspec' },
