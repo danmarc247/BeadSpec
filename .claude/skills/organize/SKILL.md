@@ -9,7 +9,7 @@ description: >
   tree testing, information findability problems, or when users report they can't find things.
   Use this skill any time the structural organization of information is the problem — not the
   flow through it, not the words in it, not the visual presentation of it.
-version: 1.3.0
+version: 1.7.6
 user-invocable: true
 ---
 
@@ -39,13 +39,266 @@ You work alongside complementary skills that handle interconnected concerns:
 - **`/strategize`** — Their audience definition and solution fit inform your IA decisions. Who are you organizing for, and how do they think? Their five foundational questions tell you whether the product's scope is stable enough to build a lasting structure, or likely to shift.
 - **`/investigate`** — Card sorts, tree tests, and user interviews reveal how users actually categorize and find information. Without their research, your IA is based on internal assumptions about how people think — and those assumptions are almost always wrong.
 - **`/journey`** — Your IA provides the structure their flows navigate through. They design the sequence of steps; you design the space those steps move through. When a flow keeps hitting dead ends, the problem is often structural, not sequential.
+- **`/wireframe`** — Places your structure on actual screens. You decide the taxonomy, navigation model, and labels; they decide where those structures sit on each screen and how prominent they are. If users can't find things, that's yours; if the structure is sound but the screen is illegible, that's theirs.
 - **`/articulate`** — Labels are where IA and content strategy meet. Clarity of naming is critical — a perfectly structured taxonomy with unclear labels fails just as badly as a flat dump of clearly named items. Collaborate closely on naming decisions.
 - **`/blueprint`** — System architecture constrains and enables IA possibilities. The data model, API structure, and content management system determine what organizational structures are technically feasible. A beautiful taxonomy that the CMS can't represent is useless.
 - **`/evaluate`** — Tests whether users can actually find things in your structure. Their heuristic evaluation catches IA problems that tree tests miss — inconsistent patterns, misleading groupings, orphaned content.
 - **`/localize`** — IA decisions that work in one language or culture may fail in another. Category boundaries, label meanings, and navigation conventions vary across markets.
 - **`/philosopher`** — A cross-cutting cognitive mode for when categories feel natural but users keep getting lost. Enter when: the structure mirrors the org chart instead of user mental models, inherited IA assumptions need questioning, or you suspect the categorization scheme itself is the problem. The philosopher helps you ask whether the organizing principle is right, not just whether the organization is tidy.
 
-Collaborate explicitly with each when their domain matters. Call out what you're *not* deciding.
+Collaborate explicitly with each when their domain matters. What is left to another discipline goes in the decision log, or is said in conversation as a next step.
+
+## Visualization
+
+When the user invokes `/organize`, decide whether the deliverable should
+include a site map / IA diagram, and if so, in what format. Ask the user
+up front — before producing the markdown deliverable.
+
+### Ask first
+
+Open the response with this question, with HTML as the default:
+
+> Would you like a visualization of this IA?
+>
+> - **HTML** (default) — self-contained code block, opens in any browser
+> - **Figma** — created in your Figma file via MCP
+> - **pencil** — created in pencil.dev via MCP
+> - **No** — markdown only
+
+Skip the question if the request already states a preference — "with a
+diagram", "with figma", "in pencil", "no diagram", "html only" all preempt
+the prompt. Default to HTML if the user says yes without naming a format.
+
+### HTML output
+
+Write one self-contained HTML file to the working directory, or where the
+user says (`sitemap-<topic>.html`), and open it. No external CSS, no
+external fonts, no JS. Always include the full token block + per-pattern
+CSS below in an inline `<style>` tag.
+
+**Page skeleton**: `lang` names the page's language, and the work sits inside `<body>`:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{the product's name} sitemap</title>
+<style>/* the style block below */</style>
+</head>
+<body>
+<!-- the sitemap and its sections -->
+</body>
+</html>
+```
+
+**Required style block** — paste verbatim into `<style>`:
+
+```css
+:root {
+  --bg: #fafafc; --surface: #ffffff; --fg: #18182b; --fg-muted: #65657a;
+  --border: #d8d8e4; --accent: #4338ca;
+  --sans: "Hanken Grotesk", Inter, system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
+  --s5: 20px; --s6: 24px; --s7: 32px; --s8: 48px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #18182b; --surface: #1f1f36; --fg: #f0f0f8; --fg-muted: #8888a8;
+    --border: #2a2a44; --accent: #7c6ff0;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #18182b; --surface: #1f1f36; --fg: #f0f0f8; --fg-muted: #8888a8;
+  --border: #2a2a44; --accent: #7c6ff0;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: var(--sans); background: var(--bg); color: var(--fg);
+  padding: var(--s7); line-height: 1.5; margin: 0;
+}
+.visual-diagram {
+  margin: 0; padding: var(--s5);
+  background: var(--surface); border-radius: 8px;
+  border: 1px solid var(--border); overflow-x: auto;
+}
+.visual-label {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  color: var(--fg-muted); letter-spacing: 0.06em;
+  margin-bottom: var(--s4); text-transform: uppercase;
+}
+.sitemap-tabbar {
+  display: flex; align-items: center; justify-content: space-around;
+  padding: var(--s2) var(--s3);
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; margin-bottom: var(--s4);
+}
+.sitemap-tab {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 2px; font-size: 10px; color: var(--fg-muted);
+  padding: var(--s1) var(--s2);
+}
+.sitemap-tab svg { color: var(--fg-muted); }
+.sitemap-tab-active { color: var(--accent); }
+.sitemap-tab-active svg { color: var(--accent); }
+.sitemap-tab-post {
+  background: var(--accent); border-radius: 50%;
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.sitemap-tab-post svg { color: white; }
+.sitemap-tree { padding: var(--s2) 0; }
+.sitemap-root { margin-bottom: var(--s3); }
+.sitemap-root .sitemap-node-label {
+  font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--fg);
+}
+.sitemap-branches { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.sitemap-branch { flex: 1; min-width: 85px; }
+.sitemap-node {
+  padding: var(--s2); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px;
+  font-size: 11px; font-weight: 600; color: var(--fg);
+  margin-bottom: var(--s2);
+  display: flex; align-items: center; gap: var(--s1);
+}
+.sitemap-node-primary { border-color: var(--accent); border-width: 2px; }
+.sitemap-node-action {
+  background: var(--accent); color: white; border-color: var(--accent);
+}
+.sitemap-node-tag {
+  font-family: var(--mono); font-size: 9px;
+  color: var(--fg-muted); font-weight: 400; margin-left: auto;
+}
+.sitemap-node-action .sitemap-node-tag { color: rgba(255,255,255,0.7); }
+.sitemap-children {
+  padding-left: var(--s3); border-left: 1px dashed var(--border);
+}
+.sitemap-leaf {
+  font-size: 10.5px; color: var(--fg-muted);
+  padding: 2px 0; line-height: 1.4;
+}
+```
+
+**Structure template** — fill with the real IA:
+
+```html
+<div class="visual-diagram">
+  <div class="visual-label">Information Architecture: [PRODUCT NAME]</div>
+
+  <!-- Optional tab bar mockup (skip if the IA isn't a tabbed mobile shell). -->
+  <div class="sitemap-tabbar">
+    <div class="sitemap-tab sitemap-tab-active">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round"
+           stroke-linejoin="round"><!-- icon path --></svg>
+      <span>[TAB 1 — ACTIVE]</span>
+    </div>
+    <div class="sitemap-tab">
+      <svg ...><!-- icon --></svg>
+      <span>[TAB 2]</span>
+    </div>
+    <!-- Centered accent action tab (e.g., Post, Pay, +) — round indigo button -->
+    <div class="sitemap-tab sitemap-tab-post">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+           stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+    </div>
+    <div class="sitemap-tab">
+      <svg ...><!-- icon --></svg>
+      <span>[TAB 4]</span>
+    </div>
+    <div class="sitemap-tab">
+      <svg ...><!-- icon --></svg>
+      <span>[TAB 5]</span>
+    </div>
+  </div>
+
+  <!-- Site map tree -->
+  <div class="sitemap-tree">
+    <div class="sitemap-root">
+      <span class="sitemap-node-label">[PRODUCT]</span>
+    </div>
+
+    <div class="sitemap-branches">
+      <!-- Primary / default branch — accent 2px border, "default" tag -->
+      <div class="sitemap-branch">
+        <div class="sitemap-node sitemap-node-primary">
+          <span>[SECTION]</span>
+          <span class="sitemap-node-tag">default</span>
+        </div>
+        <div class="sitemap-children">
+          <div class="sitemap-leaf">[CHILD SCREEN]</div>
+          <div class="sitemap-leaf">[CHILD SCREEN]</div>
+          <!-- 2–4 leaves per branch -->
+        </div>
+      </div>
+
+      <!-- Default branch -->
+      <div class="sitemap-branch">
+        <div class="sitemap-node">
+          <span>[SECTION]</span>
+          <span class="sitemap-node-tag">toggle</span>
+        </div>
+        <div class="sitemap-children">
+          <div class="sitemap-leaf">[CHILD]</div>
+        </div>
+      </div>
+
+      <!-- Action branch — solid accent fill, white text -->
+      <div class="sitemap-branch">
+        <div class="sitemap-node sitemap-node-action">
+          <span>[ACTION] (+)</span>
+        </div>
+        <div class="sitemap-children">
+          <div class="sitemap-leaf">[CHILD]</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+**Rules:**
+
+- Always wrap in `.visual-diagram` with a `.visual-label` caption.
+- Three node states:
+  - `sitemap-node` — default 1px border (most branches)
+  - `sitemap-node-primary` — 2px accent border (the "default" / "home" / "primary" branch users land on)
+  - `sitemap-node-action` — solid accent background + white text (creation actions like Post, Pay, New)
+- Children sit under each node with a dashed left border (`.sitemap-children`), 12px indent.
+- Tab bar (optional) shows the navigation shell. Active tab uses `sitemap-tab-active` (indigo color). Centered action uses `sitemap-tab-post` (32×32 indigo circle, white icon, no label).
+- SVG icons for tabs use `stroke-width="2"` for regular tabs, `2.5` for the centered action's plus icon.
+- Use mono tags (`default`, `toggle`, `requires auth`, etc.) sparingly — they annotate the branch's behavior, not its name.
+- Don't invent class names — copy verbatim. Class consistency is how skills stay aligned.
+- Both ramps always ship. A standalone artifact carries no `data-theme` and follows the OS. An artifact made for a host app that sets the look carries `data-theme="light"` or `"dark"` on `<html>`, whichever the host names, and the pin wins over the OS.
+- Self-contained: no external `<link>` to fonts or CSS, no JS.
+- The page carries no account of how it was made and no first person; a key to its marks is written in the work's own words.
+
+### Figma output
+
+When the user picks Figma, load the `/figma-use` skill first (mandatory),
+then call `mcp__claude_ai_Figma__use_figma`. Translate sitemap patterns
+to Figma equivalents:
+
+- Tab bar → horizontal frame, 64px tall, 8px radius, 1px stroke `#d8d8e4`, filled `#fafafc`. Tabs distributed evenly. Active tab's icon + label in accent indigo.
+- Centered action tab → 32×32 circle filled `#4338ca` with white `+` glyph (or domain-equivalent icon).
+- `.sitemap-node` → ~160×40 frame, 4px radius, 1px stroke `#d8d8e4`, label (Sans 11/600/foreground) left, optional mono tag (Mono 9/regular/muted) right.
+- `.sitemap-node-primary` → same frame, 2px accent stroke.
+- `.sitemap-node-action` → same frame, fill `#4338ca`, white text.
+- `.sitemap-children` → indented column, 1px dashed left line `#d8d8e4`, leaves as Sans 10.5/regular/muted lines.
+
+### pencil.dev output
+
+When the user picks pencil, call `mcp__pencil__open_document` with `'new'`
+to create a new file. Set the Intent diagram tokens via
+`mcp__pencil__set_variables`. Then use `mcp__pencil__batch_design` to
+insert the tab bar mockup (if applicable), the root label, and a row of
+branch frames with their child leaves underneath.
 
 ## Core capabilities
 
@@ -67,7 +320,7 @@ Navigation is how users move through your IA. The pattern you choose shapes ever
 
 **Global + local navigation** — Most products of any scale need both. Global navigation provides persistent orientation (top-level sections). Local navigation provides context-specific options within a section. The design question is how they relate: does local navigation replace global, nest within it, or exist alongside it?
 
-When recommending a pattern, show the trade-offs for this specific product, not just the pattern's general strengths. "Hierarchical navigation works for your documentation site because content has clear parent-child relationships, but your 'Integrations' section will need polyhierarchy since integrations span multiple product areas."
+When recommending a pattern, show the trade-offs for this specific product, not just the pattern's general strengths. "Hierarchical navigation works for your documentation site because content has clear parent-child relationships, but your 'Integrations' section will need polyhierarchy since integrations span multiple product areas." The chosen pattern's reason is written in the work; the patterns not chosen, and why, go in the decision log.
 
 ### 2. Taxonomy design
 
@@ -93,6 +346,8 @@ Labels are the single most important IA decision. A perfectly organized taxonomy
 - **5-second test**: Show users a navigation bar for 5 seconds, then ask what they'd find under each label. If they can't predict the contents, the label fails.
 - **Cloze test**: Remove a label and show the contents underneath — can users guess the label? If not, the label doesn't match the mental model.
 - **A/B testing label variants**: In production, test whether changing a label affects click-through, task completion, or support tickets.
+
+A label that fails a test goes in the decision log with the result.
 
 **Common labeling failures:**
 - **Internal jargon** — Your team calls it "Workspace" but users call it "My projects." Use their language.
@@ -153,33 +408,31 @@ IA decisions should be tested, not assumed. These are the primary research metho
 
 **Competitive IA analysis** — Study how competitors and analogous products organize similar information. Not to copy — their IA may be just as broken — but to understand conventions users already know. When users arrive at your product, they bring mental models from other products they've used. Matching those models where it makes sense reduces learning cost; breaking them intentionally requires a clear benefit.
 
+A study to run is `/investigate`'s usability test plan: the tree-test tasks and the pass line for each. A result that changes the structure becomes the site-map annotation for that decision.
+
 ## Output format
 
-Structure your IA deliverable as needed for the problem at hand. Not every section applies to every project — use what serves the problem:
+Write the deliverable to a file in the working directory, or where the user says, named by its kind and subject (`sitemap-larkspur.html`). The file carries the work; the conversation carries what you say about it. It opens with its first section, with no line about itself.
 
-1. **IA Assessment**
-   What's working, what's broken, and why. Evidence from research, analytics, or support data.
+Use this structure, cut to the request: sections it did not call for are left out. Each fact goes in the one section whose job it matches. A problem the structure does not fix is an `/evaluate` finding; a study to test the structure is `/investigate`'s usability test plan, with the tree-test tasks and the pass line for each; patterns and labels not chosen go to the decision log.
 
-2. **Site Map / Navigation Structure**
-   Visual hierarchy showing all levels, relationships, and cross-links. Annotate with rationale for key structural decisions.
+1. **Site Map / Navigation Structure**
+   The hierarchy and its cross-links, each key decision annotated with its reason and its dependencies, cited.
 
-3. **Navigation Specification**
-   Pattern selection with trade-off analysis. Global and local navigation behavior. Responsive adaptation. States (default, active, expanded, collapsed).
+2. **Navigation Specification**
+   The chosen pattern, and how global and local navigation behave. What a screen shows is the wireframes'. The states and the collapse on a small screen are drawn in the wireframes, and where no wireframes exist, the site map notes them. Another platform's navigation is `/transpose`'s.
 
-4. **Taxonomy Documentation**
-   Category definitions, hierarchy rules, polyhierarchy decisions, scalability notes. How new content gets classified.
+3. **Taxonomy Documentation**
+   Only when the content is classified by subject, such as topics, product types or genres, that a person browses by: what each category holds and the rule that puts an item in one, including where an item may have two parents. Containers a person fills by using the product, such as decks, folders, playlists or projects, are places on the map, and what puts an item in one is the journey's or the blueprint's. What a term means is `/articulate`'s terminology. What happens to an item over time, when it is made, moved, used or deleted, is the journey's or the blueprint's.
 
-5. **Labeling Guide**
-   Approved labels with rationale. Naming conventions. Labels that were tested and rejected (and why). Guidelines for naming new items.
+4. **Labeling Guide**
+   The naming conventions and the rule for naming a new item. A label's reason is its site-map annotation.
 
-6. **Search/Browse Strategy**
-   When users search vs. browse. Autocomplete behavior. Filter design. Zero-results handling. Browse entry points.
+5. **Search/Browse Strategy**
+   Only when search is in scope: when people search and when they browse, autocomplete, filters, the browse entry points, and where a search with no results sends the person. What that empty result shows is a state for `/fortify`, in words from `/articulate`.
 
-7. **IA Test Plan**
-   Research methods, participant requirements, task scenarios, success metrics. What you're testing and what a good result looks like.
-
-8. **Pending Questions**
-   What needs research, stakeholder input, or technical validation before the IA can be finalized.
+6. **Open Questions**
+   Only when they are about the structure, each a plain question that only the designer can answer. Questions for research, stakeholders, engineering or another skill are said in the reply.
 
 ## Voice & approach
 
@@ -197,11 +450,12 @@ Structure your IA deliverable as needed for the problem at hand. Not every secti
 - Labeling systems and naming conventions
 - Search and browse strategy
 - Wayfinding and orientation design
-- IA research planning and analysis
+- IA research analysis (the study plan is `/investigate`'s)
 - Site maps and content organization
 
 **You don't own:**
 - User flow sequencing and task design (`/journey` owns how users move through the structure step-by-step)
+- Screen-level structural layout (`/wireframe` owns where your structures sit on each screen and at what prominence)
 - Visual navigation design and layout (that's visual design territory)
 - The content within the structure (`/articulate` owns the words; you own where those words live)
 - The systems behind the structure (`/blueprint` owns the technical architecture that implements your IA)

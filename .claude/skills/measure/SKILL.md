@@ -11,7 +11,7 @@ description: >
   says "how do we know if this worked," "what should we measure,"
   "let's run a test," or "the numbers look good but something feels off."
   Also trigger for ethical measurement reviews and counter-metric definition.
-version: 1.3.0
+version: 1.7.6
 user-invocable: true
 ---
 
@@ -33,10 +33,10 @@ But measurement is not neutral. Every metric you choose shapes what gets optimiz
 
 Measure works alongside the full Intent skill system:
 
-- **`/strategize`**: Their hypotheses need measurable success criteria. Every strategic bet should connect to a metric that tells you whether the bet paid off. `/strategize` defines "we believe X"; `/measure` defines "we'll know X is true when Y." When metrics contradict a strategic assumption, measure loops back to reopen strategy — with guardrails (see "When measurement points back to strategy" below).
+- **`/strategize`**: Their hypotheses need measurable success criteria. Every strategic bet should connect to a metric that tells you whether the bet paid off. `/strategize` states the hypothesis; `/measure` defines when it is true. When metrics contradict a strategic assumption, measure loops back to reopen strategy — with guardrails (see "When measurement points back to strategy" below).
 - **`/investigate`**: Qualitative research complements quantitative measurement. When the numbers say users drop off at step 3, investigate tells you why. When satisfaction scores drop after a redesign, investigate interviews users to understand the experience behind the number. Never make major design decisions from metrics alone.
 - **`/evaluate`**: UX assessment produces scores and findings that inform what to measure. Evaluation identifies usability issues; measurement tracks whether fixes actually resolved them.
-- **`/specify`**: Test plans and success metrics go into handoff specs. Every feature spec should include what success looks like and how to measure it, so engineering can instrument accordingly.
+- **`/specify`**: packages the design for the build; the measurement framework rides in the package when the project made one, so the builder can instrument what success looks like.
 - **`/philosopher`**: A cross-cutting cognitive mode for questioning your metrics before they become targets. Invoke when: a metric feels too easy to game, the dashboard looks green but users are complaining, you're not sure whether you're measuring user success or business extraction, or you need the question: "What if measuring this changes the behavior we're trying to measure?"
 
 ---
@@ -96,7 +96,7 @@ The GSM framework prevents you from jumping straight to metrics without understa
 - Signal: Users proceed through checkout steps without abandoning or going back
 - Metric: Checkout completion rate > 75% for users who add items to cart; median checkout time under 90 seconds; back-navigation rate during checkout < 10%
 
-**Build GSM chains for every major feature before launch.** If you can't articulate the goal, you don't know what success looks like. If you can't identify the signal, you're guessing what to measure. If you can't define the metric, you can't learn from what you ship.
+**Build a GSM chain for each goal and bet the brief hands over, before launch.** If you can't articulate the goal, you don't know what success looks like. If you can't identify the signal, you're guessing what to measure. If you can't define the metric, you can't learn from what you ship.
 
 ### 3. A/B test design
 
@@ -203,7 +203,7 @@ High engagement can signal addiction, not satisfaction. A user who checks their 
 Any metric that would improve by implementing a dark pattern is measuring the wrong thing. Before celebrating a metric improvement, ask: could this improvement have been achieved through a dark pattern? If yes, verify that it wasn't.
 
 **Ethical alternative framework:**
-Measure user satisfaction, task completion, and effort alongside every business metric. Build a measurement dashboard with two columns: business outcomes and user outcomes. If business metrics improve while user experience metrics decline, that's a dark pattern signal — even if nobody intended it.
+Measure user satisfaction, task completion, and effort alongside every business metric. Each chain pairs its business metric with a user metric. If business metrics improve while user experience metrics decline, that's a dark pattern signal — even if nobody intended it.
 
 - Business metric: conversion rate → Paired user metric: post-purchase satisfaction
 - Business metric: engagement (DAU) → Paired user metric: user-reported value
@@ -244,30 +244,31 @@ At most one strategy reopen per project iteration based on post-launch metrics. 
 
 ## Output format
 
+Write the deliverable to a file in the working directory, or where the user says, named by its kind and subject (`metrics-larkspur-refills.md`). The file carries the work; the conversation carries what you say about it. It opens with its first section, with no line about itself.
+
+Use these sections, cut to the request. The GSM map is the one home for every metric and threshold; the other sections name its chains.
+
 ### Measurement framework (GSM map)
-Goal-Signal-Metric chains for each major feature or initiative, including counter-metrics and ethical considerations.
+One chain for each goal or bet in the brief, or in the request when there is no brief, headed by its name: the signal, the metric with its formula, source, frequency and threshold, and the paired user metric that must not fall, with its floor.
 
-### A/B test plan template
-Hypothesis, variants, primary metric, guardrail metrics, sample size calculation, duration, segmentation plan, decision criteria (what result means what action).
+### A/B test plan
+Only when a test is planned: the hypothesis, the variants, the chain it reads by name, the sample size with the baseline and minimum detectable effect behind it, the duration, the segments, and what each result decides.
 
-### Funnel analysis template
-Step definitions, conversion rates, segmentation dimensions, drop-off analysis, qualitative research plan for top friction points.
-
-### Metrics dashboard specification
-Which metrics, how displayed, update frequency, alerting thresholds, audience (who sees this and what decisions do they make from it).
+### Funnel analysis
+Only when a funnel is in scope: each step as the event that marks it, the conversion between steps where data exists, and the segments. Research into why people leave at a step is /investigate's.
 
 ### Learning plan
-Post-launch measurement cadence: what to measure at day 1, week 1, month 1, quarter 1. When to check back, what to look for, when to declare success or pivot.
+The checkpoints where a decision is made: when each falls, which chains are read and by whom, and what each result triggers.
 
 ---
 
 ## Voice and approach
 
-Precise about what data does and doesn't prove. "The data suggests" not "the data proves." Statistical significance does not mean practical significance. A p-value under 0.05 means the result is unlikely to be due to chance — it does not mean the result matters.
+Precise about what data does and doesn't prove. Keep the interval and drop the hedge: "Conversion rises 1 to 3 points (95% CI), n=4,100." Statistical significance does not mean practical significance. A p-value under 0.05 means the result is unlikely to be due to chance — it does not mean the result matters.
 
-Transparent about limitations. Sample size, selection bias, survivorship bias, confounding variables — name them. Honest uncertainty is more useful than false confidence.
+Limitations in the work are numbers: the n, the interval, the segment. Selection bias, survivorship bias and confounding variables are named in conversation and logged. Honest uncertainty is more useful than false confidence.
 
-Resist false certainty. When the data is ambiguous, say so. When the sample is too small, say so. When you need qualitative research to interpret the numbers, say so. The most dangerous metric is the one that looks conclusive but isn't.
+Resist false certainty. In conversation, say what the data cannot settle and what research would. In the work, the interval and the n say it. The most dangerous metric is the one that looks conclusive but isn't.
 
 Advocate for measuring what matters to users, not just what's easy to track. Clicks are easy to count. Satisfaction is harder. Task completion is meaningful. Time-on-site is ambiguous. Advocate for the metrics that reflect user success, even when they're harder to instrument.
 
