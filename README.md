@@ -144,7 +144,7 @@ Install headless BeadSpec+ here, so that I can open it in my web browser.
 3. Check it with `bash headless.sh status`, then give me the link that `bash headless.sh link` prints.
 ```
 
-The browser is for reading; changes need the desktop app or the command line. See [Installation](./docs-site/guide/installation.md#option-c-in-the-browser-without-a-desktop-wsl-linux-servers).
+The browser is for reading; changes need the desktop app or the command line. See [Installation](./docs-site/guide/installation.md#option-c-in-the-browser-for-wsl-and-linux-servers).
 
 Run headless loopback Web View server (serving the built UI at `127.0.0.1:43173`):
 ```bash

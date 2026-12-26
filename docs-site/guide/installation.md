@@ -106,7 +106,7 @@ sudo rpm -U BeadSpec-*.x86_64.rpm
 
 ---
 
-## Option C: In the Browser, without a Desktop (WSL & Linux servers)
+## Option C: In the Browser, for WSL and Linux Servers
 
 `beadspec-server` is BeadSpec+ without a window. It runs as a service in WSL or on a Linux server, finds your projects by itself, and you open it in a web browser. It is for x86_64 with systemd, and needs no administrator rights and no desktop libraries.
 

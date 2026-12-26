@@ -95,9 +95,9 @@ impl WebCompanionStatus {
 
 /// Bind on `127.0.0.1:<port>`. When `port != 0` and the preferred port is already in use,
 /// automatically try the next free port in `port..port+10` (inspired by SpecTater).
-async fn bind_loopback_with_fallback(addr: SocketAddr) -> Result<TcpListener, String> {
+async fn bind_loopback(addr: SocketAddr, may_move: bool) -> Result<TcpListener, String> {
     let start_port = addr.port();
-    let attempts = if start_port == 0 {
+    let attempts = if start_port == 0 || !may_move {
         1
     } else {
         MAX_PORT_FALLBACK_ATTEMPTS
@@ -114,6 +114,9 @@ async fn bind_loopback_with_fallback(addr: SocketAddr) -> Result<TcpListener, St
                 last_err = err.to_string();
             }
         }
+    }
+    if attempts == 1 {
+        return Err(format!("Could not listen on {addr}: {last_err}"));
     }
     Err(format!(
         "Could not bind companion server on {}..={}: {last_err}",
@@ -355,12 +358,8 @@ impl WebCompanion {
             .as_ref()
             .is_some_and(|dir| dir.join("index.html").is_file());
 
-        let listener = match &kept_token {
-            Some(_) => TcpListener::bind(addr)
-                .await
-                .map_err(|err| format!("Could not listen on {addr}: {err}"))?,
-            None => bind_loopback_with_fallback(addr).await?,
-        };
+        // A saved link has a fixed port.
+        let listener = bind_loopback(addr, kept_token.is_none()).await?;
         let bound_addr = listener
             .local_addr()
             .map_err(|err| format!("Could not read bound address: {err}"))?;

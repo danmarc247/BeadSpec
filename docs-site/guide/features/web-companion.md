@@ -45,7 +45,7 @@ When opened on a phone browser, BeadSpec+ automatically adapts to a single-colum
 
 ## As a service, on WSL or a Linux server
 
-The small program `beadspec-server` needs no desktop. [Install it with one command, or let your agent do it](../installation.md#option-c-in-the-browser-without-a-desktop-wsl-linux-servers). It takes the same options as below, without `--server`.
+The small program `beadspec-server` needs no desktop. [Install it with one command, or let your agent do it](../installation.md#option-c-in-the-browser-for-wsl-and-linux-servers). It takes the same options as below, without `--server`.
 
 The page `/observer` shows all projects, which tools each one uses, and which versions are installed on that computer.
 

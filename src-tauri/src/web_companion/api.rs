@@ -340,7 +340,7 @@ async fn dispatch_invoke(
                     .map(serde_json::to_value),
                 "get_needs_you" => {
                     // What was put off is stored in the app, so everything is shown here.
-                    let none = needs_you::reminders::Reminders::new(None);
+                    let none = crate::needs_you::reminders::Reminders::new(None);
                     needs_you::load_needs_you(path, &ctx.registry, &none)
                         .await
                         .map(serde_json::to_value)

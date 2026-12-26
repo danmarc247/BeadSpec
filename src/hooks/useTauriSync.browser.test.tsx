@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanupApps, mockCommands, renderApp, settle } from '../test/renderApp'
+import { cleanupApps, mockCommands, renderApp } from '../test/renderApp'
 import * as transport from '../lib/ipcTransport'
 import { useTauriSync } from './useTauriSync'
 
@@ -24,8 +24,8 @@ it('starts in a browser, without the app, and looks for news when the page gets 
   expect(host.textContent).toBe('started')
   client.setQueryData(['tasks', PROJECT], { revision: 1 })
   await act(async () => { window.dispatchEvent(new Event('focus')) })
-  await settle()
-  expect(client.getQueryState(['tasks', PROJECT])?.isInvalidated).toBe(true)
+  // Changes are collected for a moment.
+  await vi.waitFor(() => expect(client.getQueryState(['tasks', PROJECT])?.isInvalidated).toBe(true))
   await unmount()
   await act(async () => { window.dispatchEvent(new Event('focus')) })
   expect(calls.map(call => call.command)).toEqual(['get_issue_revision'])
