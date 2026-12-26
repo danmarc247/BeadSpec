@@ -95,7 +95,7 @@ const GALLERY = [
   {
     tag: 'WEB · 0.7 PREVIEW',
     title: 'Create a Beads issue',
-    desc: 'Give an issue a priority and owner, add labels and connect it to an OpenSpec plan from your browser.',
+    desc: 'Check for similar issues, pick a parent by title and assign the work from your browser.',
     shot: '/screenshots/web-create.webp',
     alt: 'New issue form in the Harbor workspace with an assignee, priority and labels',
     link: '/guide/features/web-companion#editor-access',
@@ -421,12 +421,12 @@ onBeforeUnmount(() => {
         <div class="ds-remote-layout">
           <div class="ds-remote-copy">
             <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />Remote &amp; phone access</span>
-            <h2 class="ds-h2" style="margin:0 !important;">Open your WSL projects from Windows</h2>
+            <h2 class="ds-h2" style="margin:0 !important;">Open your WSL projects on a PC or phone</h2>
             <p class="ds-lead">
               Run BeadSpec+ in WSL and open its private link in your Windows browser. For a remote Linux host, connect through an SSH tunnel or Tailscale Serve. The standard link is read-only.
             </p>
             <p class="ds-lead">
-              In the <strong>0.7 preview</strong>, a separate editor link lets you create issues, assign work and answer questions in selected projects. Look for the Editor badge beside your project name.
+              In the <strong>0.7 preview</strong>, a separate editor link lets you create issues, assign work and answer questions in selected projects. On a phone, tap More → Search issues and actions to find a task or follow its dependencies.
             </p>
 
             <div class="ds-remote-cmds">
@@ -488,7 +488,7 @@ onBeforeUnmount(() => {
               </button>
               <figcaption>
                 <strong>Live progress</strong>
-                <span>Check active plans and completion bars across observed repos.</span>
+                <span>See which plans are active in your project.</span>
               </figcaption>
             </figure>
 
@@ -496,18 +496,18 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="ds-phone-bezel"
-                aria-label="Inspect mobile Work view screenshot full size"
-                @click="openLightbox('/screenshots/mobile-work.webp', 'BeadSpec+ Unified Work issue list accessed from a mobile phone browser')"
+                aria-label="Inspect the mobile issue form full size"
+                @click="openLightbox('/screenshots/mobile-create.webp', 'New issue form suggesting a similar reservation issue in portrait')"
               >
                 <img
-                  :src="withBase('/screenshots/mobile-work.webp')"
-                  alt="BeadSpec+ Unified Work issue list accessed from a mobile phone browser"
+                  :src="withBase('/screenshots/mobile-create.webp')"
+                  alt="New issue form suggesting a similar reservation issue in portrait"
                   loading="lazy"
                 />
               </button>
               <figcaption>
-                <strong>Unified work</strong>
-                <span>One-thumb mobile bottom nav for All, Focus, Ready, and Board.</span>
+                <strong>Check for duplicates</strong>
+                <span>See similar titles before creating a new issue.</span>
               </figcaption>
             </figure>
           </div>

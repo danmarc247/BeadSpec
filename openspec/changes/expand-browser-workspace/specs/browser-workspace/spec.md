@@ -35,3 +35,21 @@ Git, Gas City and saved cost summaries SHALL be restricted to project roots supp
 #### Scenario: Opening the server without a private link
 - **WHEN** a visitor opens Web View without credentials
 - **THEN** the page explains where to get access on WSL, Linux and desktop, and keeps pasted private URLs out of authentication requests
+
+### Requirement: Browser issue lookup
+Web View SHALL use desktop issue ranking, duplicate suggestions and dependency summaries for host-authorized projects without granting writes.
+
+#### Scenario: An editor creates a child issue
+- **WHEN** an editor types a title and searches for a parent
+- **THEN** the browser shows similar issues and allows selection by title or ID
+
+#### Scenario: Reader inspects related work
+- **WHEN** a reader searches or opens linked issues
+- **THEN** the results are limited to the requested authorized project and include the same dependency links as desktop
+
+### Requirement: Portrait workflows
+Web View SHALL share its project workflows with desktop and keep core actions reachable at iPhone portrait widths.
+
+#### Scenario: Touch navigation and editing
+- **WHEN** a user signs in, chooses a project and opens a form in portrait
+- **THEN** the user can navigate, search for a parent and submit the form without horizontal page scrolling

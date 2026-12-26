@@ -10,4 +10,6 @@
 - [x] 2.4 Refresh documentation, screenshots and run the quality gates.
 - [x] 2.5 Verify scoped Git, Gas City and saved cost summaries and install the candidate on AILAB.
 - [x] 2.6 Explain how to sign in without a saved link and test narrow screens and rejected credentials.
-- [ ] 2.7 Separate CLI, detail and list refresh costs in the large-project benchmark.
+- [x] 2.7 Separate CLI, detail and list refresh costs in the large-project benchmark.
+- [x] 2.8 Enable scoped search, parent selection, duplicate hints, Markdown references and linked issue summaries in Web View.
+- [x] 2.9 Exercise sign-in, project navigation and issue creation on portrait touch screens.

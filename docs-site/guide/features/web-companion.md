@@ -20,23 +20,40 @@ If someone else runs the server, ask them for a private link. Keep it out of cha
 
 ## What it shows
 
-In 0.6.1, pick a project from the top of the page. Open **All**, **Focus**, **Ready** or **Board** to find issues and inspect their details, dependencies and activity. **Progress** shows how work is moving. **OpenSpec** shows plans and specifications.
+Choose **No project** or the current project name to switch folders. **All projects** opens `/observer`, where you can compare projects and check which tools and versions the host has installed. **Refresh** reloads data. **Disconnect** removes the token from this tab.
 
-**Needs you** omits commits and Gas City decisions. Items you put off in the desktop app may still appear open in the browser. Use the desktop for edits, code changes, agent controls, tool installation and local agent logs.
+**Released version 0.6.1** lets you read issues in **All**, **Focus**, **Ready** and **Board**, review individual issue history, check **Progress** and browse **OpenSpec** changes and specifications. **Needs you** includes issue questions, replies and finished plans. It omits commit mentions and Gas City decisions. Items you put off on the desktop may still appear here.
 
-Open `/observer` to compare projects and see which tools and versions the host has installed.
+### What changes in the 0.7 preview
+
+The development build adds the features below. An editor link includes reader access. Check the badge each time you switch projects. **View only** means the server will refuse project edits, even if the same link lets you edit another folder.
+
+| Task | Reader | Editor in a granted project | Desktop |
+| --- | --- | --- | --- |
+| Find an issue | Search by title or ID in the command palette | Same as reader | Same search |
+| Trace dependencies | Follow linked issues and expand the dependency graph or list | Same as reader | Also change dependency links |
+| Create an issue | View existing issues | Choose a parent, check similar titles and set type, priority, assignee and labels | Also import from a code scan |
+| Update an issue | Read details, history and comments | Edit title, description, priority, assignee, labels or status. Comment, close or reopen | Also edit other fields, change several issues, undo supported edits or force a close |
+| Respond in **Needs you** | Read issue questions and replies | Answer issue questions and approve or decline supported Gas City requests | Also review commit mentions and manage reminders |
+| Work with OpenSpec | Read plans, specifications and coverage | Same as reader | Also import and change plans |
+| Inspect a project | See Git, Gas City and saved costs as described below | Same as reader | Also inspect code changes, GitNexus code flows and live agent sessions |
+
+Use the desktop for tool installation, shell commands, agent controls, local agent logs and searches across earlier sessions. The browser hides views that require desktop access.
+
+### Find and link issues
+
+1. Open a host-authorized Beads project. Press **Ctrl+K** or **⌘K** and type an issue ID or part of its title. The server returns up to 20 matches.
+2. Open **Dependencies** on an issue to see what blocks it and what waits for it. You can switch between the graph and a list.
+3. With editor access, press **N** to create an issue. Check up to five suggested matches as you type. Choose **Parent issue** to file it under an existing issue.
+4. In a description, choose **Link an issue** to insert a Markdown reference. This mentions the issue without making it a blocker.
 
 ### Project details
 
-**0.7 preview** — The development build hides desktop-only views. Choose **No project** at the top to select a workspace. If your folder is missing, expand **Missing a project?** on the start page for setup help.
+In the 0.7 preview, expand **Missing a project?** on the start page if a folder is absent. The host can register a folder with `--project` or discover projects with `--projects-in`. Adding a folder to the browser’s observer list alone cannot unlock issue lookup, the following project details or editing.
 
-On a Linux host, the preview adds three ways to check a project.
-
-- **Git** shows the branch and short commit ID on the project start page for a regular checkout. Linked worktrees are skipped.
-- **Gas City** lists the agents, rigs and provider names from the project’s own `city.toml`.
-- **Costs** shows saved BeadSpec+ runs on the host. Turn on advanced views to see it.
-
-These details are available for projects the host has authorized. Adding a folder to the browser’s observer list cannot grant access to them.
+- **Git** shows the branch and short commit ID on the project start page for a regular Linux checkout. Linked worktrees are skipped.
+- **Gas City** lists agents, rigs and provider names from the project’s own `city.toml`. Live approval requests appear separately in **Needs you** for editors with a grant on the city root.
+- **Costs** shows token counts, turns and estimated spend from BeadSpec+ runs saved on the host. Turn on advanced views to see it. The browser does not scan personal coding-agent logs.
 
 ![Browser view of Harbor with two rigs, two agents and one provider](../../public/screenshots/web-city.webp)
 
@@ -46,11 +63,15 @@ The desktop server starts only when you switch it on and stops when the app exit
 
 Every API request needs a valid token. The browser sends it in the `Authorization: Bearer …` header. The server returns `401` for a missing or incorrect token and `403` for a cross-origin request. The desktop creates a session token. The Linux installer saves a token so your link survives restarts.
 
-**Read-only links can still reveal project data.** The observer list controls what appears in the overview. It does not isolate files on the host. To restrict what the service can read, run it under an account that can access only the intended projects.
+**Read-only links can still reveal project data.** A reader can add or remove folders in the shared observer list. That list controls what appears in the overview. It does not isolate files on the host. To restrict what the service can read, run it under an account that can access only the intended projects.
 
 ## Using BeadSpec+ from your phone
 
-On a phone, the page uses a single column with navigation at the bottom.
+In portrait, tap the project name at the top to change folders. The navigation bar stays at the bottom. In the 0.7 preview, tap **More → Search issues and actions** to search by title or ID.
+
+With an editor link, tap **All** and then **+**. Check any matching titles before you create an issue. Scroll down to choose a parent, then tap **Create issue**.
+
+<img src="../../public/screenshots/mobile-create.webp" width="300" alt="Web View suggests an existing reservation issue while an editor types on a phone" />
 
 | Needs you | Progress | Work |
 |---|---|---|
@@ -97,7 +118,7 @@ To approve Gas City sessions, grant access to the city root. If a worktree redir
 
 ![Editor access in Needs you with an issue question and a Gas City decision](../../public/screenshots/web-editor.webp)
 
-An ordinary update keeps both links. Replacing the list of writable projects invalidates the previous editor link. Run `"$installer" update --read-only` to revoke all editor access. The `link` command continues to print the reader link.
+An ordinary update keeps both links. Supplying `--write-project` replaces the entire list of writable folders and invalidates the old editor link, even when you repeat the same folders. Run `"$installer" update --read-only` to revoke all editor access. The `link` command continues to print the reader link.
 
 ## Headless CLI server (`--server`)
 

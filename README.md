@@ -79,6 +79,8 @@ Keep your projects on the host. [Install the headless service](#in-the-browser-o
 
 **0.7 preview** — Give selected projects a [separate editor link](./docs-site/guide/features/web-companion.md#editor-access). Look for the **Editor** badge to create an issue, change its assignee, priority or labels, close or reopen it, and answer questions. Existing reader links stay read-only.
 
+In a host-authorized project, search by title or ID and follow dependencies from the issue details. Editors can check for similar titles, choose a parent and link issues in Markdown. [Compare Web View and desktop features](./docs-site/guide/features/web-companion.md#what-it-shows).
+
 | Create an issue in the browser | Explore the project’s Gas City |
 |---|---|
 | [![Browser issue form with priority, labels and assignee](docs-site/public/screenshots/web-create.webp)](./docs-site/guide/features/web-companion.md#editor-access) | [![Harbor agents, rigs, providers and issue workflow](docs-site/public/screenshots/web-city.webp)](./docs-site/guide/features/web-companion.md#project-details) |
@@ -89,7 +91,9 @@ The browser can also show [Git checkout details and saved run costs](./docs-site
 |---|---|
 | ![Tools & Updates with pinned versions](docs-site/public/screenshots/tools-updates.webp) | ![Environments & Web View companion server](docs-site/public/screenshots/environments-web.webp) |
 
-#### Web View on a simulated phone
+#### Web View in portrait
+
+In the 0.7 preview, tap **More → Search issues and actions** to find an issue without a keyboard shortcut. To create one, open **All** and tap **+**. The form scrolls while the action buttons stay in reach.
 
 | Needs you | Progress | Work |
 |---|---|---|
