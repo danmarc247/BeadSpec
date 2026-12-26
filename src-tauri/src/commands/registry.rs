@@ -19,7 +19,11 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         .constant("QUIET_MINUTES", crate::progress::QUIET_MINUTES)
         .constant("ADDED_LATER_MINUTES", crate::progress::ADDED_LATER_MINUTES)
         .constant("DUE_SOON_DAYS", crate::progress::DUE_SOON_DAYS)
-        .constant("TOOL_ACTIONS", crate::actions::catalogue::ALL);
+        .constant("TOOL_ACTIONS", crate::actions::catalogue::ALL)
+        .constant(
+            "WORKING_AGENT_DRIVERS",
+            crate::agent_runs::protocol::AgentDriverKind::WORKING,
+        );
     builder.commands(tauri_specta::collect_commands![
         crate::commands::write::update_task_field,
         crate::commands::write::add_label,

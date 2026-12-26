@@ -1,24 +1,18 @@
-//! Driver abstraction for BeadSpec+ agent runs.
-//!
-//! External CLI drivers (Claude Code, Codex, ACP, Custom) are strictly opt-in,
-//! require explicit user confirmation, always run in safe-start asking modes,
-//! and are NEVER invoked automatically or inside automated tests.
+//! Driver abstraction for BeadSpec+ agent runs, and the JSON-lines protocol of the
+//! built-in practice agent. A driver for a real coding agent translates the protocol
+//! of that agent into [`DriverSignal`].
 
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use super::protocol::{
-    AgentDriverKind, DraftFilePreview, PermissionMode, QuestionOption, StartAgentRunRequest,
-    ToolAction,
-};
+use super::protocol::{DraftFilePreview, QuestionOption, StartAgentRunRequest, ToolAction};
 
 /// Resolved command invocation for an agent driver.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DriverCommand {
     pub program: String,
     pub args: Vec<String>,
-    pub env: Vec<(String, String)>,
     pub cwd: PathBuf,
 }
 
@@ -86,7 +80,6 @@ pub enum DriverSignal {
 
 /// Pure wire-protocol driver interface (no process ownership).
 pub trait AgentDriver: Send {
-    fn kind(&self) -> AgentDriverKind;
     fn build_command(
         &self,
         workspace: &Path,
@@ -105,250 +98,7 @@ pub trait AgentDriver: Send {
     fn parse_line(&mut self, line: &str) -> Result<DriverSignal, String>;
 }
 
-/// Forbidden unsafe bypass flags that BeadSpec+ never passes to any driver.
-pub const FORBIDDEN_UNSAFE_FLAGS: &[&str] = &[
-    "--dangerously-skip-permissions",
-    "bypassPermissions",
-    "--yolo",
-    "danger-full-access",
-    "--auto",
-];
-
-/// Pluggable external CLI driver specification.
-///
-/// Strictly requires `req.external_confirmed == true` and explicit opt-in configuration.
-/// Safe-start flags keep untrusted project hooks and MCP servers off by default.
-pub struct ExternalCliDriver {
-    kind: AgentDriverKind,
-}
-
-impl ExternalCliDriver {
-    pub fn new(kind: AgentDriverKind) -> Self {
-        Self { kind }
-    }
-}
-
-impl AgentDriver for ExternalCliDriver {
-    fn kind(&self) -> AgentDriverKind {
-        self.kind
-    }
-
-    fn build_command(
-        &self,
-        workspace: &Path,
-        req: &StartAgentRunRequest,
-    ) -> Result<DriverCommand, String> {
-        if !req.external_confirmed {
-            return Err(
-                "External coding agents require explicit user confirmation before starting.".into(),
-            );
-        }
-        let custom = req
-            .custom_command
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty());
-
-        let (program, args, env) = match self.kind {
-            AgentDriverKind::Fake => {
-                return Err("Internal error: Fake driver must use FakeAgentDriver.".into())
-            }
-            AgentDriverKind::Claude => {
-                let mut args = vec![
-                    "-p".to_owned(),
-                    "--input-format".to_owned(),
-                    "stream-json".to_owned(),
-                    "--output-format".to_owned(),
-                    "stream-json".to_owned(),
-                    "--setting-sources".to_owned(),
-                    "user".to_owned(),
-                    "--permission-prompt-tool".to_owned(),
-                    "stdio".to_owned(),
-                ];
-                if req.permission_mode == PermissionMode::PlanOnly {
-                    args.push("--permission-mode".to_owned());
-                    args.push("plan".to_owned());
-                }
-                (custom.unwrap_or("claude").to_owned(), args, Vec::new())
-            }
-            AgentDriverKind::Codex => (
-                custom.unwrap_or("codex").to_owned(),
-                vec!["app-server".to_owned()],
-                Vec::new(),
-            ),
-            AgentDriverKind::Acp => {
-                let program = custom.ok_or_else(|| {
-                    "Choose an ACP CLI binary path (for example gemini, opencode, or copilot) before starting an ACP run."
-                        .to_owned()
-                })?;
-                let arg = if program.ends_with("opencode") {
-                    "acp"
-                } else {
-                    "--acp"
-                };
-                (
-                    program.to_owned(),
-                    vec![arg.to_owned()],
-                    vec![("OPENCODE_DISABLE_PROJECT_CONFIG".to_owned(), "1".to_owned())],
-                )
-            }
-            AgentDriverKind::Custom => {
-                let program = custom.ok_or_else(|| {
-                    "Specify a custom agent command before starting a custom run.".to_owned()
-                })?;
-                (program.to_owned(), Vec::new(), Vec::new())
-            }
-        };
-
-        for forbidden in FORBIDDEN_UNSAFE_FLAGS {
-            if args.iter().any(|arg| arg.contains(forbidden)) {
-                return Err(format!("Refused unsafe agent flag: {forbidden}"));
-            }
-        }
-
-        Ok(DriverCommand {
-            program,
-            args,
-            env,
-            cwd: workspace.to_path_buf(),
-        })
-    }
-
-    fn init_messages(
-        &mut self,
-        run_id: &str,
-        workspace: &Path,
-        req: &StartAgentRunRequest,
-    ) -> Vec<String> {
-        match self.kind {
-            AgentDriverKind::Codex => {
-                let path_str = workspace.to_string_lossy();
-                let mut projects = serde_json::Map::new();
-                projects.insert(
-                    path_str.into_owned(),
-                    serde_json::json!({ "trust_level": "untrusted" }),
-                );
-                let init = serde_json::json!({
-                    "id": 1,
-                    "method": "initialize",
-                    "params": { "clientInfo": { "name": "beadspec", "version": "0.5.0" } }
-                });
-                let start = serde_json::json!({
-                    "id": 2,
-                    "method": "thread/start",
-                    "params": {
-                        "cwd": workspace.to_string_lossy(),
-                        "approvalPolicy": "untrusted",
-                        "sandbox": if req.permission_mode == PermissionMode::PlanOnly { "read-only" } else { "workspace-write" },
-                        "config": { "projects": projects }
-                    }
-                });
-                vec![init.to_string(), start.to_string()]
-            }
-            AgentDriverKind::Acp => {
-                let init = serde_json::json!({
-                    "jsonrpc": "2.0",
-                    "id": 1,
-                    "method": "initialize",
-                    "params": { "protocolVersion": 1 }
-                });
-                let session = serde_json::json!({
-                    "jsonrpc": "2.0",
-                    "id": 2,
-                    "method": "session/new",
-                    "params": { "cwd": workspace.to_string_lossy() }
-                });
-                vec![init.to_string(), session.to_string()]
-            }
-            AgentDriverKind::Claude => {
-                let init = serde_json::json!({
-                    "type": "control_request",
-                    "request_id": format!("init-{run_id}"),
-                    "request": { "subtype": "initialize" }
-                });
-                let user = serde_json::json!({
-                    "type": "user",
-                    "message": { "role": "user", "content": req.prompt }
-                });
-                vec![init.to_string(), user.to_string()]
-            }
-            AgentDriverKind::Custom | AgentDriverKind::Fake => {
-                let init = serde_json::json!({
-                    "type": "init",
-                    "run_id": run_id,
-                    "mode": req.mode,
-                    "change": req.change_name,
-                    "permission_mode": req.permission_mode,
-                    "workspace": workspace.to_string_lossy(),
-                });
-                let msg = serde_json::json!({
-                    "type": "user_message",
-                    "text": req.prompt,
-                });
-                vec![init.to_string(), msg.to_string()]
-            }
-        }
-    }
-
-    fn user_message(&mut self, text: &str) -> Vec<String> {
-        vec![serde_json::json!({
-            "type": "user_message",
-            "text": text,
-        })
-        .to_string()]
-    }
-
-    fn answer_question(&mut self, request_id: &str, answer: &str) -> Vec<String> {
-        vec![serde_json::json!({
-            "type": "question_answer",
-            "request_id": request_id,
-            "answer": answer,
-        })
-        .to_string()]
-    }
-
-    fn answer_tool(&mut self, request_id: &str, allow: bool, reason: &str) -> Vec<String> {
-        vec![serde_json::json!({
-            "type": "tool_decision",
-            "request_id": request_id,
-            "allow": allow,
-            "reason": reason,
-        })
-        .to_string()]
-    }
-
-    fn interrupt_messages(&mut self) -> Vec<String> {
-        match self.kind {
-            AgentDriverKind::Claude => vec![serde_json::json!({
-                "type": "control_request",
-                "request_id": "interrupt",
-                "request": { "subtype": "interrupt" }
-            })
-            .to_string()],
-            AgentDriverKind::Codex => vec![serde_json::json!({
-                "id": 9999,
-                "method": "turn/interrupt",
-                "params": {}
-            })
-            .to_string()],
-            AgentDriverKind::Acp => vec![serde_json::json!({
-                "jsonrpc": "2.0",
-                "method": "session/cancel",
-                "params": {}
-            })
-            .to_string()],
-            AgentDriverKind::Custom | AgentDriverKind::Fake => {
-                vec![serde_json::json!({ "type": "interrupt" }).to_string()]
-            }
-        }
-    }
-
-    fn parse_line(&mut self, line: &str) -> Result<DriverSignal, String> {
-        parse_json_line(line)
-    }
-}
-
-/// Decodes one JSON-line from the normalized BeadSpec+ agent protocol (used by Fake and Custom drivers).
+/// Decodes one JSON-line from the normalized BeadSpec+ agent protocol.
 pub fn parse_json_line(line: &str) -> Result<DriverSignal, String> {
     let value: Value =
         serde_json::from_str(line).map_err(|error| format!("Invalid JSON line: {error}"))?;
@@ -477,66 +227,4 @@ fn u32_field(value: &Value, key: &str) -> Option<u32> {
         .get(key)
         .and_then(Value::as_u64)
         .and_then(|n| u32::try_from(n).ok())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::agent_runs::protocol::{AgentRunMode, RunLimits};
-
-    fn sample_req(driver: AgentDriverKind, external_confirmed: bool) -> StartAgentRunRequest {
-        StartAgentRunRequest {
-            project_path: "/projects/harbor".into(),
-            change_name: "cancel-berth".into(),
-            worktree_path: None,
-            mode: AgentRunMode::Explore,
-            driver,
-            permission_mode: PermissionMode::PlanOnly,
-            limits: Some(RunLimits::defaults_for(AgentRunMode::Explore)),
-            prompt: "Explore cancellation rules".into(),
-            external_confirmed,
-            scenario: None,
-            custom_command: None,
-        }
-    }
-
-    #[test]
-    fn external_drivers_refuse_without_explicit_confirmation() {
-        for kind in [
-            AgentDriverKind::Claude,
-            AgentDriverKind::Codex,
-            AgentDriverKind::Acp,
-            AgentDriverKind::Custom,
-        ] {
-            let driver = ExternalCliDriver::new(kind);
-            let err = driver
-                .build_command(Path::new("/projects/harbor"), &sample_req(kind, false))
-                .unwrap_err();
-            assert!(err.contains("confirmation"), "{kind:?}: {err}");
-        }
-    }
-
-    #[test]
-    fn external_driver_commands_use_safe_start_and_no_bypass_flags() {
-        let claude = ExternalCliDriver::new(AgentDriverKind::Claude);
-        let cmd = claude
-            .build_command(
-                Path::new("/projects/harbor"),
-                &sample_req(AgentDriverKind::Claude, true),
-            )
-            .unwrap();
-        assert!(cmd.args.contains(&"--setting-sources".to_owned()));
-        assert!(cmd.args.contains(&"user".to_owned()));
-        for forbidden in FORBIDDEN_UNSAFE_FLAGS {
-            assert!(!cmd.args.iter().any(|a| a.contains(forbidden)));
-        }
-
-        let mut codex = ExternalCliDriver::new(AgentDriverKind::Codex);
-        let init = codex.init_messages(
-            "run-1",
-            Path::new("/projects/harbor"),
-            &sample_req(AgentDriverKind::Codex, true),
-        );
-        assert!(init.iter().any(|line| line.contains("\"untrusted\"")));
-    }
 }

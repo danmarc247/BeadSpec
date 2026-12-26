@@ -70,7 +70,7 @@ it('the guide names every host that BeadSpec+ contacts', () => {
 
 it('tools are started in the reviewed places only, with their usage statistics off', () => {
   expect(usesOf(/Command::new\(/g)).toEqual([
-    'agent_runs/mod.rs: 1', // fake or explicitly confirmed opt-in agent driver
+    'agent_runs/mod.rs: 1', // the practice agent, a script of BeadSpec+
     'bd/api.rs: 3', // bd
     'bd/api/proxy.rs: 1', // taskkill, a part of Windows
     'bd/runner.rs: 1', // every other tool, also ssh and wsl.exe

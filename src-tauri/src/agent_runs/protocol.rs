@@ -35,25 +35,31 @@ pub enum PermissionMode {
     WorkspaceWrite,
 }
 
-/// Driver backing an agent run.
+/// Driver backing an agent run. Only the ones in [`AgentDriverKind::WORKING`] can start;
+/// the other names stay readable in the logs of runs from older versions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum AgentDriverKind {
-    /// Local fake agent harness used for tests and offline demo sessions.
+    /// The built-in practice agent. It follows a script and calls no model.
     Fake,
-    /// External Claude Code CLI (opt-in only, requires explicit confirmation).
     Claude,
-    /// External Codex app-server CLI (opt-in only, requires explicit confirmation).
     Codex,
-    /// External ACP-compatible CLI (Gemini / OpenCode / Copilot; opt-in only).
     Acp,
-    /// User-configured external CLI speaking the BeadSpec+ JSON-lines protocol (opt-in only).
     Custom,
 }
 
 impl AgentDriverKind {
-    pub fn is_external(self) -> bool {
-        !matches!(self, Self::Fake)
+    /// The drivers that can start a run. The frontend gets this list as `WORKING_AGENT_DRIVERS`.
+    pub const WORKING: &'static [Self] = &[Self::Fake];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Fake => "the practice agent",
+            Self::Claude => "Claude Code",
+            Self::Codex => "Codex",
+            Self::Acp => "ACP agents",
+            Self::Custom => "your own agent command",
+        }
     }
 }
 
@@ -302,11 +308,11 @@ pub struct StartAgentRunRequest {
     pub permission_mode: PermissionMode,
     pub limits: Option<RunLimits>,
     pub prompt: String,
-    /// Must be `true` to start any external driver (non-Fake). Never enabled by default.
+    /// The user agreed to start a coding agent outside BeadSpec+. The practice agent needs no consent.
     pub external_confirmed: bool,
-    /// Optional scenario name for the local Fake driver (ignored by external drivers).
+    /// Optional scenario name for the local Fake driver.
     pub scenario: Option<String>,
-    /// Optional custom command path for `AgentDriverKind::Custom` (ignored unless confirmed).
+    /// Reserved for a driver with a command of the user. No working driver reads it.
     pub custom_command: Option<String>,
 }
 

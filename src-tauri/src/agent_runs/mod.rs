@@ -24,7 +24,7 @@ use crate::process::{HideConsole, ProcessTree};
 use crate::tool_privacy::WithoutStatistics;
 use crate::tools::probe::TargetEnvironment;
 
-use driver::{AgentDriver, DriverSignal, ExternalCliDriver};
+use driver::{AgentDriver, DriverSignal};
 use fake_driver::FakeAgentDriver;
 use policy::decide_tool_action;
 use protocol::{
@@ -160,13 +160,19 @@ impl AgentRunManager {
         Ok(log)
     }
 
-    /// Starts a new agent run, enforcing driver opt-in confirmation, workspace bounds,
+    /// Starts a new agent run, enforcing a working driver, workspace bounds,
     /// permission policy, and hard duration/cost/turn limits.
     pub fn start_run(
         &self,
         req: StartAgentRunRequest,
         sink: EventSink,
     ) -> Result<AgentRunSummary, String> {
+        if !AgentDriverKind::WORKING.contains(&req.driver) {
+            return Err(format!(
+                "BeadSpec+ cannot run {} yet. Use the practice agent here, or copy the prompt of this change into your coding agent.",
+                req.driver.name()
+            ));
+        }
         let _slug = validate_change_slug(&req.change_name)?;
         match TargetEnvironment::resolve(Some(&req.project_path)) {
             Ok(TargetEnvironment::Local) => {}
@@ -199,24 +205,14 @@ impl AgentRunManager {
             None => project_root.clone(),
         };
 
-        if req.driver.is_external() && !req.external_confirmed {
-            return Err(
-                "External coding agents require explicit user confirmation before starting.".into(),
-            );
-        }
-
         let limits = req
             .limits
             .clone()
             .unwrap_or_else(|| RunLimits::defaults_for(req.mode))
             .validated()?;
 
-        let driver: Box<dyn AgentDriver> = match req.driver {
-            AgentDriverKind::Fake => {
-                Box::new(FakeAgentDriver::new(self.store.root().join("harness")))
-            }
-            other => Box::new(ExternalCliDriver::new(other)),
-        };
+        let driver: Box<dyn AgentDriver> =
+            Box::new(FakeAgentDriver::new(self.store.root().join("harness")));
 
         let command_spec = driver.build_command(&workspace_root, &req)?;
 
@@ -251,9 +247,6 @@ impl AgentRunManager {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        for (k, v) in &command_spec.env {
-            cmd.env(k, v);
-        }
         cmd.hide_console();
 
         let (child, tree) = ProcessTree::spawn(&mut cmd)

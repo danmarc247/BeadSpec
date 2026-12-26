@@ -9,7 +9,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use super::driver::{parse_json_line, AgentDriver, DriverCommand, DriverSignal};
-use super::protocol::{AgentDriverKind, AgentRunMode, StartAgentRunRequest};
+use super::protocol::{AgentRunMode, StartAgentRunRequest};
 
 const FAKE_AGENT_SCRIPT: &str = include_str!("fake_agent.mjs");
 
@@ -67,10 +67,6 @@ impl FakeAgentDriver {
 }
 
 impl AgentDriver for FakeAgentDriver {
-    fn kind(&self) -> AgentDriverKind {
-        AgentDriverKind::Fake
-    }
-
     fn build_command(
         &self,
         workspace: &Path,
@@ -97,7 +93,6 @@ impl AgentDriver for FakeAgentDriver {
                 "--scenario".to_owned(),
                 scenario.to_owned(),
             ],
-            env: Vec::new(),
             cwd: workspace.to_path_buf(),
         })
     }

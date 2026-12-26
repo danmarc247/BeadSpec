@@ -1,13 +1,15 @@
 import { emit } from '@tauri-apps/api/event'
-import type {
-  AgentRunAnswer,
-  AgentRunEnvelope,
-  AgentRunEvent,
-  AgentRunLog,
-  AgentRunSummary,
-  ChangeWorktree,
-  LocalAgentCost,
-  WorktreeRemoveOutcome,
+import {
+  WORKING_AGENT_DRIVERS,
+  type AgentDriverKind,
+  type AgentRunAnswer,
+  type AgentRunEnvelope,
+  type AgentRunEvent,
+  type AgentRunLog,
+  type AgentRunSummary,
+  type ChangeWorktree,
+  type LocalAgentCost,
+  type WorktreeRemoveOutcome,
 } from '../bindings'
 import { fail, type CommandHandlers } from './ipc'
 
@@ -145,7 +147,9 @@ export function createAgentRunHandlers(repoName: string): Pick<
     },
 
     startAgentRun: async (request) => {
-      if (request.driver !== 'fake') return fail('Real coding agents are not connected yet. Only the local test driver can run.')
+      if (!(WORKING_AGENT_DRIVERS as readonly AgentDriverKind[]).includes(request.driver)) {
+        return fail('BeadSpec+ cannot run this coding agent yet. Use the practice agent here, or copy the prompt of this change into your coding agent.')
+      }
       const now = Date.now()
       const runId = `demo-run-${runCounter++}`
       const limits = request.limits ?? {

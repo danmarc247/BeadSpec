@@ -568,7 +568,7 @@ async fn a_run_ends_with_its_agent_when_a_background_process_keeps_the_pipes_ope
 }
 
 #[tokio::test]
-async fn crash_and_bad_notes_and_external_opt_in_are_handled_safely() {
+async fn crash_and_bad_notes_are_handled_safely() {
     let data_dir = tempfile::tempdir().unwrap();
     let project = tempfile::tempdir().unwrap();
     let manager = AgentRunManager::new(Some(data_dir.path().to_path_buf()));
@@ -627,18 +627,40 @@ async fn crash_and_bad_notes_and_external_opt_in_are_handled_safely() {
             AgentRunEvent::Warning { message, .. } => message.contains("beadspec-notes"),
             _ => false,
         }));
+}
 
-    // External driver without confirmation is refused immediately.
-    let (_, ext_sink) = collector();
-    let mut ext_req = make_request(
-        project.path(),
-        AgentRunMode::Explore,
-        PermissionMode::PlanOnly,
-        "explore",
-        None,
-    );
-    ext_req.driver = AgentDriverKind::Claude;
-    ext_req.external_confirmed = false;
-    let err = manager.start_run(ext_req, ext_sink).unwrap_err();
-    assert!(err.contains("confirmation"));
+#[tokio::test]
+async fn drivers_that_cannot_work_are_refused_with_and_without_consent() {
+    let data_dir = tempfile::tempdir().unwrap();
+    let project = tempfile::tempdir().unwrap();
+    let manager = AgentRunManager::new(Some(data_dir.path().to_path_buf()));
+    assert_eq!(AgentDriverKind::WORKING, [AgentDriverKind::Fake]);
+
+    for (driver, name) in [
+        (AgentDriverKind::Claude, "Claude Code"),
+        (AgentDriverKind::Codex, "Codex"),
+        (AgentDriverKind::Acp, "ACP"),
+        (AgentDriverKind::Custom, "your own agent command"),
+    ] {
+        for confirmed in [false, true] {
+            let mut request = make_request(
+                project.path(),
+                AgentRunMode::Explore,
+                PermissionMode::PlanOnly,
+                "explore",
+                None,
+            );
+            request.driver = driver;
+            request.external_confirmed = confirmed;
+            // Would prove a start, and is no coding agent.
+            request.custom_command = Some("beadspec-no-such-program".into());
+            let error = manager.start_run(request, collector().1).unwrap_err();
+            assert!(
+                error.contains("cannot run") && error.contains(name),
+                "{error}"
+            );
+        }
+    }
+    let project = project.path().to_string_lossy().into_owned();
+    assert!(manager.list_runs(&project, None).unwrap().is_empty());
 }
