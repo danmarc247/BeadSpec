@@ -20,6 +20,12 @@ export interface CompanionEvent {
   data: string
 }
 
+/** `refused`: the server does not know the token, so another try is of no use. */
+export type StreamState = 'live' | 'reconnecting' | 'refused'
+
+/** Pauses between the tries to connect again. The last one repeats. */
+export const RETRY_MS = [1_000, 2_000, 5_000, 10_000, 30_000]
+
 export interface CompanionHealth {
   status: string
   service: string
@@ -87,14 +93,18 @@ export function createWebTransport(config: WebTransportConfig) {
 
   /**
    * Streams Server-Sent Events from `/api/events` using `fetch` so the bearer token
-   * stays in the `Authorization` header and never appears in the URL.
+   * stays in the `Authorization` header and never appears in the URL. A stream that ended or
+   * failed is opened again until the returned function is called. The server starts each stream
+   * with the event `ready`.
    */
   function subscribeEvents(
     onEvent: (event: CompanionEvent) => void,
-    onError?: (error: unknown) => void,
+    onState?: (state: StreamState) => void,
   ): () => void {
     const controller = new AbortController()
-    ;(async () => {
+    let retry: ReturnType<typeof setTimeout> | undefined
+    let failures = 0
+    const open = async () => {
       try {
         const res = await runFetch(`${base}/api/events`, {
           method: 'GET',
@@ -102,9 +112,15 @@ export function createWebTransport(config: WebTransportConfig) {
           signal: controller.signal,
           credentials: 'omit',
         })
+        if (res.status === 401) {
+          onState?.('refused')
+          return
+        }
         if (!res.ok || !res.body) {
           throw new Error(`Companion event stream failed (${res.status})`)
         }
+        failures = 0
+        onState?.('live')
         const reader = res.body.getReader()
         const decoder = new TextDecoder()
         let buffer = ''
@@ -119,13 +135,18 @@ export function createWebTransport(config: WebTransportConfig) {
             if (parsed) onEvent(parsed)
           }
         }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          onError?.(error)
-        }
+      } catch {
+        // Handled like a stream that ended.
       }
-    })()
-    return () => controller.abort()
+      if (controller.signal.aborted) return
+      onState?.('reconnecting')
+      retry = setTimeout(() => void open(), RETRY_MS[Math.min(failures++, RETRY_MS.length - 1)])
+    }
+    void open()
+    return () => {
+      controller.abort()
+      clearTimeout(retry)
+    }
   }
 
   return {

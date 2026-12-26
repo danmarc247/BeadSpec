@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { listen } from '@tauri-apps/api/event'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ActivityEvent, ChangeSummariesResponse, ProgressOverview, TasksResponse } from '../bindings'
 import { activityChannel } from '../components/activity-feed/activityCache'
+import { onAppEvent } from '../lib/appEvents'
 import { ownActions } from '../lib/notifications/ownActions'
 import {
   createFinishedTracker, plansFromProgress, plansFromSummaries, type FinishedItem, type PlanSnapshotEntry,
@@ -115,15 +115,15 @@ export function useFinishedWork({ project, hasBeads, hasPlans, watchPlans, onNew
     })
 
     // These events are sent for the Activity view anyway.
-    const listener = listen<ActivityEvent>(activityChannel(project), ({ payload }) => {
-      const closer = closerIn(payload)
+    const stopListening = onAppEvent<ActivityEvent>(activityChannel(project), event => {
+      const closer = closerIn(event)
       if (closer) tracker.noteCloser(closer.id, closer.actor)
     })
 
     return () => {
       unsubscribe()
       flush()
-      void listener.then(unlisten => unlisten()).catch(() => {})
+      stopListening()
     }
   }, [client, project, live, hasBeads, hasPlans, plansWatched])
 }

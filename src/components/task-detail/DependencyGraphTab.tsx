@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { listen } from '@tauri-apps/api/event'
 import { getTaskSummaries } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
 import { useOpenTask } from '../../hooks/useOpenTask'
+import { onAppEvent } from '../../lib/appEvents'
 import { errorMessage } from '../../lib/errorMessage'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
@@ -83,13 +83,12 @@ export function DependencyGraphTab({ task, project }: Props) {
   const mapRef = useRef<Summaries | undefined>(undefined)
   useEffect(() => { mapRef.current = map }, [map])
   useEffect(() => {
-    const unlisten = listen<{ project?: string; task_ids: string[] }>('tasks_changed', ({ payload }) => {
+    return onAppEvent<{ project?: string; task_ids: string[] }>('tasks_changed', payload => {
       if (payload.project && payload.project !== project) return
       if (payload.task_ids.some(id => id === task.id || mapRef.current?.has(id))) {
         void queryClient.invalidateQueries({ queryKey: ['dep-graph', project, task.id] })
       }
     })
-    return () => { void unlisten.then(stop => stop()) }
   }, [task.id, project, queryClient])
 
   const toggle = useCallback(({ id, side }: GraphItem) => {

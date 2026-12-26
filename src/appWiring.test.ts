@@ -14,7 +14,7 @@ describe('events', () => {
   it('that the app listens for are sent somewhere', () => {
     const sentByWindows = new Set(frontend.flatMap(({ text }) => [...text.matchAll(/\b(?:emit\(|emitTo\([^,]+,)\s*['"]([^'"]+)/g)].map(match => match[1])))
     const heard = frontend.flatMap(({ path, text }) =>
-      [...text.matchAll(/\blisten(?:<[^(]*>)?\(\s*['"]([^'"]+)/g)].map(match => ({ path, name: match[1] })))
+      [...text.matchAll(/\b(?:listen|onAppEvent)(?:<[^(]*>)?\(\s*['"]([^'"]+)/g)].map(match => ({ path, name: match[1] })))
     expect(heard.length).toBeGreaterThan(5)
     expect(heard.filter(({ name }) => !sentByWindows.has(name) && !backend.includes(`"${name}"`))).toEqual([])
   })

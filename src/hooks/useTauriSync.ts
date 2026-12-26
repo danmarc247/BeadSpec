@@ -5,6 +5,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { collectChanges } from './changeCollector'
 import { invalidateChangedTasks } from './projectInvalidation'
 import { getIssueRevision } from '../ipc'
+import { isWebCompanionBrowser } from '../lib/ipcTransport'
 import type { ProjectBackendStatus, TasksResponse } from '../bindings'
 
 interface TasksChangedPayload {
@@ -52,7 +53,11 @@ export function useTauriSync(activeProject?: string) {
         changes?.add([])
       }
     }
-    const listeners = [
+    const onFocus = () => { if (activeProject) void checkFocusRevision(activeProject) }
+    // A page in a browser has no window of the app and gets none of its events.
+    const isBrowser = isWebCompanionBrowser()
+    if (isBrowser) window.addEventListener('focus', onFocus)
+    const listeners = isBrowser ? [] : [
       listen<TasksChangedPayload>('tasks_changed', event =>
         refresh(event.payload.project, event.payload.task_ids ?? []),
       ),
@@ -60,13 +65,13 @@ export function useTauriSync(activeProject?: string) {
       listen<ProjectBackendStatus>('project_backend_status_changed', event => {
         queryClient.setQueryData(['project-backend-status', event.payload.project_path], event.payload)
       }),
-      getCurrentWindow().onFocusChanged(event => {
-        if (event.payload && activeProject) void checkFocusRevision(activeProject)
-      }),
+      getCurrentWindow().onFocusChanged(event => { if (event.payload) onFocus() }),
     ]
+    listeners.forEach(listener => { listener.catch(() => {}) })
     return () => {
       const missed = changes?.stop()
       if (missed && activeProject) void invalidateChangedTasks(queryClient, activeProject, missed, 'mark')
+      window.removeEventListener('focus', onFocus)
       listeners.forEach(listener => { void listener.then(unlisten => unlisten()).catch(() => {}) })
     }
   }, [queryClient, activeProject])

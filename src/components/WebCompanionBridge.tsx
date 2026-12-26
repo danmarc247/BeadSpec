@@ -7,9 +7,15 @@ import {
   setWebCompanionToken,
   subscribeWebCompanionEvents,
 } from '../lib/ipcTransport'
-import { createWebTransport } from '../lib/webTransport'
+import { createWebTransport, type StreamState } from '../lib/webTransport'
 import { Button } from './ui/Button'
 import { Icon } from './ui/Icon'
+
+const LABELS: Record<Exclude<StreamState, 'refused'> | 'connecting', string> = {
+  connecting: 'Connecting…',
+  live: 'Live',
+  reconnecting: 'No connection. Trying again…',
+}
 
 /**
  * Mounted lazily ONLY when the React SPA is opened in a standalone web browser
@@ -22,24 +28,26 @@ export function WebCompanionBridge() {
   const [token, setToken] = useState(() => getWebCompanionToken())
   const [input, setInput] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [live, setLive] = useState(false)
+  const [state, setState] = useState<keyof typeof LABELS>('connecting')
   const [checking, setChecking] = useState(false)
 
   useEffect(() => {
     if (!token || !isWebCompanionBrowser()) return
-    setLive(true)
-    const stop = subscribeWebCompanionEvents(
+    setState('connecting')
+    return subscribeWebCompanionEvents(
       evt => {
+        // `ready` also comes after each new connection, when changes can have been missed.
         if (evt.event === 'projects-updated' || evt.event === 'ready') {
           void queryClient.invalidateQueries()
         }
       },
-      () => setLive(false),
+      next => {
+        if (next !== 'refused') return setState(next)
+        clearWebCompanionToken()
+        setToken('')
+        setError('This session has ended. Paste the token of the new session.')
+      },
     )
-    return () => {
-      setLive(false)
-      stop()
-    }
   }, [token, queryClient])
 
   if (!isWebCompanionBrowser()) return null
@@ -71,9 +79,9 @@ export function WebCompanionBridge() {
         <span className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className={live ? 'size-2 rounded-full bg-(--color-success)' : 'size-2 rounded-full bg-(--color-fg-subtle)'}
+            className={state === 'live' ? 'size-2 rounded-full bg-(--color-success)' : 'size-2 rounded-full bg-(--color-fg-subtle)'}
           />
-          <span>Web View companion ({live ? 'Live SSE' : 'Connected'})</span>
+          <span role="status">Web View companion ({LABELS[state]})</span>
         </span>
         <div className="flex items-center gap-2">
           <Button

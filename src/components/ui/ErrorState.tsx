@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { NOT_IN_WEB_VIEW } from '../../lib/ipcTransport'
 import { Icon } from './Icon'
 import { Button } from './Button'
 
@@ -12,6 +13,9 @@ export interface ErrorStateProps {
 }
 
 export function ErrorState({ title, description, details, retry, action }: ErrorStateProps) {
+  if ([title, description, details].some(text => text?.includes(NOT_IN_WEB_VIEW))) {
+    return <p role="status" className="max-w-lg px-(--gutter) py-6 text-sm text-(--color-fg-muted)">{NOT_IN_WEB_VIEW}</p>
+  }
   return (
     <div role="alert" className="flex max-w-lg flex-col items-start gap-2 px-(--gutter) py-6 text-left">
       <div className="flex items-start gap-2">

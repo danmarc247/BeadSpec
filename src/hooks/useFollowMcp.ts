@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { listen } from '@tauri-apps/api/event'
 import type { FocusRequest, FocusTarget, FocusView } from '../bindings'
 import { useToast } from '../components/ui/useToast'
 import { useSettings } from '../contexts/SettingsContext'
 import { useSetAppState } from '../contexts/HashStateContext'
+import { onAppEvent } from '../lib/appEvents'
 import { errorMessage } from '../lib/errorMessage'
 import type { AppView } from '../lib/hashState'
 import { hasUnsavedFields } from '../stores/fieldDrafts'
@@ -100,11 +100,10 @@ export function useFollowMcp() {
       }
       busy = false
     }
-    const unlisten = listen<FocusRequest>('mcp_focus', ({ payload }) => {
+    return onAppEvent<FocusRequest>('mcp_focus', request => {
       // Only the newest one waits: an agent that asks too often must not keep the window moving.
-      waiting = payload
+      waiting = request
       if (!busy) void work()
     })
-    return () => { void unlisten.then(stop => stop()) }
   }, [])
 }

@@ -8,7 +8,7 @@
  * Web View companion, commands transparently route over `/api/invoke/<wire>` using
  * the per-session bearer token stored in `sessionStorage`.
  */
-import { createWebTransport, type CompanionEvent } from './webTransport'
+import { createWebTransport, type CompanionEvent, type StreamState } from './webTransport'
 
 export const COMPANION_TOKEN_STORAGE_KEY = 'beadspec:companion-token'
 
@@ -35,10 +35,21 @@ const WEB_COMMAND_ARG_NAMES: Record<string, readonly string[]> = {
 
 /** Commands whose generated Tauri binding returns `Promise<T>` directly rather than `Result<T, E>`. */
 const UNWRAPPED_COMMANDS = new Set([
-  'listRunningWork',
   'cancelAppUpdate',
+  'cancelCliCommand',
   'cancelToolAction',
+  'findEditors',
+  'getGithubRepository',
+  'getShortcutStatus',
+  'listCliCommands',
+  'listRunningWork',
+  'listSshHosts',
 ])
+
+/** Shown in place of what the server of the Web View has no command for. */
+export const NOT_IN_WEB_VIEW = 'This is not available in the Web View. Open it in the BeadSpec+ app.'
+/** How the server refuses a command it does not have (`web_companion/api.rs`). */
+const NOT_SERVED = 'is not exposed over the Web View companion.'
 
 export function isTauriRuntime(): boolean {
   if (typeof window === 'undefined') return false
@@ -114,12 +125,12 @@ export function mapCommandArgs(commandName: string, positional: unknown[]): Reco
 
 export function subscribeWebCompanionEvents(
   onEvent: (event: CompanionEvent) => void,
-  onError?: (error: unknown) => void,
+  onState?: (state: StreamState) => void,
 ): () => void {
   const token = getWebCompanionToken()
   if (!token) return () => {}
   const transport = createWebTransport({ baseUrl: '', token })
-  return transport.subscribeEvents(onEvent, onError)
+  return transport.subscribeEvents(onEvent, onState)
 }
 
 /**
@@ -145,23 +156,17 @@ export function wrapWithWebCompanionTransport<T extends Record<string, (...args:
       if (!checkBrowser()) return value
 
       return async (...args: unknown[]) => {
-        const token = readToken()
-        if (!token) {
-          const error = 'Web View session token is not set. Paste the session token to connect.'
-          return UNWRAPPED_COMMANDS.has(prop) ? [] : { status: 'error', error }
-        }
-        const transport = createWebTransport({
-          baseUrl: '',
-          token,
-          fetchImpl: options?.fetchImpl,
-        })
         try {
+          const token = readToken()
+          if (!token) throw new Error('Web View session token is not set. Paste the session token to connect.')
+          const transport = createWebTransport({ baseUrl: '', token, fetchImpl: options?.fetchImpl })
           const data = await transport.invoke(prop, mapCommandArgs(prop, args))
           return UNWRAPPED_COMMANDS.has(prop) ? data : { status: 'ok', data }
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err)
-          if (UNWRAPPED_COMMANDS.has(prop)) throw err
-          return { status: 'error', error: message }
+          const error = message.endsWith(NOT_SERVED) ? NOT_IN_WEB_VIEW : message
+          if (UNWRAPPED_COMMANDS.has(prop)) throw new Error(error)
+          return { status: 'error', error }
         }
       }
     },

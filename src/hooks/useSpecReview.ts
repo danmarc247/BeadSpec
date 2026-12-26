@@ -4,6 +4,7 @@ import { emit, listen } from '@tauri-apps/api/event'
 import type { ReviewUpdate, StoredReview } from '../bindings'
 import { useToast } from '../components/ui/useToast'
 import { commands, listChanges, unwrap } from '../ipc'
+import { onAppEvent } from '../lib/appEvents'
 import { errorMessage } from '../lib/errorMessage'
 import { isSshProject, isWslProject } from '../lib/projectPath'
 import { findQuestions } from '../lib/openspec/openQuestions'
@@ -54,15 +55,15 @@ export function useSpecEvents(project: string) {
     }
   }, [client, project, remote, fallback])
   useEffect(() => {
-    const listeners = [
-      listen<{ project: string }>('changes_list_changed', ({ payload }) => {
+    const stops = [
+      onAppEvent<{ project: string }>('changes_list_changed', payload => {
         if (payload.project === project) void invalidateSpecs(client, project)
       }),
-      listen<{ project: string; change: string }>('spec_review_changed', ({ payload }) => {
+      onAppEvent<{ project: string; change: string }>('spec_review_changed', payload => {
         if (payload.project === project) void client.invalidateQueries({ queryKey: reviewKey(project, payload.change) })
       }),
     ]
-    return () => listeners.forEach(listener => { void listener.then(unlisten => unlisten()).catch(() => {}) })
+    return () => stops.forEach(stop => stop())
   }, [client, project])
   if (remote || fallback) return 'Checks every 15 seconds'
   return isWslProject(project) ? 'Checks in WSL every 2 seconds' : 'Watching for edits'

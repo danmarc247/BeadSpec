@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
-import { listen } from '@tauri-apps/api/event'
 import { useOpenTask } from '../hooks/useOpenTask'
 import { openLastProject, restoreLastProject, useProjectStore } from '../hooks/useProject'
+import { onAppEvent } from '../lib/appEvents'
 import { OPEN_ISSUE_EVENT, type OpenIssuePayload } from '../lib/quickCapture'
 import { useToast } from './ui/useToast'
 import { useFollowMcp } from '../hooks/useFollowMcp'
@@ -30,19 +30,15 @@ export function AppInit() {
 
   // Listen for issues created via the Quick Capture window and show a toast.
   useEffect(() => {
-    const unlisten = listen<{ id: string }>('quick-capture://issue-created', (event) => {
-      toast(`Created ${event.payload.id}`)
-    })
-    return () => { unlisten.then(fn => fn()) }
+    return onAppEvent<{ id: string }>('quick-capture://issue-created', ({ id }) => { toast(`Created ${id}`) })
   }, [toast])
 
   // A similar issue was chosen in the Quick Capture window.
   const { openTask } = useOpenTask()
   useEffect(() => {
-    const unlisten = listen<OpenIssuePayload>(OPEN_ISSUE_EVENT, ({ payload }) => {
+    return onAppEvent<OpenIssuePayload>(OPEN_ISSUE_EVENT, payload => {
       if (payload.project === useProjectStore.getState().activeProject) openTask(payload.id, { pin: true })
     })
-    return () => { unlisten.then(fn => fn()) }
   }, [openTask])
 
   return null

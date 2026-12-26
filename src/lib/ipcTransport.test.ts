@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import {
   COMPANION_TOKEN_STORAGE_KEY,
   consumeCompanionTokenFromHash,
   mapCommandArgs,
+  NOT_IN_WEB_VIEW,
   wrapWithWebCompanionTransport,
 } from './ipcTransport'
 
@@ -62,5 +64,29 @@ describe('ipcTransport', () => {
     })
     expect(await web.listObservedProjects()).toEqual({ status: 'ok', data: ['/srv/harbor'] })
     expect(nativeFn).toHaveBeenCalledTimes(1)
+  })
+
+  const webView = (answer: unknown, status = 200) => ({
+    isBrowser: () => true,
+    getToken: () => 'tok-xyz',
+    fetchImpl: vi.fn(async () => new Response(JSON.stringify(answer), { status })) as unknown as typeof fetch,
+  })
+
+  it('answers each command in the shape of its binding', async () => {
+    const bindings = readFileSync('src/bindings.ts', 'utf8')
+    const bare = [...bindings.matchAll(/^\s+(\w+): \(.*\) => __TAURI_INVOKE</gm)].map(([, name]) => name)
+    expect(bare).toContain('listSshHosts')
+    const web = wrapWithWebCompanionTransport(Object.fromEntries([...bare, 'listTasks'].map(name => [name, vi.fn()])), webView({ status: 'ok', data: ['a'] }))
+    for (const name of bare) expect(await web[name](), name).toEqual(['a'])
+    expect(await web.listTasks()).toEqual({ status: 'ok', data: ['a'] })
+  })
+
+  it('says plainly that the server does not offer something', async () => {
+    const refusal = 'is not exposed over the Web View companion.'
+    expect(readFileSync('src-tauri/src/web_companion/api.rs', 'utf8')).toContain(refusal)
+    const web = wrapWithWebCompanionTransport({ getNeedsYou: vi.fn(), findEditors: vi.fn() },
+      webView({ status: 'error', error: `Command 'x' ${refusal}` }, 400))
+    expect(await web.getNeedsYou()).toEqual({ status: 'error', error: NOT_IN_WEB_VIEW })
+    await expect(web.findEditors()).rejects.toThrow(NOT_IN_WEB_VIEW)
   })
 })

@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
-import { listen } from '@tauri-apps/api/event'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { commands, listRecentEvents, unwrap } from '../../ipc'
 import type { ActivityEvent } from '../../bindings'
+import { onAppEvent } from '../../lib/appEvents'
 import { isSshProject } from '../../lib/projectPath'
 import { useRufloAvailable } from '../memory-browser/useRufloAvailable'
 import { ACTIVITY_LIMIT, activityChannel, appendActivityEvent } from './activityCache'
@@ -32,18 +32,16 @@ export function useActivityStream(project: string | null | undefined) {
 
   useEffect(() => {
     if (!project) return
-    const pending = [
-      listen<ActivityEvent>(activityChannel(project), event => {
-        queryClient.setQueryData<ActivityEvent[]>(['activity-feed', project], old => appendActivityEvent(old, event.payload))
+    const stops = [
+      onAppEvent<ActivityEvent>(activityChannel(project), event => {
+        queryClient.setQueryData<ActivityEvent[]>(['activity-feed', project], old => appendActivityEvent(old, event))
       }),
-      listen<ActivityEvent>('workflow:activity', event => {
-        if (event.payload.source === 'bd' || event.payload.source === 'beads') return
-        queryClient.setQueryData<ActivityEvent[]>(['activity-feed', project], old => appendActivityEvent(old, event.payload))
+      onAppEvent<ActivityEvent>('workflow:activity', event => {
+        if (event.source === 'bd' || event.source === 'beads') return
+        queryClient.setQueryData<ActivityEvent[]>(['activity-feed', project], old => appendActivityEvent(old, event))
       }),
     ]
-    return () => {
-      pending.forEach(listener => { void listener.then(unlisten => unlisten()).catch(() => {}) })
-    }
+    return () => stops.forEach(stop => stop())
   }, [project, queryClient])
 
   return query

@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { createWebTransport, parseSseBlock, toWireCommand } from './webTransport'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createWebTransport, parseSseBlock, RETRY_MS, toWireCommand } from './webTransport'
 
 describe('webTransport', () => {
   it('converts camelCase commands to wire_name and sends bearer header without query token', async () => {
@@ -101,5 +101,50 @@ describe('webTransport', () => {
       event: 'projects-updated',
       data: '{"project_count":2}',
     })
+  })
+})
+
+describe('the event stream', () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  const ready = () => new Response('event: ready\ndata: {}\n\n')
+  function subscribe(...answers: (() => Response)[]) {
+    vi.useFakeTimers()
+    const fetchImpl = vi.fn(async () => (answers.shift() ?? (() => { throw new TypeError('Failed to fetch') }))())
+    const seen: string[] = []
+    const stop = createWebTransport({ baseUrl: '', token: 'tok', fetchImpl: fetchImpl as unknown as typeof fetch })
+      .subscribeEvents(({ event }) => seen.push(event), state => seen.push(state))
+    return { fetchImpl, seen, stop }
+  }
+
+  it('opens again after it ended', async () => {
+    const { seen, stop } = subscribe(ready, ready)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(seen).toEqual(['live', 'ready', 'reconnecting'])
+    await vi.advanceTimersByTimeAsync(RETRY_MS[0])
+    expect(seen).toEqual(['live', 'ready', 'reconnecting', 'live', 'ready', 'reconnecting'])
+    stop()
+  })
+
+  it('waits longer after each failure, and not at all once it was stopped', async () => {
+    const { fetchImpl, stop } = subscribe()
+    await vi.advanceTimersByTimeAsync(0)
+    for (const [failures, pause] of [...RETRY_MS, RETRY_MS[RETRY_MS.length - 1]].entries()) {
+      await vi.advanceTimersByTimeAsync(pause - 1)
+      expect(fetchImpl).toHaveBeenCalledTimes(failures + 1)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(fetchImpl).toHaveBeenCalledTimes(failures + 2)
+    }
+    stop()
+    const tries = fetchImpl.mock.calls.length
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(fetchImpl).toHaveBeenCalledTimes(tries)
+  })
+
+  it('does not try again with a token that the server refuses', async () => {
+    const { fetchImpl, seen } = subscribe(() => new Response('{}', { status: 401 }))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(seen).toEqual(['refused'])
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 })

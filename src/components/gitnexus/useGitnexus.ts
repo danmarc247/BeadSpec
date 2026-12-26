@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { listen } from '@tauri-apps/api/event'
 import type { GitnexusAnalyzeProgress, GitnexusStatus } from '../../bindings'
 import { getGitnexusStatus, runGitnexusAnalyze } from '../../ipc'
 import { useToast } from '../ui/useToast'
+import { onAppEvent } from '../../lib/appEvents'
 import { asGitnexusError } from './errors'
 
 export function useGitnexusStatus(project: string | null) {
@@ -48,7 +48,7 @@ export function useGitnexusSync(project: string | null) {
 
   useEffect(() => {
     if (!project) return
-    const listening = listen<GitnexusAnalyzeProgress>('gitnexus_analyze_progress', ({ payload }) => {
+    return onAppEvent<GitnexusAnalyzeProgress>('gitnexus_analyze_progress', payload => {
       if (payload.project_path !== project) return
       if (payload.stage === 'finished') toast('Code index is ready')
       if (payload.stage === 'failed') toast(`Indexing failed: ${payload.error?.message ?? 'unknown error'}`)
@@ -60,7 +60,6 @@ export function useGitnexusSync(project: string | null) {
             : String(queryKey[0]).startsWith('gitnexus')),
       })
     })
-    return () => { void listening.then(unlisten => unlisten()).catch(() => {}) }
     // `toast` only wraps a global store.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project, client])
