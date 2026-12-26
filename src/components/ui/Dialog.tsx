@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useRef, useState, type ComponentPropsWithoutRef, type ElementRef, type HTMLAttributes } from 'react'
+import { forwardRef, useCallback, useEffect, useRef, useState, type ComponentPropsWithoutRef, type ElementRef, type HTMLAttributes } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { cn } from '../../lib/cn'
 import { noteOpener, returnFocus } from './returnFocus'
@@ -25,10 +25,11 @@ interface DialogContentProps extends ComponentPropsWithoutRef<typeof DialogPrimi
 const FocusReturningContent = forwardRef<
   ElementRef<typeof DialogPrimitive.Content>,
   ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ onCloseAutoFocus, ...props }, ref) => {
+>(({ onCloseAutoFocus, onPointerDownOutside, onFocusOutside, onEscapeKeyDown, ...props }, ref) => {
   // Read before the first field of the dialog takes the focus.
   const [opener] = useState(() => document.activeElement)
   const content = useRef<HTMLDivElement | null>(null)
+  const closedOnPointerDown = useRef(false)
   const attach = useCallback((element: HTMLDivElement | null) => {
     if (element) {
       content.current = element
@@ -38,10 +39,45 @@ const FocusReturningContent = forwardRef<
     if (ref) ref.current = element
   }, [opener, ref])
 
+  // While a dialog is running its close animation (`data-state="closed"`), its
+  // DismissableLayer stays mounted and defers pointer-down-outside until `click`.
+  // If the user immediately clicks an opener (like Settings), that deferred
+  // dismiss would otherwise close the freshly reopened dialog right after click.
+  useEffect(() => {
+    const capture = () => {
+      closedOnPointerDown.current = content.current?.dataset.state === 'closed'
+    }
+    window.addEventListener('pointerdown', capture, true)
+    return () => window.removeEventListener('pointerdown', capture, true)
+  }, [])
+
   return (
     <DialogPrimitive.Content
       ref={attach}
       forceMount
+      onPointerDownOutside={event => {
+        const wasClosed = closedOnPointerDown.current || content.current?.dataset.state === 'closed'
+        closedOnPointerDown.current = false
+        if (wasClosed) {
+          event.preventDefault()
+          return
+        }
+        onPointerDownOutside?.(event)
+      }}
+      onFocusOutside={event => {
+        if (content.current?.dataset.state === 'closed') {
+          event.preventDefault()
+          return
+        }
+        onFocusOutside?.(event)
+      }}
+      onEscapeKeyDown={event => {
+        if (content.current?.dataset.state === 'closed') {
+          event.preventDefault()
+          return
+        }
+        onEscapeKeyDown?.(event)
+      }}
       onCloseAutoFocus={event => {
         onCloseAutoFocus?.(event)
         if (!event.defaultPrevented) returnFocus(event, content.current)
@@ -60,16 +96,16 @@ const Content = forwardRef<
   <DialogPrimitive.Portal>
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className="fixed inset-0 z-50 bg-(--color-scrim)"
+      className="fixed inset-0 z-50 bg-(--color-scrim) data-[state=closed]:pointer-events-none"
     />
     <FocusReturningContent
       ref={ref}
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden',
+        'fixed left-1/2 top-1/2 z-[51] flex max-h-[85vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden',
         SIZE_CLASSES[size],
         'raised rounded-xl border border-transparent bg-(--color-surface-raised) text-(--color-fg) shadow-(--shadow-dialog)',
         'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98',
-        'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98',
+        'data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98',
         'duration-(--dur-3) motion-reduce:animate-none motion-reduce:transition-none',
         className,
       )}

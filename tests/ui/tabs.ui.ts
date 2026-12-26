@@ -33,7 +33,7 @@ test.describe('Switching tabs off and on', () => {
     await expect(hideWith(page)).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(navTab(page, 'Progress')).toHaveCount(0)
-    await expect(navTab(page, 'Health')).toBeFocused()
+    await expect(navTab(page, 'Costs')).toBeFocused()
     await page.getByRole('button', { name: 'Undo', exact: true }).focus()
     await page.keyboard.press('Enter')
     await expect(navTab(page, 'Progress')).toBeFocused()

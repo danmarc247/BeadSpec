@@ -117,8 +117,10 @@ export function ProjectSwitcher() {
       )}
 
       {open && (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keyboard navigation for the project picker dialog
         <div
-          role="menu"
+          role="dialog"
+          aria-label="Projects"
           tabIndex={-1}
           onKeyDown={onMenuKeyDown}
           className="absolute top-full left-0 mt-1 w-64 bg-(--color-surface) border border-(--color-border-strong) rounded-lg shadow-xl z-50 py-1"

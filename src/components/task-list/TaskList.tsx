@@ -428,7 +428,7 @@ export function TaskList({ tasks, runs, isSearching, readyNotes }: TaskListProps
     },
     measureElement: hasNotes ? (el) => el.getBoundingClientRect().height : undefined,
     getItemKey: useCallback((index: number) => rowKey(virtualItems[index]), [virtualItems]),
-    overscan: 5,
+    overscan: 8,
   })
 
   useEffect(() => { rowVirtualizer.measure() }, [density, hasNotes]) // eslint-disable-line react-hooks/exhaustive-deps

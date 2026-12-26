@@ -364,6 +364,7 @@ export function checkDocsLinks({ rootDir }) {
   const absRoot = path.resolve(rootDir)
   const docsSiteDir = path.join(absRoot, 'docs-site')
   const configPath = path.join(docsSiteDir, '.vitepress', 'config.ts')
+  const relPosix = target => path.relative(absRoot, target).replace(/\\/g, '/')
 
   const slugCache = new Map()
   const getSlugs = (filePath) => {
@@ -398,11 +399,11 @@ export function checkDocsLinks({ rootDir }) {
       })
       if (!result.exists) {
         errors.push({
-          file: path.relative(absRoot, configPath),
+          file: relPosix(configPath),
           line: ref.line,
           kind: ref.kind,
           target: ref.target,
-          reason: `Target not found (${path.relative(absRoot, result.resolvedFile)})`,
+          reason: `Target not found (${relPosix(result.resolvedFile)})`,
         })
       }
     }
@@ -426,11 +427,11 @@ export function checkDocsLinks({ rootDir }) {
       })
       if (!result.exists) {
         errors.push({
-          file: path.relative(absRoot, filePath),
+          file: relPosix(filePath),
           line: ref.line,
           kind: ref.kind,
           target: ref.target,
-          reason: `${ref.kind === 'image' ? 'Image' : 'Link target'} not found (${path.relative(absRoot, result.resolvedFile)})`,
+          reason: `${ref.kind === 'image' ? 'Image' : 'Link target'} not found (${relPosix(result.resolvedFile)})`,
         })
         continue
       }
@@ -438,11 +439,11 @@ export function checkDocsLinks({ rootDir }) {
         const slugs = getSlugs(result.resolvedFile)
         if (!slugs.has(result.anchor)) {
           errors.push({
-            file: path.relative(absRoot, filePath),
+            file: relPosix(filePath),
             line: ref.line,
             kind: ref.kind,
             target: ref.target,
-            reason: `Heading anchor "#${result.anchor}" not found in ${path.relative(absRoot, result.resolvedFile)}`,
+            reason: `Heading anchor "#${result.anchor}" not found in ${relPosix(result.resolvedFile)}`,
           })
         }
       }

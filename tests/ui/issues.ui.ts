@@ -73,7 +73,7 @@ test.describe('with the default demo open', () => {
     await page.keyboard.up('Space')
     await expect(page.getByRole('group', { name: 'Change status' })).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(row).toContainText('In progress')
+    await expect(row.getByRole('img', { name: 'In progress' })).toBeVisible()
     await expect(row).toBeFocused()
   })
 

@@ -19,6 +19,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Spawned coding-agent telemetry opt-out (`src-tauri/src/tool_privacy.rs`):** added `DISABLE_TELEMETRY=1`, `DISABLE_ERROR_REPORTING=1`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, and `OPENCODE_DISABLE_AUTOUPDATE=1` to `OPT_OUT` so every spawned tool and coding agent runs with telemetry and update pings disabled (documented in `docs-site/guide/privacy.md`)
 - Fixed root-relative doc links in `docs-site/guide/quick-start.md` and `docs-site/guide/software-factories.md` so links resolve cleanly both on GitHub and in VitePress (`src/docsLinks.test.ts`)
 - Updated stale statements in the in-app **Learn** tool facts (`src/lib/toolFacts/tools.ts`) and generated `docs-site/guide/how-the-tools-fit.md`, plus `gitnexus.md`, `integrations.md`, `gas-city.md`, and `privacy.md`, to accurately reflect confirmed two-way issue tracker sync, GitNexus over SSH, Gas City WSL & daily spend guardrails, full Web View SPA transport, and opt-in local agent cost log scanning
+- Fixed rapid dialog close-and-reopen stacking/dismiss races (`Dialog.tsx`, `Popover.tsx`, `Menu.tsx`), Board keyboard focus when navigating straight from the left sidebar (`Board.tsx`), OpenSpec-off gating for agent run cost queries (`useWorkCosts.ts`), and WCAG accessibility issues in onboarding step controls, scrollable hook previews, the project switcher dialog, and inline markdown links
 
 ## [0.6.0] - 2026-12-26
 

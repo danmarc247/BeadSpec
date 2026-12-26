@@ -95,7 +95,7 @@ describe('the guide', () => {
     await click(find('button', 'Switch on the search'))
     expect(asked()).toEqual(['get_cass_status'])
     expect(guide().textContent).toContain('CASS was not found on this computer')
-    expect(guide().textContent).toContain('brew install dicklesworthstone/tap/cass')
+    expect(guide().textContent).toMatch(/brew install dicklesworthstone\/tap\/cass|scoop install dicklesworthstone\/cass/)
     expect(find('button', 'Continue')).toHaveProperty('disabled', true)
   })
 

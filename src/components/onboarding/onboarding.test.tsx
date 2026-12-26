@@ -44,7 +44,7 @@ describe('who sees the setup', () => {
     expect(heading()).toBe('How will you use BeadSpec+?')
     expect(document.activeElement?.tagName).toBe('H1')
     expect(setup()!.querySelectorAll('input:checked')).toHaveLength(0)
-    expect(find('[role=img]', 'Step 1 of 6')).toBeTruthy()
+    expect(find('[role=group]', 'Step 1 of 6')).toBeTruthy()
   })
 
   it.each<[string, AppOptions]>([

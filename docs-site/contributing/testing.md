@@ -100,8 +100,9 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `scenario` | `default`, `no-project`, `first-run` (opens the setup), `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `bd-missing`, `shared-server` (joined with `bd connect`), `shared-server-refused` (without a valid token), `all-closed` (every issue is finished) |
 | `update` | How BeadSpec+ itself is updated: `in-app`, `page`, `command`, `wrong-signature` |
 | `has` | What the project has: `everything`, `no-openspec`, `nothing` (a folder with Git only). Together with `tools`, `openspec`, `gitnexus`, `gascity`, `ruflo` and `tracker=unfinished` it shows each setup page, for example `has=nothing&tools=missing` for Beads |
-| `theme` | `dark`, `oled`, `light`, `cream`, `system` |
+| `theme` | `oled`, `dark`, `light`, `cream`, `system` |
 | `density` | `default`, `compact`, `comfortable` |
+| `advanced` | `on`, `off` (start with Advanced mode off to inspect the focused default sidebar and Settings) |
 | `issues` | Number of extra generated issues, such as `5000` |
 | `runs` | Number of workflow runs with eight steps each, such as `2`. The first one is under way |
 | `changes` | Number of extra generated OpenSpec changes, such as `300` |

@@ -68,7 +68,7 @@ function Progress({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <div role="img" aria-label={`Step ${current} of ${total}`} className="flex gap-1.5">
+      <div role="group" aria-label={`Step ${current} of ${total}`} className="flex gap-1.5">
         {Array.from({ length: total }, (_, i) => {
           const canJump = Boolean(onSelectStep) && i < current - 1
           const title = stepLabels?.[i] ? `${i + 1}. ${stepLabels[i]}` : `Step ${i + 1}`

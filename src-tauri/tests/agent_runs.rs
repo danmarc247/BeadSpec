@@ -492,6 +492,7 @@ async fn stop_agent_run_kills_process_tree_including_grandchild() {
             _ => None,
         })
         .unwrap();
+    assert!(grandchild_pid > 0, "expected positive grandchild pid");
 
     #[cfg(unix)]
     {

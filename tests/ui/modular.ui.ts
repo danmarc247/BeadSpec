@@ -78,7 +78,7 @@ test.describe('Parts of the app and roles', () => {
     await expect(mainNav(page).getByRole('button', { name: 'Gas City', exact: true })).toBeVisible()
 
     // Switching one part says that it differs from the role
-    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
     await dialog.getByRole('switch', { name: 'Gas City', exact: true }).click()
     await expect(dialog.getByText('You changed some of the parts or tabs below.')).toBeVisible()
   })

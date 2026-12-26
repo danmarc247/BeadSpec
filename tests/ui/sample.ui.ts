@@ -68,7 +68,7 @@ test('nothing reaches the own project, and every opening starts anew', async ({ 
   const before = await page.evaluate(() => window.__DEMO__!.calls.length)
   const claim = app(page).getByRole('button', { name: 'Claim', exact: true })
   const openIssue = async () => {
-    await app(page).getByRole('button', { name: 'Ready', exact: true }).click()
+    await app(page).getByRole('navigation', { name: 'Main views' }).getByRole('button', { name: 'Ready', exact: true }).click()
     await app(page).locator('[data-issue-row="harbor-9k2.3"]').click()
   }
   await openIssue()

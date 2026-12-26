@@ -24,7 +24,7 @@ export function useWorkCosts(
   tasks: readonly Pick<Task, 'id' | 'labels'>[] = NO_TASKS,
 ): AggregatedWorkCosts {
   const { settings } = useSettings()
-  const { gascity: gasCityEnabled } = useProjectIntegrations(project)
+  const { gascity: gasCityEnabled, openspec: openspecEnabled } = useProjectIntegrations(project)
 
   const cityContext = useQuery({
     queryKey: ['gas-city', 'context', project],
@@ -69,7 +69,7 @@ export function useWorkCosts(
   const agentRunsQuery = useQuery<AgentRunSummary[]>({
     queryKey: ['work-costs', 'agent-runs', project],
     queryFn: () => unwrap(commands.listAgentRuns(project!, null)),
-    enabled: !!project,
+    enabled: openspecEnabled && !!project,
     staleTime: 30_000,
     retry: false,
   })

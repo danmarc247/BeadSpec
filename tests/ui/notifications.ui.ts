@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { ISSUE, THEMES, expect, issueRow, mainNav, measureContrast, openView, test } from './demo'
 
-const bell = (page: Page) => page.getByRole('button', { name: /^Notifications/ })
+const bell = (page: Page) => page.locator('[data-tour="notifications"]')
 // Live refreshes every five seconds, so the usual five-second limit is too short here.
 test.describe.configure({ timeout: 60_000 })
 const waitForLive = { timeout: 20_000 }

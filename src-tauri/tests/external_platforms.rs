@@ -17,8 +17,11 @@ use std::time::Duration;
 use beadspec_lib::cli::catalogue::{
     catalogue, CliFlagValue, CliMode, CliProgram, CliRequest, CliRisk,
 };
+#[cfg(unix)]
 use beadspec_lib::cli::{Cli, CliEnd, Programs};
+#[cfg(unix)]
 use beadspec_lib::gascity::{GasCity, LocalTools};
+#[cfg(unix)]
 use beadspec_lib::settings::BinaryPaths;
 use beadspec_lib::trackers::sync::{build_sync_args, parse_dry_run_output, TrackerSyncDirection};
 use beadspec_lib::trackers::TrackerKind;

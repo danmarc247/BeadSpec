@@ -244,8 +244,11 @@ test.describe('BeadSpec+ real-UI E2E use cases & promotional recordings', () => 
       await zoomOut(page, 800)
     }
 
-    // Reveal advanced settings and open Environments & Web View.
-    await calmClick(page, settings.getByRole('button', { name: /Show advanced/ }), 800)
+    // Reveal advanced settings if hidden and open Environments & Web View.
+    const showAdvanced = settings.getByRole('button', { name: /Show advanced/ })
+    if (await showAdvanced.isVisible()) {
+      await calmClick(page, showAdvanced, 800)
+    }
     await calmClick(page, settings.getByRole('button', { name: 'Environments & Web View' }), 1400)
     await expect(settings.locator('[data-environment-id="ssh:build-box"]')).toBeVisible()
 

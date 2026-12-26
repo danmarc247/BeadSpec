@@ -5,7 +5,7 @@ for (const theme of THEMES) {
     await page.addInitScript(selected => {
       localStorage.setItem('beadspec:theme', selected)
     }, theme)
-    await openDemo()
+    await openDemo({ advanced: 'off' })
 
     await page.getByRole('button', { name: 'Settings' }).click()
     const settings = page.locator('[data-tour="settings"]')
@@ -51,7 +51,7 @@ for (const theme of THEMES) {
 
 test('Environments & Web View settings layout fits at 720px width', async ({ page, openDemo }) => {
   await page.setViewportSize({ width: 720, height: 800 })
-  await openDemo()
+  await openDemo({ advanced: 'off' })
 
   await page.getByRole('button', { name: 'Settings' }).click()
   const settings = page.locator('[data-tour="settings"]')

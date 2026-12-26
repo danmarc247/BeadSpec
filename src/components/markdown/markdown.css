@@ -82,7 +82,7 @@
 }
 .markdown-table th { font-weight: 600; background: var(--color-surface-hi); }
 
-.markdown :is(a, .markdown-issue) { color: var(--color-accent); }
+.markdown :is(a, .markdown-issue) { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
 .markdown :is(a, .markdown-issue):hover { text-decoration: underline; }
 .markdown-issue-id { font-family: var(--font-mono); font-size: 0.8125rem; }
 

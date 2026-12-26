@@ -28,7 +28,7 @@ const cityTab = (app: FrameLocator, name: string) => app.getByRole('tab', { name
 const ACT: Record<string, (app: FrameLocator) => Promise<void>> = {
   'beads.issue': app => row(app, 'harbor-4fd').click(),
   'beads.waits': app => app.getByRole('tab', { name: /^Dependencies/ }).click(),
-  'beads.ready': app => app.getByRole('button', { name: 'Ready', exact: true }).click(),
+  'beads.ready': app => app.getByRole('navigation', { name: 'Main views' }).getByRole('button', { name: 'Ready', exact: true }).click(),
   'beads.claim': app => app.getByRole('button', { name: 'Claim', exact: true }).click(),
   'beads.comment': async app => {
     await app.getByRole('textbox', { name: 'Add a comment' }).fill('Is the message clear for the clerk?')
@@ -40,7 +40,7 @@ const ACT: Record<string, (app: FrameLocator) => Promise<void>> = {
   },
   'beads.close': app => app.getByRole('button', { name: 'Close', exact: true }).click(),
   'beads.check': async app => {
-    await app.getByRole('button', { name: 'Ready', exact: true }).click()
+    await app.getByRole('navigation', { name: 'Main views' }).getByRole('button', { name: 'Ready', exact: true }).click()
     await row(app, 'harbor-9k2.4').click()
   },
   'openspec.change': app => app.locator('[data-tour-item="add-berth-reservations"]').getByRole('button', { name: 'proposal' }).click(),
@@ -83,7 +83,7 @@ const ACT: Record<string, (app: FrameLocator) => Promise<void>> = {
     await app.getByRole('button', { name: 'Send', exact: true }).click()
   },
   'agents.check': async app => {
-    await app.getByRole('button', { name: 'Ready', exact: true }).click()
+    await app.getByRole('navigation', { name: 'Main views' }).getByRole('button', { name: 'Ready', exact: true }).click()
     await row(app, 'harbor-4fd').click()
   },
   'trackers.read': app => app.getByRole('button', { name: 'Read from Jira' }).click(),

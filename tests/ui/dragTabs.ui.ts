@@ -78,6 +78,8 @@ const edges = (page: Page) => page.locator('.border-dashed.pointer-events-auto')
 test.beforeEach(async ({ openDemo }) => { await openDemo() })
 
 test('a tab dropped on the bar of another pane goes to its end, also after a reload', async ({ page }) => {
+  // Two split panes with two long tabs need enough width to leave free space on the right tab bar.
+  await page.setViewportSize({ width: 1700, height: 720 })
   await openPanes(page, [WRITE, PLAN], [TIDE, WEATHER])
   await drag(page, WRITE, await endOfBar(page, WEATHER))
   const moved = [[PLAN], [TIDE, WEATHER, WRITE]]

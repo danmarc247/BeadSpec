@@ -59,7 +59,8 @@ export function SessionStartHooksPanel() {
         </div>
 
         <p className="text-(--color-fg-subtle)">{current.note}</p>
-        <pre className="overflow-x-auto rounded-md border border-(--color-border) bg-(--color-bg) p-2.5 font-mono text-2xs text-(--color-fg-muted)">
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+        <pre tabIndex={0} className="overflow-x-auto rounded-md border border-(--color-border) bg-(--color-bg) p-2.5 font-mono text-2xs text-(--color-fg-muted)">
           {current.snippet}
         </pre>
       </div>

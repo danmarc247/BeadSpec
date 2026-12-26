@@ -202,7 +202,7 @@ export function Board({ tasks, by, filters, runs, isSearching, showsPanel, panel
   const focusFrame = useRef(0)
   useEffect(() => () => cancelAnimationFrame(focusFrame.current), [])
   const focusCard = (key: string) => {
-    if (document.activeElement?.closest('input:not([type=checkbox]), textarea, select, aside')) return
+    if (document.activeElement?.closest('input:not([type=checkbox]), textarea, select, aside:not([data-sidebar])')) return
     let tries = 10
     const focusNow = () => {
       const card = scroller.current?.querySelector<HTMLElement>(`[data-board-card="${CSS.escape(key)}"] button`)

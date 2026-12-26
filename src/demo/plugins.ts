@@ -11,7 +11,7 @@ export interface DemoSettingsRef {
 
 /** Tauri plugin calls the app makes besides its own commands. Event calls are covered by mockIPC. */
 export function createPluginHandlers(options: DemoOptions, settingsRef?: DemoSettingsRef): RawHandlers {
-  const { sample, project, theme, density, actor, scenario, environments, rufloPart, editor } = options
+  const { sample, project, theme, density, advanced, actor, scenario, environments, rufloPart, editor } = options
   const initialProject = scenario === 'no-project'
     ? null
     : project === 'remote'
@@ -20,6 +20,7 @@ export function createPluginHandlers(options: DemoOptions, settingsRef?: DemoSet
   const initialSettings: Record<string, unknown> = {
     theme,
     density,
+    advancedMode: advanced === 'on',
     actor,
     features: { openspec: true, ruflo: rufloPart === 'on' },
     agentEnvironments: environments === 'on' ? ENVIRONMENT_IDS : [],
