@@ -15,7 +15,7 @@ import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
 import { Status } from '../ui/Status'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 
 const LONG = 1_200
 const ROLES: Record<string, string> = { user: 'Person', human: 'Person', assistant: 'Agent', agent: 'Agent', tool: 'Tool', system: 'System' }

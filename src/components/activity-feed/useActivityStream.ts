@@ -5,7 +5,7 @@ import type { ActivityEvent } from '../../bindings'
 import { onAppEvent } from '../../lib/appEvents'
 import { isSshProject } from '../../lib/projectPath'
 import { useRufloAvailable } from '../memory-browser/useRufloAvailable'
-import { ACTIVITY_LIMIT, activityChannel, appendActivityEvent } from './activityCache'
+import { ACTIVITY_LIMIT, activityChannel, appendActivityEvent } from '../../lib/activityCache'
 
 /** Each check starts Ruflo, which takes about a second of computing time. */
 export const RUFLO_EVENTS_INTERVAL_MS = 30_000

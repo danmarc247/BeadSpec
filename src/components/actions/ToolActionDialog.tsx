@@ -14,7 +14,7 @@ import { TextBox } from '../needs-you/TextBox'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Field, TextInput } from '../ui/Field'
-import { useToastStore } from '../ui/useToast'
+import { useToastStore } from '../../stores/toasts'
 
 type Step<S extends ToolActionDialogRequest['step']> = Extract<ToolActionDialogRequest, { step: S }>
 

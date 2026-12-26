@@ -33,7 +33,7 @@ import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { TaskRowSkeleton } from '../ui/Skeleton'
 import { useTextDraft } from '../../stores/textDrafts'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 
 const iconButtonClass = 'inline-flex h-7 w-7 items-center justify-center rounded-md border border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg)'
 

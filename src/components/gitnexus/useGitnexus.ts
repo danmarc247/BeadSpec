@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { GitnexusAnalyzeProgress, GitnexusStatus } from '../../bindings'
 import { getGitnexusStatus, runGitnexusAnalyze } from '../../ipc'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 import { onAppEvent } from '../../lib/appEvents'
 import { asGitnexusError } from './errors'
 

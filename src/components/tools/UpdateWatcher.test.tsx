@@ -11,7 +11,7 @@ import { useToolUpdatesStore } from '../../stores/toolUpdatesStore'
 import { cleanUp, mockBackend, render } from '../../test/render'
 import { NotificationBell } from '../notifications/NotificationBell'
 import { ToastContainer } from '../ui/Toast'
-import { useToastStore } from '../ui/useToast'
+import { useToastStore } from '../../stores/toasts'
 import { useSettingsWindow } from '../../stores/settingsWindow'
 import { FIRST_LOOK_MS, LOOK_EVERY_MS, UpdateWatcher } from './UpdateWatcher'
 

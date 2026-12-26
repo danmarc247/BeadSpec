@@ -1,5 +1,5 @@
 import type { TopLevelView } from './tabs'
-import type { SettingsPageId } from '../components/settings/pages'
+import type { SettingsPageId } from './settingsPages'
 
 /**
  * Power-user, diagnostics, and low-level plumbing views that stay hidden from the

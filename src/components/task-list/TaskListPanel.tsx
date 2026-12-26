@@ -4,7 +4,7 @@ import { readyNote } from '../../lib/taskView'
 import { useSelectedIds, useSelection } from '../../stores/selection'
 import { areTabsAlone, useWorkspaceStore } from '../../stores/workspace'
 import { onDemand } from '../onDemand'
-import { useShortcut } from '../shortcuts/useShortcut'
+import { useShortcut } from '../../hooks/useShortcut'
 import { IssuesFrame } from './IssuesFrame'
 import { TaskList } from './TaskList'
 

@@ -9,7 +9,7 @@ import { useNotificationStore } from '../../stores/notificationStore'
 import { useSettingsWindow } from '../../stores/settingsWindow'
 import { useToolUpdatesStore } from '../../stores/toolUpdatesStore'
 import { openSettingsPage } from '../settings/SettingsDialog'
-import { useToastStore } from '../ui/useToast'
+import { useToastStore } from '../../stores/toasts'
 
 /** Leaves the first seconds after a start to the project. */
 export const FIRST_LOOK_MS = 5_000

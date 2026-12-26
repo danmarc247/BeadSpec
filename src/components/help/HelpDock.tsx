@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { closeHelp, openHelp, topicPage, useHelpStore } from '../../stores/help'
-import { useShortcut } from '../shortcuts/useShortcut'
+import { useShortcut } from '../../hooks/useShortcut'
 import { useChatSettings } from '../../stores/chatSettings'
 import { useOnboarding } from '../../stores/onboarding'
 import { onDemand } from '../onDemand'

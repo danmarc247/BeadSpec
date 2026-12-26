@@ -5,7 +5,7 @@ import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 
 /** A calm line about the results. Not for problems that need somebody. */
 export function Note({ action, children }: { action?: ReactNode; children: ReactNode }) {

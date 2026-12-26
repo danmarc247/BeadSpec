@@ -1,7 +1,7 @@
-import { createNote, detailOf, headlineOf, isToolNote, mergeNotes, totalOf, type Note, type NoteItem } from '../../lib/notifications/note'
-import type { FinishedItem } from '../../lib/notifications/tracker'
+import { createNote, detailOf, headlineOf, isToolNote, mergeNotes, totalOf, type Note, type NoteItem } from './note'
+import type { FinishedItem } from './tracker'
 import { useNotificationStore } from '../../stores/notificationStore'
-import { useToastStore } from '../ui/useToast'
+import { useToastStore } from '../../stores/toasts'
 
 export interface FinishedNews {
   project: string

@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { clsx } from 'clsx'
-import { useToastStore, type Toast } from './useToast'
+import { useToastStore, type Toast } from '../../stores/toasts'
 import { Button } from './Button'
 import { Icon } from './Icon'
 

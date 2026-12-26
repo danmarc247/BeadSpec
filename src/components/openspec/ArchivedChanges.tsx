@@ -10,7 +10,7 @@ import { useGitViews } from '../../stores/moduleSettings'
 import { HelpLink } from '../help/HelpLink'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 import { Notice, Section } from './parts'
 import { StoreLine } from './PlanningStore'
 

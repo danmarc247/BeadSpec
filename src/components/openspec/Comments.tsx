@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn'
 import { formatRelative } from '../../lib/format/date'
 import { draftId, useSpecDrafts, type DraftTarget } from '../../stores/specDrafts'
 import { Button } from '../ui/Button'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 import type { ReviewActions } from '../../hooks/useSpecReview'
 import { Key, Notice } from './parts'
 

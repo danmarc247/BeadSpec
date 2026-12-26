@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useSetAppState } from '../../../contexts/HashStateContext'
 import { Button } from '../../ui/Button'
 import { Popover } from '../../ui/Popover'
-import { findTerm, type TermId } from '../about/glossary'
+import { findTerm, type TermId } from '../../../lib/help/gasCityGlossary'
 import { PlainButton } from './PlainButton'
 
 /** A Gas City word that explains itself when clicked. */

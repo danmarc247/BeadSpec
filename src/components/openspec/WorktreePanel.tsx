@@ -9,7 +9,7 @@ import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Icon } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 import { Chip, Notice, Section } from './parts'
 
 export const worktreesKey = (project: string, change: string) => ['openspec-worktrees', project, change] as const

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { ActionRequest, ActionUndoOutcome } from '../bindings'
-import { dismissUndoOf, useToastStore, type Toast } from '../components/ui/useToast'
+import { dismissUndoOf, useToastStore, type Toast } from '../stores/toasts'
 import { commands, unwrap } from '../ipc'
 import { toolAction } from '../lib/actions/toolActions'
 import { inTurn } from '../lib/changeRunner'

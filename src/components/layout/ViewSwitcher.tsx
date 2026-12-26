@@ -14,7 +14,7 @@ import { IconButton } from '../ui/IconButton'
 import { Tooltip } from '../ui/Tooltip'
 import { useTabMenu } from './useTabMenu'
 import { useViews } from './useViews'
-import { SIDEBAR_GROUPS, VIEW_ICON, viewSelectionState, type ViewItem } from './viewSelection'
+import { SIDEBAR_GROUPS, VIEW_ICON, viewSelectionState, type ViewItem } from '../../lib/viewSelection'
 
 interface NeedsYouNavButtonProps {
   v: ViewItem

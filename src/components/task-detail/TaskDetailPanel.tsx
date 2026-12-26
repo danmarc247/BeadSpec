@@ -55,7 +55,7 @@ import { ActionMenu } from "../actions/ActionMenu";
 import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/IconButton";
 import { Tabs } from "../ui/Tabs";
-import { useToast } from "../ui/useToast";
+import { useToast } from "../../stores/toasts";
 
 const DependencyGraphTab = onDemand(async () => (await import("./DependencyGraphTab")).DependencyGraphTab);
 

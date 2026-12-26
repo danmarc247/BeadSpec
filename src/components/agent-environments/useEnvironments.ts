@@ -6,7 +6,7 @@ import { commands, findAgentApps, openInAgentApp } from '../../ipc'
 import type { OpenAction } from '../../lib/agentEnvironments/open'
 import type { AgentApp } from '../../bindings'
 import { errorMessage } from '../../lib/errorMessage'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 
 /** Which environments are switched on. All are off at first. */
 export function useEnvironmentSwitches() {

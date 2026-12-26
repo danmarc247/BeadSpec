@@ -3,7 +3,7 @@ import type { BeadLink } from '../../../bindings'
 import { useOpenTask } from '../../../hooks/useOpenTask'
 import { useActiveProject } from '../../../hooks/useProject'
 import { useSwitchProject } from '../../../hooks/useSwitchProject'
-import { useToast } from '../../ui/useToast'
+import { useToast } from '../../../stores/toasts'
 import { useCity } from './cityContext'
 
 /** Opens projects and beads of a city. A bead lives in one rig, so opening it may switch projects. */

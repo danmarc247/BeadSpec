@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { Section } from '../../ui/Section'
 import { Stack } from '../../ui/Stack'
-import { useToast } from '../../ui/useToast'
+import { useToast } from '../../../stores/toasts'
 import { EXAMPLE } from './example'
 import { MapDiagram } from './MapDiagram'
 

@@ -35,7 +35,7 @@ import { useViews } from '../layout/useViews'
 import { openSettingsDialog } from '../settings/SettingsDialog'
 import { showSettings } from '../../stores/settingsWindow'
 import { useViewTopic } from '../help/useHelp'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 import { useCurrentIssue } from './uiState'
 
 /** Views that show issues in tabs. Only there an action can be about the open or ticked issues. */

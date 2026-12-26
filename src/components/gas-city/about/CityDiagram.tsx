@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Flow } from '../../explainer/Flow'
 import { DiagramArrow, DiagramBox, DiagramCaption, DiagramPart, DiagramStep } from '../../explainer/parts'
 import type { IconName } from '../../ui/Icon'
-import { findTerm, type TermId } from './glossary'
+import { findTerm, type TermId } from '../../../lib/help/gasCityGlossary'
 
 const PARTS: Partial<Record<TermId, IconName>> = {
   supervisor: 'ServerCog',

@@ -2,7 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useFeatureFlag } from '../contexts/SettingsContext'
 import { useAppStateValue } from '../contexts/HashStateContext'
-import { useShortcut } from '../components/shortcuts/useShortcut'
+import { useShortcut } from './useShortcut'
 import { useBoard } from '../stores/board'
 import { activeTabId, areTabsAlone, useWorkspaceStore } from '../stores/workspace'
 import { findLeaf, isOpenSpecTab } from '../utils/paneTree'

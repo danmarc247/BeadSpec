@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CITY_TABS } from '../../components/gas-city/tabs'
-import { ALL_VIEWS } from '../../components/layout/viewSelection'
+import { ALL_VIEWS } from '../viewSelection'
 import { ENVIRONMENTS } from '../agentEnvironments/facts'
 import { openAction } from '../agentEnvironments/open'
 import { guideLink } from '../guideLink'

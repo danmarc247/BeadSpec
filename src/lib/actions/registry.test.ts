@@ -1,6 +1,6 @@
-import * as icons from '../../components/ui/icons'
+import * as icons from '../icons'
 import { describe, expect, it, vi } from 'vitest'
-import { ALL_VIEWS } from '../../components/layout/viewSelection'
+import { ALL_VIEWS } from '../viewSelection'
 import { SHORTCUTS } from '../shortcuts'
 import type { IssueInfo } from '../issueChanges'
 import {

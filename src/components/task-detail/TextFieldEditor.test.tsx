@@ -8,7 +8,7 @@ import { draftKey, editDraft, getDraft, saveDraft, SAVED_NOTE_MS, startDraft, us
 import { detailOf, HARBOR } from '../../test/app'
 import { blur, button, cleanupApps, click, findButton, mockCommands, press, renderApp, settle, textarea, type } from '../../test/renderApp'
 import { useProjectStore } from '../../hooks/useProject'
-import { useToastStore } from '../ui/useToast'
+import { useToastStore } from '../../stores/toasts'
 import { TextFieldEditor } from './TextFieldEditor'
 
 const PROJECT = '/repo'

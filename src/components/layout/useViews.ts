@@ -9,7 +9,7 @@ import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useSessionSearchStore } from '../../stores/sessionSearch'
 import { hasDocumentTab, useWorkspaceStore } from '../../stores/workspace'
 import { useRufloAvailable } from '../memory-browser/useRufloAvailable'
-import { chooseViews, getAvailableViews, type ChosenViews, type ViewContext } from './viewSelection'
+import { chooseViews, getAvailableViews, type ChosenViews, type ViewContext } from '../../lib/viewSelection'
 
 /** The views on offer, and the one to show: never one whose part is off. */
 export function useViews(): ChosenViews {

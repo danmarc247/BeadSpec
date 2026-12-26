@@ -3,7 +3,7 @@ import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanUp, mockBackend, render } from '../../../test/render'
 import { ToastContainer } from '../Toast'
-import { TOAST_EXIT_MS, useToastStore } from '../useToast'
+import { TOAST_EXIT_MS, useToastStore } from '../../../stores/toasts'
 
 const region = () => document.querySelector<HTMLElement>('[role=status]')!
 const toasts = () => [...document.querySelectorAll<HTMLElement>('[data-toast]')]

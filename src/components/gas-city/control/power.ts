@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { create } from 'zustand'
 import { commands, unwrap } from '../../../ipc'
 import { errorMessage } from '../../../lib/errorMessage'
-import { useToastStore } from '../../ui/useToast'
+import { useToastStore } from '../../../stores/toasts'
 import { GAS_CITY_KEY } from '../useGasCity'
 
 interface Power { on: boolean; error: string | null }

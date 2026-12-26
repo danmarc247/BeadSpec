@@ -1,6 +1,6 @@
 import { SETTINGS_INDEX } from './settingsIndex'
-import type { IconName } from '../../components/ui/Icon'
-import { ALL_VIEWS, viewSelectionState, type TopLevelView } from '../../components/layout/viewSelection'
+import type { IconName } from '../icons'
+import { ALL_VIEWS, viewSelectionState, type TopLevelView } from '../viewSelection'
 import { isSample } from '../learn/sample'
 import type { AppHashState } from '../hashState'
 import type { Action, Audience, SimpleAction } from './types'

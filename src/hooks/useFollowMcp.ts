@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { FocusRequest, FocusTarget, FocusView } from '../bindings'
-import { useToast } from '../components/ui/useToast'
+import { useToast } from '../stores/toasts'
 import { useSettings } from '../contexts/SettingsContext'
 import { useSetAppState } from '../contexts/HashStateContext'
 import { onAppEvent } from '../lib/appEvents'

@@ -4,7 +4,7 @@ import type { CitySummary, PackCatalogue, PackImport, PackLookup, PackRef } from
 import { useSetAppState } from '../../../contexts/HashStateContext'
 import { commands, unwrap } from '../../../ipc'
 import { errorMessage } from '../../../lib/errorMessage'
-import { useToast } from '../../ui/useToast'
+import { useToast } from '../../../stores/toasts'
 import { GAS_CITY_KEY } from '../useGasCity'
 import { newestRef, packKey } from './packModel'
 

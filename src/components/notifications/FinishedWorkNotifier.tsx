@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useFinishedWork } from '../../hooks/useFinishedWork'
 import { useActiveProject, useHasBeads, useProjectStore } from '../../hooks/useProject'
-import { deliver, withdrawMessage, type FinishedNews } from './finishedMessages'
+import { deliver, withdrawMessage, type FinishedNews } from '../../lib/notifications/finishedMessages'
 import { useOpenNoteItem } from './useOpenNoteItem'
 import { useHasPlans } from './useHasPlans'
 

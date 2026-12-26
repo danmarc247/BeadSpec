@@ -1,7 +1,7 @@
 import { showSettings, useSettingsWindow } from '../../stores/settingsWindow'
 import { onDemand } from '../onDemand'
-import { useShortcut } from '../shortcuts/useShortcut'
-import { SETTINGS_PAGES, type SettingsPageId } from './pages'
+import { useShortcut } from '../../hooks/useShortcut'
+import { SETTINGS_PAGES, type SettingsPageId } from '../../lib/settingsPages'
 
 const SettingsWindow = onDemand(async () => (await import('./SettingsWindow')).SettingsWindow,
   { useWanted: () => useSettingsWindow(state => state.page !== null) })

@@ -16,7 +16,7 @@ import type { NeedItem } from '../../lib/needs-you/items'
 import { setRunningWrite, useNeedWrites, type RunningWrite } from '../../stores/needWrites'
 import { useNeedsYouMemory } from '../../stores/needsYouMemory'
 import { useTextDrafts } from '../../stores/textDrafts'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 
 /** `answer` is also the name under which earlier versions kept unsent answers. */
 export const draftKey = (project: string, id: string) => `answer\n${project}\n${id}`

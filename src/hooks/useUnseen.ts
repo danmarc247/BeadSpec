@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { UnseenIssue, UnseenIssues, UnseenPlan } from '../bindings'
-import { useToast } from '../components/ui/useToast'
+import { useToast } from '../stores/toasts'
 import { useFeatureFlag } from '../contexts/SettingsContext'
 import { commands, unwrap } from '../ipc'
 import { errorMessage } from '../lib/errorMessage'

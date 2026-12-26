@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { useShortcut } from '../components/shortcuts/useShortcut'
+import { useShortcut } from './useShortcut'
 import { nextStep, prevStep, DEFAULT_ZOOM } from '../stores/zoomStore'
 import { isWebCompanionBrowser } from '../lib/ipcTransport'
 import { useSettings } from '../contexts/SettingsContext'

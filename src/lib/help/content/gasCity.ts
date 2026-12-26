@@ -1,5 +1,5 @@
 // Own words, checked against `gc` 1.5.3. Gas City is under the MIT licence; nothing is copied from it.
-import { GLOSSARY } from '../../../components/gas-city/about/glossary'
+import { GLOSSARY } from '../gasCityGlossary'
 import { guideLink } from '../../guideLink'
 import { aboutTool, toolFacts } from '../../toolFacts'
 import type { HelpTerm, ProductHelp } from '../types'

@@ -1,7 +1,7 @@
-import { isAdvancedView } from '../../lib/advancedMode'
-import { tabKey, type TabKey, type TopLevelView } from '../../lib/tabs'
-import type { WorkspaceRole } from '../../stores/moduleSettings'
-import type { IconName } from '../ui/Icon'
+import { isAdvancedView } from './advancedMode'
+import { tabKey, type TabKey, type TopLevelView } from './tabs'
+import type { WorkspaceRole } from '../stores/moduleSettings'
+import type { IconName } from './icons'
 
 export type { TopLevelView }
 

@@ -1,4 +1,4 @@
-import type { IconName } from '../ui/Icon'
+import type { IconName } from './icons'
 
 export interface SettingsPage {
   title: string

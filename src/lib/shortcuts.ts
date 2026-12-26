@@ -1,6 +1,6 @@
 /**
  * Every keyboard shortcut in the main window. The shortcut list, the tooltips and
- * the key handling (components/shortcuts/useShortcut) all read this table.
+ * the key handling (hooks/useShortcut) all read this table.
  */
 export interface ShortcutDef {
   group: 'Navigation' | 'Issues' | 'Tabs and panes' | 'App'

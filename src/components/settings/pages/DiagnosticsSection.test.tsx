@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { useToastStore } from '../../ui/useToast'
+import { useToastStore } from '../../../stores/toasts'
 import { cleanUp, click, find, mockBackend, render, wait } from '../../../test/render'
 import { DiagnosticsSection } from './DiagnosticsSection'
 

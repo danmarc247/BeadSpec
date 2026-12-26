@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ImportChoices, ImportIssue, ImportPreview, ImportTask } from '../../../bindings'
-import { useToastStore } from '../../ui/useToast'
+import { useToastStore } from '../../../stores/toasts'
 import { useProjectStore } from '../../../hooks/useProject'
 import { useChangeHistory } from '../../../stores/changeHistory'
 import { button, cleanupApps, click, mockCommands, renderApp, settle } from '../../../test/renderApp'

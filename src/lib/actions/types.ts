@@ -1,8 +1,8 @@
 import type { AppHashState } from '../hashState'
 import type { IssueInfo } from '../issueChanges'
 import type { ShortcutId } from '../shortcuts'
-import type { IconName } from '../../components/ui/Icon'
-import type { ViewItem } from '../../components/layout/viewSelection'
+import type { IconName } from '../icons'
+import type { ViewItem } from '../viewSelection'
 import type { IssueChange } from '../../bindings'
 import type { ProjectRef } from '../../stores/changeHistory'
 

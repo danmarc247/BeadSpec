@@ -7,7 +7,7 @@ import { FIELD_LABELS, storedValue, type IssueField } from '../../lib/issueField
 import {
   draftKey, editDraft, getDraft, isConflict, isDirty, restoreDraft, saveDraft, setDraft, startDraft, useFieldDrafts, type FieldDraft,
 } from '../../stores/fieldDrafts'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 
 export interface FieldEditing {
   /** Null while the field is only shown. */

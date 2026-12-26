@@ -3,9 +3,9 @@ import { HEALTH_TABS, ISSUE_TABS, afterHiding, healthTabs, isLastOf, shownTabs, 
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useWorkspaceStore } from '../../stores/workspace'
-import { useToastStore } from '../ui/useToast'
+import { useToastStore } from '../../stores/toasts'
 import { useViews } from './useViews'
-import { ALL_VIEWS, viewSelectionState } from './viewSelection'
+import { ALL_VIEWS, viewSelectionState } from '../../lib/viewSelection'
 
 /** The tab of Health to show. A hidden one is shown when a link asks for it, but none whose part is off. */
 function openHealthTab(requested: HealthTab | undefined, hidden: readonly TabKey[], tabs: ReturnType<typeof healthTabs>): HealthTab {

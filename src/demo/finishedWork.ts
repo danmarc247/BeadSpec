@@ -1,6 +1,6 @@
 import { emit } from '@tauri-apps/api/event'
 import type { ActivityEvent } from '../bindings'
-import { activityChannel } from '../components/activity-feed/activityCache'
+import { activityChannel } from '../lib/activityCache'
 import { createNote, type Note } from '../lib/notifications/note'
 import type { FinishedItem } from '../lib/notifications/tracker'
 import { useLiveModeStore } from '../stores/liveModeStore'

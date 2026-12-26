@@ -12,7 +12,7 @@ import { dayAfter } from '../../lib/issueChanges'
 import { useChangeHistory } from '../../stores/changeHistory'
 import { useFieldDrafts } from '../../stores/fieldDrafts'
 import { blur, button, cleanupApps, click, findButton, mockCommands, press, renderApp, settle, textarea, type } from '../../test/renderApp'
-import { useToastStore } from '../ui/useToast'
+import { useToastStore } from '../../stores/toasts'
 import { IssueBody } from './IssueBody'
 
 const PROJECT = '/repo'

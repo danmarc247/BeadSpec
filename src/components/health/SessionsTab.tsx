@@ -20,7 +20,7 @@ import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { TaskRowSkeleton } from '../ui/Skeleton'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 import { sessionFilters } from './healthFilters'
 import { RawOutput } from './RawOutput'
 

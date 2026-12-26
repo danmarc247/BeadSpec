@@ -8,7 +8,7 @@ import { Icon, type IconName } from '../../ui/Icon'
 import { CitySkyline, type SkylineBuilding } from '../shared/CitySkyline'
 import { SearchField } from '../shared/SearchField'
 import { CityDiagram } from './CityDiagram'
-import { GLOSSARY, searchGlossary } from './glossary'
+import { GLOSSARY, searchGlossary } from '../../../lib/help/gasCityGlossary'
 
 const DOCS_URL = 'https://docs.gascity.com'
 const SOURCE_URL = 'https://github.com/gastownhall/gascity'

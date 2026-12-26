@@ -4,7 +4,7 @@ import type { CityProviders, SessionRow } from '../../../bindings'
 import { useProjectStore } from '../../../hooks/useProject'
 import { button, cleanupApps, click, field, findButton, pick, type } from '../../../test/renderApp'
 import { showCity } from '../../../test/showCity'
-import { useToastStore } from '../../ui/useToast'
+import { useToastStore } from '../../../stores/toasts'
 import running from '../fixtures/running.json'
 
 const CITY = '/work/demo-city'

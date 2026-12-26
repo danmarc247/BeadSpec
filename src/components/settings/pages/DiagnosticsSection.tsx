@@ -3,7 +3,7 @@ import type { DiagnosticsReport } from '../../../bindings'
 import { commands } from '../../../ipc'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
-import { useToast } from '../../ui/useToast'
+import { useToast } from '../../../stores/toasts'
 import { SettingRow, SettingsGroup } from '../parts'
 
 function formatReport(report: DiagnosticsReport): string {

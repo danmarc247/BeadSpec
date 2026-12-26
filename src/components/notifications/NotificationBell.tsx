@@ -10,7 +10,7 @@ import { onDemand } from '../onDemand'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { Popover } from '../ui/Popover'
-import { withdrawMessage } from './finishedMessages'
+import { withdrawMessage } from '../../lib/notifications/finishedMessages'
 
 const NO_NOTES: AnyNote[] = []
 const NotificationPanel = onDemand(async () => (await import('./NotificationPanel')).NotificationPanel)

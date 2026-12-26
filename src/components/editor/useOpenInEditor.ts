@@ -3,7 +3,7 @@ import { useSettings } from '../../contexts/SettingsContext'
 import { commands } from '../../ipc'
 import { isComplete } from '../../lib/editorChoice'
 import { askForEditor } from '../../stores/editorChooser'
-import { useToastStore } from '../ui/useToast'
+import { useToastStore } from '../../stores/toasts'
 
 /** Opens the file. When that fails, the message offers its path, if it may be opened at all. */
 export async function openInEditor(editor: EditorChoice, file: EditorFile): Promise<void> {

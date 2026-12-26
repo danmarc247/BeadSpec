@@ -38,7 +38,7 @@ describe('motion polish contract', () => {
   it('animates command palette and toast entrance and exit', () => {
     const commandPalette = read('src/components/CommandPalette.tsx')
     const toast = read('src/components/ui/Toast.tsx')
-    const useToast = read('src/components/ui/useToast.ts')
+    const useToast = read('src/stores/toasts.ts')
 
     // The shared dialog brings the animation.
     expect(commandPalette).toContain('<Dialog.Content')

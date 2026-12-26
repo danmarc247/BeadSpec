@@ -94,9 +94,11 @@ Key layers:
 | Styling | Tailwind CSS 4 | `src/` |
 | Markdown | `react-markdown` | `src/components/markdown/` |
 | Graphs | React Flow | `src/components/` |
-| Keyboard shortcuts | Table in `src/lib/shortcuts.ts`, used through `useShortcut` | `src/components/shortcuts/` |
+| Keyboard shortcuts | Table in `src/lib/shortcuts.ts`, used through `useShortcut` | `src/hooks/useShortcut.ts` |
 
 **IPC rule**: never call raw `invoke()` strings. Always use the typed wrappers from `src/bindings.ts`. After changing any Tauri command signature, run `bun run gen-bindings`.
+
+**Import rule**: `src/lib`, `src/stores`, `src/hooks`, `src/contexts` and `src/utils` do not import from `src/components`. Move what both need into one of these folders. `src/test/layers.test.ts` checks this.
 
 **Multi-project**: each project path has its own Beads connection. There is no global one.
 

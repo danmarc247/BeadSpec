@@ -2,7 +2,7 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import type { Basis, Claim, SourceLink, Support, TopicId } from '../../lib/agentEnvironments/types'
 import { TOPICS } from '../../lib/agentEnvironments/types'
 import { Icon, type IconName } from '../ui/Icon'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 
 const SUPPORT: Record<Support, { label: string; icon: IconName; className: string }> = {
   works: { label: 'Works', icon: 'CircleCheck', className: 'text-(--color-success)' },

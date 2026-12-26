@@ -1,4 +1,4 @@
-import type { ActivityEvent } from '../../bindings'
+import type { ActivityEvent } from '../bindings'
 
 /** Events the feed keeps. The desktop side never returns more in one call. */
 export const ACTIVITY_LIMIT = 1000

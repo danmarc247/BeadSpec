@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { SHORTCUTS, isMac, matchesCombo, type ShortcutDef, type ShortcutId } from '../../lib/shortcuts'
+import { SHORTCUTS, isMac, matchesCombo, type ShortcutDef, type ShortcutId } from '../lib/shortcuts'
 
 const FIELDS = 'input:not([type=checkbox],[type=radio],[type=button],[type=range]), textarea, select, [contenteditable=""], [contenteditable=true]'
 const CONTROLS = 'button, a[href], summary, [role=button], [role=tab], [role=switch], [role=menuitem]'

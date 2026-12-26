@@ -18,7 +18,7 @@ import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Field, TextInput } from '../ui/Field'
 import { Icon } from '../ui/Icon'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 
 /** Shows a change before it is made, its progress, and the result of every issue that needs attention. */
 export function ChangeDialog() {

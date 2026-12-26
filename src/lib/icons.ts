@@ -178,3 +178,6 @@ export {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
+
+/** The name of an icon above. */
+export type IconName = keyof typeof import('./icons')

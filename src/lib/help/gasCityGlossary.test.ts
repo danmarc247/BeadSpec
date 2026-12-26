@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { GLOSSARY, searchGlossary } from './glossary'
+import { GLOSSARY, searchGlossary } from './gasCityGlossary'
 
 it('finds terms by name, by other words and by meaning', () => {
   expect(searchGlossary('')).toHaveLength(GLOSSARY.length)

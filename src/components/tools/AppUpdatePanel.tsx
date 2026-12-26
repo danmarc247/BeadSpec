@@ -7,7 +7,7 @@ import { unsavedTexts, type UnsavedText } from '../../lib/unsavedTexts'
 import { cancelDownload, installDownload, useAppUpdate } from '../../stores/appUpdate'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
-import { useToastStore } from '../ui/useToast'
+import { useToastStore } from '../../stores/toasts'
 
 /** How often the lists of open texts and running work are read while the install button is there. */
 const LOOK_AGAIN_MS = 1_000

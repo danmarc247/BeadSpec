@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ActivityEvent, ChangeSummariesResponse, ProgressOverview, TasksResponse } from '../bindings'
-import { activityChannel } from '../components/activity-feed/activityCache'
+import { activityChannel } from '../lib/activityCache'
 import { onAppEvent } from '../lib/appEvents'
 import { ownActions } from '../lib/notifications/ownActions'
 import {
   createFinishedTracker, plansFromProgress, plansFromSummaries, type FinishedItem, type PlanSnapshotEntry,
 } from '../lib/notifications/tracker'
-import type { FinishedNews } from '../components/notifications/finishedMessages'
+import type { FinishedNews } from '../lib/notifications/finishedMessages'
 import { useLiveModeStore } from '../stores/liveModeStore'
 import { usePlanRefresh } from './usePlanRefresh'
 

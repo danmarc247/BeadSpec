@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { ActivityEvent } from '../../bindings'
+import type { ActivityEvent } from '../bindings'
 import { ACTIVITY_LIMIT, appendActivityEvent, activityChannel } from './activityCache'
 const event = (id: string): ActivityEvent => ({ id, ts: '2026-10-04T00:00:00Z', kind: 'create', source: 'beads', summary: id, detail: '{}', correlation_id: null })
 it('uses distinct workspace channels and keeps replayed events unique within the cache bound', () => {

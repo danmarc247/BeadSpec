@@ -7,7 +7,7 @@ import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { TextInput } from '../ui/Field'
 import { Icon } from '../ui/Icon'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 
 const manifest = rawManifest as CreditsManifest
 

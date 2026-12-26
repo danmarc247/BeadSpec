@@ -10,7 +10,7 @@ import { Popover } from '../ui/Popover'
 import { LiveModeToggle } from './LiveModeToggle'
 import { RefreshButton } from './RefreshButton'
 import { useViews } from './useViews'
-import { VIEW_ICON, viewSelectionState, type TopLevelView } from './viewSelection'
+import { VIEW_ICON, viewSelectionState, type TopLevelView } from '../../lib/viewSelection'
 
 const PRIMARY_ORDER: TopLevelView[] = ['needs-you', 'all', 'board', 'progress', 'changes', 'gascity']
 

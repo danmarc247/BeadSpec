@@ -4,7 +4,7 @@ import { useActiveProject } from '../../hooks/useProject'
 import { OpenInEditor } from '../editor/OpenInEditor'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 
 const BUTTON_CLASS = 'inline-flex h-7 w-7 items-center justify-center rounded-md text-(--color-fg-subtle) hover:bg-(--color-surface-hi) hover:text-(--color-fg)'
 

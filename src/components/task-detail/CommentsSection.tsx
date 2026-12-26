@@ -9,7 +9,7 @@ import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { formatAbsolute } from '../../lib/format/date'
 import { formatCombo, isMac } from '../../lib/shortcuts'
 import { useTextDraft } from '../../stores/textDrafts'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 

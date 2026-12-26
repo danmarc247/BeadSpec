@@ -14,7 +14,7 @@ import { activeTabId, areTabsAlone, useWorkspaceStore } from '../../stores/works
 import { useSelectedIds, useSelection } from '../../stores/selection'
 import { ActionMenu } from '../actions/ActionMenu'
 import { useCurrentIssue } from '../actions/uiState'
-import { useShortcut } from '../shortcuts/useShortcut'
+import { useShortcut } from '../../hooks/useShortcut'
 import { TaskListItem } from './TaskListItem'
 import { RunRow } from './RunRow'
 import { SelectBox } from './SelectBox'

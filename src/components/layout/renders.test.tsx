@@ -44,7 +44,7 @@ describe('what renders again', () => {
 
   it('a message leaves the rest of the window alone', async () => {
     await renderApp()
-    const { useToastStore } = await import('../ui/useToast')
+    const { useToastStore } = await import('../../stores/toasts')
     const counts = await rendersDuring(() => act(async () => { useToastStore.getState().add({ message: 'Saved' }) }))
     expect(document.body.textContent).toContain('Saved')
     expect(Object.keys(counts).filter(name => ['TaskListPanel', 'TaskListItem', 'LeafPane', 'TopBar', 'ProjectSwitcher', 'ActionKeys'].includes(name))).toEqual([])

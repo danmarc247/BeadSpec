@@ -8,7 +8,7 @@ import { MarkdownView } from '../markdown/MarkdownView'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 import { AppUpdatePanel } from './AppUpdatePanel'
 
 /** What happens next, in one sentence. */

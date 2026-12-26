@@ -1,7 +1,7 @@
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 
 /** Opens a page of the tracker in the browser. Null as long as its address is not known. */
 export function OpenPage({ url, children, size }: { url: string | null; children: string; size?: 'sm' }) {

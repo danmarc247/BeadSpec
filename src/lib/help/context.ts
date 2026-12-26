@@ -1,4 +1,4 @@
-import type { TopLevelView } from '../../components/layout/viewSelection'
+import type { TopLevelView } from '../viewSelection'
 import type { AppHashState } from '../hashState'
 import { findTopicMeta, type TopicId } from './meta'
 import type { HelpAudience } from './types'

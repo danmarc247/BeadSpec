@@ -1,5 +1,5 @@
 import { TOOL_ACTIONS, type ActionInfo } from '../../bindings'
-import type { IconName } from '../../components/ui/Icon'
+import type { IconName } from '../icons'
 import type { ActionContext, ModuleId, RiskLevel, SimpleAction } from './types'
 
 const CATALOGUE: readonly ActionInfo[] = TOOL_ACTIONS as unknown as readonly ActionInfo[]

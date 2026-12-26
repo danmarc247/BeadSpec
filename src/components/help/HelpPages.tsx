@@ -20,7 +20,7 @@ import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Kbd } from '../ui/Kbd'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 import { MODULE_NAMES, useHelpModules } from './useHelp'
 
 const KIND_TITLES: { kind: HelpTopic['kind']; title: string }[] = [

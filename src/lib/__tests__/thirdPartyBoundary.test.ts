@@ -36,7 +36,7 @@ const ISOLATED_PACKAGES: ReadonlyArray<{
   {
     pattern: /from\s+['"]lucide-react['"]/,
     label: 'lucide-react',
-    allowed: ['components/ui/icons.ts', 'components/ui/Icon.tsx'],
+    allowed: ['lib/icons.ts', 'components/ui/Icon.tsx'],
   },
   {
     pattern: /from\s+['"]@dnd-kit\/(?:core|sortable|utilities)['"]/,

@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRunningCommands } from '../lib/runningCommands'
-import { useToastStore } from './ui/useToast'
+import { useToastStore } from '../stores/toasts'
 import { useTauriSync } from '../hooks/useTauriSync'
 import { useLiveRefresh } from '../hooks/useLiveRefresh'
 import { useActiveProject } from '../hooks/useProject'

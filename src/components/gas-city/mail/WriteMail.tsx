@@ -7,7 +7,7 @@ import { TextBox } from '../../needs-you/TextBox'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { Field, TextInput } from '../../ui/Field'
-import { useToast } from '../../ui/useToast'
+import { useToast } from '../../../stores/toasts'
 import { useCity } from '../shared/cityContext'
 import { GAS_CITY_KEY, useAgents } from '../useGasCity'
 

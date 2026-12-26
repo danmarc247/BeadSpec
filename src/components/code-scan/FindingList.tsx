@@ -9,7 +9,7 @@ import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { PriorityChip } from '../ui/PriorityChip'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 import { countText } from '../filters/countText'
 import { LEVELS, scanFilters } from './scanFilters'
 

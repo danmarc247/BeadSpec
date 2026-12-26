@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { IssueChange } from '../bindings'
-import { dismissUndoOf, useToast } from '../components/ui/useToast'
+import { dismissUndoOf, useToast } from '../stores/toasts'
 import { runChange, showValues, undoChange } from '../lib/changeRunner'
 import { errorMessage } from '../lib/errorMessage'
 import { undoImport } from '../lib/importRunner'

@@ -14,7 +14,7 @@ import { errorMessage } from '../../lib/errorMessage'
 import { STATUS_PALETTE } from '../../lib/palettes'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
-import { useToast } from '../ui/useToast'
+import { useToast } from '../../stores/toasts'
 
 interface TaskMappingPanelProps {
   changeSlug: string

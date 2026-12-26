@@ -1,6 +1,6 @@
 import type { AppHashState } from '../hashState'
 import type { IssueTab } from '../../stores/workspace'
-import type { SettingsPageId } from '../../components/settings/pages'
+import type { SettingsPageId } from '../settingsPages'
 import type { WorkspaceRole } from '../../stores/moduleSettings'
 import type { AppSettings } from '../../stores/settingsStore'
 import { docTabId, epicTabId } from '../../utils/paneTree'
