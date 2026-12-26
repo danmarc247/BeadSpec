@@ -3,7 +3,8 @@ import { act } from 'react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLiveModeStore } from '../stores/liveModeStore'
-import { cleanUp, render, unmount } from '../test/render'
+import { showValues } from '../lib/changeRunner'
+import { cleanUp, mockBackend, render, unmount } from '../test/render'
 import { useLiveRefresh } from './useLiveRefresh'
 
 const PROJECT = '/projects/harbor'
@@ -339,6 +340,67 @@ describe('useLiveRefresh', () => {
     expect(tasksSpy).toHaveBeenCalledTimes(3)
 
     pending.resolve?.('done')
+  })
+
+  describe('with a backend that knows the revision', () => {
+    const list = (revision: number, title = 'Berth') => ({ tasks: [{ id: 'x', title }], total_count: 1, revision })
+    let revision: number
+    const tasksSpy = vi.fn(async () => list(revision))
+    const changesSpy = vi.fn(async () => ['change-1'])
+    const readySpy = vi.fn(async () => ['x'])
+
+    function Observers() {
+      useLiveRefresh(PROJECT)
+      useQuery({ queryKey: ['tasks', PROJECT], queryFn: tasksSpy })
+      useQuery({ queryKey: ['ready', PROJECT], queryFn: readySpy })
+      useQuery({ queryKey: ['openspec-changes', PROJECT], queryFn: changesSpy })
+      return null
+    }
+    const round = () => act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
+    const readsOf = async (spy: typeof tasksSpy | typeof changesSpy | typeof readySpy, during: () => Promise<void>) => {
+      const before = spy.mock.calls.length
+      await during()
+      return spy.mock.calls.length - before
+    }
+
+    beforeEach(async () => {
+      revision = 3
+      mockBackend({ handlers: { get_issue_revision: () => revision } })
+      useLiveModeStore.getState().setEnabled(true)
+      await renderWithClient(client, <Observers />)
+      await round()
+    })
+
+    it('leaves the issue list alone while nothing changed, and refreshes what depends on time or files', async () => {
+      expect(await readsOf(tasksSpy, round)).toBe(0)
+      expect(await readsOf(changesSpy, round)).toBe(1)
+      expect(await readsOf(readySpy, round)).toBe(1)
+      expect(useLiveModeStore.getState().lastSyncedAt).toBe(Date.now())
+    })
+
+    it('loads the list when the revision moved', async () => {
+      revision = 4
+      expect(await readsOf(tasksSpy, round)).toBe(1)
+      expect(await readsOf(tasksSpy, round)).toBe(0)
+    })
+
+    it('loads the list again when the last load failed or is outdated', async () => {
+      tasksSpy.mockRejectedValueOnce(new Error('offline'))
+      revision = 4
+      await round()
+      expect(client.getQueryState(['tasks', PROJECT])?.status).toBe('error')
+      expect(await readsOf(tasksSpy, round)).toBe(1)
+
+      await client.invalidateQueries({ queryKey: ['tasks', PROJECT], refetchType: 'none' })
+      expect(await readsOf(tasksSpy, round)).toBe(1)
+    })
+
+    it('loads the list again after values were shown that the backend may not have', async () => {
+      await act(() => showValues(client, PROJECT, [{ id: 'x', title: 'Not saved' }]))
+      expect(client.getQueryData(['tasks', PROJECT])).toMatchObject({ tasks: [{ title: 'Not saved' }] })
+      expect(await readsOf(tasksSpy, round)).toBe(1)
+      expect(client.getQueryData(['tasks', PROJECT])).toEqual(list(3))
+    })
   })
 
   it('clears isPausedHidden when unmounted while hidden', async () => {

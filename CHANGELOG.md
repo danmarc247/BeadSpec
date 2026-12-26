@@ -10,6 +10,8 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - Removed **Choose how work is done**. It reported success but added no files and started no workflow. Choose a formula in **Send to Gas City** or in the **Formulas** tab instead
 - **Costs** and **Progress** count only the Gas City runs of the open project, not those of the whole city, and open archived changes
 - The result of a Dolt pull or push stays with its project when you switch to another one
+- When many issues change at once, the lists follow within about a second instead of standing still until it is over
+- **Live** loads the issue list only when an issue changed, which saves work in large projects
 - **Expand sidebar** works in windows between 800 and 1023 pixels wide, and no longer changes the sidebar of wide windows
 
 ## [0.6.1] - 2026-12-26

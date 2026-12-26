@@ -45,6 +45,8 @@ let plans: ChangeSummary[]
 let calls: string[]
 let client: QueryClient
 let isOffline = false
+/** Set when the backend can tell whether its issues changed. */
+let revision: number | null = null
 
 const close = (...ids: string[]) => {
   for (const project of Object.keys(issues)) {
@@ -70,8 +72,9 @@ async function start({ prefs = {}, withPlans = true, live = true, onPlans }: {
         calls.push('list_tasks')
         if (isOffline) throw 'connection refused'
         const tasks = structuredClone(issues[String(projectPath)])
-        return { tasks, total_count: tasks.length, revision: 1 }
+        return { tasks, total_count: tasks.length, revision: revision ?? 1 }
       },
+      get_issue_revision: () => { if (revision === null) throw 'not available'; return revision },
       list_change_summaries: async () => { calls.push('list_change_summaries'); await onPlans?.(); return { revision: 1, beads_error: null, changes: structuredClone(plans) } },
       // Somebody else has just closed "x".
       change_issues: ({ issues: wanted }) => {
@@ -129,6 +132,7 @@ beforeEach(() => {
   window.location.hash = ''
   calls = []
   isOffline = false
+  revision = null
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   issues = {
     [HARBOR]: [
@@ -426,6 +430,31 @@ describe('pauses', () => {
     await setVisibility('visible')
     await pass(1_000)
     expect(toastText()).toEqual(['3 issues finished in Berth reservationsWhile you were away: Title of a, Title of b and 1 more'])
+    expect(history()).toHaveLength(1)
+  })
+
+  it('does not take a time without changes for a pause', async () => {
+    revision = 1
+    await start({ withPlans: false })
+    calls.length = 0
+    await pass(120_000)
+    expect(calls).not.toContain('list_tasks')
+    close('a')
+    revision = 2
+    await refresh()
+    expect(history()).toMatchObject([{ away: false }])
+  })
+
+  it('tells about a list that was loaded while the window was hidden', async () => {
+    revision = 1
+    await start({ withPlans: false })
+    await refresh()
+    await setVisibility('hidden')
+    close('a')
+    revision = 2
+    await act(async () => { await client.invalidateQueries() })
+    await setVisibility('visible')
+    await pass(1_000)
     expect(history()).toHaveLength(1)
   })
 

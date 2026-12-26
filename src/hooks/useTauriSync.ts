@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { invalidateChangedTasks, invalidateProjectData } from './projectInvalidation'
+import { collectChanges } from './changeCollector'
+import { invalidateChangedTasks } from './projectInvalidation'
 import { getIssueRevision } from '../ipc'
 import type { ProjectBackendStatus, TasksResponse } from '../bindings'
 
@@ -28,13 +29,11 @@ export function useTauriSync(activeProject?: string) {
   const lastRevisionRef = useRef<{ project: string; revision: number } | null>(null)
 
   useEffect(() => {
-    const refresh = (project: string) => {
-      if (activeProject && project !== activeProject) return
-      void invalidateProjectData(queryClient, project)
-    }
-    const refreshTasks = (project: string, taskIds: string[]) => {
-      if (activeProject && project !== activeProject) return
-      void invalidateChangedTasks(queryClient, project, taskIds)
+    const changes = activeProject ? collectChanges(found => invalidateChangedTasks(queryClient, activeProject, found)) : null
+    const refresh = (project: string, ids: string[]) => {
+      if (changes && project === activeProject) changes.add(ids)
+      // Another project is not on screen. Its lists are loaded when it is opened again.
+      else void invalidateChangedTasks(queryClient, project, { ids: new Set(ids), everything: ids.length === 0 }, 'mark')
     }
     const checkFocusRevision = async (project: string) => {
       try {
@@ -46,18 +45,18 @@ export function useTauriSync(activeProject?: string) {
             : null)
         lastRevisionRef.current = { project, revision: current }
         if (known === null || known !== current) {
-          void invalidateProjectData(queryClient, project)
+          changes?.add([])
         }
       } catch {
         // Fall back to invalidation if the revision probe fails.
-        void invalidateProjectData(queryClient, project)
+        changes?.add([])
       }
     }
     const listeners = [
       listen<TasksChangedPayload>('tasks_changed', event =>
-        refreshTasks(event.payload.project, event.payload.task_ids ?? []),
+        refresh(event.payload.project, event.payload.task_ids ?? []),
       ),
-      listen<{ project: string }>('task_list_changed', event => refresh(event.payload.project)),
+      listen<{ project: string }>('task_list_changed', event => refresh(event.payload.project, [])),
       listen<ProjectBackendStatus>('project_backend_status_changed', event => {
         queryClient.setQueryData(['project-backend-status', event.payload.project_path], event.payload)
       }),
@@ -66,6 +65,8 @@ export function useTauriSync(activeProject?: string) {
       }),
     ]
     return () => {
+      const missed = changes?.stop()
+      if (missed && activeProject) void invalidateChangedTasks(queryClient, activeProject, missed, 'mark')
       listeners.forEach(listener => { void listener.then(unlisten => unlisten()).catch(() => {}) })
     }
   }, [queryClient, activeProject])

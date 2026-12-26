@@ -35,7 +35,7 @@ describe('project reconciliation', () => {
     client.setQueryData(['tasks', '/one'], 'cached')
     client.setQueryData(['openspec-change-summaries', '/one'], 'cached')
 
-    await invalidateChangedTasks(client, '/one', ['B-1'])
+    await invalidateChangedTasks(client, '/one', { ids: new Set(['B-1']), everything: false })
 
     expect(client.getQueryState(['task', '/one', 'B-1'])?.isInvalidated).toBe(true)
     expect(client.getQueryState(['task', '/one', 'B-2'])?.isInvalidated).toBe(false)
@@ -49,7 +49,7 @@ describe('project reconciliation', () => {
     const client = new QueryClient()
     client.setQueryData(['needs-you-mentioned', '/one'], [])
     await invalidateProjectData(client, '/one')
-    await invalidateChangedTasks(client, '/one', ['B-1'])
+    await invalidateChangedTasks(client, '/one', { ids: new Set(['B-1']), everything: false })
     expect(client.getQueryState(['needs-you-mentioned', '/one'])?.isInvalidated).toBe(false)
   })
 
@@ -64,7 +64,7 @@ describe('project reconciliation', () => {
     // Live Mode does this every few seconds, and pull requests are read from GitHub.
     await invalidateProjectData(client, '/one')
     for (const [own] of keys) expect(client.getQueryState(own)?.isInvalidated).toBe(false)
-    await invalidateChangedTasks(client, '/one', ['B-1'])
+    await invalidateChangedTasks(client, '/one', { ids: new Set(['B-1']), everything: false })
     for (const [own, other] of keys) {
       expect(client.getQueryState(own)?.isInvalidated).toBe(true)
       expect(client.getQueryState(other)?.isInvalidated).toBe(false)

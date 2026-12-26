@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { ChangeOutcome, IssueChange, IssueState, Task, TaskDetail } from '../bindings'
+import type { ChangeOutcome, IssueChange, IssueState, Task, TaskDetail, TasksResponse } from '../bindings'
 import { invalidateProjectData, refreshMentioned } from '../hooks/projectInvalidation'
 import { commands, unwrap } from '../ipc'
 import { useChangeHistory, type IssueEntry, type ProjectRef } from '../stores/changeHistory'
@@ -102,7 +102,8 @@ export async function showValues(client: QueryClient, project: string, states: r
     }
     // A load that is under way would bring the old values back.
     await client.cancelQueries({ predicate: ({ queryKey }) => queryKey[1] === project && (queryKey[0] === 'tasks' || queryKey[0] === 'task') })
-    client.setQueryData<{ tasks: Task[] }>(['tasks', project], old => old && { ...old, tasks: old.tasks.map(patch) })
+    // With these values the list is of no revision that the backend knows, so the next refresh loads it.
+    client.setQueryData<TasksResponse>(['tasks', project], old => old && { ...old, revision: 0, tasks: old.tasks.map(patch) })
     for (const id of byId.keys()) client.setQueryData<TaskDetail>(['task', project, id], old => old && patch(old))
   }
 }

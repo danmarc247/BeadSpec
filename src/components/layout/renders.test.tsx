@@ -9,7 +9,8 @@ afterEach(closeApp)
 
 const refresh = async (ids: string[] = []) => {
   await act(() => emit('tasks_changed', { project: PROJECT, task_ids: ids }))
-  await settle()
+  // Changes are collected for a moment before anything is loaded.
+  await settle(50)
 }
 
 describe('what renders again', () => {

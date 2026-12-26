@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { invalidateProjectData, isProjectDataQuery } from './projectInvalidation'
+import { getIssueRevision } from '../ipc'
+import { isProjectDataQuery, refreshProjectData } from './projectInvalidation'
 import { useLiveModeStore } from '../stores/liveModeStore'
 
 /**
  * Periodically invalidates Beads and OpenSpec queries for the active project
- * while Live Mode is enabled. Pauses while the window is hidden, skips ticks
+ * while Live Mode is enabled. The issue list is only loaded when the issues changed. Pauses while the window is hidden, skips ticks
  * if a fetch is already in flight, and refreshes immediately on enable or
  * visibility resume.
  */
@@ -41,7 +42,9 @@ export function useLiveRefresh(activeProject?: string) {
     const triggerRefresh = () => {
       if (disposed || refreshInFlight || isProjectFetching()) return
       refreshInFlight = true
-      void invalidateProjectData(queryClient, activeProject)
+      void getIssueRevision(activeProject)
+        .catch(() => 0)
+        .then(revision => disposed ? undefined : refreshProjectData(queryClient, activeProject, revision))
         .then(() => {
           if (!disposed) markSynced()
         })

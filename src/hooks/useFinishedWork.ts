@@ -88,10 +88,12 @@ export function useFinishedWork({ project, hasBeads, hasPlans, watchPlans, onNew
     }
 
     const unsubscribe = client.getQueryCache().subscribe(event => {
-      if (event.type !== 'updated' || event.action.type !== 'success' || event.action.manual) return
+      if (event.type !== 'updated' || event.action.type !== 'success') return
       const { queryKey, state } = event.query
       if (queryKey[1] !== project) return
       const isIssues = queryKey[0] === 'tasks' && queryKey.length === 2
+      // Live Mode also confirms a list this way. One that was edited here has no revision.
+      if (event.action.manual && !(isIssues && (state.data as TasksResponse).revision > 0)) return
       const plans = isIssues || !plansWatched ? null : plansIn(queryKey, state.data)
       if (!(isIssues && hasBeads) && plans === null) return
       // Live Mode rests while hidden. The first list after that is compared with the last one seen.
