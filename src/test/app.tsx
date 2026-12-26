@@ -189,6 +189,11 @@ export async function renderApp(options: AppOptions = {}) {
   if (options.browser) {
     const transport = await import('../lib/ipcTransport')
     vi.spyOn(transport, 'isWebCompanionBrowser').mockReturnValue(true)
+    vi.spyOn(transport, 'getWebCompanionToken').mockReturnValue('reader')
+    vi.spyOn(transport, 'subscribeWebCompanionEvents').mockImplementation((_event, state) => {
+      state?.('live')
+      return () => {}
+    })
     vi.spyOn(transport, 'invokeWeb').mockImplementation(async <T,>(command: string, args?: Record<string, unknown>) => {
       return await dispatch(command, args) as T
     })

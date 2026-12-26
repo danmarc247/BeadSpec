@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { HelpDock } from './components/help/HelpDock'
 import { HashStateProvider } from './contexts/HashStateContext'
@@ -33,7 +34,7 @@ import { useToolActionDialog } from './stores/toolActionDialog'
 import { isWebCompanionBrowser } from './lib/ipcTransport'
 
 const WebCompanionBridge = onDemand(async () => (await import('./components/WebCompanionBridge')).WebCompanionBridge,
-  { useWanted: () => isWebCompanionBrowser() })
+  { prefetch: false })
 
 const UpdateWatcher = onDemand(async () => (await import('./components/tools/UpdateWatcher')).UpdateWatcher)
 const CommandPalette = onDemand(async () => (await import('./components/CommandPalette')).CommandPalette,
@@ -82,6 +83,15 @@ const queryClient = new QueryClient({
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      {isWebCompanionBrowser()
+        ? <WebCompanionBridge>{bar => <Workspace bar={bar} />}</WebCompanionBridge>
+        : <Workspace />}
+    </QueryClientProvider>
+  )
+}
+
+function Workspace({ bar }: { bar?: ReactNode }) {
+  return (
       <SettingsProvider>
       <AppTooltipProvider>
       <TauriSyncProvider>
@@ -90,7 +100,7 @@ export default function App() {
             <AppInit />
             {/* Both together are as high as the window, also under the bar of a phone browser. */}
             <div data-app-frame className="flex h-dvh flex-col">
-              <WebCompanionBridge />
+              {bar}
               <HelpDock>
                 <ErrorBoundary>
                   <AppLayout />
@@ -127,6 +137,5 @@ export default function App() {
       </TauriSyncProvider>
       </AppTooltipProvider>
       </SettingsProvider>
-    </QueryClientProvider>
   )
 }

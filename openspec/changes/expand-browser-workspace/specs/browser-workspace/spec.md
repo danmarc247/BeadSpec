@@ -60,3 +60,10 @@ Both clients SHALL use the same generated command arguments and result shapes. W
 #### Scenario: An unsupported desktop operation is requested
 - **WHEN** a browser calls a desktop-only command
 - **THEN** the browser reports that the operation is unavailable without sending its arguments
+
+### Requirement: Browser session boundary
+Web View SHALL mount the workspace only after authentication, and remove cached queries and open workspace UI on disconnect or session refusal. Locally saved drafts SHALL survive disconnect.
+
+#### Scenario: An editor reconnects as a reader
+- **WHEN** an editor disconnects and enters a reader token
+- **THEN** the login page has no workspace or active shortcuts, the new session checks access again, and the previous editor controls stay unavailable

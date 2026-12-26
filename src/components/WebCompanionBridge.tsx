@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   webSession,
@@ -25,15 +25,24 @@ const LABELS: Record<Exclude<StreamState, 'refused'> | 'connecting', string> = {
  * Handles session bearer token entry (stored in `sessionStorage`) and live SSE
  * cache invalidation on `projects-updated`.
  */
-export function WebCompanionBridge() {
+export function WebCompanionBridge({ children }: { children?: (bar: ReactNode) => ReactNode }) {
   const queryClient = useQueryClient()
   const [token, setToken] = useState(() => getWebCompanionToken())
   const [session, setSession] = useState(0)
-  useCheckWebEditor(token, session)
+  const [verified, setVerified] = useState(false)
+  useCheckWebEditor(verified ? token : '', session)
+  const pending = useRef(false)
   const [input, setInput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [state, setState] = useState<keyof typeof LABELS>('connecting')
   const [checking, setChecking] = useState(false)
+  const disconnect = useCallback(() => {
+    clearWebCompanionToken()
+    setToken('')
+    setVerified(false)
+    setState('connecting')
+    queryClient.clear()
+  }, [queryClient])
 
   // iOS resizes and pans the visual viewport when the keyboard opens.
   // Keep the shared dialog footer inside it without changing pinch zoom.
@@ -71,41 +80,43 @@ export function WebCompanionBridge() {
         }
       },
       next => {
+        if (next === 'live') setVerified(true)
         if (next !== 'refused') return setState(next)
-        clearWebCompanionToken()
-        setToken('')
+        disconnect()
         setError('This session has ended. Paste the token of the new session.')
       },
     )
-  }, [token, queryClient])
+  }, [token, queryClient, disconnect])
 
   if (!isWebCompanionBrowser()) return null
 
   const connect = async () => {
     const candidate = input.trim()
-    if (!candidate || checking) return
+    if (!candidate || pending.current) return
     if (/^https?:\/\//i.test(candidate) || candidate.startsWith('#token=')) {
       setError('That looks like a private link. Open the full link in your address bar or paste only the token here.')
       return
     }
+    pending.current = true
     setChecking(true)
     setError(null)
     try {
       await webSession(candidate).health()
       setWebCompanionToken(candidate)
       setSession(previous => previous + 1)
+      setVerified(true)
       setToken(candidate)
       setInput('')
-      await queryClient.invalidateQueries()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid session token')
     } finally {
+      pending.current = false
       setChecking(false)
     }
   }
 
   if (token) {
-    return (
+    const bar = (
       <div
         data-testid="web-companion-bar"
         className="@container flex shrink-0 items-center justify-between gap-1 border-b border-(--color-border) bg-(--color-surface) px-2 py-1 text-xs text-(--color-fg-muted)"
@@ -133,16 +144,24 @@ export function WebCompanionBridge() {
           <Button
             size="xs"
             variant="ghost"
-            onClick={() => {
-              clearWebCompanionToken()
-              setToken('')
-            }}
+            onClick={disconnect}
           >
             Disconnect
           </Button>
         </div>
       </div>
     )
+    // A private link or a restored tab is only trusted after the server accepts
+    // the event stream. A transient reconnect keeps the current workspace open.
+    if (!verified && children) {
+      return (
+        <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-(--color-bg) text-(--color-fg)">
+          <p role="status">{LABELS[state]}</p>
+          <Button onClick={disconnect}>Use another token</Button>
+        </div>
+      )
+    }
+    return children ? children(bar) : bar
   }
 
   return (

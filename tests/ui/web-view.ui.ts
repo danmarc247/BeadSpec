@@ -28,6 +28,19 @@ test('rejects off-origin traffic without reporting request data', async ({ conte
 const TOKEN = 'a'.repeat(64)
 const PROJECT = '/work/harbor'
 
+test('an expired private link never opens a workspace or requests project data', async ({ page }) => {
+  let commands = 0
+  await page.route('**/api/**', route => {
+    if (new URL(route.request().url()).pathname.startsWith('/api/invoke/')) commands++
+    return route.fulfill({ status: 401 })
+  })
+  await page.goto('/index.html#token=' + TOKEN)
+  await expect(page.getByRole('alert')).toContainText('This session has ended')
+  await expect(page.locator('[data-app-frame]')).toHaveCount(0)
+  expect(new URL(page.url()).hash).toBe('')
+  expect(commands).toBe(0)
+})
+
 test('starts without Tauri, asks for the token and connects again', async ({ page, context, baseURL }) => {
   const origin = new URL(baseURL!).origin
   const unexpected = await guardOrigin(context, origin)
@@ -43,7 +56,7 @@ test('starts without Tauri, asks for the token and connects again', async ({ pag
     if (path === '/api/events') return route.fulfill({ contentType: 'text/event-stream', body: 'event: ready\ndata: {}\n\n' })
     if (path === '/api/health') return route.fulfill({ json: { status: 'ok' } })
     const project = { project_path: PROJECT, project_id: 'p1', name: 'harbor', prefix: '', compatible: true, schema_message: '' }
-    if (path === '/api/invoke/list_projects') return route.fulfill({ json: { status: 'ok', data: [project] } })
+    if (path === '/api/invoke/list_projects') return route.fulfill({ json: { status: 'ok', data: [project, { ...project, project_path: '/work/island', name: 'island' }] } })
     if (path === '/api/invoke/connect_project') return route.fulfill({ json: { status: 'ok', data: project } })
     if (path === '/api/invoke/list_tasks') return route.fulfill({ json: { status: 'ok', data: [] } })
     const error = `Command '${path.split('/').pop()}' is not exposed over the Web View companion.`
@@ -62,6 +75,7 @@ test('starts without Tauri, asks for the token and connects again', async ({ pag
   await token.fill(origin + '/#token=' + TOKEN)
   await token.press('Enter')
   await expect(page.getByRole('alert')).toContainText('address bar')
+  await expect(page.locator('[data-app-frame]')).toHaveCount(0)
   await token.fill('wrong')
   await page.getByRole('button', { name: 'Connect' }).click()
   await expect(page.getByRole('alert')).toContainText('This token was rejected')
@@ -255,6 +269,10 @@ test('editor access follows the granted project and session, including stale dec
   await page.getByText('Review checks', { exact: true }).first().click()
   await expect(page.getByRole('button', { name: 'Allow once' })).toBeVisible()
   await page.getByRole('button', { name: 'Disconnect', exact: true }).click()
+  await expect(page.locator('[data-app-frame]')).toHaveCount(0)
+  await expect(page.getByText('Review checks', { exact: true })).toHaveCount(0)
+  await page.keyboard.press('n')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByLabel('Session bearer token').fill('b'.repeat(64))
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
   await expect(access).toHaveText('View only')
@@ -292,7 +310,7 @@ test.describe('portrait Web View', () => {
       const args = request.postDataJSON()
       const ok = (data: unknown) => route.fulfill({ json: { status: 'ok', data } })
       switch (path.split('/').pop()) {
-        case 'list_projects': return ok([project])
+        case 'list_projects': return ok([project, { ...project, project_path: '/work/island', name: 'island' }])
         case 'connect_project': return ok(project)
         case 'web_project_permission': return ok('normal')
         case 'detect_project_capabilities': return ok({ has_beads: true })

@@ -118,6 +118,13 @@ describe('the event stream', () => {
     return { fetchImpl, seen, stop }
   }
 
+  it('ignores a late refusal after disconnect', async () => {
+    const { seen, stop } = subscribe(() => new Response('{}', { status: 401 }))
+    stop()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(seen).toEqual([])
+  })
+
   it('opens again after it ended', async () => {
     const { seen, stop } = subscribe(ready, ready)
     await vi.advanceTimersByTimeAsync(0)

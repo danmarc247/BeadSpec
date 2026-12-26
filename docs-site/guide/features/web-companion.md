@@ -20,7 +20,11 @@ If someone else runs the server, ask them for a private link. Keep it out of cha
 
 ## What it shows
 
-Choose **No project** or the current project name to switch folders. **All projects** opens `/observer`, where you can compare projects and check which tools and versions the host has installed. **Refresh** reloads data. **Disconnect** removes the token from this tab.
+Choose **No project** or the current project name to switch folders. **All projects** opens `/observer`, where you can compare projects and check which tools and versions the host has installed. **Refresh** reloads data.
+
+The workspace opens after the server accepts your token. If your private link has expired, use a fresh link from the host. A temporary network outage leaves the workspace open while the tab reconnects.
+
+**Disconnect** closes the workspace, removes this tab’s token and clears cached queries. The same happens if the server rejects the token on reconnect. Drafts and preferences can remain on the device. On a shared computer, use a private window and close it when you finish.
 
 **Released version 0.6.1** lets you read issues in **All**, **Focus**, **Ready** and **Board**, review individual issue history, check **Progress** and browse **OpenSpec** changes and specifications. **Needs you** includes issue questions, replies and finished plans. It omits commit mentions and Gas City decisions. Items you put off on the desktop may still appear here.
 

@@ -112,6 +112,7 @@ export function createWebTransport(config: WebTransportConfig) {
           headers: authHeaders(config.token, { Accept: 'text/event-stream' }),
           signal: controller.signal,
         })
+        if (controller.signal.aborted) return
         if (res.status === 401) {
           onState?.('refused')
           return
@@ -126,6 +127,7 @@ export function createWebTransport(config: WebTransportConfig) {
         let buffer = ''
         while (true) {
           const { done, value } = await reader.read()
+          if (controller.signal.aborted) return
           if (done) break
           buffer += decoder.decode(value, { stream: true })
           const blocks = buffer.split('\n\n')

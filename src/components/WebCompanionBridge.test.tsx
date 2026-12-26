@@ -47,3 +47,16 @@ it('asks for a new token when the server does not know the old one', async () =>
   expect(host.querySelector('input')).not.toBeNull()
   expect(transport.getWebCompanionToken()).toBe('')
 })
+
+it('mounts the workspace only after authentication and clears cached data on refusal', async () => {
+  const { host, client } = await renderApp(
+    <WebCompanionBridge>{bar => <>{bar}<main>Private workspace</main></>}</WebCompanionBridge>,
+  )
+  expect(host.querySelector('main')).toBeNull()
+  await act(async () => onState('live'))
+  expect(host.querySelector('main')).not.toBeNull()
+  client.setQueryData(['tasks'], ['private'])
+  await act(async () => onState('refused'))
+  expect(host.querySelector('main')).toBeNull()
+  expect(client.getQueryData(['tasks'])).toBeUndefined()
+})
