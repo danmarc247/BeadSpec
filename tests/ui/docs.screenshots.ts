@@ -103,7 +103,7 @@ const SHOTS: Shot[] = [
       const settings = page.getByRole('dialog')
       await settings.getByRole('button', { name: 'Tools & Updates', exact: true }).click()
       await settings.getByRole('button', { name: 'Check for updates' }).click()
-      await settings.getByRole('button', { name: 'Download 0.6.0' }).click()
+      await settings.getByRole('button', { name: 'Download 0.6.1' }).click()
       await expect(settings.getByRole('button', { name: 'Install and restart' })).toBeEnabled({ timeout: 15_000 })
     },
   },

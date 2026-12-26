@@ -212,7 +212,7 @@ const findNewVersion = async (page: Page) => {
   const dialog = await openTools(page)
   await dialog.getByRole('button', { name: 'Check for updates' }).click()
   const card = dialog.getByTestId('app-release')
-  await expect(card).toContainText('0.6.0 is available')
+  await expect(card).toContainText('0.6.1 is available')
   return card
 }
 
@@ -224,11 +224,11 @@ test('a new version of BeadSpec+ is downloaded and installed only after two clic
   await expect(card.getByRole('progressbar')).toHaveCount(0)
 
   // By keyboard, and cancelled once.
-  await card.getByRole('button', { name: 'Download 0.6.0' }).press('Enter')
+  await card.getByRole('button', { name: 'Download 0.6.1' }).press('Enter')
   await expect(card.getByRole('progressbar', { name: 'Downloading BeadSpec+' })).toBeVisible()
   await expect(card.getByRole('button', { name: 'Cancel' })).toBeFocused()
   await page.keyboard.press('Enter')
-  await card.getByRole('button', { name: 'Download 0.6.0' }).click()
+  await card.getByRole('button', { name: 'Download 0.6.1' }).click()
   await expect(card).toContainText('its signature is correct', { timeout: 15_000 })
   await card.getByRole('button', { name: 'Install and restart' }).click()
   await expect(card.getByRole('alert')).toContainText('Nothing is installed')
@@ -238,7 +238,7 @@ test('a new version of BeadSpec+ waits for a text that is not saved', async ({ p
   await openDemo()
   await page.evaluate(() => localStorage.setItem('beadspec-quick-capture', JSON.stringify({ state: { title: 'Buy rope' }, version: 0 })))
   const card = await findNewVersion(page)
-  await card.getByRole('button', { name: 'Download 0.6.0' }).click()
+  await card.getByRole('button', { name: 'Download 0.6.1' }).click()
   const install = card.getByRole('button', { name: 'Install and restart' })
   await expect(card.getByRole('list', { name: 'Unsaved texts' })).toContainText('Buy rope', { timeout: 15_000 })
   await expect(install).toBeDisabled()
@@ -249,7 +249,7 @@ test('a new version of BeadSpec+ waits for a text that is not saved', async ({ p
 test('a wrong signature is named, and the download page is offered', async ({ page, openDemo }) => {
   await openDemo({ update: 'wrong-signature' })
   const card = await findNewVersion(page)
-  await card.getByRole('button', { name: 'Download 0.6.0' }).click()
+  await card.getByRole('button', { name: 'Download 0.6.1' }).click()
   await expect(card.getByRole('alert')).toContainText('The signature does not match', { timeout: 15_000 })
   await expect(card.getByRole('button', { name: 'Open the download page' })).toBeVisible()
   await expect(card.getByRole('button', { name: 'Install and restart' })).toHaveCount(0)
@@ -260,6 +260,6 @@ test('a copy that BeadSpec+ cannot replace gets a command or the download page',
   await expect(await findNewVersion(page)).toContainText('brew upgrade --cask beadspec')
   await openDemo({ update: 'page' })
   const card = await findNewVersion(page)
-  await expect(card).toContainText('BeadSpec_0.6.0_aarch64.dmg')
+  await expect(card).toContainText('BeadSpec_0.6.1_aarch64.dmg')
   await expect(card.getByRole('button', { name: 'Open the download page' })).toBeVisible()
 })

@@ -753,7 +753,7 @@ export function createHandlers(
     getShortcutStatus: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: options.shortcut === 'free' }),
     registerQuickCaptureShortcut: () => null,
     getDiagnosticsReport: () => ({
-      app_version: '0.5.0',
+      app_version: '0.6.0',
       os: 'linux',
       arch: 'x86_64',
       log_lines: ['2026-12-25T05:00:00Z [INFO] Sample diagnostics log entry in demo mode'],
