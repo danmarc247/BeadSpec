@@ -88,12 +88,15 @@ export default function App() {
         <HashStateProvider>
           <DensityProvider>
             <AppInit />
-            <WebCompanionBridge />
-            <HelpDock>
-              <ErrorBoundary>
-                <AppLayout />
-              </ErrorBoundary>
-            </HelpDock>
+            {/* Both together are as high as the window, also under the bar of a phone browser. */}
+            <div data-app-frame className="flex h-dvh flex-col">
+              <WebCompanionBridge />
+              <HelpDock>
+                <ErrorBoundary>
+                  <AppLayout />
+                </ErrorBoundary>
+              </HelpDock>
+            </div>
             <FinishedWorkNotifier />
             <UpdateWatcher />
             <ToastContainer />

@@ -19,7 +19,7 @@ export function HelpDock({ children }: { children: ReactNode }) {
   useShortcut('help', () => open ? closeHelp() : openHelp(topicPage(viewTopic)))
 
   return (
-    <div className="@container relative flex h-screen w-screen overflow-hidden bg-(--color-bg) text-(--color-fg)">
+    <div className="@container relative flex min-h-0 w-screen flex-1 overflow-hidden bg-(--color-bg) text-(--color-fg)">
       <div className="h-full min-w-0 flex-1">{children}</div>
       {open && !setup && <HelpSheet viewTopic={viewTopic} />}
     </div>

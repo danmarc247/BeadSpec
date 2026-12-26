@@ -74,7 +74,7 @@ export function WebCompanionBridge() {
     return (
       <div
         data-testid="web-companion-bar"
-        className="flex items-center justify-between gap-3 border-b border-(--color-border) bg-(--color-surface) px-4 py-1.5 text-xs text-(--color-fg-muted)"
+        className="flex shrink-0 items-center justify-between gap-3 border-b border-(--color-border) bg-(--color-surface) px-4 py-1.5 text-xs text-(--color-fg-muted)"
       >
         <span className="flex items-center gap-2">
           <span

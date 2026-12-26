@@ -4,6 +4,9 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Fixed
+- In the **Web View**, the page is no longer higher than the window, so the navigation at the bottom of a phone is always in view
+
 ## [0.6.1] - 2026-12-26
 
 ### Added
