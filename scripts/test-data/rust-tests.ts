@@ -12,6 +12,16 @@ export const DESKTOP_TESTS = ['closing']
 /** Need the mock trackers. `bun run test:trackers` runs them. */
 export const TRACKER_TESTS = ['trackers']
 
+/**
+ * `INTEGRATION_PART` runs one part of `bun run test:integration`, so that slow computers can share the work.
+ * Together, the parts run everything once. Without it, everything runs.
+ */
+export const PARTS: Record<string, { includes: (test: string) => boolean; args: string[] }> = {
+  'changes-embedded': { includes: test => test === 'issue_changes', args: ['embedded_'] },
+  'changes-server': { includes: test => test === 'issue_changes', args: ['--skip', 'embedded_'] },
+  rest: { includes: test => test !== 'issue_changes', args: [] },
+}
+
 const IGNORED = /^\s*#\[(ignore\b|cfg_attr\([^\]]*,\s*ignore\b)/m
 
 /** Names of the test programs in `folder` with ignored tests, sorted. */

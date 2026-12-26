@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { BD_TESTS, DESKTOP_TESTS, PROJECT_TESTS, TRACKER_TESTS, testsWithIgnored } from './rust-tests.ts'
+import { BD_TESTS, DESKTOP_TESTS, PARTS, PROJECT_TESTS, TRACKER_TESTS, testsWithIgnored } from './rust-tests.ts'
 
 const ROOT = resolve(import.meta.dirname, '../..')
 
@@ -17,6 +17,8 @@ describe('ignored Rust tests', () => {
     const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
     expect(workflow).toMatch(/run: bun run test:integration\r?$/m)
     expect(workflow).toMatch(/run: bun run test:trackers\r?$/m)
+    // Each part runs on Windows, and Linux runs everything at once.
+    expect([...workflow.matchAll(/part: ([\w-]+) \}/g)].map(match => match[1])).toEqual(Object.keys(PARTS))
     expect(scripts['test:integration']).toBe('node scripts/test-data/integration.ts')
   })
 })

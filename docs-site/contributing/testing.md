@@ -47,7 +47,7 @@ Every PR must pass the CI workflow (`.github/workflows/ci.yml`) which runs:
 
 The jobs run on Ubuntu and Windows. The Cargo jobs also run on macOS every week and on request.
 
-The integration workflow (`.github/workflows/integration.yml`) also installs pinned releases of `bd`, `dolt`, and `openspec` and runs `bun run test:integration` and `bun run test:trackers` on Linux and Windows (plus `bun run screenshots` on Windows).
+The integration workflow (`.github/workflows/integration.yml`) also installs pinned releases of `bd`, `dolt`, and `openspec` and runs `bun run test:integration` and `bun run test:trackers` on Linux and Windows (plus `bun run screenshots` on Windows). Windows is slower, so three computers share its tests. To run one of these parts, set `INTEGRATION_PART` to `changes-embedded`, `changes-server` or `rest`.
 
 ## Writing tests
 

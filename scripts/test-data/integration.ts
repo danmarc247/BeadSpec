@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { createTestData, leftoverProcesses, removeTestData, type Backend, type TestData } from './create.ts'
-import { BD_TESTS, DESKTOP_TESTS, PROJECT_TESTS } from './rust-tests.ts'
+import { BD_TESTS, DESKTOP_TESTS, PARTS, PROJECT_TESTS } from './rust-tests.ts'
 import { UserError, findProgram, requireProgram, runCli } from './tools.ts'
 
 const RUST_DIR = resolve(import.meta.dirname, '../../src-tauri')
@@ -49,18 +49,23 @@ await runCli(async () => {
     return console.log(`Integration tests skipped. ${message}`)
   }
 
+  const partName = process.env.INTEGRATION_PART
+  if (partName && !Object.keys(PARTS).includes(partName)) throw new UserError(`INTEGRATION_PART is one of: ${Object.keys(PARTS).join(', ')}.`)
+  const part = partName ? PARTS[partName] : { includes: () => true, args: [] }
   const desktop = desktopRunner()
-  const programs = buildTests([...PROJECT_TESTS, ...BD_TESTS, ...(desktop ? DESKTOP_TESTS : [])])
-  const bdTests = programs.slice(PROJECT_TESTS.length, PROJECT_TESTS.length + BD_TESTS.length)
-  const desktopTests = programs.slice(PROJECT_TESTS.length + BD_TESTS.length)
+  const names = [...PROJECT_TESTS, ...BD_TESTS, ...(desktop ? DESKTOP_TESTS : [])].filter(part.includes)
+  const programs = new Map(buildTests(names).map((program, i) => [names[i], program]))
+  const programsOf = (tests: string[]) => tests.flatMap(test => programs.get(test) ?? [])
   const failed: string[] = []
-  const runAll = async (label: string, backend: Backend, tests: string[], own: (data: TestData) => NodeJS.ProcessEnv, runner: string[] = []) => {
+  const runAll = async (label: string, backend: Backend, names: string[], own: (data: TestData) => NodeJS.ProcessEnv, runner: string[] = []) => {
+    const tests = programsOf(names)
+    if (tests.length === 0) return
     console.log(`\nIntegration tests ${label}`)
     const data = createTestData({ backend })
     try {
       // The tests share one project or start many programs, so they run one after the other.
       const results = tests.map(test => {
-        const [program, ...args] = [...runner, test, '--ignored', '--test-threads=1', ...process.argv.slice(2)]
+        const [program, ...args] = [...runner, test, '--ignored', '--test-threads=1', ...part.args, ...process.argv.slice(2)]
         return spawnSync(program, args, { cwd: RUST_DIR, env: { ...data.env, ...own(data) }, stdio: 'inherit' })
       })
       if (results.some(({ status }) => status !== 0)) failed.push(label)
@@ -74,7 +79,7 @@ await runCli(async () => {
     }
   }
 
-  if (desktop) await runAll('that open windows', 'embedded', desktopTests, ({ env }) => {
+  if (desktop) await runAll('that open windows', 'embedded', DESKTOP_TESTS, ({ env }) => {
     // Windows checks that redirected known folders exist before giving their paths to Tauri.
     if (process.platform === 'win32') {
       mkdirSync(env.APPDATA!, { recursive: true })
@@ -85,11 +90,11 @@ await runCli(async () => {
   else console.log(`\nSkipped the tests that open windows (${DESKTOP_TESTS.join(', ')}): they need Linux with xvfb-run and dbus-run-session.`)
 
   for (const backend of BACKENDS) {
-    await runAll(`with the ${backend} backend`, backend, programs.slice(0, PROJECT_TESTS.length), ({ project }) => ({
+    await runAll(`with the ${backend} backend`, backend, PROJECT_TESTS, ({ project }) => ({
       BEADSPEC_TEST_PROJECT: project, BEADSPEC_TEST_BACKEND: backend,
     }))
   }
-  await runAll('that create their own projects', 'embedded', bdTests, ({ home }) => {
+  await runAll('that create their own projects', 'embedded', BD_TESTS, ({ home }) => {
     // Inside the folder that is checked for programs left behind, and deleted.
     const temporary = join(home, 'tmp')
     mkdirSync(temporary, { recursive: true })

@@ -17,14 +17,18 @@ concurrency:
 
 jobs:
   integration:
-    name: Integration (${{ matrix.os }})
+    name: Integration (${{ matrix.os }}${{ matrix.part && format(', {0}', matrix.part) }})
     runs-on: ${{ matrix.os }}
-    # Windows also runs the desktop screenshot suite after the database and tracker tests.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 100 || 75 }}
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # Starting bd is slow on Windows, so three computers share the tests there.
+        include:
+          - os: ubuntu-latest
+          - { os: windows-latest, part: changes-embedded }
+          - { os: windows-latest, part: changes-server }
+          - { os: windows-latest, part: rest }
 
     steps:
       - uses: actions/checkout@v7
@@ -52,29 +56,32 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # The parts compile the same packages.
+          shared-key: integration-${{ matrix.os }}
 
       - name: Integration tests
         run: bun run test:integration
-        # On Windows the issue_changes binary alone can take nearly 30 minutes.
-        timeout-minutes: ${{ matrix.os == 'windows-latest' && 65 || 45 }}
+        env:
+          INTEGRATION_PART: ${{ matrix.part }}
+        timeout-minutes: 55
 
       - name: Issue tracker tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !startsWith(matrix.part, 'changes-') }}
         run: bun run test:trackers
         timeout-minutes: 20
 
       # The docs images must be easy to regenerate on Windows as well.
       - name: Install Chromium
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        if: ${{ !cancelled() && matrix.part == 'rest' }}
         run: bunx playwright install --only-shell chromium
 
       - name: Take the docs screenshots
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        if: ${{ !cancelled() && matrix.part == 'rest' }}
         run: bun run screenshots
         timeout-minutes: 10
 
       - name: Upload the screenshots
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        if: ${{ !cancelled() && matrix.part == 'rest' }}
         uses: actions/upload-artifact@v7
         with:
           name: screenshots-windows
