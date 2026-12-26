@@ -357,8 +357,8 @@ onBeforeUnmount(() => {
 
         <div class="exp-hero-body">
           <h1 class="exp-hero-title">
-            The control plane for<br />
-            <span class="exp-hero-accent">AI-assisted software delivery</span>
+            <span class="exp-hero-brand">BeadSpec+</span>
+            <span class="exp-hero-accent">The control plane for AI-assisted software delivery</span>
           </h1>
           <p class="exp-hero-lead">
             Written specifications, task dependencies, autonomous coding agents, code blast radius, and token economics —
