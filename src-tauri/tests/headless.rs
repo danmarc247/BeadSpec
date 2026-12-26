@@ -11,6 +11,7 @@ fn program(home: &Path) -> Command {
     command
         .current_dir(home)
         .env("HOME", home)
+        .env("XDG_DATA_HOME", home.join("data"))
         .env("SHELL", "/bin/sh")
         .env_remove("BEADSPEC_WEB_DIST");
     command
@@ -23,8 +24,13 @@ fn free_port() -> u16 {
 
 /// Starts the program and returns what it printed until it was ready.
 fn start(home: &Path, port: u16) -> (Child, String) {
+    start_with(home, port, &[])
+}
+
+fn start_with(home: &Path, port: u16, extra: &[&str]) -> (Child, String) {
     let mut child = program(home)
         .args(["--port", &port.to_string(), "--token-file", "conf/token"])
+        .args(extra)
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
@@ -97,6 +103,55 @@ fn the_link_stays_the_same_and_the_token_stays_private() {
     let (child, _) = start(home.path(), port);
     assert!(health(port, &token).contains("200 OK"));
     stop(child);
+}
+
+#[test]
+fn the_editor_uses_a_private_token_and_does_not_upgrade_reader_links() {
+    let home = tempfile::tempdir().unwrap();
+    let port = free_port();
+    let project = home.path().join("project");
+    std::fs::create_dir(&project).unwrap();
+    let (child, printed) = start_with(
+        home.path(),
+        port,
+        &[
+            "--write-project",
+            "project",
+            "--write-token-file",
+            "conf/editor",
+        ],
+    );
+    let private = home.path().join("conf/editor");
+    let editor = std::fs::read_to_string(&private).unwrap();
+    let reader = std::fs::read_to_string(home.path().join("conf/token")).unwrap();
+    let permission = |token: &str| {
+        let args = serde_json::json!({"projectPath":project.canonicalize().unwrap()}).to_string();
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(stream, "POST /api/invoke/web_project_permission HTTP/1.1\r\nHost: localhost:{port}\r\nAuthorization: Bearer {}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{args}", token.trim(), args.len()).unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).unwrap();
+        answer
+    };
+    let reader_result = permission(&reader);
+    let editor_result = permission(&editor);
+    stop(child);
+    assert!(!printed.contains(editor.trim()));
+    assert_eq!(
+        std::fs::metadata(&private).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    assert!(
+        reader_result.contains(r#""data":"view_only""#),
+        "{reader_result}"
+    );
+    assert!(
+        editor_result.contains(r#""data":"normal""#),
+        "{editor_result}"
+    );
+    let (child, _) = start(home.path(), port);
+    let revoked = health(port, editor.trim());
+    stop(child);
+    assert!(revoked.contains("401"));
 }
 
 #[test]

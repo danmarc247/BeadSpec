@@ -25,9 +25,10 @@ fn list_tasks_follows_the_cases_shared_with_the_demo() {
     let Cases { issues, cases } =
         serde_json::from_str(include_str!("../../../test-data/list-tasks-cases.json")).unwrap();
     assert!(!cases.is_empty());
+    let tasks: Vec<_> = issues.iter().map(task_from_issue).collect();
     for case in cases {
         let response = filter_tasks(
-            issues.iter().map(task_from_issue).collect(),
+            tasks.iter(),
             case.filters,
             case.status_filter,
             case.label_filter,

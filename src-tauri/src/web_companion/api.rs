@@ -36,7 +36,7 @@ struct InvokeProjectArgs {
     filters: Option<TaskFilters>,
 }
 
-async fn resolve_source(
+pub(super) async fn resolve_source(
     ctx: &ServerContext,
     project_path: &str,
 ) -> Result<Option<crate::db::pool::BeadsDataSource>, String> {
@@ -68,6 +68,7 @@ pub(crate) async fn handle_invoke(
     command: &str,
     body: &[u8],
     ctx: &ServerContext,
+    editor: Option<&super::Editor>,
     keep_alive: bool,
 ) -> std::io::Result<()> {
     let args: serde_json::Value = if body.is_empty() {
@@ -88,15 +89,67 @@ pub(crate) async fn handle_invoke(
         }
     };
 
-    let result = dispatch_invoke(command, args, ctx).await;
+    // Encode the large task list directly. Building a JSON value first would
+    // allocate another object and string keys for every row in the snapshot.
+    if command == "list_tasks" {
+        return write_result(stream, list_tasks(ctx, args).await, keep_alive).await;
+    }
 
+    let result = match command {
+        "web_project_permission"
+        | "change_issues"
+        | "add_comment"
+        | "send_comment"
+        | "answer_question"
+        | "get_city_needs"
+        | "get_session_question"
+        | "answer_city_session" => super::editor::dispatch(editor, ctx, command, args).await,
+        _ => dispatch_invoke(command, args, ctx).await,
+    };
+
+    write_result(stream, result, keep_alive).await
+}
+
+async fn list_tasks(ctx: &ServerContext, args: serde_json::Value) -> Result<TasksResponse, String> {
+    let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+    let path = parsed.project_path.unwrap_or_default();
+    let Some(source) = resolve_source(ctx, &path).await? else {
+        return Ok(TasksResponse {
+            tasks: Vec::new(),
+            total_count: 0,
+            revision: 0,
+        });
+    };
+    let snapshot = source.snapshot().await?;
+    let mut response = crate::commands::read::filter_tasks(
+        snapshot.rows().map(|row| &row.task),
+        parsed.filters,
+        parsed.status_filter,
+        parsed.label_filter,
+        parsed.sort_col,
+        parsed.sort_dir,
+    );
+    response.revision = snapshot.revision;
+    Ok(response)
+}
+
+async fn write_result<T: serde::Serialize + Sync>(
+    stream: &mut TcpStream,
+    result: Result<T, String>,
+    keep_alive: bool,
+) -> std::io::Result<()> {
+    #[derive(serde::Serialize)]
+    struct Success<T> {
+        status: &'static str,
+        data: T,
+    }
     match result {
         Ok(data) => {
             write_json_response(
                 stream,
                 200,
                 "OK",
-                &serde_json::json!({ "status": "ok", "data": data }),
+                &Success { status: "ok", data },
                 keep_alive,
             )
             .await
@@ -231,35 +284,6 @@ async fn dispatch_invoke(
         }
         "list_running_work" => Ok(serde_json::json!([])),
         "list_agent_runs" => Ok(serde_json::json!([])),
-        "list_tasks" => {
-            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
-            let project_path = parsed.project_path.unwrap_or_default();
-            match resolve_source(ctx, &project_path).await {
-                Ok(None) => Ok(serde_json::to_value(TasksResponse {
-                    tasks: Vec::new(),
-                    total_count: 0,
-                    revision: 0,
-                })
-                .unwrap_or(serde_json::Value::Null)),
-                Ok(Some(source)) => match source.snapshot().await {
-                    Ok(snapshot) => {
-                        let tasks = snapshot.rows().map(|row| row.task.clone()).collect();
-                        let mut response = crate::commands::read::filter_tasks(
-                            tasks,
-                            parsed.filters,
-                            parsed.status_filter,
-                            parsed.label_filter,
-                            parsed.sort_col,
-                            parsed.sort_dir,
-                        );
-                        response.revision = snapshot.revision;
-                        serde_json::to_value(response).map_err(|e| e.to_string())
-                    }
-                    Err(err) => Err(err),
-                },
-                Err(err) => Err(err),
-            }
-        }
         "get_task" => {
             let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
             let project_path = parsed.project_path.unwrap_or_default();

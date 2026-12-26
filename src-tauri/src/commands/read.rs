@@ -243,8 +243,8 @@ fn cmp_case_insensitive(a: &str, b: &str) -> std::cmp::Ordering {
     a.to_lowercase().cmp(&b.to_lowercase())
 }
 
-pub(crate) fn filter_tasks(
-    mut tasks: Vec<Task>,
+pub(crate) fn filter_tasks<'a>(
+    tasks: impl Iterator<Item = &'a Task>,
     filters: Option<TaskFilters>,
     status_filter: Option<Vec<String>>,
     label_filter: Option<Vec<String>>,
@@ -257,18 +257,20 @@ pub(crate) fn filter_tasks(
         .as_ref()
         .and_then(|f| f.search.as_ref())
         .map(|query| query.to_lowercase());
-    tasks.retain(|task| {
-        task.status != "deleted"
-            && (statuses.is_empty() || statuses.contains(&task.status))
-            && labels.iter().all(|label| task.labels.contains(label))
-            && filters.as_ref().is_none_or(|f| {
-                (f.priority.is_empty() || f.priority.contains(&task.priority))
-                    && search.as_deref().is_none_or(|query| {
-                        contains_case_insensitive(&task.id, query)
-                            || contains_case_insensitive(&task.title, query)
-                    })
-            })
-    });
+    let mut tasks: Vec<_> = tasks
+        .filter(|task| {
+            task.status != "deleted"
+                && (statuses.is_empty() || statuses.contains(&task.status))
+                && labels.iter().all(|label| task.labels.contains(label))
+                && filters.as_ref().is_none_or(|f| {
+                    (f.priority.is_empty() || f.priority.contains(&task.priority))
+                        && search.as_deref().is_none_or(|query| {
+                            contains_case_insensitive(&task.id, query)
+                                || contains_case_insensitive(&task.title, query)
+                        })
+                })
+        })
+        .collect();
     let ascending = sort_dir
         .as_deref()
         .is_some_and(|s| s.eq_ignore_ascii_case("asc"));
@@ -291,7 +293,7 @@ pub(crate) fn filter_tasks(
     });
     TasksResponse {
         total_count: tasks.len() as u32,
-        tasks,
+        tasks: tasks.into_iter().cloned().collect(),
         revision: 0,
     }
 }
@@ -377,7 +379,7 @@ pub async fn list_tasks(
         Err(_) => return Err(not_connected(&project_path)),
     };
     let snapshot = source.snapshot().await?;
-    let tasks = snapshot.rows().map(|row| row.task.clone()).collect();
+    let tasks = snapshot.rows().map(|row| &row.task);
     let mut response = filter_tasks(
         tasks,
         filters,
@@ -1100,7 +1102,8 @@ mod tests {
                 .unwrap()
                 .iter()
                 .map(task_from_issue)
-                .collect(),
+                .collect::<Vec<_>>()
+                .iter(),
             Some(TaskFilters {
                 status: vec!["closed".into()],
                 priority: vec![],
@@ -1148,7 +1151,8 @@ mod tests {
                 .unwrap()
                 .iter()
                 .map(task_from_issue)
-                .collect(),
+                .collect::<Vec<_>>()
+                .iter(),
             None,
             None,
             None,

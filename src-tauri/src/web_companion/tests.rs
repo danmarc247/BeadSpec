@@ -437,3 +437,134 @@ async fn stop_ends_open_connections_and_event_streams() {
     );
     assert!(is_closed_soon(&mut kept).await, "the connection is open");
 }
+
+#[tokio::test]
+async fn editor_grants_are_separate_from_reader_tokens_and_observed_projects() {
+    use serde_json::json;
+    let project = tempfile::tempdir().unwrap();
+    let other = tempfile::tempdir().unwrap();
+    let settings = tempfile::tempdir().unwrap();
+    let path = crate::db::pool::canonical_path(project.path().to_str().unwrap()).unwrap();
+    let other_path = crate::db::pool::canonical_path(other.path().to_str().unwrap()).unwrap();
+    let companion = WebCompanion::default();
+    let writer = generate_session_token().unwrap();
+    let editor = || {
+        let mut editor = Editor::new(writer.clone(), std::slice::from_ref(&path)).unwrap();
+        editor.data_dir = settings.path().to_owned();
+        editor
+    };
+    assert!(companion
+        .start_with_editor(None, Some(0), None, Some(writer.clone()), Some(editor()))
+        .await
+        .is_err());
+    let started = companion
+        .start_with_editor(None, Some(0), None, None, Some(editor()))
+        .await
+        .unwrap();
+    let addr = started.bind_addr.unwrap().parse().unwrap();
+    let reader = started.token.unwrap();
+    let project_args = json!({"projectPath":path}).to_string();
+    let other_args = json!({"projectPath":other_path}).to_string();
+    let added = invoke(addr, &reader, "add_observed_project", &other_args).await;
+    assert!(added.starts_with("HTTP/1.1 200"), "{added}");
+    for (token, body, expected) in [
+        (&writer, &project_args, "normal"),
+        (&reader, &project_args, "view_only"),
+        (&writer, &other_args, "view_only"),
+    ] {
+        let result = invoke(addr, token, "web_project_permission", body).await;
+        assert!(
+            result.contains(&format!(r#""data":"{expected}""#)),
+            "{result}"
+        );
+    }
+    for (token, root) in [(&reader, &path), (&writer, &other_path)] {
+        let comment = json!({"projectPath": root, "issueId":"B-1", "body":"No"});
+        let denied = invoke(addr, token, "add_comment", &comment.to_string()).await;
+        assert!(denied.contains("cannot edit this project"), "{denied}");
+        let decision = json!({"cityPath": root, "sessionId":"abc", "shown":{
+            "request_id":"r1","kind":"tool","prompt":"Run?", "is_complete":false
+        }, "allow":false});
+        let denied = invoke(addr, token, "answer_city_session", &decision.to_string()).await;
+        assert!(denied.contains("cannot edit this project"), "{denied}");
+    }
+    let status = invoke(addr, &reader, "web_companion_status", "{}").await;
+    assert!(!status.contains(&writer));
+    // Re-check the policy while running, also during a partial desktop save.
+    for contents in [
+        json!({"settings":{"projectPermissions":{(path.clone()):"view_only"}}}).to_string(),
+        r#"{"settings":{"projectPermissions":false}}"#.into(),
+        "{".into(),
+    ] {
+        std::fs::write(settings.path().join("settings.json"), contents).unwrap();
+        let result = invoke(addr, &writer, "web_project_permission", &project_args).await;
+        assert!(result.contains("view_only"), "{result}");
+    }
+    companion.stop().await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn scoped_edits_reuse_desktop_conflicts_and_reject_stale_answers() {
+    use serde_json::json;
+    let fake = crate::bd::fake::FakeBd::new();
+    let path = crate::db::pool::canonical_path(&fake.path()).unwrap();
+    let settings = tempfile::tempdir().unwrap();
+    let registry = Arc::new(ProjectRegistry::new());
+    let binary = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/fake-bd.sh");
+    registry
+        .get_or_connect(&path, binary, "tester")
+        .await
+        .unwrap();
+    let companion = WebCompanion::with_registry(registry.clone());
+    let token = generate_session_token().unwrap();
+    let mut editor = Editor::new(token.clone(), std::slice::from_ref(&path)).unwrap();
+    editor.data_dir = settings.path().to_owned();
+    let started = companion
+        .start_with_editor(None, Some(0), None, None, Some(editor))
+        .await
+        .unwrap();
+    let addr = started.bind_addr.unwrap().parse().unwrap();
+    let now = "2026-01-01T00:00:00Z";
+    let issue = |title: &str| json!([{"id":"B-1","status":"open","title":title,"labels":["human"],"updated_at":now}]);
+    fake.answer("show", &issue("Before"));
+    fake.write("comment", "ok");
+    fake.write("update", "ok");
+    fake.write("human", "ok");
+    fake.forget_calls();
+
+    let comment = json!({"projectPath":path,"issueId":"B-1","body":"--help"});
+    let result = invoke(addr, &token, "add_comment", &comment.to_string()).await;
+    assert!(result.contains(r#""status":"ok""#), "{result}");
+    assert_eq!(fake.count("comment B-1 -- --help"), 1);
+
+    let edit = |field: &str, old: &str| {
+        json!({"projectPath":path,
+        "issues":[{"id":"B-1","status":"open","priority":2,"assignee":null,"value":old}],
+        "change":{"kind":"edit","field":field,"value":"After"}})
+        .to_string()
+    };
+    let refused = invoke(addr, &token, "change_issues", &edit("notes", "Before")).await;
+    assert!(refused.contains("Only a single issue"), "{refused}");
+    let conflict = invoke(addr, &token, "change_issues", &edit("title", "Stale")).await;
+    assert!(conflict.contains(r#""kind":"conflict""#), "{conflict}");
+    assert_eq!(fake.count("update"), 0);
+    fake.answer("update.then-show", &issue("After"));
+    let changed = invoke(addr, &token, "change_issues", &edit("title", "Before")).await;
+    assert!(changed.contains(r#""kind":"changed""#), "{changed}");
+    assert_eq!(fake.count("update"), 1);
+
+    let reply = |at: &str| {
+        json!({"projectPath":path, "issueId":"B-1", "text":"Yes",
+        "then":"close","commentAdded":false,"expectedUpdatedAt":at})
+        .to_string()
+    };
+    let stale = invoke(addr, &token, "answer_question", &reply("old")).await;
+    assert!(stale.contains("question changed"), "{stale}");
+    assert_eq!(fake.count("human"), 0);
+    let answered = invoke(addr, &token, "answer_question", &reply(now)).await;
+    assert!(answered.contains(r#""kind":"done""#), "{answered}");
+    assert_eq!(fake.count("human respond B-1 --response=Yes"), 1);
+    companion.stop().await;
+    registry.stop_all().await;
+}

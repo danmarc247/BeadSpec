@@ -9,6 +9,8 @@
 //! - Rejects cross-origin `Origin` headers on `/api/invoke/*` and mutating requests with HTTP 403.
 
 mod api;
+mod editor;
+pub(crate) use editor::Editor;
 mod http;
 mod observer;
 #[cfg(test)]
@@ -226,6 +228,7 @@ impl LastUse {
 pub(crate) struct ServerContext {
     pub(crate) addr: SocketAddr,
     pub(crate) token: Arc<String>,
+    pub(crate) editor: Option<Arc<Editor>>,
     pub(crate) static_dir: Option<Arc<PathBuf>>,
     pub(crate) events_tx: broadcast::Sender<String>,
     pub(crate) registry: Arc<ProjectRegistry>,
@@ -320,6 +323,24 @@ impl WebCompanion {
         static_dir: Option<PathBuf>,
         kept_token: Option<String>,
     ) -> Result<WebCompanionStatus, String> {
+        self.start_with_editor(bind_host, port, static_dir, kept_token, None)
+            .await
+    }
+
+    pub(crate) async fn start_with_editor(
+        &self,
+        bind_host: Option<&str>,
+        port: Option<u16>,
+        static_dir: Option<PathBuf>,
+        kept_token: Option<String>,
+        editor: Option<Editor>,
+    ) -> Result<WebCompanionStatus, String> {
+        if editor
+            .as_ref()
+            .is_some_and(|grant| kept_token.as_deref() == Some(grant.token.as_str()))
+        {
+            return Err("The editor and reader must use different tokens".into());
+        }
         let host = bind_host.unwrap_or("127.0.0.1");
         let requested_port = port.unwrap_or(0);
         let addr = validate_loopback_bind(host, requested_port)?;
@@ -359,7 +380,7 @@ impl WebCompanion {
             .is_some_and(|dir| dir.join("index.html").is_file());
 
         // A saved link has a fixed port.
-        let listener = bind_loopback(addr, kept_token.is_none()).await?;
+        let listener = bind_loopback(addr, kept_token.is_none() && editor.is_none()).await?;
         let bound_addr = listener
             .local_addr()
             .map_err(|err| format!("Could not read bound address: {err}"))?;
@@ -374,6 +395,7 @@ impl WebCompanion {
         let ctx = ServerContext {
             addr: bound_addr,
             token: Arc::new(token.clone()),
+            editor: editor.map(Arc::new),
             static_dir: canonical_static,
             events_tx: events_tx.clone(),
             registry: self.registry.clone(),

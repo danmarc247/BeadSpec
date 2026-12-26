@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use crate::commands::project::{detect_local_capabilities, discover_projects_in_dirs};
 use crate::db::pool::ProjectRegistry;
-use crate::web_companion::{discover_static_dist, generate_session_token, WebCompanion};
+use crate::web_companion::{discover_static_dist, generate_session_token, Editor, WebCompanion};
 
 pub const DEFAULT_SERVER_PORT: u16 = 43173;
 const LOOK_AGAIN: std::time::Duration = std::time::Duration::from_secs(60);
@@ -26,6 +26,8 @@ pub struct ServerCliOptions {
     pub idle_timeout_secs: u64,
     /// Keeps the token between starts, so that a saved link goes on working.
     pub token_file: Option<PathBuf>,
+    pub write_token_file: Option<PathBuf>,
+    pub write_projects: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,6 +58,9 @@ Options:\n\
   --dist <DIR>         Optional static web UI directory (falls back to built-in multi-project observer)\n\
   --token-file <FILE>  Keep the token in this file, so that the link stays the same. Creates it\n\
                        for you alone. The port must be free then, and the token is not printed\n\
+  --write-project <PATH>  Observe and allow scoped edits in this local project (repeatable)\n\
+  --write-token-file <FILE>  Separate editor token, required with --write-project. To get its\n\
+                       private link use --link --token-file <FILE> with the same port\n\
   --link               Print the link for --token-file and --port, and exit\n\
   --idle-timeout <SEC> Stop after SEC seconds without a request or an open page (default: 0 = never)\n\
   --help, -h           Show this help message\n\
@@ -81,6 +86,8 @@ where
     let mut projects_in: Vec<PathBuf> = Vec::new();
     let mut idle_timeout_secs: u64 = 0;
     let mut token_file: Option<PathBuf> = None;
+    let mut write_projects = Vec::new();
+    let mut write_token_file = None;
     let mut wants_link = false;
 
     let mut i = 0;
@@ -105,7 +112,7 @@ where
                     .parse::<u16>()
                     .map_err(|_| format!("Invalid port '{value}': expected 0..=65535"))?;
             }
-            "--project" | "-p" => {
+            "--project" | "-p" | "--write-project" => {
                 i += 1;
                 let value = items
                     .get(i)
@@ -114,7 +121,11 @@ where
                 if trimmed.is_empty() {
                     return Err(format!("Empty path passed to {arg}"));
                 }
-                projects.push(trimmed.to_string());
+                if arg == "--write-project" {
+                    write_projects.push(trimmed.to_string());
+                } else {
+                    projects.push(trimmed.to_string());
+                }
             }
             "--projects-in" => {
                 i += 1;
@@ -131,13 +142,17 @@ where
                     .ok_or_else(|| "Missing directory for --dist".to_string())?;
                 dist_dir = Some(PathBuf::from(value));
             }
-            "--token-file" => {
+            "--token-file" | "--write-token-file" => {
                 i += 1;
                 let value = items
                     .get(i)
                     .filter(|value| !value.trim().is_empty())
-                    .ok_or_else(|| "Missing file for --token-file".to_string())?;
-                token_file = Some(PathBuf::from(value));
+                    .ok_or_else(|| format!("Missing file for {arg}"))?;
+                if arg == "--write-token-file" {
+                    write_token_file = Some(PathBuf::from(value));
+                } else {
+                    token_file = Some(PathBuf::from(value));
+                }
             }
             "--link" => wants_link = true,
             "--idle-timeout" => {
@@ -204,7 +219,13 @@ where
     if show_help {
         return Ok(ServerCliAction::ShowHelp);
     }
-    if token_file.is_some() && port == 0 {
+    if write_token_file.is_some() == write_projects.is_empty() {
+        return Err("--write-project and --write-token-file must be used together".into());
+    }
+    if write_token_file.is_some() && write_token_file == token_file {
+        return Err("The editor token must have its own file".into());
+    }
+    if (token_file.is_some() || write_token_file.is_some()) && port == 0 {
         return Err("--token-file needs a fixed --port, so that the link stays the same".into());
     }
     if wants_link {
@@ -217,6 +238,8 @@ where
         dist_dir,
         projects,
         projects_in,
+        write_projects,
+        write_token_file,
         idle_timeout_secs,
         token_file,
     }))
@@ -397,8 +420,31 @@ fn run(action: Result<ServerCliAction, String>) -> Option<i32> {
     }
 }
 
+// The whole static directory is public, even before the browser authenticates.
+fn server_token(path: &Path, dist: Option<&Path>) -> Result<String, String> {
+    if let Some(dist) = dist {
+        let root = dunce::canonicalize(dist).map_err(|error| error.to_string())?;
+        let file = if path.exists() {
+            dunce::canonicalize(path).map_err(|error| error.to_string())?
+        } else {
+            let folder = path
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new("."));
+            std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
+            dunce::canonicalize(folder).map_err(|error| error.to_string())?
+        };
+        if file.starts_with(root) {
+            return Err("Keep token files outside the public web directory".into());
+        }
+    }
+    kept_token(path)
+}
+
 async fn run_headless_server(options: ServerCliOptions) -> i32 {
-    let token = match options.token_file.as_deref().map(kept_token).transpose() {
+    let dist_dir = options.dist_dir.or_else(discover_static_dist);
+    let load_token = |path: &Path| server_token(path, dist_dir.as_deref());
+    let token = match options.token_file.as_deref().map(load_token).transpose() {
         Ok(token) => token,
         Err(error) => {
             eprintln!("error: {error}");
@@ -409,6 +455,20 @@ async fn run_headless_server(options: ServerCliOptions) -> i32 {
     let companion = WebCompanion::with_registry(registry.clone());
 
     let mut initial_projects = options.projects;
+    let editor = if let Some(path) = &options.write_token_file {
+        match load_token(path).and_then(|token| Editor::new(token, &options.write_projects)) {
+            Ok(editor) => {
+                initial_projects.extend(editor.projects().cloned());
+                Some(editor)
+            }
+            Err(error) => {
+                eprintln!("error: {error}");
+                return 1;
+            }
+        }
+    } else {
+        None
+    };
     if initial_projects.is_empty() && options.projects_in.is_empty() {
         if let Ok(cwd) = std::env::current_dir() {
             if cwd.join(".beads").is_dir() || cwd.join("openspec").is_dir() {
@@ -434,13 +494,13 @@ async fn run_headless_server(options: ServerCliOptions) -> i32 {
     let mut known = HashSet::new();
     observe_new_projects(&companion, &options.projects_in, &mut known).await;
 
-    let dist_dir = options.dist_dir.or_else(discover_static_dist);
     let status = match companion
-        .start_with(
+        .start_with_editor(
             Some("127.0.0.1"),
             Some(options.port),
             dist_dir.clone(),
             token,
+            editor,
         )
         .await
     {
@@ -570,6 +630,8 @@ mod tests {
                 projects_in: vec![PathBuf::from("/a"), PathBuf::from("/b")],
                 idle_timeout_secs: 900,
                 token_file: None,
+                write_token_file: None,
+                write_projects: Vec::new(),
             })
         );
     }
@@ -586,6 +648,8 @@ mod tests {
                 projects_in: Vec::new(),
                 idle_timeout_secs: 0,
                 token_file: None,
+                write_token_file: None,
+                write_projects: Vec::new(),
             })
         );
         assert_eq!(
@@ -596,6 +660,46 @@ mod tests {
             parse_server_args(["--server-help"]).unwrap(),
             ServerCliAction::ShowHelp
         );
+    }
+
+    #[test]
+    fn editor_credentials_do_not_belong_inside_the_public_web_directory() {
+        let root = tempfile::tempdir().unwrap();
+        let dist = root.path().join("dist");
+        std::fs::create_dir(&dist).unwrap();
+        assert!(server_token(&dist.join("editor"), Some(&dist)).is_err());
+        assert!(!dist.join("editor").exists());
+        assert!(server_token(&root.path().join("private"), Some(&dist)).is_ok());
+    }
+
+    #[test]
+    fn editor_needs_both_project_and_separate_token() {
+        assert!(parse_server_args(["--server", "--write-project", "a"]).is_err());
+        assert!(parse_server_args(["--server", "--write-token-file", "editor"]).is_err());
+        assert!(parse_server_args([
+            "--server",
+            "--token-file",
+            "same",
+            "--write-project",
+            "a",
+            "--write-token-file",
+            "same"
+        ])
+        .is_err());
+        let ServerCliAction::RunServer(options) = parse_server_args([
+            "--server",
+            "--write-project",
+            "a",
+            "--write-project",
+            "b",
+            "--write-token-file",
+            "editor",
+        ])
+        .unwrap() else {
+            panic!("expected server")
+        };
+        assert_eq!(options.write_projects, ["a", "b"]);
+        assert_eq!(options.write_token_file, Some(PathBuf::from("editor")));
     }
 
     #[test]

@@ -236,6 +236,8 @@ pub(crate) async fn handle_connection(mut stream: TcpStream, ctx: ServerContext)
 
         // All /api/* routes reject cross-origin browser requests and require a valid session
         // bearer token in a request header (never in URL query strings).
+        // Authenticate each request separately, including on reused connections.
+        let mut editor = None;
         if path.starts_with("/api/") {
             if is_cross_origin(&req.headers) {
                 let _ = write_json_response(
@@ -252,7 +254,11 @@ pub(crate) async fn handle_connection(mut stream: TcpStream, ctx: ServerContext)
                 continue;
             }
             let provided = extract_bearer_token(&req.headers).unwrap_or("");
-            if !constant_time_eq(provided.as_bytes(), ctx.token.as_bytes()) {
+            editor = ctx
+                .editor
+                .as_deref()
+                .filter(|grant| constant_time_eq(provided.as_bytes(), grant.token.as_bytes()));
+            if editor.is_none() && !constant_time_eq(provided.as_bytes(), ctx.token.as_bytes()) {
                 let _ = write_json_response(
                     &mut stream,
                     401,
@@ -310,7 +316,7 @@ pub(crate) async fn handle_connection(mut stream: TcpStream, ctx: ServerContext)
             }
             ("POST", p) if p.starts_with("/api/invoke/") => {
                 let cmd = &p["/api/invoke/".len()..];
-                api::handle_invoke(&mut stream, cmd, &req.body, &ctx, keep_alive).await
+                api::handle_invoke(&mut stream, cmd, &req.body, &ctx, editor, keep_alive).await
             }
             ("GET", "/observer") => {
                 write_response(
@@ -540,7 +546,7 @@ pub(crate) async fn write_json_response(
     stream: &mut TcpStream,
     status_code: u16,
     reason: &str,
-    value: &serde_json::Value,
+    value: &(impl serde::Serialize + Sync),
     keep_alive: bool,
 ) -> std::io::Result<()> {
     let body = serde_json::to_vec(value).unwrap_or_else(|_| b"{}".to_vec());
