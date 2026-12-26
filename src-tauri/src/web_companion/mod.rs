@@ -9,7 +9,10 @@
 //! - Rejects cross-origin `Origin` headers on `/api/invoke/*` and mutating requests with HTTP 403.
 
 mod api;
+mod city;
+mod costs;
 mod editor;
+mod git;
 pub(crate) use editor::Editor;
 mod http;
 mod observer;
@@ -226,6 +229,7 @@ impl LastUse {
 /// Shared state accessible to HTTP handlers and background observers.
 #[derive(Clone)]
 pub(crate) struct ServerContext {
+    host_projects: HostProjects,
     pub(crate) addr: SocketAddr,
     pub(crate) token: Arc<String>,
     pub(crate) editor: Option<Arc<Editor>>,
@@ -242,8 +246,13 @@ pub struct WebCompanion {
     inner: Mutex<Option<RunningServer>>,
     registry: Arc<ProjectRegistry>,
     observed_projects: Arc<RwLock<Vec<String>>>,
+    host_projects: HostProjects,
     last_use: LastUse,
 }
+
+// Only native additions (CLI, discovery and desktop) grant metadata reads.
+// HTTP observer changes must never populate this map, even across restarts.
+type HostProjects = Arc<RwLock<std::collections::HashMap<String, crate::paths::FileIdentity>>>;
 
 impl Default for WebCompanion {
     fn default() -> Self {
@@ -256,6 +265,7 @@ impl WebCompanion {
         Self {
             inner: Mutex::new(None),
             registry,
+            host_projects: Arc::default(),
             observed_projects: Arc::new(RwLock::new(Vec::new())),
             last_use: LastUse::now(),
         }
@@ -282,6 +292,12 @@ impl WebCompanion {
     pub async fn add_observed_project(&self, project_path: &str) -> Result<Vec<String>, String> {
         let updated =
             observer::add_observed_project_inner(&self.observed_projects, project_path).await?;
+        let path = crate::db::pool::canonical_path(project_path.trim())?;
+        if std::path::Path::new(&path).is_absolute() {
+            if let Some(identity) = crate::paths::file_identity(path.as_ref()) {
+                self.host_projects.write().await.insert(path, identity);
+            }
+        }
         self.publish_event(
             "projects-updated",
             &serde_json::json!({ "project_count": updated.len(), "action": "added" }).to_string(),
@@ -293,6 +309,10 @@ impl WebCompanion {
     pub async fn remove_observed_project(&self, project_path: &str) -> Result<Vec<String>, String> {
         let updated =
             observer::remove_observed_project_inner(&self.observed_projects, project_path).await;
+        self.host_projects
+            .write()
+            .await
+            .retain(|path, _| updated.contains(path));
         self.publish_event(
             "projects-updated",
             &serde_json::json!({ "project_count": updated.len(), "action": "removed" }).to_string(),
@@ -400,6 +420,7 @@ impl WebCompanion {
             events_tx: events_tx.clone(),
             registry: self.registry.clone(),
             observed_projects: self.observed_projects.clone(),
+            host_projects: self.host_projects.clone(),
             replies: Arc::default(),
             last_use: self.last_use.clone(),
         };

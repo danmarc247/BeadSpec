@@ -97,6 +97,7 @@ pub(crate) async fn handle_invoke(
 
     let result = match command {
         "web_project_permission"
+        | "create_issue"
         | "change_issues"
         | "add_comment"
         | "send_comment"
@@ -167,12 +168,73 @@ async fn write_result<T: serde::Serialize + Sync>(
     }
 }
 
+pub(super) struct ScopedProject {
+    pub path: String,
+    #[cfg(unix)]
+    pub directory: std::fs::File,
+}
+
+pub(super) async fn scoped_project(
+    ctx: &ServerContext,
+    args: &serde_json::Value,
+) -> Result<ScopedProject, String> {
+    let denied = "Project metadata is not available for this path.";
+    let path = args["projectPath"].as_str().ok_or(denied)?;
+    let granted = ctx
+        .host_projects
+        .read()
+        .await
+        .get(path)
+        .cloned()
+        .ok_or(denied)?;
+    if !ctx
+        .observed_projects
+        .read()
+        .await
+        .iter()
+        .any(|entry| entry == path)
+        || crate::paths::file_identity(path.as_ref()) != Some(granted.clone())
+        || crate::db::pool::canonical_path(path).as_deref() != Ok(path)
+    {
+        return Err(denied.into());
+    }
+    // Check the opened directory itself. A concurrent rename must not redirect
+    // Git or city metadata reads between authorization and opening a child.
+    #[cfg(unix)]
+    let directory = {
+        use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(path)
+            .map_err(|_| denied)?;
+        let meta = file.metadata().map_err(|_| denied)?;
+        if granted
+            != (crate::paths::FileIdentity::Unix {
+                dev: meta.dev(),
+                ino: meta.ino(),
+            })
+        {
+            return Err(denied.into());
+        }
+        file
+    };
+    Ok(ScopedProject {
+        path: path.to_owned(),
+        #[cfg(unix)]
+        directory,
+    })
+}
+
 async fn dispatch_invoke(
     command: &str,
     args: serde_json::Value,
     ctx: &ServerContext,
 ) -> Result<serde_json::Value, String> {
     match command {
+        "web_git_summary" => super::git::summary(ctx, args).await,
+        "web_city_overview" => super::city::overview(ctx, args).await,
+        "web_run_costs" => super::costs::summary(ctx, args).await,
         "web_companion_status" => {
             let observed = ctx.observed_projects.read().await.clone();
             let spa_available = ctx

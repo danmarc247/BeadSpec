@@ -3,7 +3,7 @@
 use super::{api::resolve_source, ServerContext};
 use crate::commands::{
     external::is_valid_issue_id,
-    issue_changes::{change_all, IssueChange, SeenIssue},
+    issue_changes::{change_all, create, IssueChange, NewIssue, SeenIssue},
     issue_fields::IssueField,
     needs_you::{answer, comment_once, AnswerThen},
 };
@@ -91,6 +91,10 @@ enum Request {
     WebProjectPermission {
         project_path: String,
     },
+    CreateIssue {
+        project_path: String,
+        issue: NewIssue,
+    },
     ChangeIssues {
         project_path: String,
         issues: Vec<SeenIssue>,
@@ -133,6 +137,7 @@ impl Request {
     fn path(&self) -> &str {
         match self {
             Self::WebProjectPermission { project_path }
+            | Self::CreateIssue { project_path, .. }
             | Self::ChangeIssues { project_path, .. }
             | Self::AddComment { project_path, .. }
             | Self::SendComment { project_path, .. }
@@ -202,17 +207,24 @@ async fn execute(
     };
     match request {
         Request::WebProjectPermission { .. } => Ok(Value::Null),
+        Request::CreateIssue { issue, .. } => Ok(json!(create(beads()?, issue).await?)),
         Request::ChangeIssues { issues, change, .. } => {
             if issues.len() != 1
                 || !matches!(
                     change,
-                    IssueChange::Edit {
-                        field: IssueField::Title | IssueField::Description,
-                        ..
-                    }
+                    IssueChange::Status { .. }
+                        | IssueChange::Close { force: false, .. }
+                        | IssueChange::Priority { .. }
+                        | IssueChange::Assignee { .. }
+                        | IssueChange::AddLabel { .. }
+                        | IssueChange::RemoveLabel { .. }
+                        | IssueChange::Edit {
+                            field: IssueField::Title | IssueField::Description,
+                            ..
+                        }
                 )
             {
-                return Err("Only a single issue title or description can be edited here.".into());
+                return Err("Only a single issue and supported fields can be edited here.".into());
             }
             let result = change_all(
                 beads()?,

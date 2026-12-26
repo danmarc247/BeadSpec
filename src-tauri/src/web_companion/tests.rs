@@ -479,6 +479,16 @@ async fn editor_grants_are_separate_from_reader_tokens_and_observed_projects() {
         );
     }
     for (token, root) in [(&reader, &path), (&writer, &other_path)] {
+        let create = json!({"projectPath":root,"issue":{
+            "title":"No","issue_type":"task","priority":2,"labels":[]
+        }});
+        let denied = invoke(addr, token, "create_issue", &create.to_string()).await;
+        assert!(denied.contains("cannot edit this project"), "{denied}");
+        let change = json!({"projectPath":root,
+            "issues":[{"id":"B-1","status":"open","priority":2,"assignee":null}],
+            "change":{"kind":"priority","priority":1}});
+        let denied = invoke(addr, token, "change_issues", &change.to_string()).await;
+        assert!(denied.contains("cannot edit this project"), "{denied}");
         let comment = json!({"projectPath": root, "issueId":"B-1", "body":"No"});
         let denied = invoke(addr, token, "add_comment", &comment.to_string()).await;
         assert!(denied.contains("cannot edit this project"), "{denied}");
@@ -554,6 +564,45 @@ async fn scoped_edits_reuse_desktop_conflicts_and_reject_stale_answers() {
     assert!(changed.contains(r#""kind":"changed""#), "{changed}");
     assert_eq!(fake.count("update"), 1);
 
+    fake.answer("create", &json!({"id":"B-2"}));
+    let create = json!({"projectPath":path,"issue":{
+        "title":"Review","issue_type":"task","priority":2,"labels":["ui"]
+    }});
+    let created = invoke(addr, &token, "create_issue", &create.to_string()).await;
+    assert!(created.contains(r#""data":"B-2""#), "{created}");
+    assert_eq!(
+        fake.count("create --json --title=Review --type=task --priority=2 --labels=ui"),
+        1
+    );
+
+    let seen = json!({"id":"B-1","status":"open","priority":2,"assignee":null});
+    let priority = json!({"kind":"priority","priority":1});
+    for (issues, change) in [
+        (json!([seen, seen]), priority.clone()),
+        (json!([seen]), json!({"kind":"close","force":true})),
+        (json!([seen]), json!({"kind":"release"})),
+    ] {
+        let args = json!({"projectPath":path,"issues":issues,"change":change});
+        let refused = invoke(addr, &token, "change_issues", &args.to_string()).await;
+        assert!(refused.contains("Only a single issue"), "{refused}");
+    }
+    assert_eq!(fake.count("close"), 0);
+    assert_eq!(fake.count("update"), 1);
+
+    let args = json!({"projectPath":path,"issues":[seen],"change":priority});
+    let mut after = issue("After");
+    after[0]["priority"] = json!(3);
+    fake.answer("show", &after);
+    let stale = invoke(addr, &token, "change_issues", &args.to_string()).await;
+    assert!(stale.contains(r#""kind":"conflict""#), "{stale}");
+    assert_eq!(fake.count("update"), 1);
+    fake.answer("show", &issue("After"));
+    after[0]["priority"] = json!(1);
+    fake.answer("update.then-show", &after);
+    let changed = invoke(addr, &token, "change_issues", &args.to_string()).await;
+    assert!(changed.contains(r#""kind":"changed""#), "{changed}");
+    assert_eq!(fake.count("update"), 2);
+
     let reply = |at: &str| {
         json!({"projectPath":path, "issueId":"B-1", "text":"Yes",
         "then":"close","commentAdded":false,"expectedUpdatedAt":at})
@@ -567,4 +616,44 @@ async fn scoped_edits_reuse_desktop_conflicts_and_reject_stale_answers() {
     assert_eq!(fake.count("human respond B-1 --response=Yes"), 1);
     companion.stop().await;
     registry.stop_all().await;
+}
+
+#[tokio::test]
+async fn metadata_requires_a_host_project_even_after_http_observer_addition() {
+    let project = tempfile::tempdir().unwrap();
+    let path = crate::db::pool::canonical_path(project.path().to_str().unwrap()).unwrap();
+    let companion = WebCompanion::default();
+    let started = companion.start(None, Some(0), None).await.unwrap();
+    let addr = started.bind_addr.unwrap().parse().unwrap();
+    let reader = started.token.unwrap();
+    let args = serde_json::json!({"projectPath":path}).to_string();
+    invoke(addr, &reader, "add_observed_project", &args).await;
+    for command in ["web_run_costs", "web_city_overview", "web_git_summary"] {
+        let result = invoke(addr, &reader, command, &args).await;
+        assert!(
+            result.contains("Project metadata is not available"),
+            "{result}"
+        );
+    }
+    companion.add_observed_project(&path).await.unwrap();
+    std::fs::write(
+        project.path().join("city.toml"),
+        include_str!("../../tests/fixtures/gascity/files/city.toml"),
+    )
+    .unwrap();
+    let city = invoke(addr, &reader, "web_city_overview", &args).await;
+    assert!(city.starts_with("HTTP/1.1 200"), "{city}");
+    assert!(city.contains(r#""rigs":["alpha","beta"]"#), "{city}");
+    assert!(
+        city.contains(r#""providers":["fakeai","fakeslow"]"#),
+        "{city}"
+    );
+    assert!(!city.contains("fake-agent.sh"));
+    let result = invoke(addr, &reader, "web_run_costs", &args).await;
+    assert!(result.starts_with("HTTP/1.1 200"), "{result}");
+    companion.remove_observed_project(&path).await.unwrap();
+    assert!(invoke(addr, &reader, "web_run_costs", &args)
+        .await
+        .contains("Project metadata is not available"));
+    companion.stop().await;
 }
