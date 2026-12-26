@@ -227,6 +227,7 @@ pub(crate) struct ServerContext {
     pub(crate) events_tx: broadcast::Sender<String>,
     pub(crate) registry: Arc<ProjectRegistry>,
     pub(crate) observed_projects: Arc<RwLock<Vec<String>>>,
+    pub(crate) replies: Arc<crate::commands::needs_you::ReplyCache>,
     pub(crate) last_use: LastUse,
 }
 
@@ -378,6 +379,7 @@ impl WebCompanion {
             events_tx: events_tx.clone(),
             registry: self.registry.clone(),
             observed_projects: self.observed_projects.clone(),
+            replies: Arc::default(),
             last_use: self.last_use.clone(),
         };
         self.last_use.touch();

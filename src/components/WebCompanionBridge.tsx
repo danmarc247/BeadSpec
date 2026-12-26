@@ -84,6 +84,7 @@ export function WebCompanionBridge() {
           <span role="status">Web View companion ({LABELS[state]})</span>
         </span>
         <div className="flex items-center gap-2">
+          <Button size="xs" variant="ghost" onClick={() => window.location.assign('/observer')}>All projects</Button>
           <Button
             size="xs"
             variant="ghost"

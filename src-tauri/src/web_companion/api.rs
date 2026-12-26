@@ -329,6 +329,31 @@ async fn dispatch_invoke(
                     .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
             }
         }
+        "list_ready_issues" | "get_needs_you" | "list_replies" | "get_workspace_context" => {
+            use crate::commands::{external, needs_you, read};
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let path = parsed.project_path.unwrap_or_default();
+            resolve_source(ctx, &path).await?;
+            match command {
+                "list_ready_issues" => read::load_ready_issues(path, &ctx.registry)
+                    .await
+                    .map(serde_json::to_value),
+                "get_needs_you" => {
+                    // What was put off is stored in the app, so everything is shown here.
+                    let none = needs_you::reminders::Reminders::new(None);
+                    needs_you::load_needs_you(path, &ctx.registry, &none)
+                        .await
+                        .map(serde_json::to_value)
+                }
+                "list_replies" => needs_you::replies_of(path, &ctx.registry, &ctx.replies)
+                    .await
+                    .map(serde_json::to_value),
+                _ => external::get_workspace_context(path)
+                    .await
+                    .map(serde_json::to_value),
+            }?
+            .map_err(|error| error.to_string())
+        }
         "list_change_summaries" => {
             let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
             let project_path = parsed.project_path.unwrap_or_default();

@@ -8,8 +8,8 @@ BeadSpec+ includes an optional, strictly loopback (`127.0.0.1`) HTTP + Server-Se
 
 | In the Web View | Only in the app |
 |---|---|
-| All, Focus and Board | Needs you and Ready |
-| An issue with its details, dependencies and activity | Code changes and impact of an issue |
+| Needs you, All, Focus, Ready and Board | Code changes and impact of an issue |
+| An issue with its details, dependencies and activity | What you put off until later: the Web View shows it as open |
 | Progress and OpenSpec | Costs, Health, Activity, Code flows, Memory and Gas City |
 | The overview of several projects at `/observer` | Every change: issues, answers to agents, plans, commands |
 
@@ -28,9 +28,9 @@ Each project counts as **View only** in the Web View, whatever its permission in
 
 When opened on a phone browser, BeadSpec+ automatically adapts to a single-column layout with a bottom navigation bar so you can check progress and read issues away from your desk:
 
-| Progress | Work |
-|---|---|
-| ![Progress dashboard on a phone](../../public/screenshots/mobile-progress.webp) | ![Unified Work list on a phone](../../public/screenshots/mobile-work.webp) |
+| Needs you | Progress | Work |
+|---|---|---|
+| ![Needs you on a phone](../../public/screenshots/mobile-needs-you.webp) | ![Progress dashboard on a phone](../../public/screenshots/mobile-progress.webp) | ![Unified Work list on a phone](../../public/screenshots/mobile-work.webp) |
 
 1. Start the companion server from **Settings → Environments & Web View** (or via `beadspec --server`).
 2. Expose `http://127.0.0.1:43173` privately to your own devices with `tailscale serve --bg http://127.0.0.1:43173` (or `ssh -N -L 43173:127.0.0.1:43173 <host>`).
@@ -42,6 +42,12 @@ When opened on a phone browser, BeadSpec+ automatically adapts to a single-colum
 2. Switch on **Web View companion server**.
 3. Copy the local URL and session token, or copy the Tailscale Serve / SSH tunnel command.
 4. Add additional project folders under **Observed projects** (or click **Add current project**) to monitor multiple repositories from one browser window.
+
+## As a service, on WSL or a Linux server
+
+The small program `beadspec-server` needs no desktop. [Install it with one command, or let your agent do it](../installation.md#option-c-in-the-browser-without-a-desktop-wsl-linux-servers). It takes the same options as below, without `--server`.
+
+The page `/observer` shows all projects, which tools each one uses, and which versions are installed on that computer.
 
 ## Headless CLI server (`--server`)
 
@@ -56,6 +62,9 @@ beadspec --server --port 43173 --project /path/to/repo-a --project /path/to/repo
 | `--server` / `--serve` | Run the headless loopback companion server until `Ctrl+C` |
 | `--port <port>` | Loopback port on `127.0.0.1` (defaults to `43173`; automatically tries `port..port+9` if busy, or `0` for an ephemeral port) |
 | `--project <path>` / `-p <path>` | Add a project folder to observe (repeatable for multi-project observation) |
+| `--projects-in <dir>` | Find the projects directly inside a folder that use Beads, OpenSpec, Gas City or GitNexus. Looks again once a minute (repeatable) |
+| `--token-file <file>` | Keep the token in this file, so that the link stays the same. Needs a free port, and does not print the token |
+| `--link` | Print the link for `--token-file` and `--port`, and exit |
 | `--dist <dir>` | Optional custom static frontend directory |
 | `--idle-timeout <sec>` | Stop after this many seconds without use (`0` = never). An open page counts as use |
 

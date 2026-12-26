@@ -428,6 +428,13 @@ pub async fn list_ready_issues(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<Vec<ReadyIssue>, String> {
+    load_ready_issues(project_path, &registry).await
+}
+
+pub(crate) async fn load_ready_issues(
+    project_path: String,
+    registry: &ProjectRegistry,
+) -> Result<Vec<ReadyIssue>, String> {
     let source = match registry.get(&project_path).await {
         Ok(source) => source,
         Err(_) if registry.is_open_without_beads(&project_path).await => {

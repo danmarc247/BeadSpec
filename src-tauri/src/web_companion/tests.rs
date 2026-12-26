@@ -357,6 +357,33 @@ async fn answers_hold_the_value_itself_and_errors_have_an_error_status() {
     companion.stop().await;
 }
 
+/// A project without Beads has none of these, and the views say so instead of failing.
+#[tokio::test]
+async fn ready_and_needs_you_answer_for_a_project_without_beads() {
+    let folder = tempfile::tempdir().unwrap();
+    std::fs::create_dir(folder.path().join("openspec")).unwrap();
+    let companion = WebCompanion::default();
+    let status = companion.start(None, Some(0), None).await.unwrap();
+    let addr: SocketAddr = status.bind_addr.unwrap().parse().unwrap();
+    let token = status.token.unwrap();
+    let body = serde_json::json!({ "projectPath": folder.path() }).to_string();
+    for (command, expected) in [
+        ("list_ready_issues", r#""data":[]"#),
+        ("get_needs_you", r#""items":[]"#),
+        ("list_replies", r#""unchecked":0"#),
+        ("get_workspace_context", r#""status":"ok""#),
+    ] {
+        let answer = invoke(addr, &token, command, &body).await;
+        assert!(
+            answer.contains("200 OK") && answer.contains(expected),
+            "{command}: {answer}"
+        );
+    }
+    let answer = invoke(addr, &token, "list_ready_issues", "{}").await;
+    assert!(answer.contains("Missing project_path"), "{answer}");
+    companion.stop().await;
+}
+
 /// Reads until the other side closes the connection.
 async fn is_closed_soon(stream: &mut TcpStream) -> bool {
     let mut buf = [0u8; 1024];

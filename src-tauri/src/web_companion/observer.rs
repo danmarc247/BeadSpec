@@ -237,6 +237,7 @@ pub(crate) const OBSERVER_HTML: &str = r#"<!doctype html>
   </div>
   <div class="bar">
     <span class="pill"><span id="sseDot" class="dot"></span><span id="sseLabel">Disconnected</span></span>
+    <button id="appBtn" style="display:none;">Open BeadSpec+</button>
     <button id="refreshBtn">Refresh</button>
     <button id="signOutBtn">Change token</button>
   </div>
@@ -412,6 +413,9 @@ async function connectWithToken(nextToken) {
   }
 }
 
+// At `/` is this page itself, when there are no files of the app.
+if (location.pathname === '/observer') $('appBtn').style.display = '';
+$('appBtn').onclick = () => location.assign('/');
 $('connectBtn').onclick = () => connectWithToken($('tokenInput').value);
 $('refreshBtn').onclick = () => { if (token) loadOverview().catch((e) => { $('actionError').textContent = e.message; }); };
 $('signOutBtn').onclick = () => {

@@ -2,9 +2,15 @@ import { useEffect } from 'react'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { useShortcut } from '../components/shortcuts/useShortcut'
 import { nextStep, prevStep, DEFAULT_ZOOM } from '../stores/zoomStore'
+import { isWebCompanionBrowser } from '../lib/ipcTransport'
 import { useSettings } from '../contexts/SettingsContext'
 
 async function applyZoom(factor: number) {
+  // A page cannot change the zoom of its browser.
+  if (isWebCompanionBrowser()) {
+    document.documentElement.style.setProperty('zoom', String(factor))
+    return
+  }
   try {
     await getCurrentWebview().setZoom(factor)
   } catch (e) {

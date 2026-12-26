@@ -42,7 +42,7 @@ test('starts without Tauri, asks for the token and connects again', async ({ pag
   await expect(page.getByTestId('project-permission-locked')).toHaveText(/^The Web View only shows this project/)
   await expect(page.getByTestId('project-permission-control')).toHaveCount(0)
   await page.keyboard.press('Escape')
-  await page.goto(`/index.html#${encodeURIComponent(JSON.stringify({ view: 'needs-you' }))}`)
+  await page.goto(`/index.html#${encodeURIComponent(JSON.stringify({ view: 'costs' }))}`)
   await expect(page.locator('main')).toHaveText('This is not available in the Web View. Open it in the BeadSpec+ app.')
 
   isUp = false

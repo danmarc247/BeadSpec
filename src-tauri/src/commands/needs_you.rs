@@ -340,7 +340,15 @@ pub async fn get_needs_you(
     registry: State<'_, Arc<ProjectRegistry>>,
     reminders: State<'_, Reminders>,
 ) -> Result<NeedsYou, String> {
-    let Some(source) = source_of(&project_path, &registry).await? else {
+    load_needs_you(project_path, &registry, &reminders).await
+}
+
+pub(crate) async fn load_needs_you(
+    project_path: String,
+    registry: &ProjectRegistry,
+    reminders: &Reminders,
+) -> Result<NeedsYou, String> {
+    let Some(source) = source_of(&project_path, registry).await? else {
         return Ok(NeedsYou {
             items: Vec::new(),
             put_off: Vec::new(),
@@ -384,7 +392,15 @@ pub async fn list_replies(
     registry: State<'_, Arc<ProjectRegistry>>,
     cache: State<'_, ReplyCache>,
 ) -> Result<Replies, String> {
-    let Some(source) = source_of(&project_path, &registry).await? else {
+    replies_of(project_path, &registry, &cache).await
+}
+
+pub(crate) async fn replies_of(
+    project_path: String,
+    registry: &ProjectRegistry,
+    cache: &ReplyCache,
+) -> Result<Replies, String> {
+    let Some(source) = source_of(&project_path, registry).await? else {
         return Ok(Replies {
             items: Vec::new(),
             unchecked: 0,

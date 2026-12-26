@@ -65,7 +65,7 @@ const GitnexusBadge = onDemand(async () => (await import('../gitnexus/GitnexusBa
 const ISSUE_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'focus', 'ready', 'board', 'health'])
 
 /** Views the server of the Web View has the data for. The others would look empty there, or not set up. */
-const WEB_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'focus', 'board', 'progress', 'changes'])
+const WEB_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['needs-you', 'all', 'focus', 'ready', 'board', 'progress', 'changes'])
 
 /** Share of the issue list, in percent. */
 const LIST_WIDTH = { min: 15, max: 60, usual: 30, step: 5 }
