@@ -27,6 +27,8 @@ export interface CityTab {
   Component: ComponentType
   /** Shown only while chat is switched on in Settings. */
   chat?: true
+  /** Always in view, also when the others do not fit. */
+  pinned?: true
 }
 
 /** The tabs of a city, in order. A new tab is one folder and one line here. */
@@ -47,5 +49,5 @@ export const CITY_TABS: readonly CityTab[] = [
   { id: 'contexts', label: 'Remote cities', icon: 'Globe', Component: RemoteCities },
   { id: 'computer', label: 'Computer', icon: 'Server', Component: ComputerTab },
   { id: 'commands', label: 'All commands', icon: 'SquareTerminal', Component: CommandsTab },
-  { id: 'about', label: 'What is Gas City?', icon: 'CircleHelp', Component: AboutTab },
+  { id: 'about', label: 'What is Gas City?', icon: 'CircleHelp', Component: AboutTab, pinned: true },
 ]

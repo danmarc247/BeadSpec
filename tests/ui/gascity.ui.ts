@@ -213,3 +213,51 @@ test('reviews provider changes and monitor repairs on a phone without applying t
   expect(await page.evaluate(() => window.__DEMO__!.calls.filter(call =>
     ['configure_city_provider', 'run_city_operation'].includes(call.command)))).toEqual([])
 })
+
+for (const width of [1280, 720, 390]) {
+  test(`every tab of Gas City can be found at ${width} pixels`, async ({ page, openDemo }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await openDemo()
+    await openView(page, 'Gas City')
+    const list = page.getByRole('tablist', { name: 'Gas City' })
+    const about = list.getByRole('tab', { name: 'What is Gas City?' })
+    await expect(about).toBeInViewport({ ratio: 0.95 })
+
+    const more = page.getByRole('button', { name: 'More tabs' })
+    await more.click()
+    const menu = page.getByRole('menu', { name: 'More tabs' })
+    // What the row shows and what the menu lists are together all tabs, each once.
+    const names = (await list.getByRole('tab').allTextContents()).map(name => name.trim())
+    const cut = (await menu.getByRole('menuitem').allTextContents()).map(name => name.trim())
+    expect(cut).toContain('All commands')
+    expect(cut).not.toContain('What is Gas City?')
+    for (const name of names) {
+      const tab = list.getByRole('tab', { name, exact: true })
+      if (!cut.includes(name)) await expect(tab, name).toBeInViewport({ ratio: 0.95 })
+    }
+
+    // By keyboard to a tab that is cut off: it opens and is in view, in front of the fixed one.
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    const chosen = list.getByRole('tab', { name: cut[cut.length - 1], exact: true })
+    await expect(chosen).toHaveAttribute('aria-selected', 'true')
+    await expect.poll(async () => {
+      const [a, b] = [await chosen.boundingBox(), await about.boundingBox()]
+      return a!.x + a!.width <= b!.x + 1
+    }).toBe(true)
+
+    // Now the first ones are cut off instead.
+    await more.click()
+    await expect(menu.getByRole('menuitem', { name: 'Overview' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(more).toBeFocused()
+  })
+}
+
+test('Gas City has no More button while all tabs fit', async ({ page, openDemo }) => {
+  await page.setViewportSize({ width: 2200, height: 900 })
+  await openDemo()
+  await openView(page, 'Gas City')
+  await expect(page.getByRole('tab', { name: 'What is Gas City?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'More tabs' })).toHaveCount(0)
+})

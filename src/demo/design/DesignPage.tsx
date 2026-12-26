@@ -24,6 +24,7 @@ import { Status } from '../../components/ui/Status'
 import { StatusDot } from '../../components/ui/StatusDot'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { Switch } from '../../components/ui/Switch'
+import { OverflowTabs, type OverflowTab } from '../../components/ui/OverflowTabs'
 import { Tabs } from '../../components/ui/Tabs'
 import { ToastContainer } from '../../components/ui/Toast'
 import { Toolbar } from '../../components/ui/Toolbar'
@@ -230,7 +231,24 @@ function Controls() {
           <Tabs.Content key={tab} value={tab} className="pt-(--space-stack) text-sm text-(--color-fg-muted)">Content of {tab}</Tabs.Content>
         ))}
       </Tabs.Root>
+      <ManyTabs />
     </Section>
+  )
+}
+
+const MANY_TABS: OverflowTab[] = [
+  ...['Agents', 'Rigs', 'Convoys', 'Orders', 'Formulas', 'Mail'].map(label => ({ id: label, label, icon: 'Bot' as const })),
+  { id: 'help', label: 'Always in view', icon: 'CircleHelp', pinned: true },
+]
+
+/** More tabs than fit: the rest is in the menu. */
+function ManyTabs() {
+  const [tab, setTab] = useState('Agents')
+  return (
+    <Tabs.Root value={tab} onValueChange={setTab} className="max-w-md">
+      <OverflowTabs label="Many tabs" tabs={MANY_TABS} active={tab} onOpen={setTab} />
+      {MANY_TABS.map(({ id, label }) => <Tabs.Content key={id} value={id} className="pt-(--space-stack) text-sm text-(--color-fg-muted)">Content of {label}</Tabs.Content>)}
+    </Tabs.Root>
   )
 }
 

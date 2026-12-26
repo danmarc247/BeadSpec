@@ -1,7 +1,7 @@
 import { isWebCompanionBrowser } from '../../lib/ipcTransport'
 import { BrowserCity } from './BrowserCity'
 import { RemoteCities } from './contexts/RemoteCities'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import type { CitySummary, GasCityContext, GasCityList } from '../../bindings'
@@ -20,6 +20,7 @@ import { Icon } from '../ui/Icon'
 import { MenuItem } from '../ui/Menu'
 import { Popover } from '../ui/Popover'
 import { Skeleton } from '../ui/Skeleton'
+import { OverflowTabs } from '../ui/OverflowTabs'
 import { Tabs } from '../ui/Tabs'
 import { AboutTab } from './about/AboutTab'
 import { CityCommands } from './commands/CommandsTab'
@@ -138,7 +139,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
   const dashboardUrl = list.supervisor.dashboard_url
   const openTab = (tab: string) => setState({ gasCityTab: tab, gasCityPack: undefined })
   const chat = useChatSettings(settings => settings.enabled)
-  const tabs = CITY_TABS.filter(tab => !tab.chat || chat)
+  const tabs = useMemo(() => CITY_TABS.filter(tab => !tab.chat || chat), [chat])
   const active = tabs.find(tab => tab.id === state.gasCityTab) ?? tabs[0]
 
   return (
@@ -167,14 +168,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
               )}
             </div>
           </header>
-          <Tabs.List aria-label="Gas City" className="mt-2 shrink-0 gap-1 px-[calc(var(--space-page-x)-0.625rem)]">
-            {tabs.map(tab => (
-              <Tabs.Trigger key={tab.id} value={tab.id} data-tour="gas-city-tab" data-tour-item={tab.id} className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-2 -outline-offset-2">
-                <Icon name={tab.icon} size="sm" />
-                {tab.label}
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
+          <OverflowTabs label="Gas City" tabs={tabs} active={active.id} onOpen={openTab} tour="gas-city-tab" className="mt-2 shrink-0 px-[calc(var(--space-page-x)-0.625rem)]" />
           {tabs.map(({ id, Component }) => (
             <Tabs.Content key={id} value={id} data-tour={`gas-city-${id}`} className="min-h-0 flex-1 overflow-y-auto">
               <div className={cn('space-y-4 px-(--space-page-x) py-(--space-page-y)', id === 'overview' ? 'max-w-(--container-ultra)' : 'max-w-6xl')}>

@@ -16,6 +16,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - Managed Linux upgrades prevent concurrent changes, verify the web bundle and restore the previous program, settings and service if the new version fails to start.
 
 ### Fixed
+- **Gas City:** tabs that do not fit in the window are listed under **More**, and **What is Gas City?** always stays in view
 - Web View shutdown waits for the listener task to finish.
 - In the **Web View**, the page is no longer higher than the window, so the navigation at the bottom of a phone is always in view
 
