@@ -1009,7 +1009,7 @@
       "title": "Sync with GitHub Issues",
       "description": "Pull, push, or two-way sync Beads issues with GitHub Issues (supports --dry-run preview).",
       "usage": "bd github sync [flags]",
-      "examples": ["bd github sync --pull --dry-run"],
+      "examples": ["bd github sync --pull-only --dry-run"],
       "risk": "publish",
       "mode": "run",
       "why": "",
@@ -1022,8 +1022,8 @@
       "args": [],
       "needs": [],
       "flags": [
-        { "name": "pull", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Pull issues from GitHub into Beads", "risk": "change", "mode": null, "choices": [] },
-        { "name": "push", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Push local Beads issues to GitHub", "risk": null, "mode": null, "choices": [] },
+        { "name": "pull-only", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Pull issues from GitHub into Beads", "risk": "change", "mode": null, "choices": [] },
+        { "name": "push-only", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Push local Beads issues to GitHub", "risk": null, "mode": null, "choices": [] },
         { "name": "dry-run", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Preview sync without modifying local or remote issues", "risk": "read", "mode": null, "choices": [] }
       ],
       "secret_flags": ["token"]
@@ -1034,7 +1034,7 @@
       "title": "Sync with GitLab Issues",
       "description": "Pull, push, or two-way sync Beads issues with GitLab Issues (supports --dry-run preview).",
       "usage": "bd gitlab sync [flags]",
-      "examples": ["bd gitlab sync --pull --dry-run"],
+      "examples": ["bd gitlab sync --pull-only --dry-run"],
       "risk": "publish",
       "mode": "run",
       "why": "",
@@ -1047,8 +1047,8 @@
       "args": [],
       "needs": [],
       "flags": [
-        { "name": "pull", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Pull issues from GitLab into Beads", "risk": "change", "mode": null, "choices": [] },
-        { "name": "push", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Push local Beads issues to GitLab", "risk": null, "mode": null, "choices": [] },
+        { "name": "pull-only", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Pull issues from GitLab into Beads", "risk": "change", "mode": null, "choices": [] },
+        { "name": "push-only", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Push local Beads issues to GitLab", "risk": null, "mode": null, "choices": [] },
         { "name": "dry-run", "short": null, "kind": "switch", "many": false, "value_name": null, "default": null, "help": "Preview sync without modifying local or remote issues", "risk": "read", "mode": null, "choices": [] }
       ],
       "secret_flags": ["token"]

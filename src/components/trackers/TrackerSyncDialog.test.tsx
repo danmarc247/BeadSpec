@@ -28,10 +28,13 @@ function makePreview(direction: TrackerSyncDirection, overrides: Partial<Tracker
     to_update: ['~ HAR-1: Status open -> in_progress'],
     conflicts: [],
     raw_output: `Dry run output for ${direction}\n+ HAR-12: New issue from Linear`,
-    has_changes: true,
+    not_understood: [],
+    state: 'changes',
     ...overrides,
   }
 }
+
+const alertText = () => document.querySelector('[role="alert"]')?.textContent
 
 async function openTrackerView(options: AppOptions & { configured?: boolean } = {}) {
   const { configured = true, handlers, ...rest } = options
@@ -113,6 +116,29 @@ describe('TrackerSyncDialog', () => {
     expect(alerts.some(el => el.textContent?.includes('1 conflict detected'))).toBe(true)
     expect(text()).toContain('CONFLICT: HAR-9 modified both locally and in Linear')
     expect(find('button', 'Sync anyway')).toBeTruthy()
+  })
+
+  it('says that both sides are in sync only when bd says so', async () => {
+    const nothing = { to_create: [], to_update: [], raw_output: '' }
+    let answer: Partial<TrackerSyncPreview> = { ...nothing, state: 'in_sync' }
+    await openTrackerView({
+      handlers: {
+        preview_tracker_sync: ({ direction }) => makePreview(direction as TrackerSyncDirection, answer),
+      },
+    })
+    await click(find('button', 'Sync…'))
+    expect(text()).toContain('already in sync')
+
+    answer = { ...nothing, state: 'unknown', not_understood: ['3 issues differ'] }
+    await click(find('[role="radio"]', 'Push to Linear'))
+    expect(text()).not.toContain('already in sync')
+    expect(alertText()).toContain('It is unknown whether there are changes to sync')
+    expect(alertText()).toContain('3 issues differ')
+
+    answer = { not_understood: ['Link sync skipped'] }
+    await click(find('[role="radio"]', 'Two-way sync'))
+    expect(alertText()).toContain('There may be more changes')
+    expect(text()).toContain('1 to create')
   })
 
   it('runs sync only after confirmation, invalidates queries, and shows result summary', async () => {

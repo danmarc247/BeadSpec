@@ -660,6 +660,8 @@ export const QUIET_MINUTES = 240 as const;
 
 export const TOOL_ACTIONS = [{"conditions":["one_issue"],"done":["Note added to {issue}.",""],"help":{"developer":"Appends to the notes field of the issue.","manager":"Adds a paragraph to the notes of the issue. They are shown below the description."},"icon":"StickyNote","id":"beads.note","keywords":"notes append write","label":{"developer":"Add a note…","manager":"Add a note…"},"parameters":[{"kind":"long_text","label":"Note","name":"text"}],"question":{"confirm":"Add note","many":"","one":"Add this note to {issue}?"},"risk":"reversible","section":"change","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue"],"done":["{issue} and {other} are related.",""],"help":{"developer":"Adds a relates-to link in both directions. It does not block.","manager":"Links two issues that belong together. Neither has to wait for the other."},"icon":"Link2","id":"beads.relate","keywords":"relate link see also connect","label":{"developer":"Related to…","manager":"Related to…"},"parameters":[{"kind":"issue","label":"Related issue","name":"other"}],"question":{"confirm":"Link","many":"","one":"Link {issue} and {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","not_closed"],"done":["{issue} closed as a duplicate of {other}.",""],"help":{"developer":"Closes this issue with a duplicates link to the other one.","manager":"Closes this issue and links it to the one that describes the same work."},"icon":"Copy","id":"beads.duplicate","keywords":"duplicate same double close","label":{"developer":"Duplicate of…","manager":"Duplicate of…"},"parameters":[{"kind":"issue","label":"Issue to keep","name":"other"}],"question":{"confirm":"Close as duplicate","many":"","one":"Close {issue} as a duplicate of {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","not_closed"],"done":["{issue} closed. {other} replaces it.",""],"help":{"developer":"Closes this issue with a supersedes link to its replacement.","manager":"Closes this issue and links it to the one that takes its place."},"icon":"Replace","id":"beads.supersede","keywords":"supersede replace replaced obsolete close","label":{"developer":"Replaced by…","manager":"Replaced by…"},"parameters":[{"kind":"issue","label":"Replacement","name":"other"}],"question":{"confirm":"Close as replaced","many":"","one":"Close {issue}, replaced by {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":[],"done":["{issue} deleted.","{count} issues deleted."],"help":{"developer":"Deletes the issue and its links. In the texts of linked issues, its ID becomes [deleted:ID].","manager":"Deletes the issue with its comments and removes its links to other issues."},"icon":"Trash2","id":"beads.delete","keywords":"remove erase","label":{"developer":"Delete","manager":"Delete"},"parameters":[],"question":{"confirm":"Delete","many":"Delete {count} issues?","one":"Delete {issue}?"},"risk":"reversible","section":"remove","tool":"beads","undo":{"except":"Entries of the audit log do not come back.","kind":"rows"}},{"conditions":["project_wide"],"done":["Renamed label {old_label} to {new_label}.",""],"help":{"developer":"Renames a label across all issues in the project with bd label rename.","manager":"Renames a label on every issue that has it."},"icon":"Tag","id":"beads.rename_label","keywords":"label rename merge tag","label":{"developer":"Rename label…","manager":"Rename label…"},"parameters":[{"kind":"text","label":"Current label","name":"old_label"},{"kind":"text","label":"New label","name":"new_label"}],"question":{"confirm":"Rename label","many":"","one":"Rename label {old_label} to {new_label}?"},"risk":"reversible","section":"change","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","open_gate"],"done":["Gate {issue} resolved.",""],"help":{"developer":"Runs bd gate resolve to close the gate and unblock waiters.","manager":"Closes a waiting gate so blocked work can continue."},"icon":"CheckCircle2","id":"beads.resolve_gate","keywords":"gate resolve unblock close","label":{"developer":"Resolve gate…","manager":"Resolve gate…"},"parameters":[{"kind":"text","label":"Reason","name":"reason"}],"question":{"confirm":"Resolve gate","many":"","one":"Resolve gate {issue}?"},"risk":"consequences","section":"change","tool":"beads","undo":{"except":"Work that started after the gate opened continues.","kind":"rows"}},{"conditions":["project_wide"],"done":["Pruned closed ephemeral steps.",""],"help":{"developer":"Runs bd prune --force after showing a dry-run preview.","manager":"Removes closed temporary workflow steps from the project database."},"icon":"Trash2","id":"beads.prune_ephemeral","keywords":"prune ephemeral wisp cleanup workflow steps","label":{"developer":"Prune ephemeral steps…","manager":"Prune ephemeral steps…"},"parameters":[],"question":{"confirm":"Prune steps","many":"","one":"Prune closed ephemeral steps?"},"risk":"consequences","section":"remove","tool":"beads","undo":{"except":"Entries of the audit log do not come back.","kind":"rows"}},{"conditions":["project_wide"],"done":["GitNexus index updated.",""],"help":{"developer":"Runs gitnexus analyze --index-only without modifying tracked project files.","manager":"Refreshes the GitNexus code map for this project. Tracked project files are unchanged."},"icon":"RefreshCw","id":"gitnexus.reindex","keywords":"gitnexus index analyze reindex code map flows","label":{"developer":"Re-index code map","manager":"Re-index code map"},"parameters":[],"question":{"confirm":"Re-index","many":"","one":"Re-index this project with GitNexus?"},"risk":"reads","section":"change","tool":"gitnexus","undo":{"kind":"none","reason":"Only the local GitNexus index is refreshed; tracked project files are unchanged."}},{"conditions":["project_wide"],"done":["Deleted memory note {key}.",""],"help":{"developer":"Runs ruflo memory delete for the given key and namespace.","manager":"Deletes a saved memory note from Ruflo for this project."},"icon":"Trash2","id":"ruflo.delete_memory","keywords":"ruflo memory note delete remove forget","label":{"developer":"Delete memory note…","manager":"Delete memory note…"},"parameters":[{"kind":"text","label":"Key","name":"key"},{"kind":"text","label":"Namespace","name":"namespace"}],"question":{"confirm":"Delete note","many":"","one":"Delete memory note {key}?"},"risk":"consequences","section":"remove","tool":"ruflo","undo":{"kind":"none","reason":"Deleted Ruflo memory notes are not automatically restored here."}}] as const;
 
+export const WORKING_AGENT_DRIVERS = ["fake"] as const;
+
 /* Types */
 /**  The text of a requirement at the moment someone accepted it. */
 export type Acceptance = {
@@ -966,18 +968,13 @@ export type AgentCounts = {
 	quarantined: number | null,
 };
 
-/**  Driver backing an agent run. */
+/**
+ *  Driver backing an agent run. Only the ones in [`AgentDriverKind::WORKING`] can start;
+ *  the other names stay readable in the logs of runs from older versions.
+ */
 export type AgentDriverKind = 
-/**  Local fake agent harness used for tests and offline demo sessions. */
-"fake" | 
-/**  External Claude Code CLI (opt-in only, requires explicit confirmation). */
-"claude" | 
-/**  External Codex app-server CLI (opt-in only, requires explicit confirmation). */
-"codex" | 
-/**  External ACP-compatible CLI (Gemini / OpenCode / Copilot; opt-in only). */
-"acp" | 
-/**  User-configured external CLI speaking the BeadSpec+ JSON-lines protocol (opt-in only). */
-"custom";
+/**  The built-in practice agent. It follows a script and calls no model. */
+"fake" | "claude" | "codex" | "acp" | "custom";
 
 export type AgentId = "claude_code" | "codex" | "opencode" | "antigravity" | "pi";
 
@@ -7549,11 +7546,11 @@ export type StartAgentRunRequest_Deserialize = {
 	permission_mode: PermissionMode,
 	limits?: RunLimits | null,
 	prompt: string,
-	/**  Must be `true` to start any external driver (non-Fake). Never enabled by default. */
+	/**  The user agreed to start a coding agent outside BeadSpec+. The practice agent needs no consent. */
 	external_confirmed: boolean,
-	/**  Optional scenario name for the local Fake driver (ignored by external drivers). */
+	/**  Optional scenario name for the local Fake driver. */
 	scenario?: string | null,
-	/**  Optional custom command path for `AgentDriverKind::Custom` (ignored unless confirmed). */
+	/**  Reserved for a driver with a command of the user. No working driver reads it. */
 	custom_command?: string | null,
 };
 
@@ -7567,11 +7564,11 @@ export type StartAgentRunRequest = {
 	permission_mode: PermissionMode,
 	limits: RunLimits | null,
 	prompt: string,
-	/**  Must be `true` to start any external driver (non-Fake). Never enabled by default. */
+	/**  The user agreed to start a coding agent outside BeadSpec+. The practice agent needs no consent. */
 	external_confirmed: boolean,
-	/**  Optional scenario name for the local Fake driver (ignored by external drivers). */
+	/**  Optional scenario name for the local Fake driver. */
 	scenario: string | null,
-	/**  Optional custom command path for `AgentDriverKind::Custom` (ignored unless confirmed). */
+	/**  Reserved for a driver with a command of the user. No working driver reads it. */
 	custom_command: string | null,
 };
 
@@ -8426,8 +8423,10 @@ export type TrackerSyncPreview = {
 	to_create: string[],
 	to_update: string[],
 	conflicts: string[],
+	/**  Lines that BeadSpec+ does not know. They may name more changes. */
+	not_understood: string[],
 	raw_output: string,
-	has_changes: boolean,
+	state: TrackerSyncState,
 };
 
 /**  Outcome returned by `bd <kind> sync`. */
@@ -8438,6 +8437,15 @@ export type TrackerSyncResult = {
 	summary: string,
 	raw_output: string,
 };
+
+/**  What a dry run says about the state of both sides. */
+export type TrackerSyncState = 
+/**  There is something to create or update, or a conflict. */
+"changes" | 
+/**  `bd` did a dry run and named no change. */
+"in_sync" | 
+/**  The output has lines that BeadSpec+ does not know, or does not say that this was a dry run. */
+"unknown";
 
 export type Transport = "http" | "cli";
 

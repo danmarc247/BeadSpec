@@ -68,6 +68,11 @@ type TrackerHandlers = Pick<CommandHandlers,
   'inspectTrackerConnection' | 'saveTrackerToken' | 'forgetTrackerToken' | 'listTrackerBeads' | 'readTrackerIssues' | 'stopTrackerReading' | 'previewTrackerSync' | 'runTrackerSync'>
 
 /** Contacts nothing. The messages are those of src-tauri/src/trackers. */
+function syncFlag(kind: TrackerKind, direction: TrackerSyncDirection) {
+  if (direction === 'both') return ''
+  return kind === 'github' || kind === 'gitlab' ? ` --${direction}-only` : ` --${direction}`
+}
+
 export function createTrackerHandlers(
   options: DemoOptions,
   demo: DemoProject,
@@ -124,7 +129,7 @@ export function createTrackerHandlers(
       }
     },
     previewTrackerSync: (_projectPath, kind, direction): TrackerSyncPreview => {
-      const flag = direction === 'pull' ? ' --pull' : direction === 'push' ? ' --push' : ''
+      const flag = syncFlag(kind, direction)
       const commandPreview = `bd ${kind} sync${flag} --dry-run`
       const name = FACTS[kind].name
       const toCreate = direction === 'push'
@@ -147,12 +152,13 @@ export function createTrackerHandlers(
         to_update: toUpdate,
         conflicts,
         raw_output: rawOutput,
-        has_changes: toCreate.length > 0 || toUpdate.length > 0 || conflicts.length > 0,
+        not_understood: [],
+        state: 'changes',
       }
     },
     runTrackerSync: (projectPath, kind, direction: TrackerSyncDirection): TrackerSyncResult => {
       requireWritable?.(projectPath)
-      const flag = direction === 'pull' ? ' --pull' : direction === 'push' ? ' --push' : ''
+      const flag = syncFlag(kind, direction)
       const commandPreview = `bd ${kind} sync${flag}`
       const name = FACTS[kind].name
       const summary = `Synced with ${name} (${direction}).`

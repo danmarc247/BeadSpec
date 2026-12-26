@@ -25,12 +25,16 @@ pub enum TrackerSyncDirection {
 }
 
 impl TrackerSyncDirection {
-    /// CLI flag for this direction, or `None` for two-way sync.
-    pub fn flag(self) -> Option<&'static str> {
-        match self {
-            Self::Pull => Some("--pull"),
-            Self::Push => Some("--push"),
-            Self::Both => None,
+    /// CLI flag for this direction, or `None` for two-way sync. The trackers of `bd` differ:
+    /// `bd linear` and `bd jira` know `--pull`, `bd github` and `bd gitlab` only `--pull-only`.
+    pub fn flag(self, kind: TrackerKind) -> Option<&'static str> {
+        let short = matches!(kind, TrackerKind::Linear | TrackerKind::Jira);
+        match (self, short) {
+            (Self::Pull, true) => Some("--pull"),
+            (Self::Pull, false) => Some("--pull-only"),
+            (Self::Push, true) => Some("--push"),
+            (Self::Push, false) => Some("--push-only"),
+            (Self::Both, _) => None,
         }
     }
 
@@ -43,6 +47,18 @@ impl TrackerSyncDirection {
     }
 }
 
+/// What a dry run says about the state of both sides.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum TrackerSyncState {
+    /// There is something to create or update, or a conflict.
+    Changes,
+    /// `bd` did a dry run and named no change.
+    InSync,
+    /// The output has lines that BeadSpec+ does not know, or does not say that this was a dry run.
+    Unknown,
+}
+
 /// Parsed preview returned by `bd <kind> sync --dry-run`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct TrackerSyncPreview {
@@ -51,8 +67,10 @@ pub struct TrackerSyncPreview {
     pub to_create: Vec<String>,
     pub to_update: Vec<String>,
     pub conflicts: Vec<String>,
+    /// Lines that BeadSpec+ does not know. They may name more changes.
+    pub not_understood: Vec<String>,
     pub raw_output: String,
-    pub has_changes: bool,
+    pub state: TrackerSyncState,
 }
 
 /// Outcome returned by `bd <kind> sync`.
@@ -82,7 +100,7 @@ pub fn build_sync_args(
     dry_run: bool,
 ) -> Vec<&'static str> {
     let mut args = vec![tracker_subcommand(kind), "sync"];
-    if let Some(flag) = direction.flag() {
+    if let Some(flag) = direction.flag(kind) {
         args.push(flag);
     }
     if dry_run {
@@ -114,6 +132,8 @@ pub fn parse_dry_run_output(
     let mut to_create = Vec::new();
     let mut to_update = Vec::new();
     let mut conflicts = Vec::new();
+    let mut not_understood = Vec::new();
+    let mut framed = false;
     let mut section = Section::None;
 
     for raw_line in raw_output.lines() {
@@ -122,16 +142,24 @@ pub fn parse_dry_run_output(
             section = Section::None;
             continue;
         }
-        let lower = trimmed.to_ascii_lowercase();
 
-        // Skip obvious no-op or summary lines.
-        if lower.starts_with("dry run")
-            || lower.starts_with("dry-run")
-            || lower.contains("no changes")
-            || lower.contains("nothing to sync")
-            || lower.contains("already up to date")
-            || lower.contains("up-to-date")
-        {
+        // `bd` 1.4 names each change as "[dry-run] Would …: <title>". The title is free
+        // text, so nothing after the verb may decide what the line means.
+        if let Some(change) = strip_prefix_ignore_case(trimmed, "[dry-run]") {
+            let lower = change.to_ascii_lowercase();
+            if lower.starts_with("would create") || lower.starts_with("would import") {
+                to_create.push(change.to_string());
+            } else if lower.starts_with("would ") {
+                to_update.push(change.to_string());
+            } else {
+                not_understood.push(change.to_string());
+            }
+            continue;
+        }
+
+        let lower = trimmed.to_ascii_lowercase();
+        if is_frame_of_dry_run(&lower) {
+            framed = true;
             continue;
         }
 
@@ -152,10 +180,10 @@ pub fn parse_dry_run_output(
         }
 
         // Classify individual lines by explicit keywords / prefixes first.
-        if lower.contains("conflict")
-            || trimmed.starts_with('!')
-            || trimmed.starts_with("⚠")
+        if lower.starts_with("conflict")
             || lower.starts_with("[conflict]")
+            || trimmed.starts_with('!')
+            || (trimmed.starts_with('⚠') && lower.contains("conflict"))
         {
             conflicts.push(clean_entry(trimmed));
         } else if lower.starts_with("would create")
@@ -168,13 +196,11 @@ pub fn parse_dry_run_output(
             || trimmed.starts_with("+ ")
         {
             to_create.push(clean_entry(trimmed));
-        } else if lower.starts_with("would update")
+        } else if lower.starts_with("would ")
             || lower.starts_with("update ")
             || lower.starts_with("update:")
             || lower.starts_with("updating ")
             || lower.starts_with("[update]")
-            || lower.starts_with("would push")
-            || lower.starts_with("would pull")
             || trimmed.starts_with("~ ")
         {
             to_update.push(clean_entry(trimmed));
@@ -184,21 +210,51 @@ pub fn parse_dry_run_output(
                 Section::Create => to_create.push(clean_entry(trimmed)),
                 Section::Update => to_update.push(clean_entry(trimmed)),
                 Section::Conflict => conflicts.push(clean_entry(trimmed)),
-                Section::None => {}
+                Section::None => not_understood.push(trimmed.to_string()),
             }
         }
     }
 
-    let has_changes = !to_create.is_empty() || !to_update.is_empty() || !conflicts.is_empty();
+    let state = if !to_create.is_empty() || !to_update.is_empty() || !conflicts.is_empty() {
+        TrackerSyncState::Changes
+    } else if framed && not_understood.is_empty() {
+        TrackerSyncState::InSync
+    } else {
+        TrackerSyncState::Unknown
+    };
     TrackerSyncPreview {
         direction,
         command_preview,
         to_create,
         to_update,
         conflicts,
+        not_understood,
         raw_output,
-        has_changes,
+        state,
     }
+}
+
+/// The lines around the changes, such as "Dry run mode - no changes will be made",
+/// "Run without --dry-run to apply changes" and "✓ Dry run complete (no changes made)".
+fn is_frame_of_dry_run(lower: &str) -> bool {
+    let text = lower.trim_start_matches(['✓', '→', ' ']);
+    [
+        "dry run",
+        "dry-run",
+        "run without --dry-run",
+        "no changes",
+        "nothing to sync",
+        "already up to date",
+        "up-to-date",
+        "everything up-to-date",
+    ]
+    .iter()
+    .any(|known| text.starts_with(known))
+}
+
+fn strip_prefix_ignore_case<'a>(line: &'a str, prefix: &str) -> Option<&'a str> {
+    let (start, rest) = line.split_at_checked(prefix.len())?;
+    start.eq_ignore_ascii_case(prefix).then(|| rest.trim())
 }
 
 fn clean_entry(line: &str) -> String {
@@ -343,7 +399,11 @@ mod tests {
         );
         assert_eq!(
             build_sync_args(TrackerKind::Github, TrackerSyncDirection::Pull, false),
-            vec!["github", "sync", "--pull"]
+            vec!["github", "sync", "--pull-only"]
+        );
+        assert_eq!(
+            build_sync_args(TrackerKind::Gitlab, TrackerSyncDirection::Push, true),
+            vec!["gitlab", "sync", "--push-only", "--dry-run"]
         );
         assert_eq!(
             format_command_preview(&build_sync_args(
@@ -394,7 +454,7 @@ CONFLICT: HAR-9 modified both locally and in Linear
                 "⚠ HAR-11: Title diverged (conflict)",
             ]
         );
-        assert!(preview.has_changes);
+        assert_eq!(preview.state, TrackerSyncState::Changes);
         assert_eq!(preview.raw_output, raw);
     }
 
@@ -413,7 +473,7 @@ Conflicts:
 ";
         let preview = parse_dry_run_output(
             TrackerSyncDirection::Pull,
-            "bd github sync --pull --dry-run".into(),
+            "bd github sync --pull-only --dry-run".into(),
             raw.into(),
         );
         assert_eq!(
@@ -422,28 +482,78 @@ Conflicts:
         );
         assert_eq!(preview.to_update, vec!["#18 Update assignee to Maya"]);
         assert_eq!(preview.conflicts, vec!["#21 Status differs on both sides"]);
-        assert!(preview.has_changes);
+        assert_eq!(preview.state, TrackerSyncState::Changes);
+    }
+
+    fn parsed(raw: &str) -> TrackerSyncPreview {
+        parse_dry_run_output(
+            TrackerSyncDirection::Both,
+            "bd jira sync --dry-run".into(),
+            raw.into(),
+        )
+    }
+
+    /// The outputs in this test and the next were printed by bd 1.4.2 with a tracker on this computer.
+    #[test]
+    fn reads_the_changes_that_bd_prints() {
+        let gitlab = parsed(
+            "Dry run mode - no changes will be made\n\n  [dry-run] Would import: 7 - Fix the crane\n  [dry-run] Would create in GitLab: Local bead one\n\nRun without --dry-run to apply changes\n",
+        );
+        assert_eq!(
+            gitlab.to_create,
+            [
+                "Would import: 7 - Fix the crane",
+                "Would create in GitLab: Local bead one"
+            ]
+        );
+        assert_eq!(gitlab.state, TrackerSyncState::Changes);
+        assert!(gitlab.not_understood.is_empty());
+
+        // A title is no conflict and no headline.
+        let jira = parsed(
+            "  [dry-run] Would import: HAR-7 - Fix merge conflict view:\n  [dry-run] Would update in Jira: No changes since May\n\n✓ Dry run complete (no changes made)\n",
+        );
+        assert_eq!(
+            jira.to_create,
+            ["Would import: HAR-7 - Fix merge conflict view:"]
+        );
+        assert_eq!(
+            jira.to_update,
+            ["Would update in Jira: No changes since May"]
+        );
+        assert!(jira.conflicts.is_empty() && jira.not_understood.is_empty());
     }
 
     #[test]
-    fn parses_empty_or_noop_output_without_changes() {
+    fn says_in_sync_only_when_bd_did_a_dry_run_without_a_change() {
         for raw in [
-            "",
-            "   \n\n  ",
+            "Dry run mode - no changes will be made\n\n\nRun without --dry-run to apply changes\n",
+            "\n✓ Dry run complete (no changes made)\n",
             "Dry run complete.\nNo changes detected.\n",
             "Already up to date.\n",
         ] {
-            let preview = parse_dry_run_output(
-                TrackerSyncDirection::Push,
-                "bd jira sync --push --dry-run".into(),
-                raw.into(),
-            );
-            assert!(preview.to_create.is_empty(), "raw={raw:?}");
-            assert!(preview.to_update.is_empty(), "raw={raw:?}");
-            assert!(preview.conflicts.is_empty(), "raw={raw:?}");
-            assert!(!preview.has_changes, "raw={raw:?}");
+            let preview = parsed(raw);
+            assert_eq!(preview.state, TrackerSyncState::InSync, "raw={raw:?}");
             assert_eq!(preview.raw_output, raw);
         }
+    }
+
+    #[test]
+    fn output_that_is_not_understood_is_unknown() {
+        for raw in ["", "   \n\n  ", "3 issues differ\n"] {
+            assert_eq!(parsed(raw).state, TrackerSyncState::Unknown, "raw={raw:?}");
+        }
+        let odd = parsed(
+            "Warning: GitLab dependency link sync skipped\n[dry-run] 2 more items\n✓ Dry run complete (no changes made)",
+        );
+        assert_eq!(odd.state, TrackerSyncState::Unknown);
+        assert_eq!(
+            odd.not_understood,
+            [
+                "Warning: GitLab dependency link sync skipped",
+                "2 more items"
+            ]
+        );
     }
 
     #[test]

@@ -175,12 +175,39 @@ export function TrackerSyncDialog({ open, onOpenChange, project, facts }: Tracke
                   </div>
                 )}
 
-                {!preview.has_changes ? (
+                {(preview.not_understood.length > 0 || preview.state === 'unknown') && (
+                  <div role="alert" className="flex items-start gap-2 rounded-md border border-(--color-warning)/50 bg-(--color-warning-subtle) p-3 text-sm text-(--color-fg)">
+                    <Icon name="AlertTriangle" size="sm" className="mt-0.5 shrink-0 text-(--color-warning)" />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="font-medium">
+                        {preview.state === 'unknown'
+                          ? 'It is unknown whether there are changes to sync'
+                          : 'There may be more changes'}
+                      </p>
+                      <p className="text-xs text-(--color-fg-muted)">
+                        {preview.not_understood.length > 0
+                          ? 'BeadSpec+ does not know these lines from bd. Read them before you sync.'
+                          : 'bd did not say what it would do. Run the command in a terminal before you sync.'}
+                      </p>
+                      {preview.not_understood.length > 0 && (
+                        <ul className="space-y-1 text-xs text-(--color-fg)">
+                          {preview.not_understood.map((line, index) => (
+                            <li key={index} className="font-mono break-words">{line}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {preview.state === 'in_sync' && (
                   <div className="flex items-center gap-2 rounded-md border border-(--color-border) bg-(--color-surface) p-3 text-sm text-(--color-fg-muted)">
                     <Icon name="CheckCircle2" size="sm" className="shrink-0 text-(--color-success)" />
                     <span>No changes to sync. Beads and {facts.name} are already in sync.</span>
                   </div>
-                ) : (
+                )}
+
+                {preview.state === 'changes' && (
                   <div className="space-y-3">
                     <div className="flex flex-wrap gap-2">
                       <Badge variant="info">{preview.to_create.length} to create</Badge>
