@@ -56,7 +56,10 @@ impl Place {
                 blocking(move || write_here(&project, &path, hash.as_deref(), &text)).await
             }
             Self::There(ssh) => match old {
-                Some(old) => replace_there(ssh, path, &old.text, text).await,
+                Some(old) => {
+                    let remote = RemoteFolder::Ssh(ssh.clone());
+                    Ok(replace_there(&remote, path, &old.text, text).await?)
+                }
                 None => create_there(ssh, path, text).await,
             },
         }

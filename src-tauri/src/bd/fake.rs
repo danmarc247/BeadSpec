@@ -42,6 +42,9 @@ impl FakeBd {
         std::fs::write(&temporary, text).unwrap();
         std::fs::rename(temporary, self.data().join(name)).unwrap();
     }
+    pub fn read(&self, name: &str) -> String {
+        std::fs::read_to_string(self.data().join(name)).unwrap()
+    }
     pub fn answer(&self, name: &str, value: &Value) {
         self.write(name, &value.to_string());
     }
@@ -51,6 +54,12 @@ impl FakeBd {
     }
     pub fn recover(&self, name: &str) {
         std::fs::remove_file(self.data().join(format!("{name}.error"))).unwrap();
+    }
+    /// Turn the journal on, with one record per line in `events`.
+    pub fn journal(&self, records: &[Value]) {
+        self.answer("config-events-journal", &json!({"value": "true"}));
+        let lines: String = records.iter().map(|record| format!("{record}\n")).collect();
+        self.write("events", &lines);
     }
     pub async fn connect(&self) -> BeadsDataSource {
         let binary = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/fake-bd.sh");
@@ -64,11 +73,7 @@ impl FakeBd {
         self.write("calls", "");
     }
     pub fn calls(&self) -> Vec<String> {
-        std::fs::read_to_string(self.data().join("calls"))
-            .unwrap()
-            .lines()
-            .map(str::to_owned)
-            .collect()
+        self.read("calls").lines().map(str::to_owned).collect()
     }
     /// How many calls started with `prefix`.
     pub fn count(&self, prefix: &str) -> usize {

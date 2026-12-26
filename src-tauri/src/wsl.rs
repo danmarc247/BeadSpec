@@ -246,14 +246,7 @@ impl WslWorkspace {
         input: Option<&str>,
         timeout: Duration,
     ) -> Result<String, String> {
-        let login_path = resolve_distro_path(&self.distro).await;
-        let mut script = wsl_shell_script(&self.linux_path, env, args, login_path.as_deref())?;
-        if let Some(input) = input {
-            script = with_input(&script, input)?;
-        }
-        let output = self
-            .run_script_bytes(script.as_bytes(), timeout, 32 * 1024 * 1024)
-            .await?;
+        let output = self.run_with_input(args, env, input, timeout).await?;
         if output.exit_code != Some(0) {
             return Err(format!(
                 "WSL command failed: {}\n{}",
@@ -264,24 +257,21 @@ impl WslWorkspace {
         String::from_utf8(output.stdout).map_err(|_| "WSL command returned invalid UTF-8".into())
     }
 
-    /// Atomically write UTF-8 text to a relative path inside this WSL workspace
-    /// by writing to `<relative_path>.tmp` and renaming over `<relative_path>`.
-    pub(crate) async fn write_relative_file_atomic(
+    /// Like `text_with_input`, also for a command that says something with its exit code.
+    pub(crate) async fn run_with_input(
         &self,
-        relative_path: &str,
-        content: &str,
-    ) -> Result<(), String> {
-        let script = wsl_atomic_write_script(&self.linux_path, relative_path, content)?;
-        let output = self
-            .run_script_bytes(script.as_bytes(), Duration::from_secs(15), 256 * 1024)
-            .await?;
-        if output.exit_code != Some(0) {
-            return Err(format!(
-                "WSL file write failed: {}",
-                decode_wsl_output(&output.stderr).trim()
-            ));
+        args: &[&str],
+        env: &[(&str, &str)],
+        input: Option<&str>,
+        timeout: Duration,
+    ) -> Result<ManagedOutput, String> {
+        let login_path = resolve_distro_path(&self.distro).await;
+        let mut script = wsl_shell_script(&self.linux_path, env, args, login_path.as_deref())?;
+        if let Some(input) = input {
+            script = with_input(&script, input)?;
         }
-        Ok(())
+        self.run_script_bytes(script.as_bytes(), timeout, 32 * 1024 * 1024)
+            .await
     }
 
     /// Shell lines that set the same `PATH` as the other commands in this distribution get.
@@ -630,39 +620,6 @@ pub(crate) fn wsl_watch_script(linux_path: &str) -> Result<String, String> {
          done) & p=$!; \
          cat >/dev/null; kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true",
         quote_posix(&normalized),
-    ))
-}
-
-pub(crate) fn wsl_atomic_write_script(
-    linux_path: &str,
-    relative_path: &str,
-    content: &str,
-) -> Result<String, String> {
-    let normalized = normalize_linux_path(linux_path)?;
-    if relative_path.is_empty()
-        || relative_path.starts_with('/')
-        || relative_path.contains('\\')
-        || relative_path.chars().any(char::is_control)
-        || relative_path
-            .split('/')
-            .any(|part| part.is_empty() || matches!(part, "." | ".."))
-    {
-        return Err("Invalid relative WSL file path".into());
-    }
-    if content.contains('\0') {
-        return Err("WSL text file content cannot contain NUL bytes".into());
-    }
-    let tmp_path = format!("{relative_path}.tmp");
-    Ok(format!(
-        "{{\ncd {} 2>/dev/null || {{ printf 'WSL directory not found: %s\\n' {} >&2; exit {EXIT_MISSING_DIR}; }}\n\
-         if printf '%s' {} > {} && mv -f -- {} {}; then :; else rm -f -- {}; exit 1; fi\n}}\n",
-        quote_posix(&normalized),
-        quote_posix(&normalized),
-        quote_posix(content),
-        quote_posix(&tmp_path),
-        quote_posix(&tmp_path),
-        quote_posix(relative_path),
-        quote_posix(&tmp_path),
     ))
 }
 
@@ -1335,78 +1292,28 @@ mod tests {
         assert_eq!(names, ["a", "b", "c", "d", "e"]);
     }
 
+    #[cfg(unix)]
     #[test]
-    fn atomic_write_script_rejects_traversal_and_preserves_content() {
-        assert!(wsl_atomic_write_script("/home/alice/proj", "../escape.md", "hi").is_err());
-        assert!(wsl_atomic_write_script("/home/alice/proj", "/abs/path.md", "hi").is_err());
-        assert!(wsl_atomic_write_script("/home/alice/proj", "a\\b.md", "hi").is_err());
-        assert!(wsl_atomic_write_script("/home/alice/proj", "tasks.md", "a\0b").is_err());
-
-        #[cfg(unix)]
-        {
-            let tmp = tempfile::tempdir().unwrap();
-            std::fs::create_dir_all(tmp.path().join("openspec/changes/demo")).unwrap();
-            let content = "- [x] 1.1 it's $HOME $(false)\n- [ ] 1.2 äöü\n";
-            let script = wsl_atomic_write_script(
-                tmp.path().to_str().unwrap(),
-                "openspec/changes/demo/tasks.md",
-                content,
-            )
-            .unwrap();
-            let out = std::process::Command::new("/bin/sh")
-                .stdin(std::process::Stdio::piped())
-                .stdout(std::process::Stdio::piped())
-                .stderr(std::process::Stdio::piped())
-                .spawn()
-                .and_then(|mut child| {
-                    use std::io::Write;
-                    child
-                        .stdin
-                        .take()
-                        .unwrap()
-                        .write_all(script.as_bytes())
-                        .unwrap();
-                    child.wait_with_output()
-                })
-                .unwrap();
-            assert!(out.status.success());
-            let written =
-                std::fs::read_to_string(tmp.path().join("openspec/changes/demo/tasks.md")).unwrap();
-            assert_eq!(written, content);
-            assert!(!tmp
-                .path()
-                .join("openspec/changes/demo/tasks.md.tmp")
-                .exists());
-
-            // Leading dash in relative path must not be parsed as a flag by `mv`.
-            let dash_script =
-                wsl_atomic_write_script(tmp.path().to_str().unwrap(), "-dash.md", "ok\n").unwrap();
-            let dash_out = std::process::Command::new("/bin/sh")
-                .stdin(std::process::Stdio::piped())
-                .stdout(std::process::Stdio::piped())
-                .stderr(std::process::Stdio::piped())
-                .spawn()
-                .and_then(|mut child| {
-                    use std::io::Write;
-                    child
-                        .stdin
-                        .take()
-                        .unwrap()
-                        .write_all(dash_script.as_bytes())
-                        .unwrap();
-                    child.wait_with_output()
-                })
-                .unwrap();
-            assert!(
-                dash_out.status.success(),
-                "stderr={}",
-                String::from_utf8_lossy(&dash_out.stderr)
-            );
-            assert_eq!(
-                std::fs::read_to_string(tmp.path().join("-dash.md")).unwrap(),
-                "ok\n"
-            );
-        }
+    fn a_file_is_replaced_only_while_it_has_the_old_text() {
+        use crate::commands::spec_review::files::REMOTE_REPLACE;
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("tasks.md");
+        let (old, new) = ("- [ ] It's $HOME ü", "- [x] It's $HOME ü\n\n");
+        let replace = || {
+            let length = old.len().to_string();
+            let args = ["sh", "-c", REMOTE_REPLACE, "beadspec", "tasks.md", &length];
+            let script = wsl_shell_script(dir.path().to_str().unwrap(), &[], &args, None).unwrap();
+            let script = with_input(&script, &format!("{old}{new}")).unwrap();
+            let status = std::process::Command::new("/bin/sh")
+                .args(["-c", &script])
+                .status();
+            status.unwrap().code()
+        };
+        std::fs::write(&file, old).unwrap();
+        assert_eq!(replace(), Some(0));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), new);
+        assert_eq!(replace(), Some(9));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), new);
     }
 
     #[cfg(unix)]

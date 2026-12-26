@@ -4,7 +4,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use super::{blocking, check_change_name, hex_hash, write_atomically, GATE};
-use crate::commands::spec_review::remote::RemoteFolder;
+use crate::commands::spec_review::remote::{RemoteError, RemoteFolder};
 use crate::openspec_home;
 use crate::ssh::SshWorkspace;
 
@@ -462,7 +462,7 @@ fn save_edit(project: &Path, change: &str, edit: &RequirementEdit) -> Result<Sav
 
 /// Replaces the file `$1` when its text is still the first `$2` bytes of the input. The rest of
 /// the input is the new text. Ends with 9 when the file has another text.
-const SSH_REPLACE: &str = r#"
+pub(crate) const REMOTE_REPLACE: &str = r#"
 umask 077
 folder=$(mktemp -d "${TMPDIR:-/tmp}/beadspec-edit.XXXXXX") || exit 1
 new="$1.$$.tmp"
@@ -475,21 +475,24 @@ cp -p "$1" "$new" && tail -c "+$(($2 + 1))" "$folder/input" > "$new" && mv -f "$
 
 /// Returns false, and writes nothing, when the file does not have the text `old` any more.
 pub(crate) async fn replace_there(
-    ssh: &SshWorkspace,
+    remote: &RemoteFolder,
     path: &str,
     old: &str,
     new: &str,
-) -> Result<bool, String> {
+) -> Result<bool, RemoteError> {
     let length = old.len().to_string();
-    let args = ["sh", "-c", SSH_REPLACE, "beadspec", path, &length];
-    let output = ssh.run_with_input(&args, &format!("{old}{new}")).await?;
+    let args = ["sh", "-c", REMOTE_REPLACE, "beadspec", path, &length];
+    let output = remote
+        .run_with_input(&args, &format!("{old}{new}"))
+        .await
+        .map_err(RemoteError::NoAnswer)?;
     match output.exit_code {
         Some(0) => Ok(true),
         Some(9) => Ok(false),
-        _ => Err(format!(
+        _ => Err(RemoteError::Refused(format!(
             "Cannot save {path}: {}",
             String::from_utf8_lossy(&output.stderr).trim()
-        )),
+        ))),
     }
 }
 
@@ -498,9 +501,10 @@ async fn save_remote_edit(
     change: &str,
     edit: &RequirementEdit,
 ) -> Result<SaveOutcome, String> {
+    let remote = RemoteFolder::Ssh(remote.clone());
     // Only files that the change lists can be written, so the path never comes from the window.
     let read = || async {
-        let source = read_remote_change(&RemoteFolder::Ssh(remote.clone()), change).await?;
+        let source = read_remote_change(&remote, change).await?;
         if source.is_archived {
             return Err(ARCHIVED.to_owned());
         }
@@ -516,7 +520,7 @@ async fn save_remote_edit(
         return Ok(SaveOutcome::Conflict { file });
     }
     let updated = edited(&file.text, edit)?;
-    if replace_there(remote, &edit.path, &file.text, &updated).await? {
+    if replace_there(&remote, &edit.path, &file.text, &updated).await? {
         Ok(SaveOutcome::Saved {
             file: SpecFile::new(edit.path.clone(), updated.into_bytes()),
         })
@@ -738,8 +742,8 @@ mod tests {
         );
 
         // Between the check here and the write there, someone else saved the file.
-        let ssh = SshWorkspace::parse(&address).unwrap().unwrap();
-        assert!(!replace_there(&ssh, DELTA, text, "mine").await.unwrap());
+        let remote = RemoteFolder::parse(&address).unwrap().unwrap();
+        assert!(!replace_there(&remote, DELTA, text, "mine").await.unwrap());
         assert_eq!(on_disk(), expected);
     }
 

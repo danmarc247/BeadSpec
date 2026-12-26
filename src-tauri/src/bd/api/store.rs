@@ -92,12 +92,31 @@ struct State {
     loaded_at: Option<Instant>,
     /// Taken just before `current` was last read in full.
     fingerprint: Option<Fingerprint>,
-    /// False once this workspace turned out not to have a fingerprint.
+    /// False once this workspace turned out not to have a fingerprint. A command that failed for
+    /// another reason says nothing about that.
     fingerprint_works: Option<bool>,
-    /// Set while the poller follows the journal: `current` includes everything up to here.
-    cursor: Option<JournalCursor>,
+    following: Option<Following>,
+    /// Where the journal was when the last of the writes that `current` may miss began.
+    written_at: i64,
     refreshes: u64,
     last_refresh: LastRefresh,
+}
+
+/// Names one poller. Worktrees that share a database share its snapshot, and each has a poller.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct Follower(u64);
+
+impl Follower {
+    pub fn unique() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        Self(NEXT.fetch_add(1, Ordering::Relaxed))
+    }
+}
+
+/// There while pollers follow the journal: `current` includes everything up to `cursor`.
+struct Following {
+    cursor: JournalCursor,
+    followers: HashSet<Follower>,
 }
 
 /// How the last refresh went, for the readers that waited for it.
@@ -118,7 +137,7 @@ impl State {
         self.current.clone().filter(|_| young && self.is_complete())
     }
     fn renew(&mut self) {
-        let window = if self.cursor.is_some() {
+        let window = if self.following.is_some() {
             JOURNAL_LEASE
         } else {
             READ_WINDOW
@@ -127,9 +146,10 @@ impl State {
     }
     /// Apply journal records. False means the snapshot has to be read again.
     fn patch(&mut self, records: &[JournalRecord]) -> bool {
-        let (Some(cursor), Some(current)) = (&mut self.cursor, &self.current) else {
+        let (Some(following), Some(current)) = (&mut self.following, &self.current) else {
             return false;
         };
+        let cursor = &mut following.cursor;
         let known = records.partition_point(|record| record.seq <= cursor.seq);
         let records = &records[known..];
         let Some(first) = records.first() else {
@@ -191,6 +211,12 @@ impl SnapshotStore {
         (effect != Effect::None).then(|| WriteMark {
             store: self,
             effect,
+            // Without a cursor nothing can show later that the journal has the write.
+            began_at: self
+                .state()
+                .following
+                .as_ref()
+                .map_or(i64::MAX, |following| following.cursor.seq),
         })
     }
 }
@@ -198,10 +224,16 @@ impl SnapshotStore {
 pub(super) struct WriteMark<'a> {
     store: &'a SnapshotStore,
     effect: Effect,
+    began_at: i64,
 }
 impl Drop for WriteMark<'_> {
     fn drop(&mut self) {
         let mut state = self.store.state();
+        state.written_at = if state.covers == state.writes {
+            self.began_at
+        } else {
+            state.written_at.max(self.began_at)
+        };
         state.writes += 1;
         state.reload |= self.effect == Effect::Unjournaled;
     }
@@ -228,6 +260,13 @@ fn parse_page<T: DeserializeOwned>(text: &str) -> Result<Page<T>, String> {
         serde_json::from_str(text)
     };
     page.map_err(|e| format!("Invalid Beads issue list: {e}"))
+}
+
+/// Whether bd or its database does not know what was asked, and never will.
+fn lacks_command(error: &str) -> bool {
+    error.contains("unknown command")
+        || error.contains("not yet supported")
+        || (error.contains("dolt_hashof_db") && error.contains("not found"))
 }
 
 impl BeadsDataSource {
@@ -290,7 +329,7 @@ impl BeadsDataSource {
     /// `writes` is the number of own writes that finished before this refresh began.
     async fn refresh_now(&self, writes: u64, check: bool) -> Result<Arc<IssueSnapshot>, String> {
         let store = &self.inner.store;
-        let (cursor, written, usable) = {
+        let (cursor, written, written_at, usable) = {
             let mut state = store.state();
             if state
                 .loaded_at
@@ -300,8 +339,9 @@ impl BeadsDataSource {
                 state.fingerprint_works = None;
             }
             (
-                state.cursor.clone(),
+                state.following.as_ref().map(|f| f.cursor.clone()),
                 state.covers != writes,
+                state.written_at,
                 !state.reload && state.current.is_some(),
             )
         };
@@ -311,10 +351,14 @@ impl BeadsDataSource {
             None => None,
         };
         if usable {
-            let patched = match &records {
-                // An own write that left no record was not journaled after all.
-                Some(records) => !(written && records.is_empty()) && store.state().patch(records),
-                None => !written && cursor.is_none(),
+            let patched = match (&records, &cursor) {
+                // An own write that left no record was not journaled after all. The poller may
+                // have applied its record already.
+                (Some(records), Some(cursor)) => {
+                    let has_record = !records.is_empty() || cursor.seq > written_at;
+                    (!written || has_record) && store.state().patch(records)
+                }
+                _ => !written && cursor.is_none(),
             };
             let enough = records.is_some() && !check;
             if patched && (enough || self.fingerprint_unchanged().await) {
@@ -331,10 +375,10 @@ impl BeadsDataSource {
             return Err("Project is disconnected".into());
         }
         let mut state = store.state();
-        match (&mut state.cursor, records) {
-            (Some(cursor), Some(records)) => cursor.advance(&records),
-            // The journal could not be read. The poller starts following it again.
-            _ => state.cursor = None,
+        match (&mut state.following, records) {
+            (Some(following), Some(records)) => following.cursor.advance(&records),
+            // The journal could not be read. The pollers start following it again.
+            _ => state.following = None,
         }
         if let Some(current) = state.current.as_ref().filter(|old| old.same_rows(&next)) {
             next.revision = current.revision;
@@ -413,27 +457,48 @@ impl BeadsDataSource {
         let known = self.inner.store.state().fingerprint_works;
         let works = match known {
             Some(works) => works,
-            None => self.has_fingerprint().await,
+            None => {
+                let works = self.has_fingerprint().await?;
+                self.inner.store.state().fingerprint_works = Some(works);
+                works
+            }
         };
-        let fingerprint = if !works {
-            None
-        } else if self.is_embedded() {
-            self.cli_value(&["vc", "status", "--json"])
-                .await
-                .and_then(|status| Some(Fingerprint::Commit(status["commit"].as_str()?.into())))
+        if !works {
+            return None;
+        }
+        let is_embedded = self.is_embedded();
+        let answer = if is_embedded {
+            self.run_cli(&["vc", "status", "--json"]).await
         } else {
-            self.cli_value(&["sql", "--json", DATABASE_HASH])
-                .await
-                .and_then(|rows| Some(Fingerprint::Database(rows[0]["hash"].as_str()?.into())))
+            self.run_cli(&["sql", "--json", DATABASE_HASH]).await
         };
-        self.inner.store.state().fingerprint_works = Some(fingerprint.is_some());
+        let fingerprint = match answer {
+            Ok(text) => {
+                let answer = parse_json(&text).ok()?;
+                if is_embedded {
+                    let commit = answer["commit"].as_str();
+                    commit.map(|commit| Fingerprint::Commit(commit.into()))
+                } else {
+                    let hash = answer[0]["hash"].as_str();
+                    hash.map(|hash| Fingerprint::Database(hash.into()))
+                }
+            }
+            Err(error) if lacks_command(&error) => None,
+            // It may work the next time.
+            Err(_) => return None,
+        };
+        if fingerprint.is_none() {
+            self.inner.store.state().fingerprint_works = Some(false);
+        }
         fingerprint
     }
-    async fn has_fingerprint(&self) -> bool {
+    /// `None` when that could not be found out.
+    async fn has_fingerprint(&self) -> Option<bool> {
         if self.is_embedded() {
-            return self.config_value("dolt.auto-commit", None).await.as_deref() == Some("on");
+            let auto_commit = self.config_value("dolt.auto-commit", None).await?;
+            return Some(auto_commit == "on");
         }
-        field(&self.inner.context, "backend") != "http"
+        Some(!self.is_joined())
     }
     fn is_embedded(&self) -> bool {
         field(&self.inner.context, "dolt_mode") == "embedded"
@@ -441,7 +506,9 @@ impl BeadsDataSource {
     async fn cli_value(&self, args: &[&str]) -> Option<Value> {
         parse_json(&self.run_cli(args).await.ok()?).ok()
     }
-    /// Whether nothing at all changed since the current snapshot was read in full.
+    /// Whether nothing at all changed since the current snapshot was read in full. After a change
+    /// with a journal record the answer is no, although the snapshot has it: a pull or `bd sql`
+    /// leaves no record, and could be a part of the difference.
     async fn fingerprint_unchanged(&self) -> bool {
         let Some(before) = self.inner.store.state().fingerprint.clone() else {
             return false;
@@ -466,31 +533,56 @@ impl BeadsDataSource {
 
     // ── For the poller ───────────────────────────────────────────────────────────────
 
-    /// Keep the snapshot current with journal records from `cursor` on. `cursor` must have
-    /// been read just now: if the database is the one the snapshot was read from, the
-    /// snapshot includes everything before it.
-    pub(crate) async fn follow_journal(&self, cursor: &JournalCursor) {
+    /// Keep the snapshot current with journal records from `cursor` on. The poller must know that
+    /// the journal still has the record there: if the database is the one the snapshot was read
+    /// from, the snapshot includes everything before it.
+    pub(crate) async fn follow_journal(&self, follower: Follower, cursor: &JournalCursor) {
         let store = &self.inner.store;
         let _refreshing = store.refreshing.lock().await;
+        let shared = store.state().following.as_ref().map(|f| f.cursor.clone());
+        if let Some(shared) = shared {
+            // Another poller follows it already. Join it, unless the journal started over.
+            if let Ok(records) = self.journal_since(&shared).await {
+                let mut state = store.state();
+                state.patch(&records);
+                if let Some(following) = &mut state.following {
+                    following.followers.insert(follower);
+                    return;
+                }
+            }
+        }
         let usable = store.state().is_complete();
         let included = usable && self.fingerprint_unchanged().await;
         let mut state = store.state();
-        state.cursor = Some(cursor.clone());
+        state.following = Some(Following {
+            cursor: cursor.clone(),
+            followers: HashSet::from([follower]),
+        });
         state.reload |= !included;
     }
-    pub(crate) fn follows_journal(&self) -> bool {
-        self.inner.store.state().cursor.is_some()
+    pub(crate) fn follows_journal(&self, follower: Follower) -> bool {
+        let state = self.inner.store.state();
+        let following = state.following.as_ref();
+        following.is_some_and(|following| following.followers.contains(&follower))
     }
-    pub(crate) fn stop_following_journal(&self) {
+    /// The next reader looks at the journal or the database, also when others still follow.
+    pub(crate) fn stop_following_journal(&self, follower: Follower) {
         let mut state = self.inner.store.state();
-        if state.cursor.take().is_some() {
+        let Some(following) = &mut state.following else {
+            return;
+        };
+        if following.followers.remove(&follower) {
+            if following.followers.is_empty() {
+                state.following = None;
+            }
             state.fresh_until = None;
         }
     }
     /// The journal was read and had nothing after `cursor`.
     pub(crate) fn journal_is_quiet(&self, cursor: &JournalCursor) {
         let mut state = self.inner.store.state();
-        if state.cursor.as_ref().is_some_and(|c| c.seq >= cursor.seq) {
+        let following = state.following.as_ref();
+        if following.is_some_and(|following| following.cursor.seq >= cursor.seq) {
             state.renew();
         }
     }
@@ -510,7 +602,8 @@ impl BeadsDataSource {
                 }
             }
         }
-        self.snapshot().await
+        // The snapshot in memory does not have them, however young it is.
+        self.check_for_changes().await
     }
 }
 

@@ -182,8 +182,9 @@ async fn journal_following_patches_without_listing_and_reloads_on_gap() {
     assert_eq!(fake.count("list"), 1);
 
     let cursor = JournalCursor { seq: 0, last: None };
-    source.follow_journal(&cursor).await;
-    assert!(source.follows_journal());
+    let poller = Follower::unique();
+    source.follow_journal(poller, &cursor).await;
+    assert!(source.follows_journal(poller));
 
     let rec1 = JournalRecord {
         seq: 1,
@@ -222,8 +223,8 @@ async fn journal_following_patches_without_listing_and_reloads_on_gap() {
     assert_eq!(fake.count("list"), 2);
     assert_eq!(reloaded.get("B-1").unwrap().task.title, "Reloaded");
 
-    source.stop_following_journal();
-    assert!(!source.follows_journal());
+    source.stop_following_journal(poller);
+    assert!(!source.follows_journal(poller));
 }
 
 #[cfg(unix)]
@@ -312,7 +313,8 @@ async fn real_bd_journal_patches_match_fresh_full_reload() {
         .unwrap();
     let initial = source.snapshot().await.unwrap();
     let cursor = JournalCursor { seq: 0, last: None };
-    source.follow_journal(&cursor).await;
+    let poller = Follower::unique();
+    source.follow_journal(poller, &cursor).await;
     assert_eq!(initial.len(), 0);
 
     // Perform every journaled operation via real bd CLI:
@@ -361,4 +363,217 @@ async fn real_bd_journal_patches_match_fresh_full_reload() {
         "patched snapshot diverged from fresh reload:\npatched={patched:#?}\nfresh={fresh:#?}"
     );
     source.stop().await;
+}
+
+#[cfg(unix)]
+fn update(seq: i64, title: &str) -> Value {
+    json!({"seq": seq, "ts": "2026-12-26T08:00:00Z", "op": "update", "issue_id": "B-1",
+        "issue": {"id": "B-1", "title": title, "status": "open", "priority": 2}})
+}
+
+#[cfg(unix)]
+fn records(values: &[Value]) -> Vec<JournalRecord> {
+    let parse = |value: &Value| serde_json::from_value(value.clone()).unwrap();
+    values.iter().map(parse).collect()
+}
+
+#[cfg(unix)]
+fn one_issue(title: &str) -> Value {
+    json!([{"id": "B-1", "title": title, "status": "open", "priority": 2}])
+}
+
+/// A project whose snapshot was read and follows an empty journal.
+#[cfg(unix)]
+async fn following() -> (crate::bd::fake::FakeBd, BeadsDataSource) {
+    let fake = crate::bd::fake::FakeBd::new();
+    fake.answer("list", &one_issue("One"));
+    fake.answer("count", &json!({"count": 1}));
+    fake.journal(&[]);
+    let source = fake.connect().await;
+    source.snapshot().await.unwrap();
+    source
+        .follow_journal(Follower::unique(), &JournalCursor::default())
+        .await;
+    fake.forget_calls();
+    (fake, source)
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_failed_fingerprint_is_asked_for_again() {
+    for broken in ["commit", "config-dolt.auto-commit"] {
+        let fake = crate::bd::fake::FakeBd::new();
+        fake.answer("list", &one_issue("One"));
+        fake.answer("count", &json!({"count": 1}));
+        let source = fake.connect().await;
+        fake.fail(broken, "database is locked");
+        source.snapshot().await.unwrap();
+        fake.recover(broken);
+
+        // This one still has nothing to compare with.
+        source.check_for_changes().await.unwrap();
+        assert_eq!(fake.count("list"), 2, "{broken}");
+        for _ in 0..3 {
+            source.check_for_changes().await.unwrap();
+        }
+        assert_eq!(fake.count("list"), 2, "{broken}");
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_missing_fingerprint_is_asked_for_once() {
+    let fake = crate::bd::fake::FakeBd::new();
+    fake.answer("list", &one_issue("One"));
+    fake.answer("config-dolt.auto-commit", &json!({"value": "off"}));
+    let source = fake.connect().await;
+    for _ in 0..3 {
+        source.check_for_changes().await.unwrap();
+    }
+    assert_eq!(fake.count("list"), 3);
+    assert_eq!(fake.count("config get dolt.auto-commit"), 1);
+    assert_eq!(fake.count("vc status"), 0);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn an_own_edit_that_the_journal_already_brought_needs_no_full_list() {
+    let (fake, source) = following().await;
+    fake.answer("update", &json!({"id": "B-1"}));
+    source
+        .run_cli(&["update", "B-1", "--title=Two"])
+        .await
+        .unwrap();
+    let own = [update(1, "Two")];
+    fake.journal(&own);
+    source.absorb_journal(&records(&own)).await.unwrap();
+
+    let snapshot = source.snapshot().await.unwrap();
+    assert_eq!(snapshot.get("B-1").unwrap().task.title, "Two");
+    assert_eq!(fake.count("list"), 0);
+
+    // This one left no record, so only the full list can show what it did.
+    source
+        .run_cli(&["update", "B-1", "--title=Three"])
+        .await
+        .unwrap();
+    fake.answer("list", &one_issue("Three"));
+    let snapshot = source.snapshot().await.unwrap();
+    assert_eq!(snapshot.get("B-1").unwrap().task.title, "Three");
+    assert_eq!(fake.count("list"), 1);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_record_from_elsewhere_does_not_stand_for_an_own_edit() {
+    let (fake, source) = following().await;
+    fake.answer("update", &json!({"id": "B-1"}));
+    source
+        .run_cli(&["update", "B-1", "--title=Two"])
+        .await
+        .unwrap();
+    // The poller had read the first record before the own edit was there.
+    let journal = [update(1, "Elsewhere"), update(2, "Two")];
+    fake.journal(&journal);
+    let first = source
+        .absorb_journal(&records(&journal[..1]))
+        .await
+        .unwrap();
+    assert_eq!(first.get("B-1").unwrap().task.title, "Elsewhere");
+
+    let snapshot = source.snapshot().await.unwrap();
+    assert_eq!(snapshot.get("B-1").unwrap().task.title, "Two");
+    assert_eq!(fake.count("list"), 0);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn records_that_cannot_be_applied_are_never_answered_from_memory() {
+    let fake = crate::bd::fake::FakeBd::new();
+    fake.answer("list", &one_issue("One"));
+    let source = fake.connect().await;
+    source.snapshot().await.unwrap();
+    // Nothing follows the journal, and the snapshot is a moment old.
+    fake.answer("list", &one_issue("Two"));
+    fake.answer("commit", &json!({"branch": "main", "commit": "c2"}));
+    let snapshot = source
+        .absorb_journal(&records(&[update(1, "Two")]))
+        .await
+        .unwrap();
+    assert_eq!(snapshot.get("B-1").unwrap().task.title, "Two");
+}
+
+/// Why a check never takes over the fingerprint after it applied records: `bd sql` and a pull
+/// leave no record, and the fingerprint cannot tell which part of a difference they made.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_check_finds_a_change_without_a_record_next_to_one_with_a_record() {
+    let (fake, source) = following().await;
+    fake.answer("commit", &json!({"branch": "main", "commit": "c2"}));
+    fake.answer(
+        "list",
+        &json!([{"id": "B-1", "title": "Two", "status": "open", "priority": 2},
+            {"id": "B-2", "title": "Pulled", "status": "open", "priority": 2}]),
+    );
+    fake.answer("count", &json!({"count": 2}));
+    let journal = [update(1, "Two")];
+    fake.journal(&journal);
+    source.absorb_journal(&records(&journal)).await.unwrap();
+
+    let snapshot = source.check_for_changes().await.unwrap();
+    assert!(snapshot.get("B-2").is_some());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn pollers_that_share_a_snapshot_follow_the_journal_together() {
+    let (fake, source) = following().await;
+    let (first, second) = (Follower::unique(), Follower::unique());
+    let start = JournalCursor::default();
+    source.follow_journal(first, &start).await;
+    source.follow_journal(second, &start).await;
+    source.stop_following_journal(first);
+    assert!(!source.follows_journal(first));
+    assert!(source.follows_journal(second));
+
+    let journal = [update(1, "Two")];
+    fake.journal(&journal);
+    let snapshot = source.absorb_journal(&records(&journal)).await.unwrap();
+    assert_eq!(snapshot.get("B-1").unwrap().task.title, "Two");
+    // One that joins later finds what the others have, and what they do not have yet.
+    let journal = [update(1, "Two"), update(2, "Three")];
+    fake.journal(&journal);
+    source.follow_journal(first, &start).await;
+    let snapshot = source.snapshot().await.unwrap();
+    assert_eq!(snapshot.get("B-1").unwrap().task.title, "Three");
+    assert_eq!(fake.count("list"), 0);
+
+    // The journal started over: the shared position means nothing any more.
+    fake.journal(&[update(1, "Four")]);
+    fake.answer("list", &one_issue("Four"));
+    fake.answer("commit", &json!({"branch": "main", "commit": "c2"}));
+    source.stop_following_journal(first);
+    source.follow_journal(first, &start).await;
+    assert!(!source.follows_journal(second));
+    let snapshot = source.snapshot().await.unwrap();
+    assert_eq!(snapshot.get("B-1").unwrap().task.title, "Four");
+}
+
+#[test]
+fn only_an_unknown_command_is_a_missing_one() {
+    for missing in [
+        "Error: unknown command \"sql\" for \"bd\"",
+        "Error: 'bd sql' is not yet supported in embedded mode",
+        "Error 1105: function: 'dolt_hashof_db' not found",
+    ] {
+        assert!(lacks_command(missing), "{missing}");
+    }
+    for passing in [
+        "database is locked",
+        "dial tcp: connection refused",
+        "bd command timed out; its outcome may be uncertain",
+        "SSH to host failed: connection reset",
+    ] {
+        assert!(!lacks_command(passing), "{passing}");
+    }
 }

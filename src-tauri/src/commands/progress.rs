@@ -3,42 +3,15 @@
 //! Reads OpenSpec plans and the shared Beads `IssueSnapshot` independently so that a
 //! failure in one source still returns the other with an explicit error banner.
 
-use crate::commands::openspec::{list_changes, ChangeInfo, ChangeProgress};
+use crate::commands::openspec::{list_changes, task_files, ChangeInfo, ChangeProgress};
+use crate::commands::spec_review::remote::RemoteFolder;
 use crate::db::pool::ProjectRegistry;
 use crate::openspec_tasks::{files::TASKS, resolve_inside_project};
 use crate::progress::{aggregate, checklist, ChecklistRead, ProgressOverview};
-use crate::ssh::SshWorkspace;
-use crate::wsl::WslWorkspace;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
-
-/// Print every active `tasks.md` and the given task files with other names in a single remote
-/// round-trip, NUL-delimited as `OK\0<change>/<file>\0<content>\0` or `ERR\0<change>/<file>\0\0`.
-/// Skips symlinks and strips any embedded NUL bytes inside file contents so a single
-/// malformed file cannot desynchronize subsequent entries.
-const SSH_READ_ALL_TASKS: &str = r#"
-[ ! -L openspec ] && [ ! -L openspec/changes ] || exit 1
-for dir in openspec/changes/*; do
-    [ "$dir" != openspec/changes/archive ] || continue
-    [ ! -f "$dir/tasks.md" ] || set -- "$@" "${dir#openspec/changes/}/tasks.md"
-done
-for name do
-    file=openspec/changes/$name
-    part=$file
-    while [ "$part" != openspec/changes ] && [ ! -L "$part" ]; do part=${part%/*}; done
-    [ "$part" = openspec/changes ] && [ -f "$file" ] || continue
-    if [ -r "$file" ]; then
-        printf 'OK\000%s\000' "$name"
-        LC_ALL=C tr -d '\000' < "$file"
-        printf '\000'
-    else
-        printf 'ERR\000%s\000\000' "$name"
-    fi
-done
-exit 0
-"#;
 
 /// The task files of an active change.
 struct TaskFiles {
@@ -69,26 +42,17 @@ fn is_safe_change_name(name: &str) -> bool {
         && !name.chars().any(char::is_control)
 }
 
-fn parse_remote_tasks_bundle_bytes(
-    bundle: &[u8],
+/// A file without a text, such as a link, must surface as `Unreadable`.
+fn count_remote(
+    texts: &HashMap<String, String>,
     expected: &[TaskFiles],
 ) -> HashMap<String, ChecklistRead> {
-    let mut counts = HashMap::new();
-    let trimmed = bundle.strip_suffix(&[0]).unwrap_or(bundle);
-    let mut parts = trimmed.split(|&b| b == 0);
-    while let (Some(status), Some(path), Some(content)) = (parts.next(), parts.next(), parts.next())
-    {
-        if let (b"OK", Ok(content)) = (status, std::str::from_utf8(content)) {
-            counts.insert(path, checklist::count(content));
-        }
-    }
-    // A file that was skipped remotely, such as a link, must surface as `Unreadable`.
     expected
         .iter()
         .map(|plan| {
             let read = |file: &str| {
-                let path = format!("{}/{file}", plan.change);
-                counts.get(path.as_bytes()).cloned()
+                let text = texts.get(&format!("{}/{file}", plan.change))?;
+                Some(checklist::count(text))
             };
             (plan.change.clone(), plan.count(read))
         })
@@ -146,27 +110,23 @@ async fn read_checklists(
     };
     let project_path = folder.as_str();
 
-    let others: Vec<String> = plans
-        .iter()
-        .flat_map(|plan| {
-            let others = plan.files.iter().filter(|file| *file != TASKS);
-            others.map(|file| format!("{}/{file}", plan.change))
-        })
-        .collect();
-    let mut args = vec!["sh", "-c", SSH_READ_ALL_TASKS, "openspec-tasks"];
-    args.extend(others.iter().map(String::as_str));
-    let remote = if let Ok(Some(ssh)) = SshWorkspace::parse(project_path) {
-        Some(ssh.run(&args).await)
-    } else if let Ok(Some(wsl)) = WslWorkspace::parse(project_path) {
-        Some(wsl.run(&args).await)
-    } else {
-        None
+    let Ok(remote) = RemoteFolder::parse(project_path) else {
+        return mark_all_unreadable(&plans);
     };
     match remote {
-        Some(Ok(output)) if output.exit_code == Some(0) => {
-            parse_remote_tasks_bundle_bytes(&output.stdout, &plans)
+        Some(remote) => {
+            let others: Vec<String> = plans
+                .iter()
+                .flat_map(|plan| {
+                    let others = plan.files.iter().filter(|file| *file != TASKS);
+                    others.map(|file| format!("{}/{file}", plan.change))
+                })
+                .collect();
+            match task_files::read(&remote, true, &others).await {
+                Ok(texts) => count_remote(&texts, &plans),
+                Err(_) => mark_all_unreadable(&plans),
+            }
         }
-        Some(_) => mark_all_unreadable(&plans),
         None => {
             let (root, plans) = (PathBuf::from(project_path), Arc::new(plans));
             let read = Arc::clone(&plans);
@@ -314,7 +274,7 @@ mod tests {
             plan("plan-skipped-symlink"),
         ];
 
-        let parsed = parse_remote_tasks_bundle_bytes(&bundle, &expected);
+        let parsed = count_remote(&task_files::parse(&bundle), &expected);
         assert_eq!(parsed.len(), 5);
         match parsed.get("plan-a") {
             Some(ChecklistRead::Counted(p)) => {
@@ -360,10 +320,10 @@ mod tests {
         assert!(matches!(local(), Some(ChecklistRead::Counted(p)) if (p.done, p.total) == (1, 3)));
 
         let bundle = b"OK\0berths/work/a.md\0- [x] One\0OK\0berths/tasks.md\0- [x] Other\0";
-        let one = parse_remote_tasks_bundle_bytes(bundle, &[work()]);
+        let one = count_remote(&task_files::parse(bundle), &[work()]);
         assert!(matches!(one["berths"], ChecklistRead::Unreadable));
         let bundle = [&bundle[..], b"OK\0berths/work/b.md\0- [ ] Two\0"].concat();
-        let both = parse_remote_tasks_bundle_bytes(&bundle, &[work()]);
+        let both = count_remote(&task_files::parse(&bundle), &[work()]);
         assert!(
             matches!(&both["berths"], ChecklistRead::Counted(p) if (p.done, p.total) == (1, 2))
         );
@@ -449,7 +409,7 @@ mod tests {
         symlink(&secret, changes.join("sym-escape").join("tasks.md")).unwrap();
 
         let output = std::process::Command::new("sh")
-            .args(["-c", SSH_READ_ALL_TASKS])
+            .args(["-c", task_files::READ_TASK_FILES, "sh", "all"])
             .current_dir(project.path())
             .output()
             .unwrap();
@@ -469,7 +429,7 @@ mod tests {
             plan("zzz-after"),
             plan("sym-escape"),
         ];
-        let parsed = parse_remote_tasks_bundle_bytes(&output.stdout, &expected);
+        let parsed = count_remote(&task_files::parse(&output.stdout), &expected);
         assert!(matches!(
             parsed.get(evil_name),
             Some(ChecklistRead::Counted(p)) if p.done == 1 && p.total == 1

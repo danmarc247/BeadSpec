@@ -6,12 +6,16 @@
 //! never overwritten, path traversal is rejected, and removal refuses dirty or
 //! unmerged worktrees unless explicitly confirmed.
 
+use std::collections::HashSet;
 use std::ffi::OsStr;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::bd::runner::{spawn_managed, SpawnError};
 use crate::paths::file_identity;
 use crate::process::HideConsole;
 use crate::tool_privacy::WithoutStatistics;
@@ -380,19 +384,44 @@ pub fn has_change_worktree(project_path: &str, change_name: &str) -> bool {
 }
 
 /// Returns the set of active change slugs that currently have a dedicated worktree on disk.
-/// Used by checkbox reconciliation to avoid conflicting with an active change worktree.
-pub fn active_worktree_slugs(project_path: &str) -> std::collections::HashSet<String> {
-    let mut slugs = std::collections::HashSet::new();
-    let Ok(local) = ensure_local_project(project_path) else {
-        return slugs;
+/// Used by checkbox reconciliation to avoid conflicting with an active change worktree. A folder
+/// without Git has none. An error means that they are unknown.
+pub async fn active_worktree_slugs(project_path: &str) -> Result<HashSet<String>, String> {
+    worktree_slugs("git", project_path, Duration::from_secs(20)).await
+}
+
+async fn worktree_slugs(
+    git: &str,
+    project_path: &str,
+    timeout: Duration,
+) -> Result<HashSet<String>, String> {
+    let args = [
+        "-c",
+        "core.fsmonitor=false",
+        "worktree",
+        "list",
+        "--porcelain",
+    ];
+    let folder = Path::new(project_path);
+    let env = [("GIT_TERMINAL_PROMPT", "0")];
+    let output = match spawn_managed(git, &args, folder, timeout, &env).await {
+        Ok(output) if output.truncated => return Err("Git lists too many worktrees".into()),
+        Ok(output) if output.exit_code == Some(0) => output.stdout,
+        Ok(_) => return Ok(HashSet::new()),
+        Err(SpawnError::Io(error)) if error.kind() == ErrorKind::NotFound => {
+            return Ok(HashSet::new());
+        }
+        Err(error) => return Err(error.to_string()),
     };
-    let Ok(repo_root) = git_repo_root(&local) else {
-        return slugs;
-    };
-    let Ok((_, entries)) = raw_worktrees(&repo_root) else {
-        return slugs;
-    };
-    for entry in entries {
+    // Looks at the folder of each worktree.
+    tokio::task::spawn_blocking(move || slugs_of(&String::from_utf8_lossy(&output)))
+        .await
+        .map_err(|error| format!("The worktrees could not be read: {error}"))
+}
+
+fn slugs_of(porcelain: &str) -> HashSet<String> {
+    let mut slugs = HashSet::new();
+    for entry in parse_porcelain_worktrees(porcelain) {
         if entry.is_main || entry.prunable || !entry.path.is_dir() {
             continue;
         }
@@ -812,5 +841,30 @@ mod tests {
 
         // Remote SSH project is rejected cleanly.
         assert!(list_change_worktrees("ssh://host/srv/repo", "reuse-branch").is_err());
+    }
+
+    #[tokio::test]
+    async fn lists_changes_with_a_worktree() {
+        let root = tempfile::tempdir().unwrap();
+        let repo = root.path().join("harbor");
+        fs::create_dir_all(&repo).unwrap();
+        let project = repo.to_string_lossy().into_owned();
+        assert!(active_worktree_slugs(&project).await.unwrap().is_empty());
+        init_repo(&repo);
+        create_change_worktree(&project, "add-tide", None).unwrap();
+        let slugs = active_worktree_slugs(&project).await.unwrap();
+        assert_eq!(slugs, HashSet::from(["add-tide".to_owned()]));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_git_that_hangs_is_an_error_and_not_an_empty_list() {
+        let root = tempfile::tempdir().unwrap();
+        let git = root.path().join("git");
+        crate::test_programs::write_program(&git, "#!/bin/sh\nexec sleep 60\n");
+        let project = root.path().to_str().unwrap();
+        let limit = Duration::from_millis(200);
+        let listed = worktree_slugs(git.to_str().unwrap(), project, limit).await;
+        assert!(listed.unwrap_err().contains("timed out"));
     }
 }

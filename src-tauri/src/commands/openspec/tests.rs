@@ -788,10 +788,11 @@ async fn ssh_reconcile_never_overwrites_concurrent_edits() {
     std::fs::create_dir_all(&change_dir).unwrap();
     let tasks_path = change_dir.join("tasks.md");
     std::fs::write(&tasks_path, "- [ ] 1.1 First\n- [ ] 1.2 Second\n").unwrap();
+    let on_disk = || std::fs::read_to_string(&tasks_path).unwrap();
 
     let programs = tempfile::tempdir().unwrap();
     let address = test_host::address(programs.path(), dir.path());
-    let ssh = SshWorkspace::parse(&address).unwrap().unwrap();
+    let remote = RemoteFolder::parse(&address).unwrap().unwrap();
     let snapshot = IssueSnapshot::from_values(&[serde_json::json!({
         "id": "a-1", "title": "1.1 First", "status": "closed",
         "issue_type": "task", "labels": ["openspec:alpha"]
@@ -812,7 +813,9 @@ async fn ssh_reconcile_never_overwrites_concurrent_edits() {
     // 1. A single concurrent edit between read and write triggers a re-read and is preserved.
     let mut edited_once = false;
     let mut report = empty_sync_report();
-    sync_ssh_change(&ssh, &change, &by_change["alpha"], &mut report, || {
+    let texts = || HashMap::from([("alpha/tasks.md".into(), on_disk())]);
+    let beads = &by_change["alpha"];
+    sync_remote_change(&remote, &change, &texts(), beads, &mut report, || {
         if !edited_once {
             edited_once = true;
             std::fs::write(
@@ -835,10 +838,11 @@ async fn ssh_reconcile_never_overwrites_concurrent_edits() {
     std::fs::write(&tasks_path, "- [ ] 1.1 First\n").unwrap();
     let mut counter = 0usize;
     let mut conflict_report = empty_sync_report();
-    let err = sync_ssh_change(
-        &ssh,
+    let err = sync_remote_change(
+        &remote,
         &change,
-        &by_change["alpha"],
+        &texts(),
+        beads,
         &mut conflict_report,
         || {
             counter += 1;
@@ -850,6 +854,7 @@ async fn ssh_reconcile_never_overwrites_concurrent_edits() {
         },
     )
     .await
+    .map_err(String::from)
     .unwrap_err();
     assert!(
         err.contains("changed while syncing; write skipped"),
@@ -943,4 +948,86 @@ fn get_change_task_mapping_flags_legacy_orphans() {
     let mapping = build_change_task_mapping(md, &snapshot, "alpha");
     assert!(mapping.has_legacy_orphans);
     assert_eq!(mapping.tasks[0].beads_issue_id, None);
+}
+
+/// Six plans with an open task each. Issues of the first `linked` are closed.
+#[cfg(unix)]
+fn six_plans(linked: usize) -> (tempfile::TempDir, IssueSnapshot) {
+    let dir = tempfile::tempdir().unwrap();
+    for number in 1..=6 {
+        let plan = dir.path().join(format!("openspec/changes/plan-{number}"));
+        std::fs::create_dir_all(&plan).unwrap();
+        std::fs::write(plan.join("tasks.md"), "- [ ] 1.1 First\n").unwrap();
+    }
+    let issues: Vec<Value> = (1..=linked)
+        .map(|number| {
+            serde_json::json!({"id": format!("b-{number}"), "title": "1.1 First",
+                "status": "closed", "issue_type": "task",
+                "labels": [format!("openspec:plan-{number}")]})
+        })
+        .collect();
+    (dir, IssueSnapshot::from_values(&issues))
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_host_is_asked_once_for_all_task_files_with_issues() {
+    use crate::commands::spec_review::remote::test_host;
+    let (dir, snapshot) = six_plans(3);
+    let programs = tempfile::tempdir().unwrap();
+    test_host::log_scripts(programs.path());
+    let address = test_host::address(programs.path(), dir.path());
+
+    let nothing = IssueSnapshot::from_values(&[]);
+    let report = reconcile_tasks_checkboxes_from_snapshot(&address, &nothing, None).await;
+    assert_eq!(report.errors, Vec::<String>::new());
+    assert!(test_host::scripts(programs.path()).is_empty());
+
+    let report = reconcile_tasks_checkboxes_from_snapshot(&address, &snapshot, None).await;
+    assert_eq!(report.errors, Vec::<String>::new());
+    assert_eq!((report.changes_scanned, report.lines_flipped), (3, 3));
+    assert_eq!(
+        test_host::scripts(programs.path()),
+        ["home", "list", "tasks", "write", "write", "write"]
+    );
+    // Now everything agrees, also when only one plan is asked for.
+    let one = std::collections::HashSet::from(["plan-2".to_owned()]);
+    let report = reconcile_tasks_checkboxes_from_snapshot(&address, &snapshot, Some(&one)).await;
+    assert_eq!(
+        (report.changes_scanned, report.lines_already_correct),
+        (1, 1)
+    );
+    assert_eq!(test_host::scripts(programs.path())[6..], ["list", "tasks"]);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_host_that_is_gone_is_not_asked_for_every_plan() {
+    use crate::commands::spec_review::remote::test_host;
+    let (dir, snapshot) = six_plans(6);
+    let programs = tempfile::tempdir().unwrap();
+    test_host::log_scripts(programs.path());
+    let address = test_host::address(programs.path(), dir.path());
+    std::fs::write(programs.path().join("write.down"), "").unwrap();
+    let report = reconcile_tasks_checkboxes_from_snapshot(&address, &snapshot, None).await;
+    assert_eq!(report.errors.len(), 1, "{:?}", report.errors);
+    let scripts = test_host::scripts(programs.path());
+    assert_eq!(scripts, ["home", "list", "tasks", "write"]);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_task_file_that_cannot_be_read_there_is_reported() {
+    use crate::commands::spec_review::remote::test_host;
+    let (dir, snapshot) = six_plans(2);
+    let programs = tempfile::tempdir().unwrap();
+    let address = test_host::address(programs.path(), dir.path());
+    let file = dir.path().join("openspec/changes/plan-1/tasks.md");
+    std::fs::write(&file, b"- [ ] 1.1 First \xff\n").unwrap();
+    let report = reconcile_tasks_checkboxes_from_snapshot(&address, &snapshot, None).await;
+    assert_eq!(report.lines_flipped, 1);
+    assert_eq!(
+        report.errors,
+        ["plan-1/tasks.md: the file could not be read"]
+    );
 }

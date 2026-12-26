@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, SystemTime};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Runtime, State};
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct ActivityEvent {
@@ -146,7 +146,7 @@ fn activity_channel(project: &str) -> String {
         .collect();
     format!("workflow:activity:{identity}")
 }
-pub fn emit_project_event(handle: &AppHandle, project: &str, event: ActivityEvent) {
+pub fn emit_project_event<R: Runtime>(handle: &AppHandle<R>, project: &str, event: ActivityEvent) {
     project_ring(project).push(event.clone());
     handle.emit(&activity_channel(project), event).ok();
 }

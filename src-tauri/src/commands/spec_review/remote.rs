@@ -8,6 +8,22 @@ use crate::wsl::WslWorkspace;
 
 const OUTPUT_LIMIT: usize = 32 * 1024 * 1024;
 
+/// Why another computer did not do something.
+#[derive(Debug)]
+pub(crate) enum RemoteError {
+    /// It gave no answer, so it will not do anything else either.
+    NoAnswer(String),
+    Refused(String),
+}
+
+impl From<RemoteError> for String {
+    fn from(error: RemoteError) -> Self {
+        match error {
+            RemoteError::NoAnswer(error) | RemoteError::Refused(error) => error,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) enum RemoteFolder {
     Ssh(SshWorkspace),
@@ -55,6 +71,21 @@ impl RemoteFolder {
         match self {
             Self::Ssh(ssh) => ssh.run_with_timeout(args, timeout).await,
             Self::Wsl(wsl) => wsl.run_with_options(args, &[], timeout, OUTPUT_LIMIT).await,
+        }
+    }
+
+    /// For a command that reads `input` from its standard input.
+    pub(crate) async fn run_with_input(
+        &self,
+        args: &[&str],
+        input: &str,
+    ) -> Result<ManagedOutput, String> {
+        match self {
+            Self::Ssh(ssh) => ssh.run_with_input(args, input).await,
+            Self::Wsl(wsl) => {
+                let timeout = Duration::from_secs(30);
+                wsl.run_with_input(args, &[], Some(input), timeout).await
+            }
         }
     }
 

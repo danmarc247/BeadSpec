@@ -1,7 +1,7 @@
 //! Journal-driven Beads refresh, with periodic reconciliation for unjournaled changes.
-use super::sse::SseParser;
+use super::sse::{SseFrame, SseParser};
 use crate::bd::api::{
-    BeadsDataSource, EventsPage, FeedError, JournalCursor, JournalRecord, LiveUpdateMode,
+    BeadsDataSource, EventsPage, FeedError, Follower, JournalCursor, JournalRecord, LiveUpdateMode,
 };
 use crate::bd::snapshot::IssueSnapshot;
 use crate::commands::openspec::reconcile_tasks_checkboxes_from_snapshot;
@@ -10,12 +10,11 @@ use crate::openspec_tasks::linked_change;
 use crate::settings::read_settings;
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::sync::{
-    atomic::{AtomicBool, Ordering},
-    Arc, Mutex,
-};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tokio::sync::{watch, Notify};
+use tokio::time::Instant;
 
 #[derive(Clone, serde::Serialize)]
 pub struct TasksChangedPayload {
@@ -26,301 +25,375 @@ pub struct TasksChangedPayload {
 pub struct TaskListChangedPayload {
     pub project: String,
 }
-pub struct BeadsSync {
+pub struct BeadsSync<R: Runtime> {
     source: BeadsDataSource,
-    app: AppHandle,
+    app: AppHandle<R>,
     ticks: PlanTicks,
+    follower: Follower,
+    /// How often everything is compared, for changes that the journal does not have.
+    reconcile_every: Duration,
 }
 
 /// Ticks the tasks of OpenSpec plans whose issues are finished. Views ask for differences
-/// themselves, with `list_plan_differences`.
+/// themselves, with `list_plan_differences`. It works beside the poller, because the files can be
+/// on a host that does not answer.
 struct PlanTicks {
+    project_path: String,
     data_dir: Option<PathBuf>,
-    /// The revision of the issues that all plans agree with.
-    done: Mutex<Option<u32>>,
+    /// How long to wait after the first failure. Each further one doubles it.
+    retry_after: Duration,
+    due: Mutex<DuePlans>,
+    wake: Notify,
+}
+
+const LONGEST_RETRY: Duration = Duration::from_secs(30 * 60);
+
+#[derive(Default)]
+struct DuePlans {
+    /// The issues that the plans are compared with.
+    snapshot: Option<Arc<IssueSnapshot>>,
+    /// Plans whose issues changed and that were not compared since.
+    changed: Plans,
+    /// Plans that could not be compared or written, and when to try that again.
+    failed: Plans,
+    failures: u32,
+    retry_at: Option<Instant>,
+}
+
+#[derive(Clone)]
+enum Plans {
+    All,
+    Named(HashSet<String>),
+}
+impl Default for Plans {
+    fn default() -> Self {
+        Self::Named(HashSet::new())
+    }
+}
+impl Plans {
+    fn is_empty(&self) -> bool {
+        matches!(self, Self::Named(names) if names.is_empty())
+    }
+    fn add(&mut self, others: Self) {
+        match (&mut *self, others) {
+            (Self::Named(names), Self::Named(others)) => names.extend(others),
+            _ => *self = Self::All,
+        }
+    }
+    fn names(&self) -> Option<&HashSet<String>> {
+        match self {
+            Self::All => None,
+            Self::Named(names) => Some(names),
+        }
+    }
 }
 
 impl PlanTicks {
-    fn new(data_dir: Option<PathBuf>) -> Self {
+    fn new(project_path: String, data_dir: Option<PathBuf>) -> Self {
         Self {
+            project_path,
             data_dir,
-            done: Mutex::new(None),
+            retry_after: Duration::from_secs(30),
+            due: Mutex::default(),
+            wake: Notify::new(),
         }
     }
 
-    /// `only` names the plans of the issues that changed since `previous`. All plans are read when
-    /// earlier changes are missing, for example because OpenSpec was off. While it is off, or
-    /// when the settings cannot be read, nothing is written.
-    async fn follow(
-        &self,
-        project_path: &str,
-        snapshot: &IssueSnapshot,
-        only: Option<(Option<u32>, &HashSet<String>)>,
-    ) {
-        let done = *self.done.lock().unwrap_or_else(|error| error.into_inner());
-        if done == Some(snapshot.revision) {
-            return;
+    fn due(&self) -> std::sync::MutexGuard<'_, DuePlans> {
+        self.due.lock().unwrap_or_else(|error| error.into_inner())
+    }
+
+    /// Takes note of new issues and returns at once. `only` names the plans of the issues that
+    /// changed since the revision next to it. All plans are read when a change in between is
+    /// missing.
+    fn note(&self, snapshot: &Arc<IssueSnapshot>, only: Option<(Option<u32>, HashSet<String>)>) {
+        let mut due = self.due();
+        let known = due.snapshot.as_ref().map(|snapshot| snapshot.revision);
+        if known != Some(snapshot.revision) {
+            due.changed.add(match only {
+                Some((previous, plans)) if known.is_some() && known == previous => {
+                    Plans::Named(plans)
+                }
+                _ => Plans::All,
+            });
+            due.snapshot = Some(Arc::clone(snapshot));
         }
+        if !due.changed.is_empty() {
+            self.wake.notify_one();
+        }
+    }
+
+    /// Works until it is dropped.
+    async fn run(&self) {
+        loop {
+            let retry_at = self.due().retry_at;
+            let retry = async {
+                match retry_at {
+                    Some(at) => tokio::time::sleep_until(at).await,
+                    None => std::future::pending().await,
+                }
+            };
+            tokio::select! {
+                () = self.wake.notified() => {}
+                () = retry => {}
+            }
+            self.tick().await;
+        }
+    }
+
+    /// While OpenSpec is off, or when the settings cannot be read, nothing is written and
+    /// everything stays due.
+    async fn tick(&self) {
         let is_on = self
             .data_dir
             .as_deref()
             .and_then(read_settings)
             .is_some_and(|settings| settings.openspec_is_on());
-        if !is_on {
-            return;
-        }
-        let only = only
-            .filter(|(previous, _)| done.is_some() && done == *previous)
-            .map(|(_, changes)| changes);
-        if only.is_none_or(|changes| !changes.is_empty()) {
-            let report =
-                reconcile_tasks_checkboxes_from_snapshot(project_path, snapshot, only).await;
-            for error in &report.errors {
-                crate::app_log::warn(&format!("OpenSpec task sync ({project_path}): {error}"));
+        let (snapshot, plans) = {
+            let mut due = self.due();
+            let is_time = due.retry_at.is_some_and(|at| at <= Instant::now());
+            if !is_on {
+                if is_time {
+                    due.retry_at = Some(Instant::now() + self.retry_after);
+                }
+                return;
             }
+            let mut plans = std::mem::take(&mut due.changed);
+            if is_time || matches!(plans, Plans::All) {
+                plans.add(std::mem::take(&mut due.failed));
+                due.retry_at = None;
+            }
+            match &due.snapshot {
+                Some(snapshot) if !plans.is_empty() => (Arc::clone(snapshot), plans),
+                _ => return,
+            }
+        };
+        let project = &self.project_path;
+        let report =
+            reconcile_tasks_checkboxes_from_snapshot(project, &snapshot, plans.names()).await;
+        for error in &report.errors {
+            crate::app_log::warn(&format!("OpenSpec task sync ({project}): {error}"));
         }
-        *self.done.lock().unwrap_or_else(|error| error.into_inner()) = Some(snapshot.revision);
+        let mut due = self.due();
+        if !report.errors.is_empty() {
+            due.failed.add(plans);
+            let wait = self.retry_after * 2u32.saturating_pow(due.failures.min(10));
+            due.failures += 1;
+            due.retry_at = Some(Instant::now() + wait.min(LONGEST_RETRY));
+        } else if due.failed.is_empty() {
+            due.failures = 0;
+        }
     }
 }
 pub struct PollHandle {
-    running: Arc<AtomicBool>,
+    stopped: watch::Sender<bool>,
 }
 impl PollHandle {
     pub fn stop(&self) {
-        self.running.store(false, Ordering::SeqCst);
+        self.stopped.send_replace(true);
     }
 }
-impl BeadsSync {
-    pub fn new(source: BeadsDataSource, app: AppHandle) -> Self {
-        let ticks = PlanTicks::new(app.path().app_data_dir().ok());
-        Self { source, app, ticks }
+impl<R: Runtime> BeadsSync<R> {
+    pub fn new(source: BeadsDataSource, app: AppHandle<R>) -> Self {
+        let data_dir = app.path().app_data_dir().ok();
+        Self {
+            ticks: PlanTicks::new(source.project_path.clone(), data_dir),
+            source,
+            app,
+            follower: Follower::unique(),
+            reconcile_every: Duration::from_secs(30),
+        }
     }
     pub fn start(self) -> PollHandle {
-        let running = Arc::new(AtomicBool::new(true));
-        let handle = PollHandle {
-            running: running.clone(),
-        };
+        let (sender, stopped) = watch::channel(false);
         tauri::async_runtime::spawn(async move {
-            let mut checkpoint = 0;
-            let mut anchor = None;
-            let mut baseline = false;
-            let mut last_revision: Option<u32> = None;
-            let mut next_reconcile = tokio::time::Instant::now();
-            while running.load(Ordering::SeqCst) {
-                let enabled = self.source.status().await.journal_enabled;
-                if !enabled {
-                    self.source.stop_following_journal();
-                    self.mode(LiveUpdateMode::Disabled, None).await;
-                    if tokio::time::Instant::now() >= next_reconcile {
-                        let _ = self.source.refresh_journal_status().await;
-                        self.reconcile(&mut last_revision).await;
-                        next_reconcile = tokio::time::Instant::now() + Duration::from_secs(30);
-                    }
-                    tokio::time::sleep(Duration::from_secs(1)).await;
-                    continue;
+            let mut closed = stopped.clone();
+            let closed = async move {
+                let _ = closed.wait_for(|stopped| *stopped).await;
+            };
+            let ticks = async {
+                tokio::select! {
+                    () = self.ticks.run() => {}
+                    () = closed => {}
                 }
-                if !baseline {
-                    self.source.stop_following_journal();
-                    match self.bootstrap(&mut last_revision).await {
-                        Ok((head, last)) => {
-                            checkpoint = head;
-                            anchor = last;
-                            baseline = true;
-                            next_reconcile = tokio::time::Instant::now() + Duration::from_secs(30);
-                        }
-                        Err(error) => {
-                            self.mode(LiveUpdateMode::Reconnecting, Some(error)).await;
-                            self.reconcile(&mut last_revision).await;
-                            tokio::time::sleep(Duration::from_secs(2)).await;
-                            continue;
-                        }
-                    }
-                }
-                if tokio::time::Instant::now() >= next_reconcile {
+            };
+            tokio::join!(self.follow(&stopped), ticks);
+            self.source.stop_following_journal(self.follower);
+        });
+        PollHandle { stopped: sender }
+    }
+
+    async fn follow(&self, stopped: &watch::Receiver<bool>) {
+        // Everything up to here was reported. `None` before the first time, and after the
+        // journal turned out to be another one.
+        let mut position: Option<JournalCursor> = None;
+        let mut last_revision: Option<u32> = None;
+        let mut next_reconcile = Instant::now();
+        while !*stopped.borrow() {
+            if !self.source.status().await.journal_enabled {
+                self.start_over(&mut position);
+                self.mode(LiveUpdateMode::Disabled, None).await;
+                if Instant::now() >= next_reconcile {
                     let _ = self.source.refresh_journal_status().await;
                     self.reconcile(&mut last_revision).await;
-                    next_reconcile = tokio::time::Instant::now() + Duration::from_secs(30);
-                    if !self.source.status().await.journal_enabled {
-                        self.source.stop_following_journal();
-                        baseline = false;
-                        continue;
-                    }
-                    if self.source.is_http()
-                        && !self
-                            .http_checkpoint_valid(checkpoint, anchor.as_ref())
-                            .await
-                    {
-                        self.source.stop_following_journal();
-                        baseline = false;
-                        continue;
-                    }
-                    if !self.source.follows_journal() {
-                        let cursor = JournalCursor {
-                            seq: checkpoint,
-                            last: anchor.clone(),
-                        };
-                        self.source.follow_journal(&cursor).await;
-                    }
+                    next_reconcile = Instant::now() + self.reconcile_every;
                 }
-                if self.source.is_http() {
-                    match self.source.open_event_stream(checkpoint).await {
-                        Ok(mut response) => {
-                            self.mode(LiveUpdateMode::Streaming, None).await;
-                            let mut parser = SseParser::default();
-                            loop {
-                                if !running.load(Ordering::SeqCst) {
-                                    break;
-                                }
-                                let chunk = tokio::select! {
-                                    chunk=response.chunk()=>chunk,
-                                    _=tokio::time::sleep_until(next_reconcile)=>{
-                                        self.reconcile(&mut last_revision).await;
-                                        next_reconcile=tokio::time::Instant::now()+Duration::from_secs(30);
-                                        if !self.http_checkpoint_valid(checkpoint,anchor.as_ref()).await {
-                                            self.source.stop_following_journal();
-                                            baseline=false;
-                                            break;
-                                        }
-                                        continue;
-                                    },
-                                    _=tokio::time::sleep(Duration::from_millis(250))=>{continue;}
-                                };
-                                let frames = match chunk {
-                                    Ok(Some(chunk)) => parser.push(&chunk),
-                                    Ok(None) => break,
-                                    Err(error) => Err(error.to_string()),
-                                };
-                                let frames = match frames {
-                                    Ok(frames) => frames,
-                                    Err(error) => {
-                                        self.mode(LiveUpdateMode::Reconnecting, Some(error)).await;
-                                        self.source.stop_following_journal();
-                                        baseline = false;
-                                        break;
-                                    }
-                                };
-                                let mut malformed = false;
-                                let mut batch = Vec::new();
-                                for frame in frames {
-                                    if frame.event.as_deref() == Some("truncated") {
-                                        self.source.stop_following_journal();
-                                        baseline = false;
-                                        malformed = true;
-                                        break;
-                                    }
-                                    match serde_json::from_str::<JournalRecord>(&frame.data) {
-                                        Ok(record) if record.seq > checkpoint => {
-                                            checkpoint = record.seq;
-                                            anchor = Some(record.clone());
-                                            batch.push(record);
-                                        }
-                                        Ok(_) => {}
-                                        Err(_) => {
-                                            self.source.stop_following_journal();
-                                            baseline = false;
-                                            malformed = true;
-                                            break;
-                                        }
-                                    }
-                                }
-                                if !batch.is_empty() {
-                                    self.process_live_batch(&batch, &mut last_revision).await;
-                                } else if !malformed {
-                                    let cursor = JournalCursor {
-                                        seq: checkpoint,
-                                        last: anchor.clone(),
-                                    };
-                                    self.source.journal_is_quiet(&cursor);
-                                }
-                                if malformed {
-                                    break;
-                                }
-                            }
-                        }
-                        Err(FeedError::Truncated { .. }) => {
-                            self.source.stop_following_journal();
-                            baseline = false;
-                        }
-                        Err(FeedError::Disabled) => {
-                            self.source.stop_following_journal();
-                            self.source.set_journal_enabled(false).await;
-                            baseline = false;
-                        }
-                        Err(error) => {
-                            self.mode(LiveUpdateMode::Polling, Some(error.to_string()))
-                                .await;
-                            match self.http_drain(checkpoint, true, &mut last_revision).await {
-                                Ok((head, last)) => {
-                                    checkpoint = head;
-                                    if last.is_some() {
-                                        anchor = last;
-                                    } else {
-                                        let cursor = JournalCursor {
-                                            seq: checkpoint,
-                                            last: anchor.clone(),
-                                        };
-                                        self.source.journal_is_quiet(&cursor);
-                                    }
-                                }
-                                Err(FeedError::Truncated { .. }) => {
-                                    self.source.stop_following_journal();
-                                    baseline = false;
-                                }
-                                Err(FeedError::Disabled) => {
-                                    self.source.stop_following_journal();
-                                    self.source.set_journal_enabled(false).await;
-                                    baseline = false;
-                                }
-                                Err(_) => {
-                                    self.reconcile(&mut last_revision).await;
-                                }
-                            }
-                        }
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                continue;
+            }
+            let cursor = match &mut position {
+                Some(cursor) => cursor,
+                None => match self.bootstrap(&mut last_revision).await {
+                    Ok(cursor) => {
+                        next_reconcile = Instant::now() + self.reconcile_every;
+                        position.insert(cursor)
                     }
-                    tokio::time::sleep(Duration::from_secs(1)).await;
-                } else {
-                    self.mode(LiveUpdateMode::Polling, None).await;
-                    // A CLI tail above a reset head is silently empty. Verify the retained anchor.
-                    if let Some(last) = &anchor {
-                        match self.cli_records(last.seq.saturating_sub(1), 1).await {
-                            Ok(records)
-                                if records
-                                    .first()
-                                    .map(|record| serde_json::to_value(record).ok())
-                                    == Some(serde_json::to_value(last).ok()) => {}
-                            _ => {
-                                self.source.stop_following_journal();
-                                baseline = false;
-                                continue;
-                            }
-                        }
+                    Err(error) => {
+                        self.mode(LiveUpdateMode::Reconnecting, Some(error)).await;
+                        self.reconcile(&mut last_revision).await;
+                        tokio::time::sleep(Duration::from_secs(2)).await;
+                        continue;
                     }
-                    match self.cli_drain(checkpoint, true, &mut last_revision).await {
-                        Ok((head, last)) => {
-                            checkpoint = head;
-                            if last.is_some() {
-                                anchor = last;
-                            } else {
-                                let cursor = JournalCursor {
-                                    seq: checkpoint,
-                                    last: anchor.clone(),
-                                };
-                                self.source.journal_is_quiet(&cursor);
-                            }
-                        }
-                        Err(error) => {
-                            self.mode(LiveUpdateMode::Reconnecting, Some(error)).await;
-                            self.source.stop_following_journal();
-                            baseline = false;
-                            self.reconcile(&mut last_revision).await;
-                        }
-                    }
-                    tokio::time::sleep(Duration::from_secs(2)).await;
+                },
+            };
+            if Instant::now() >= next_reconcile {
+                let _ = self.source.refresh_journal_status().await;
+                self.reconcile(&mut last_revision).await;
+                next_reconcile = Instant::now() + self.reconcile_every;
+                if !self.source.status().await.journal_enabled
+                    || (self.source.is_http() && !self.http_checkpoint_valid(cursor).await)
+                {
+                    self.start_over(&mut position);
+                    continue;
                 }
             }
-            self.source.stop_following_journal();
-        });
-        handle
+            let result = if self.source.is_http() {
+                match self.source.open_event_stream(cursor.seq).await {
+                    Ok(response) => {
+                        self.mode(LiveUpdateMode::Streaming, None).await;
+                        self.stream(
+                            response,
+                            cursor,
+                            stopped,
+                            &mut last_revision,
+                            &mut next_reconcile,
+                        )
+                        .await
+                    }
+                    Err(error @ (FeedError::Truncated { .. } | FeedError::Disabled)) => Err(error),
+                    Err(error) => {
+                        self.mode(LiveUpdateMode::Polling, Some(error.to_string()))
+                            .await;
+                        self.drain(cursor, &mut last_revision).await
+                    }
+                }
+            } else {
+                let result = self.drain(cursor, &mut last_revision).await;
+                if result.is_ok() {
+                    self.mode(LiveUpdateMode::Polling, None).await;
+                }
+                result
+            };
+            match result {
+                Ok(()) => {}
+                Err(FeedError::Truncated { .. }) => self.start_over(&mut position),
+                Err(FeedError::Disabled) => {
+                    self.start_over(&mut position);
+                    self.source.set_journal_enabled(false).await;
+                }
+                // That says nothing about the journal, so go on from the same position.
+                Err(error) => {
+                    self.mode(LiveUpdateMode::Reconnecting, Some(error.to_string()))
+                        .await;
+                    self.reconcile(&mut last_revision).await;
+                }
+            }
+            let pause = if self.source.is_http() { 1 } else { 2 };
+            tokio::time::sleep(Duration::from_secs(pause)).await;
+        }
+    }
+
+    fn start_over(&self, position: &mut Option<JournalCursor>) {
+        self.source.stop_following_journal(self.follower);
+        *position = None;
+    }
+
+    /// The snapshot stops following when a read of the journal fails.
+    async fn keep_following(&self, cursor: &JournalCursor) {
+        if !self.source.follows_journal(self.follower) {
+            self.source.follow_journal(self.follower, cursor).await;
+        }
+    }
+
+    /// Reports what is new after `cursor` and moves it on.
+    async fn drain(
+        &self,
+        cursor: &mut JournalCursor,
+        last_revision: &mut Option<u32>,
+    ) -> Result<(), FeedError> {
+        let records = self.source.journal_since(cursor).await?;
+        self.report(&records, cursor, last_revision).await;
+        Ok(())
+    }
+
+    async fn report(
+        &self,
+        records: &[JournalRecord],
+        cursor: &mut JournalCursor,
+        last_revision: &mut Option<u32>,
+    ) {
+        if records.is_empty() {
+            self.source.journal_is_quiet(cursor);
+        } else {
+            cursor.advance(records);
+            self.process_live_batch(records, last_revision).await;
+        }
+        self.keep_following(cursor).await;
+    }
+
+    /// Reports records as they arrive, until the stream ends or the project is closed.
+    async fn stream(
+        &self,
+        mut response: reqwest::Response,
+        cursor: &mut JournalCursor,
+        stopped: &watch::Receiver<bool>,
+        last_revision: &mut Option<u32>,
+        next_reconcile: &mut Instant,
+    ) -> Result<(), FeedError> {
+        let mut parser = SseParser::default();
+        while !*stopped.borrow() {
+            let chunk = tokio::select! {
+                chunk = response.chunk() => chunk,
+                () = tokio::time::sleep_until(*next_reconcile) => {
+                    self.reconcile(last_revision).await;
+                    *next_reconcile = Instant::now() + self.reconcile_every;
+                    if !self.http_checkpoint_valid(cursor).await {
+                        return Err(UNUSABLE);
+                    }
+                    continue;
+                }
+                () = tokio::time::sleep(Duration::from_millis(250)) => {
+                    self.keep_following(cursor).await;
+                    continue;
+                }
+            };
+            let chunk = match chunk {
+                Ok(Some(chunk)) => chunk,
+                Ok(None) => break,
+                Err(error) => return Err(FeedError::Other(error.to_string())),
+            };
+            let (records, is_usable) = match parser.push(&chunk) {
+                Ok(frames) => new_records(&frames, cursor.seq),
+                Err(_) => (Vec::new(), false),
+            };
+            if is_usable || !records.is_empty() {
+                self.report(&records, cursor, last_revision).await;
+            }
+            if !is_usable {
+                return Err(UNUSABLE);
+            }
+        }
+        Ok(())
     }
     async fn mode(&self, mode: LiveUpdateMode, reason: Option<String>) {
         self.source.set_sync_mode(mode, reason).await;
@@ -351,48 +424,67 @@ impl BeadsSync {
                 .source
                 .first_revision()
                 .is_some_and(|first| first != snapshot.revision);
-        self.ticks
-            .follow(&self.source.project_path, &snapshot, None)
-            .await;
+        self.ticks.note(&snapshot, None);
         *last_revision = Some(snapshot.revision);
         if changed || initial_changed {
             self.emit_list_changed();
         }
     }
-    async fn bootstrap(
-        &self,
-        last_revision: &mut Option<u32>,
-    ) -> Result<(i64, Option<JournalRecord>), String> {
-        let (head, anchor) = if self.source.is_http() {
+    /// Reads the journal for the list of activities and says where it ends.
+    async fn bootstrap(&self, last_revision: &mut Option<u32>) -> Result<JournalCursor, String> {
+        let cursor = if self.source.is_http() {
             let (head, records) =
                 load_http_history(|since, limit| self.source.events_page(since, limit)).await?;
             for record in &records {
                 self.retain_record(record);
             }
-            (head, records.last().cloned())
+            JournalCursor {
+                seq: head,
+                last: records.last().cloned(),
+            }
         } else {
-            self.cli_drain(0, false, last_revision).await?
+            self.cli_history().await?
         };
         let snapshot = self.source.snapshot().await?;
-        let cursor = JournalCursor {
-            seq: head,
-            last: anchor.clone(),
-        };
-        self.source.follow_journal(&cursor).await;
+        self.source.follow_journal(self.follower, &cursor).await;
         let changed = last_revision.is_some_and(|prev| prev != snapshot.revision);
         *last_revision = Some(snapshot.revision);
         if changed {
             self.emit_list_changed();
         }
-        Ok((head, anchor))
+        Ok(cursor)
     }
-    async fn http_checkpoint_valid(&self, checkpoint: i64, anchor: Option<&JournalRecord>) -> bool {
+    /// bd does not say where the journal ends, so read all of it. It keeps 100,000 records.
+    async fn cli_history(&self) -> Result<JournalCursor, String> {
+        const PAGE: u32 = 1000;
+        let mut cursor = JournalCursor::default();
+        loop {
+            let records = match self.source.journal_page(cursor.seq, PAGE).await {
+                Ok(records) => records,
+                Err(FeedError::Truncated { floor, .. }) if floor - 1 > cursor.seq => {
+                    cursor.seq = floor - 1;
+                    continue;
+                }
+                Err(error) => return Err(error.to_string()),
+            };
+            for record in &records {
+                self.retain_record(record);
+            }
+            let before = cursor.seq;
+            cursor.advance(&records);
+            if records.len() < PAGE as usize || cursor.seq == before {
+                return Ok(cursor);
+            }
+        }
+    }
+    /// Whether the journal still has the record at `cursor`. An error does not say no.
+    async fn http_checkpoint_valid(&self, cursor: &JournalCursor) -> bool {
         if let Ok(page) = self.source.events_page(i64::MAX, 1).await {
-            if page.head < checkpoint {
+            if page.head < cursor.seq {
                 return false;
             }
         }
-        if let Some(last) = anchor {
+        if let Some(last) = &cursor.last {
             match self.source.events_page(last.seq.saturating_sub(1), 1).await {
                 Ok(page) => {
                     if page.records.first() != Some(last) {
@@ -404,99 +496,6 @@ impl BeadsSync {
             }
         }
         true
-    }
-    async fn http_drain(
-        &self,
-        mut since: i64,
-        live: bool,
-        last_revision: &mut Option<u32>,
-    ) -> Result<(i64, Option<JournalRecord>), FeedError> {
-        let mut last = None;
-        let mut live_batch = Vec::new();
-        for _ in 0..100 {
-            let page = self.source.events_page(since, 1000).await?;
-            if page.head < since {
-                return Err(FeedError::Truncated {
-                    floor: 0,
-                    head: page.head,
-                });
-            }
-            if page.records.is_empty() {
-                break;
-            }
-            for record in page.records {
-                if record.seq > since {
-                    since = record.seq;
-                    last = Some(record.clone());
-                    if live {
-                        live_batch.push(record);
-                    } else {
-                        self.retain_record(&record);
-                    }
-                }
-            }
-        }
-        if !live_batch.is_empty() {
-            self.process_live_batch(&live_batch, last_revision).await;
-        }
-        Ok((since, last))
-    }
-    async fn cli_records(&self, since: i64, limit: u32) -> Result<Vec<JournalRecord>, String> {
-        let since = since.to_string();
-        let limit = limit.to_string();
-        let output = self
-            .source
-            .run_cli(&[
-                "events", "tail", "--since", &since, "--limit", &limit, "--json",
-            ])
-            .await?;
-        output
-            .lines()
-            .filter(|line| !line.trim().is_empty())
-            .map(|line| {
-                serde_json::from_str(line).map_err(|e| format!("Invalid journal record: {e}"))
-            })
-            .collect()
-    }
-    async fn cli_drain(
-        &self,
-        mut since: i64,
-        live: bool,
-        last_revision: &mut Option<u32>,
-    ) -> Result<(i64, Option<JournalRecord>), String> {
-        let mut last = None;
-        let mut live_batch = Vec::new();
-        for _ in 0..100 {
-            let records = match self.cli_records(since, 1000).await {
-                Ok(records) => records,
-                Err(error) if !live => {
-                    if let Some(window) = truncated_window(&error) {
-                        since = window.0.saturating_sub(1);
-                        continue;
-                    }
-                    return Err(error);
-                }
-                Err(error) => return Err(error),
-            };
-            if records.is_empty() {
-                break;
-            }
-            for record in records {
-                if record.seq > since {
-                    since = record.seq;
-                    last = Some(record.clone());
-                    if live {
-                        live_batch.push(record);
-                    } else {
-                        self.retain_record(&record);
-                    }
-                }
-            }
-        }
-        if !live_batch.is_empty() {
-            self.process_live_batch(&live_batch, last_revision).await;
-        }
-        Ok((since, last))
     }
     fn activity_event(record: &JournalRecord) -> ActivityEvent {
         ActivityEvent {
@@ -528,13 +527,7 @@ impl BeadsSync {
         if let Ok(snapshot) = self.source.absorb_journal(records).await {
             let previous = last_revision.replace(snapshot.revision);
             let changes = affected_changes_for_batch(&snapshot, records);
-            self.ticks
-                .follow(
-                    &self.source.project_path,
-                    &snapshot,
-                    Some((previous, &changes)),
-                )
-                .await;
+            self.ticks.note(&snapshot, Some((previous, changes)));
         }
         if !task_ids.is_empty() {
             self.app
@@ -568,6 +561,26 @@ fn affected_changes_for_batch(
         }
     }
     changes
+}
+
+/// The feed ends here, and following goes on from a new position.
+const UNUSABLE: FeedError = FeedError::Truncated { floor: 0, head: 0 };
+
+/// The records after `since`, and whether what follows them can be used too.
+fn new_records(frames: &[SseFrame], since: i64) -> (Vec<JournalRecord>, bool) {
+    let mut records: Vec<JournalRecord> = Vec::new();
+    for frame in frames {
+        if frame.event.as_deref() == Some("truncated") {
+            return (records, false);
+        }
+        let Ok(record) = serde_json::from_str::<JournalRecord>(&frame.data) else {
+            return (records, false);
+        };
+        if record.seq > records.last().map_or(since, |last| last.seq) {
+            records.push(record);
+        }
+    }
+    (records, true)
 }
 
 async fn load_http_history<F, Fut>(mut events_page: F) -> Result<(i64, Vec<JournalRecord>), String>
@@ -619,15 +632,9 @@ where
     }
 }
 
-fn truncated_window(error: &str) -> Option<(i64, i64)> {
-    let start = error.find('{')?;
-    let end = error[start..].rfind('}')? + start;
-    let value: serde_json::Value = serde_json::from_str(&error[start..=end]).ok()?;
-    if value["code"] != "events_journal_truncated" {
-        return None;
-    }
-    Some((value["floor"].as_i64()?, value["head"].as_i64()?))
-}
+#[cfg(all(test, unix))]
+#[path = "poller_loop_tests.rs"]
+mod loop_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -669,12 +676,11 @@ mod tests {
                 issue("b-2", second, "add-parting"),
             ]);
             snapshot.revision = revision;
-            snapshot
+            Arc::new(snapshot)
         };
-        let ticks = PlanTicks::new(Some(folder.path().to_owned()));
-        let project = folder.path().to_str().unwrap();
-        let greeting = HashSet::from(["add-greeting".to_owned()]);
-        let changed = Some((Some(1), &greeting));
+        let project = folder.path().to_str().unwrap().to_owned();
+        let ticks = PlanTicks::new(project, Some(folder.path().to_owned()));
+        let only = |previous, plan: &str| Some((Some(previous), HashSet::from([plan.to_owned()])));
 
         for off in [
             r#"{"modules":{"enableOpenSpec":false}}"#,
@@ -683,30 +689,25 @@ mod tests {
             r#"{"modules":{"enab"#,
         ] {
             settings(off);
-            ticks.follow(project, &snapshot(1, "open"), None).await;
-            ticks.follow(project, &snapshot(2, "open"), changed).await;
+            ticks.note(&snapshot(1, "open"), None);
+            ticks.tick().await;
+            ticks.note(&snapshot(2, "open"), only(1, "add-greeting"));
+            ticks.tick().await;
             assert_eq!(ticked(), [false, false], "{off}");
         }
 
         // The change that was missed is made up for, although this one belongs to another plan.
         settings("{}");
-        let parting = HashSet::from(["add-parting".to_owned()]);
-        let snapshot_3 = snapshot(3, "open");
-        ticks
-            .follow(project, &snapshot_3, Some((Some(2), &parting)))
-            .await;
+        ticks.note(&snapshot(3, "open"), only(2, "add-parting"));
+        ticks.tick().await;
         assert_eq!(ticked(), [true, false]);
 
         // From then on, only the plans of the changed issues are read.
-        let snapshot_4 = snapshot(4, "closed");
-        ticks
-            .follow(project, &snapshot_4, Some((Some(3), &greeting)))
-            .await;
+        ticks.note(&snapshot(4, "closed"), only(3, "add-greeting"));
+        ticks.tick().await;
         assert_eq!(ticked(), [true, false]);
-        let snapshot_5 = snapshot(5, "closed");
-        ticks
-            .follow(project, &snapshot_5, Some((Some(4), &parting)))
-            .await;
+        ticks.note(&snapshot(5, "closed"), only(4, "add-parting"));
+        ticks.tick().await;
         assert_eq!(ticked(), [true, true]);
     }
 
@@ -808,15 +809,5 @@ mod tests {
         .unwrap();
         assert_eq!(head, 20);
         assert_eq!(records.iter().map(|r| r.seq).collect::<Vec<_>>(), [19, 20]);
-    }
-    #[test]
-    fn native_truncation_envelope_retains_window() {
-        assert_eq!(
-            truncated_window(
-                "bd failed: {\"code\":\"events_journal_truncated\",\"floor\":5,\"head\":20}"
-            ),
-            Some((5, 20))
-        );
-        assert_eq!(truncated_window("invalid journal"), None);
     }
 }

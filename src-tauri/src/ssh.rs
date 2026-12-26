@@ -2,9 +2,12 @@
 use crate::bd::runner::{spawn_managed_full, ManagedOutput};
 use crate::tool_privacy::WithoutStatistics;
 use crate::wsl::quote_posix;
+use std::collections::HashMap;
 use std::fmt;
 use std::process::Stdio;
+use std::sync::{Arc, LazyLock, Mutex, PoisonError, Weak};
 use std::time::Duration;
+use tokio::sync::Semaphore;
 
 #[derive(Clone, Debug)]
 pub(crate) struct SshWorkspace {
@@ -167,10 +170,8 @@ impl SshWorkspace {
         limit: usize,
         input: Option<&[u8]>,
     ) -> Result<ManagedOutput, String> {
-        // A browser refresh can request many artifacts at once. Stay below the
-        // default OpenSSH limit for simultaneous unauthenticated connections.
-        static CONNECTIONS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
-        let _slot = tokio::time::timeout(Duration::from_secs(30), CONNECTIONS.acquire())
+        let slots = self.connection_slots();
+        let _slot = tokio::time::timeout(Duration::from_secs(30), slots.acquire())
             .await
             .map_err(|_| "Timed out waiting for an SSH connection slot")?
             .map_err(|_| "SSH connections are shutting down")?;
@@ -178,17 +179,19 @@ impl SshWorkspace {
         let ssh_args: Vec<&str> = ssh_args.iter().map(String::as_str).collect();
         let cwd = std::env::temp_dir();
         #[cfg(all(test, unix))]
-        if let Some(path) = test_host::search_path(self) {
+        let on_this_computer = test_host::search_path(self);
+        #[cfg(not(all(test, unix)))]
+        let on_this_computer: Option<String> = None;
+        let output = match &on_this_computer {
             // The last argument is the command line for the shell of the host.
-            let args = ["-c", ssh_args[ssh_args.len() - 1]];
-            let env = [("PATH", path.as_str())];
-            return spawn_managed_full("sh", &args, &cwd, timeout, &env, limit, input)
-                .await
-                .map_err(|error| error.to_string());
+            Some(path) => {
+                let args = ["-c", ssh_args[ssh_args.len() - 1]];
+                let env = [("PATH", path.as_str())];
+                spawn_managed_full("sh", &args, &cwd, timeout, &env, limit, input).await
+            }
+            None => spawn_managed_full("ssh", &ssh_args, &cwd, timeout, &[], limit, input).await,
         }
-        let output = spawn_managed_full("ssh", &ssh_args, &cwd, timeout, &[], limit, input)
-            .await
-            .map_err(|error| format!("SSH to {} failed: {error}", self.destination))?;
+        .map_err(|error| format!("SSH to {} failed: {error}", self.destination))?;
         if output.exit_code == Some(255) {
             return Err(format!(
                 "SSH to {} failed: {}",
@@ -197,6 +200,23 @@ impl SshWorkspace {
             ));
         }
         Ok(output)
+    }
+
+    /// A browser refresh can request many artifacts at once. Stay below the default OpenSSH limit
+    /// for simultaneous unauthenticated connections. Each host has its own slots, so that one
+    /// that does not answer keeps no other waiting.
+    fn connection_slots(&self) -> Arc<Semaphore> {
+        type Hosts = HashMap<(String, Option<u16>), Weak<Semaphore>>;
+        static HOSTS: LazyLock<Mutex<Hosts>> = LazyLock::new(Mutex::default);
+        let mut hosts = HOSTS.lock().unwrap_or_else(PoisonError::into_inner);
+        hosts.retain(|_, slots| slots.strong_count() > 0);
+        let host = (self.destination.clone(), self.port);
+        if let Some(slots) = hosts.get(&host).and_then(Weak::upgrade) {
+            return slots;
+        }
+        let slots = Arc::new(Semaphore::new(8));
+        hosts.insert(host, Arc::downgrade(&slots));
+        slots
     }
 
     /// Like `command_args`, for a command that ends there after `timeout`.
@@ -503,6 +523,30 @@ pub(crate) mod test_host {
         format!("ssh://{NAME}:{}{}", hosts.len(), folder.display())
     }
 
+    /// Notes the kind of each script for task files in `bin/log`. The host hangs on a script
+    /// while `bin/<kind>.hang` is there, and cannot be reached with `bin/<kind>.down`.
+    pub(crate) fn log_scripts(bin: &Path) {
+        let script = r#"#!/bin/sh
+bin=$(dirname "$0")
+case "$1 $3" in
+    '-c openspec-tasks') kind=tasks ;;
+    '-c beadspec') case "$2" in *defaultStore*) kind=home ;; *mktemp*) kind=write ;; *) kind=list ;; esac ;;
+    *) exec /bin/sh "$@" ;;
+esac
+echo "$kind" >> "$bin/log"
+[ ! -f "$bin/$kind.hang" ] || sleep 60
+[ ! -f "$bin/$kind.down" ] || exit 255
+exec /bin/sh "$@"
+"#;
+        crate::test_programs::write_program(&bin.join("sh"), script);
+        std::fs::write(bin.join("log"), "").unwrap();
+    }
+
+    pub(crate) fn scripts(bin: &Path) -> Vec<String> {
+        let log = std::fs::read_to_string(bin.join("log")).unwrap();
+        log.lines().map(str::to_owned).collect()
+    }
+
     pub(super) fn search_path(host: &SshWorkspace) -> Option<String> {
         if host.destination != NAME {
             return None;
@@ -552,6 +596,34 @@ mod tests {
         ] {
             assert!(SshWorkspace::parse(address).is_err(), "{address}");
         }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_host_that_hangs_keeps_no_other_host_waiting() {
+        let folder = tempfile::tempdir().unwrap();
+        let host = || {
+            let address = test_host::address(folder.path(), folder.path());
+            SshWorkspace::parse(&address).unwrap().unwrap()
+        };
+        let (hanging, other) = (host(), host());
+        let commands: Vec<_> = (0..8)
+            .map(|_| {
+                let hanging = hanging.clone();
+                tokio::spawn(async move { hanging.run(&["sleep", "20"]).await })
+            })
+            .collect();
+        while hanging.connection_slots().available_permits() > 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        let answer = tokio::time::timeout(Duration::from_secs(10), other.text(&["echo", "here"]));
+        assert_eq!(answer.await.unwrap().unwrap(), "here\n");
+        for command in commands {
+            command.abort();
+            let _ = command.await;
+        }
+        // Nothing is kept for a host that is not used.
+        assert_eq!(hanging.connection_slots().available_permits(), 8);
     }
 
     #[cfg(unix)]

@@ -252,7 +252,7 @@ fn contracts() -> Vec<Contract> {
                     &[Windows],
                     Proof::Tests(&[SHIM, "src/openspec_tasks/tests.rs::replace_if_unchanged_replaces_atomically_and_leaves_no_temp_files"]),
                 ),
-                (&[Wsl], Proof::Tests(&[WSL_PROBE, WSL_ARGUMENTS, "src/wsl.rs::atomic_write_script_rejects_traversal_and_preserves_content"])),
+                (&[Wsl], Proof::Tests(&[WSL_PROBE, WSL_ARGUMENTS, "src/wsl.rs::a_file_is_replaced_only_while_it_has_the_old_text"])),
             ],
         ),
         managed_contract(

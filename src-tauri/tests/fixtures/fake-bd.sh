@@ -29,3 +29,5 @@ fi
 if [ -f "$data/$kind.then-show" ]; then mv "$data/$kind.then-show" "$data/show"; fi
 if [ ! -f "$data/$kind" ]; then echo "fake bd has no answer for: $*" >&2; exit 1; fi
 cat "$data/$kind"
+# Its address is that of a server in the test. It runs until the app ends it.
+if [ "$kind" = serve ]; then exec sleep 600; fi

@@ -9,7 +9,8 @@ use crate::bd::api::BeadsDataSource;
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::commands::read::string_field;
 use crate::commands::spec_review::check_change_name;
-use crate::commands::spec_review::remote::RemoteFolder;
+use crate::commands::spec_review::files::replace_there;
+use crate::commands::spec_review::remote::{RemoteError, RemoteFolder};
 use crate::commands::spec_review::workflow::OpenSpec;
 use crate::db::pool::ProjectRegistry;
 use crate::openspec_home;
@@ -25,6 +26,7 @@ use crate::wsl::WslWorkspace;
 use serde_json::Value;
 
 pub mod import;
+pub(crate) mod task_files;
 
 // ── Data types ────────────────────────────────────────────────────────────────
 
@@ -1400,52 +1402,48 @@ pub async fn reconcile_tasks_checkboxes_from_snapshot(
     snapshot: &IssueSnapshot,
     only_changes: Option<&std::collections::HashSet<String>>,
 ) -> SyncReport {
-    if only_changes.is_some_and(|only| only.is_empty()) {
-        return empty_sync_report();
-    }
-    let folder = match openspec_home::folder(project_path).await {
-        Ok(folder) => folder,
-        Err(error) => {
-            let mut report = empty_sync_report();
-            report.errors.push(error);
-            return report;
-        }
-    };
-    let project_path = folder.as_str();
-    let is_wanted = |slug: &String| only_changes.is_none_or(|only| only.contains(slug));
     let by_change = match only_changes {
         Some(only) => beads_for_changes_from_snapshot(snapshot, only),
         None => beads_by_change_from_snapshot(snapshot),
     };
-    if let Some(ssh) = SshWorkspace::parse(project_path).ok().flatten() {
-        return match remote_active_changes(&RemoteFolder::Ssh(ssh.clone())).await {
-            Ok(mut changes) => {
-                changes.retain(|change| is_wanted(&change.name));
-                reconcile_ssh_changes_with_beads(&ssh, &changes, &by_change).await
-            }
-            Err(error) => {
-                let mut report = empty_sync_report();
-                report.errors.push(error);
-                report
-            }
-        };
+    // Without an issue there is nothing to tick, and nothing to ask a host for.
+    if by_change.is_empty() {
+        return empty_sync_report();
     }
-    if let Some(wsl) = WslWorkspace::parse(project_path).ok().flatten() {
-        let mut changes = remote_active_changes(&RemoteFolder::Wsl(wsl.clone()))
-            .await
-            .unwrap_or_default();
-        changes.retain(|change| is_wanted(&change.name));
-        return reconcile_wsl_changes_with_beads(&wsl, &changes, &by_change).await;
+    let reads_all = only_changes.is_none();
+    sync_linked_changes(project_path, by_change, reads_all)
+        .await
+        .unwrap_or_else(|error| {
+            let mut report = empty_sync_report();
+            report.errors.push(error);
+            report
+        })
+}
+
+async fn sync_linked_changes(
+    project_path: &str,
+    by_change: HashMap<String, Vec<Bead>>,
+    reads_all: bool,
+) -> Result<SyncReport, String> {
+    let folder = openspec_home::folder(project_path).await?;
+    if let Some(remote) = RemoteFolder::parse(&folder)? {
+        let mut changes = remote_active_changes(&remote).await?;
+        changes.retain(|change| by_change.contains_key(&change.name));
+        return Ok(reconcile_remote_changes(&remote, &changes, &by_change, reads_all).await);
     }
-    let active_worktrees = crate::openspec_worktrees::active_worktree_slugs(project_path);
-    let mut change_slugs = active_change_slugs(project_path);
-    change_slugs.retain(|slug| {
-        is_wanted(slug)
-            && !active_worktrees.contains(slug)
-            && crate::openspec_worktrees::validate_change_slug(slug)
-                .map_or(true, |normalized| !active_worktrees.contains(&normalized))
-    });
-    reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
+    let in_worktrees = crate::openspec_worktrees::active_worktree_slugs(&folder).await?;
+    tokio::task::spawn_blocking(move || {
+        let mut change_slugs = active_change_slugs(&folder);
+        change_slugs.retain(|slug| {
+            by_change.contains_key(slug)
+                && !in_worktrees.contains(slug)
+                && crate::openspec_worktrees::validate_change_slug(slug)
+                    .map_or(true, |normalized| !in_worktrees.contains(&normalized))
+        });
+        reconcile_changes_with_beads(&folder, &change_slugs, &by_change)
+    })
+    .await
+    .map_err(|error| format!("The tasks could not be compared: {error}"))
 }
 
 async fn remote_active_changes(remote: &RemoteFolder) -> Result<Vec<ChangeInfo>, String> {
@@ -1494,76 +1492,106 @@ impl SyncReport {
     }
 }
 
-async fn reconcile_ssh_changes_with_beads(
-    ssh: &SshWorkspace,
+/// Ticks finished tasks on another computer. The first missing answer ends it: every further
+/// command would wait for its time limit too.
+async fn reconcile_remote_changes(
+    remote: &RemoteFolder,
     changes: &[ChangeInfo],
-    by_change: &std::collections::HashMap<String, Vec<Bead>>,
+    by_change: &HashMap<String, Vec<Bead>>,
+    reads_all: bool,
 ) -> SyncReport {
     let mut report = empty_sync_report();
+    let mut wanted: Vec<(&ChangeInfo, &[Bead])> = Vec::new();
+    let mut paths = Vec::new();
     for change in changes {
+        let name = &change.name;
+        let Some(beads) = by_change.get(name) else {
+            continue;
+        };
+        if validate_change_id(name).is_err() {
+            continue;
+        }
+        let mut files = change.task_files.iter();
+        if let Err(error) = files.try_for_each(|file| check_remote_artifact(name, file)) {
+            report.errors.push(format!("{name}: {error}"));
+            continue;
+        }
+        wanted.push((change, beads));
+        let named = change.task_files.iter();
+        let named = named.filter(|file| !reads_all || *file != TASKS);
+        paths.extend(named.map(|file| format!("{name}/{file}")));
+    }
+    if wanted.is_empty() {
+        return report;
+    }
+    let texts = match task_files::read(remote, reads_all, &paths).await {
+        Ok(texts) => texts,
+        Err(error) => {
+            report.errors.push(error);
+            return report;
+        }
+    };
+    for (change, beads) in wanted {
         report.changes_scanned = report.changes_scanned.saturating_add(1);
-        let beads = by_change
-            .get(&change.name)
-            .map(Vec::as_slice)
-            .unwrap_or(&[]);
-        if let Err(error) = sync_ssh_change(ssh, change, beads, &mut report, || {}).await {
-            report.errors.push(format!("{}/{error}", change.name));
+        let synced = sync_remote_change(remote, change, &texts, beads, &mut report, || {}).await;
+        match synced {
+            Ok(()) => {}
+            Err(RemoteError::Refused(error)) => {
+                report.errors.push(format!("{}/{error}", change.name));
+            }
+            Err(RemoteError::NoAnswer(error)) => {
+                report.errors.push(error);
+                break;
+            }
         }
     }
     report
 }
 
-/// Ticks finished tasks for one change on an SSH host using conflict-checked atomic replacement.
-/// If a file changes between reading and writing, re-reads and retries once; if still changing,
-/// skips the write without overwriting concurrent edits.
-async fn sync_ssh_change(
-    ssh: &SshWorkspace,
+/// Ticks finished tasks for one change on another computer using conflict-checked atomic
+/// replacement. If a file is not as in `texts` any more, re-reads and retries once; if still
+/// changing, skips the write without overwriting concurrent edits.
+async fn sync_remote_change(
+    remote: &RemoteFolder,
     change: &ChangeInfo,
+    texts: &HashMap<String, String>,
     beads: &[Bead],
     report: &mut SyncReport,
     mut before_write: impl FnMut(),
-) -> Result<(), String> {
+) -> Result<(), RemoteError> {
     let change_id = &change.name;
-    if validate_change_id(change_id).is_err() {
-        return Ok(());
-    }
-    for file in &change.task_files {
-        check_remote_artifact(change_id, file)?;
-    }
+    let paths: Vec<String> = change
+        .task_files
+        .iter()
+        .map(|file| format!("{change_id}/{file}"))
+        .collect();
+    let mut again = None;
     for is_last in [false, true] {
-        let mut files = Vec::with_capacity(change.task_files.len());
-        for file in &change.task_files {
-            let args = [
-                "sh",
-                "-c",
-                SSH_READ_ARTIFACT,
-                "openspec-artifact",
-                change_id,
-                file,
-                "active-only",
-            ];
-            let Ok(text) = ssh.text(&args).await else {
-                return Ok(());
-            };
-            files.push((file.clone(), text));
-        }
-        if files.is_empty() {
-            return Ok(());
+        let texts = again.as_ref().unwrap_or(texts);
+        let mut files = Vec::with_capacity(paths.len());
+        for (file, path) in change.task_files.iter().zip(&paths) {
+            let text = texts.get(path).ok_or_else(|| {
+                RemoteError::Refused(format!("{file}: the file could not be read"))
+            })?;
+            files.push((file.clone(), text.clone()));
         }
         let tasks = TaskText::new(files);
         let plan = plan_files(change_id, &tasks, beads);
         let mut changed = None;
         for (file, text, markers) in tasks.split(&plan.ticks) {
             let updated = String::from_utf8(tick(text, &markers))
-                .map_err(|error| format!("{file}: invalid UTF-8: {error}"))?;
+                .map_err(|error| RemoteError::Refused(format!("{file}: invalid UTF-8: {error}")))?;
             let path = format!("{}/{file}", change_folder(change));
             before_write();
-            match crate::commands::spec_review::files::replace_there(ssh, &path, text, &updated)
-                .await
-            {
+            match replace_there(remote, &path, text, &updated).await {
                 Ok(true) => report.add_ticks(markers.len()),
                 Ok(false) => changed = Some(file.to_owned()),
-                Err(error) => return Err(format!("{file}: write failed: {error}")),
+                Err(RemoteError::Refused(error)) => {
+                    return Err(RemoteError::Refused(format!(
+                        "{file}: write failed: {error}"
+                    )));
+                }
+                Err(error) => return Err(error),
             }
         }
         match changed {
@@ -1572,69 +1600,17 @@ async fn sync_ssh_change(
                 return Ok(());
             }
             Some(file) if is_last => {
-                return Err(format!("{file}: changed while syncing; write skipped"));
+                return Err(RemoteError::Refused(format!(
+                    "{file}: changed while syncing; write skipped"
+                )));
             }
-            Some(_) => {}
+            Some(_) => {
+                let read = task_files::read(remote, false, &paths).await;
+                again = Some(read.map_err(RemoteError::NoAnswer)?);
+            }
         }
     }
     Ok(())
-}
-
-async fn reconcile_wsl_changes_with_beads(
-    wsl: &WslWorkspace,
-    changes: &[ChangeInfo],
-    by_change: &std::collections::HashMap<String, Vec<Bead>>,
-) -> SyncReport {
-    let mut report = empty_sync_report();
-    'changes: for change in changes {
-        let change_id = &change.name;
-        report.changes_scanned = report.changes_scanned.saturating_add(1);
-        if validate_change_id(change_id).is_err() {
-            continue;
-        }
-        let mut files = Vec::with_capacity(change.task_files.len());
-        for file in &change.task_files {
-            let args = [
-                "sh",
-                "-c",
-                SSH_READ_ARTIFACT,
-                "openspec-artifact",
-                change_id,
-                file,
-                "active-only",
-            ];
-            let Ok(text) = wsl.text(&args).await else {
-                continue 'changes;
-            };
-            files.push((file.clone(), text));
-        }
-        let tasks = TaskText::new(files);
-        let beads = by_change.get(change_id).map(Vec::as_slice).unwrap_or(&[]);
-        let plan = plan_files(change_id, &tasks, beads);
-        let mut has_failed = false;
-        for (file, text, markers) in tasks.split(&plan.ticks) {
-            let written = match String::from_utf8(tick(text, &markers)) {
-                Ok(updated) => {
-                    let path = format!("{}/{file}", change_folder(change));
-                    wsl.write_relative_file_atomic(&path, &updated).await
-                }
-                Err(error) => Err(format!("invalid UTF-8: {error}")),
-            };
-            match written {
-                Ok(()) => report.add_ticks(markers.len()),
-                Err(error) => {
-                    has_failed = true;
-                    report
-                        .errors
-                        .push(format!("{change_id}/{file}: write failed: {error}"));
-                }
-            }
-        }
-        if !has_failed {
-            report.add(plan);
-        }
-    }
-    report
 }
 
 fn empty_sync_report() -> SyncReport {

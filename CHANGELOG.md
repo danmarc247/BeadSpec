@@ -4,6 +4,13 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Fixed
+- **Live updates:** they go on after a short connection error or after another worktree of the same project is closed. BeadSpec+ no longer reads the whole journal again after an error, and reads the full issue list less often
+- **OpenSpec tasks on SSH hosts and in WSL:** all task files are read with one command, and only for changes with linked issues. A host that does not answer no longer holds back live updates, and failed ticks are tried again. In WSL, a file that somebody edited in the meantime is no longer overwritten
+- **SSH:** a host that hangs no longer blocks projects on other hosts
+- Going back to a project while its last change was still running could close its new connection
+- A `git` command that hangs no longer holds up the app while OpenSpec tasks are ticked
+
 ## [0.6.1] - 2026-12-26
 
 ### Added
