@@ -58,6 +58,12 @@ async function benchmark(program: string, { project, home, env }: TestData, run:
       if ((await read('list_tasks')).tasks.length < 100_000) throw new Error('Missing issues')
       if ((await read('read_main_specs')).length < 3000) throw new Error('Missing specifications')
     }
+    const matches = await read('search_tasks', { query: issueId })
+    if (matches[0]?.id !== issueId || matches.length > 20) throw new Error('Missing or unbounded search results')
+    const summaries = await read('get_task_summaries', { ids: [issueId, issueId, 'harbor-missing'] })
+    if (summaries.tasks.length !== 1 || summaries.tasks[0].id !== issueId || summaries.missing[0] !== 'harbor-missing') {
+      throw new Error('Incorrect issue summaries')
+    }
     const title = `Updated during benchmark run ${run}`
     const start = performance.now()
     execFileSync('bd', ['update', issueId, '--title', title], { cwd: project, env, timeout: 120_000 })

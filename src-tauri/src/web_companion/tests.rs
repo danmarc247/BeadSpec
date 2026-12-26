@@ -628,7 +628,14 @@ async fn metadata_requires_a_host_project_even_after_http_observer_addition() {
     let reader = started.token.unwrap();
     let args = serde_json::json!({"projectPath":path}).to_string();
     invoke(addr, &reader, "add_observed_project", &args).await;
-    for command in ["web_run_costs", "web_city_overview", "web_git_summary"] {
+    for command in [
+        "web_run_costs",
+        "web_city_overview",
+        "web_git_summary",
+        "search_tasks",
+        "find_similar_issues",
+        "get_task_summaries",
+    ] {
         let result = invoke(addr, &reader, command, &args).await;
         assert!(
             result.contains("Project metadata is not available"),

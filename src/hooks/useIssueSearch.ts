@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import type { SearchResult } from '../bindings'
 import { commands, unwrap } from '../ipc'
 
@@ -25,7 +25,7 @@ export function useIssueSearch(project: string | null, query: string) {
     enabled,
     staleTime: 5_000,
     // The list must not empty itself between two letters.
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) => query?.queryKey[1] === project ? previous : undefined,
   })
   return {
     results: enabled ? search.data ?? NO_RESULTS : NO_RESULTS,

@@ -30,6 +30,9 @@ describe('ipcTransport', () => {
 
   it('maps positional command arguments into named wire payloads', () => {
     const issue = { title: 'Review', issue_type: 'task', priority: 2, labels: [] }
+    expect(mapCommandArgs('searchTasks', ['/repo/app', 'berth'])).toEqual({ projectPath: '/repo/app', query: 'berth' })
+    expect(mapCommandArgs('findSimilarIssues', ['/repo/app', 'Berth'])).toEqual({ projectPath: '/repo/app', title: 'Berth' })
+    expect(mapCommandArgs('getTaskSummaries', ['/repo/app', ['h-1']])).toEqual({ projectPath: '/repo/app', ids: ['h-1'] })
     expect(mapCommandArgs('createIssue', ['/repo/app', issue])).toEqual({ projectPath: '/repo/app', issue })
     expect(mapCommandArgs('getTask', ['/repo/app', 'BEAD-42'])).toEqual({
       projectPath: '/repo/app',

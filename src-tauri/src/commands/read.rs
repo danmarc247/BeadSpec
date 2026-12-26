@@ -630,7 +630,10 @@ fn fuzzy_match(haystack: &str, needle: &str) -> bool {
     true
 }
 
-fn best_matches<'a>(tasks: impl Iterator<Item = &'a Task>, query: &str) -> Vec<SearchResult> {
+pub(crate) fn best_matches<'a>(
+    tasks: impl Iterator<Item = &'a Task>,
+    query: &str,
+) -> Vec<SearchResult> {
     if query.trim().is_empty() {
         return Vec::new();
     }
@@ -696,7 +699,7 @@ const MAX_SIMILAR: usize = 5;
 /// An open issue is more useful than a closed one that is a little closer.
 const CLOSED_WEIGHT: f32 = 0.85;
 
-fn similar_issues(snapshot: &IssueSnapshot, title: &str) -> Vec<SimilarIssue> {
+pub(crate) fn similar_issues(snapshot: &IssueSnapshot, title: &str) -> Vec<SimilarIssue> {
     let mut found = snapshot.similar_titles(title);
     for (row, score) in &mut found {
         if row.task.status == "closed" {

@@ -226,12 +226,76 @@ pub(super) async fn scoped_project(
     })
 }
 
+async fn issue_lookup(
+    ctx: &ServerContext,
+    command: &str,
+    args: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    use crate::commands::read;
+    use serde_json::json;
+
+    let project = scoped_project(ctx, &args).await?;
+    enum Lookup {
+        Search(String),
+        Similar(String),
+        Summaries(Vec<String>),
+    }
+    let text = |name: &str| {
+        args[name]
+            .as_str()
+            .filter(|s| s.len() <= 4096)
+            .map(str::to_owned)
+            .ok_or("Expected up to 4096 bytes of text.")
+    };
+    let lookup = match command {
+        "search_tasks" => Lookup::Search(text("query")?),
+        "find_similar_issues" => Lookup::Similar(text("title")?),
+        "get_task_summaries" => {
+            let ids = args["ids"]
+                .as_array()
+                .filter(|ids| ids.len() <= 512)
+                .ok_or("Expected up to 512 issue IDs.")?;
+            Lookup::Summaries(
+                ids.iter()
+                    .map(|id| {
+                        id.as_str()
+                            .filter(|s| !s.is_empty() && s.len() <= 512)
+                            .map(str::to_owned)
+                            .ok_or("Invalid issue ID.")
+                    })
+                    .collect::<Result<_, _>>()?,
+            )
+        }
+        _ => return Err("Unknown lookup".into()),
+    };
+    let Some(source) = resolve_source(ctx, &project.path).await? else {
+        return Ok(match lookup {
+            Lookup::Summaries(ids) => json!({"revision":0, "tasks":[], "missing":ids}),
+            _ => json!([]),
+        });
+    };
+    let snapshot = source.snapshot().await?;
+    tokio::task::spawn_blocking(move || match lookup {
+        Lookup::Search(query) => json!(read::best_matches(
+            snapshot.rows().map(|row| &row.task),
+            &query
+        )),
+        Lookup::Similar(title) => json!(read::similar_issues(&snapshot, &title)),
+        Lookup::Summaries(ids) => json!(read::summaries_from_snapshot(&snapshot, &ids)),
+    })
+    .await
+    .map_err(|_| "Could not look up issues.".to_owned())
+}
+
 async fn dispatch_invoke(
     command: &str,
     args: serde_json::Value,
     ctx: &ServerContext,
 ) -> Result<serde_json::Value, String> {
     match command {
+        "search_tasks" | "find_similar_issues" | "get_task_summaries" => {
+            issue_lookup(ctx, command, args).await
+        }
         "web_git_summary" => super::git::summary(ctx, args).await,
         "web_city_overview" => super::city::overview(ctx, args).await,
         "web_run_costs" => super::costs::summary(ctx, args).await,

@@ -17,11 +17,24 @@ import type {
   WriteResult,
 } from '../../bindings'
 import { commands, unwrap } from './core'
+import { isWebCompanionBrowser } from '../ipcTransport'
 
 export type { ProjectBackendStatus }
 
-export function getTaskSummaries(projectPath: string, ids: string[]): Promise<TaskSummariesResponse> {
-  return unwrap(commands.getTaskSummaries(projectPath, ids))
+export async function getTaskSummaries(projectPath: string, ids: string[]): Promise<TaskSummariesResponse> {
+  const limit = 512
+  if (ids.length <= limit || !isWebCompanionBrowser()) return unwrap(commands.getTaskSummaries(projectPath, ids))
+
+  // Large dependency graphs can span several requests. Never combine different snapshots.
+  const unique = [...new Set(ids)]
+  const result = await unwrap(commands.getTaskSummaries(projectPath, unique.slice(0, limit)))
+  for (let start = limit; start < unique.length; start += limit) {
+    const page = await unwrap(commands.getTaskSummaries(projectPath, unique.slice(start, start + limit)))
+    if (page.revision !== result.revision) throw new Error('The project changed while loading dependencies. Refresh to try again.')
+    result.tasks.push(...page.tasks)
+    result.missing.push(...page.missing)
+  }
+  return result
 }
 
 export function getIssueRevision(projectPath: string): Promise<number> {
