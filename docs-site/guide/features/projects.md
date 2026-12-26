@@ -13,6 +13,10 @@ The first time BeadSpec+ opens, a short setup asks one thing per page:
 5. **Parts.** Switches for OpenSpec, Gas City, and Git and code. From here you can also connect an [issue tracker](./issue-trackers.md) and, as a developer, set up your coding agents and see what works with your [agent environments](../agent-environments.md).
 6. **A next step** that fits your role.
 
+With a project open and Beads installed, choose **Show ready work** or **Open Progress** on the Tools page to start immediately. **Continue** takes you through the optional settings.
+
+![Developer setup with Show ready work beside Continue](../../public/screenshots/setup-tools.webp)
+
 You can skip the setup at any time. It goes on where you stopped when you open it again: in **Settings → Your view**, from the help, or with **Set up BeadSpec+** in the command palette. If you used BeadSpec+ before, it does not open automatically.
 
 ## Add a project

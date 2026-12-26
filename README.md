@@ -111,6 +111,8 @@ Only **Beads (`bd`)** is required for issue tracking. Every other tool is option
 
 ## Install or Build from Source
 
+**Start working during setup.** After opening a project with Beads installed, choose **Show ready work** (developer) or **Open Progress** (manager) on the Tools page. Resume setup in **Settings → Your view** when you want to configure optional tools.
+
 > **Not yet notarized or code-signed:** Pre-built GitHub Releases binaries are not yet notarized by Apple or signed for Windows SmartScreen. **We recommend building directly from source** whenever you have Rust and Bun installed.
 
 ### Option A (Recommended): Build from Source
@@ -144,7 +146,7 @@ Install headless BeadSpec+ here, so that I can open it in my web browser.
 3. Check it with `bash headless.sh status`, then give me the link that `bash headless.sh link` prints.
 ```
 
-The browser is for reading; changes need the desktop app or the command line. See [Installation](./docs-site/guide/installation.md#option-c-in-the-browser-for-wsl-and-linux-servers).
+On Linux with user systemd, the new installer restores the previous service and settings if an upgrade fails its health check. The browser is for reading, and changes need the desktop app or the command line. See [Installation](./docs-site/guide/installation.md#option-c-in-the-browser-for-wsl-and-linux-servers).
 
 Run headless loopback Web View server (serving the built UI at `127.0.0.1:43173`):
 ```bash
