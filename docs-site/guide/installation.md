@@ -134,7 +134,7 @@ The link contains the token, so keep it to yourself. It stays the same after a r
 - **WSL:** open the link in a browser on Windows. Windows stops WSL when nothing in it is in use, and the server stops with it. It starts again with WSL.
 - **A remote server:** forward the port with `ssh -N -L 43173:127.0.0.1:43173 you@server`, then open the link on your computer. The server listens on `127.0.0.1` only. For a phone, see [Web View](./features/web-companion.md).
 
-What you see in the browser is for reading. To change issues or plans, use the desktop app or the command line.
+The default link opens a read-only view. With 0.7 you can [grant editor access](./features/web-companion.md#editor-access) for individual projects.
 
 Later commands:
 
@@ -144,6 +144,28 @@ Later commands:
 ~/.local/share/beadspec-server/current/headless.sh update     # the newest release
 ~/.local/share/beadspec-server/current/headless.sh uninstall  # keeps your projects
 ```
+
+### Linux container (0.7)
+
+The x86_64 image includes the web server and Beads CLI. It needs no desktop. Use the native installer if you also need Git, the OpenSpec CLI, or a separate Dolt server. This example uses the 0.7.0 image once published.
+
+Run as a regular Linux user. Replace `my-project` with a trusted project that already has an embedded Beads database. The source folder mounts read-only. Beads needs write access to its database directory and the adjacent lock file. Host networking lets your browser reach the loopback listener without publishing a port.
+
+```bash
+mkdir -p -m 700 "$HOME/.config/beadspec-container"
+touch "$HOME/projects/my-project/.beads.gate.lock"
+docker run -d --name beadspec --network host --user "$(id -u):$(id -g)" \
+  --read-only --tmpfs /tmp:rw,nosuid,nodev --cap-drop ALL \
+  --security-opt no-new-privileges \
+  -v "$HOME/.config/beadspec-container:/run/beadspec" \
+  -v "$HOME/projects/my-project:/projects/my-project:ro" \
+  -v "$HOME/projects/my-project/.beads:/projects/my-project/.beads" \
+  -v "$HOME/projects/my-project/.beads.gate.lock:/projects/my-project/.beads.gate.lock" \
+  ghcr.io/danmarc247/beadspecplus:0.7.0
+docker exec beadspec /opt/beadspec/beadspec-server --link --token-file /run/beadspec/token
+```
+
+If port 43173 is already in use, append `--port 43174` to both commands. For upgrades, pull the new image, stop and remove the old container, and repeat the run command with the new tag. Keep the same configuration folder to retain your link.
 
 ---
 

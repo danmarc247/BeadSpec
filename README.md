@@ -43,7 +43,7 @@ A **software factory** replaces scattered prompts with a repeatable, inspectable
 3. **Execute** ([Gas City](https://gascity.com) or your coding agent) — Claim unblocked work atomically in isolated worktrees.
 4. **Analyze** ([GitNexus](https://www.npmjs.com/package/gitnexus)) — Inspect call graphs, execution flows, and blast radius before changing shared code.
 5. **Review & Verify** — Run the turn-based **Agent Review Loop**, check `REQ-XXX-NNN` spec coverage, and close issues to unblock downstream tasks.
-6. **Steer** (**BeadSpec+**) — Follow **Progress**, answer human checkpoints in **Needs you**, track **Costs**, and manage tools locally, in WSL or over SSH. The **Web View** shows it all in a browser.
+6. **Steer** (**BeadSpec+**) — Follow **Progress**, answer human checkpoints in **Needs you**, track **Costs**, and manage tools locally, in WSL or over SSH. Use **Web View** to follow issues and plans from a browser.
 
 > Read more in **[Software Factories](https://danmarc247.github.io/BeadSpecPlus/guide/software-factories)** or open **Learn** inside BeadSpec+.
 
@@ -78,7 +78,7 @@ Surface questions, agent permissions, and stuck work sorted by downstream impact
 | ![Needs You decision inbox](docs-site/public/screenshots/needs-you.webp) | ![Gas City overview](docs-site/public/screenshots/gas-city.webp) |
 
 ### Dependency-Ordered Tool Setup & Remote Web View (Desktop + Phone)
-Install, update, and align project-pinned CLI versions locally, in WSL, or over SSH — and follow your projects in a browser through the Web View on `127.0.0.1`. With `tailscale serve` or an SSH tunnel you can also read along on your phone. Changes need the desktop app or the command line.
+Install, update, and align project-pinned CLI versions locally, in WSL, or over SSH — and follow your projects in a browser through the Web View on `127.0.0.1`. With `tailscale serve` or an SSH tunnel you can also read along on your phone. Reader links stay read-only. The 0.7 headless server adds a [separate editor link](./docs-site/guide/features/web-companion.md#editor-access) for specific local projects.
 
 | Tools & Updates | Environments & Web View |
 |---|---|
@@ -146,7 +146,7 @@ Install headless BeadSpec+ here, so that I can open it in my web browser.
 3. Check it with `bash headless.sh status`, then give me the link that `bash headless.sh link` prints.
 ```
 
-On Linux with user systemd, the new installer restores the previous service and settings if an upgrade fails its health check. The browser is for reading, and changes need the desktop app or the command line. See [Installation](./docs-site/guide/installation.md#option-c-in-the-browser-for-wsl-and-linux-servers).
+On Linux with user systemd, the new installer restores the previous service and settings if an upgrade fails its health check. Access defaults to read-only. The 0.7 Linux container bundles the Beads CLI for embedded projects. See [Installation](./docs-site/guide/installation.md#option-c-in-the-browser-for-wsl-and-linux-servers).
 
 Run headless loopback Web View server (serving the built UI at `127.0.0.1:43173`):
 ```bash

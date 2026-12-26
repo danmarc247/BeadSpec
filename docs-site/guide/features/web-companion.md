@@ -1,6 +1,6 @@
 # Web View Companion & Headless Server
 
-BeadSpec+ includes an optional, strictly loopback (`127.0.0.1`) HTTP + Server-Sent Events (SSE) companion server so you can look at your projects from any browser or phone over Tailscale Serve or an SSH local port forward. The Web View only shows projects. You make changes in the BeadSpec+ app or in a terminal.
+BeadSpec+ includes an optional, strictly loopback (`127.0.0.1`) HTTP + Server-Sent Events (SSE) companion server so you can look at your projects from any browser or phone over Tailscale Serve or an SSH local port forward. Desktop and standard headless links are read-only. The 0.7 headless server can also issue a separate editor link.
 
 ![Environments & Web View companion server settings](../../public/screenshots/environments-web.webp)
 
@@ -11,13 +11,13 @@ BeadSpec+ includes an optional, strictly loopback (`127.0.0.1`) HTTP + Server-Se
 | Needs you (without commits and Gas City), All, Focus, Ready and Board | Code changes and impact of an issue |
 | An issue with its details, dependencies and activity | What you put off until later: the Web View shows it as open |
 | Progress and OpenSpec | Costs, Health, Activity, Code flows, Memory and Gas City |
-| The overview of several projects at `/observer` | Every change: issues, answers to agents, plans, commands |
+| The overview of several projects at `/observer` | Plan authoring, tool installation and command execution |
 
-Each project counts as **View only** in the Web View, whatever its permission in the app is. A view without data there says so.
+The table describes a reader link. A view without data says so.
 
 ## Security model
 
-- **No changes to projects:** the server has no command that writes to a project. It can only add and remove projects from its own list.
+- **Read-only by default.** Adding a project to the observer never grants edit rights.
 - **Off by default** and stopped automatically when BeadSpec+ exits.
 - **Loopback only:** refuses any non-`127.0.0.1` bind address.
 - **Per-session bearer token:** every API request requires the randomly generated session token in the `Authorization: Bearer …` header (`401` on missing or wrong token).
@@ -49,6 +49,22 @@ The small program `beadspec-server` needs no desktop. [Install it with one comma
 
 The page `/observer` shows all projects, which tools each one uses, and which versions are installed on that computer.
 
+## Editor access
+
+With the 0.7 Linux installer, grant access to one local project at a time. Repeat `--write-project` in the same command for every project you want to edit. The private link grants access to the whole set. Keep it out of tickets, logs and screenshots.
+
+```bash
+installer="$HOME/.local/share/beadspec-server/current/headless.sh"
+"$installer" update --write-project "$HOME/projects/my-project"
+"$installer" editor-link
+```
+
+Use the editor link to change an issue title or description, add comments and answer supported questions. Gas City session approvals require an explicit grant on the city root. The server checks desktop project permissions on each request. For worktrees that redirect Beads, grant access to the actual workspace. A project found by discovery alone stays read-only. Use the desktop for actions the server does not offer.
+
+![Editor access in Needs you with an issue question and a Gas City decision](../../public/screenshots/web-editor.webp)
+
+A plain update keeps both links. Specifying a new set of projects invalidates the previous editor link. To revoke editor access entirely, run `"$installer" update --read-only`. The usual `link` command still prints the reader link.
+
 ## Headless CLI server (`--server`)
 
 You can run the companion server without opening the desktop window:
@@ -64,11 +80,13 @@ beadspec --server --port 43173 --project /path/to/repo-a --project /path/to/repo
 | `--project <path>` / `-p <path>` | Add a project folder to observe (repeatable for multi-project observation) |
 | `--projects-in <dir>` | Find the projects directly inside a folder that use Beads, OpenSpec, Gas City or GitNexus. Looks again once a minute (repeatable) |
 | `--token-file <file>` | Keep the token in this file, so that the link stays the same. Needs a free port, and does not print the token |
+| `--write-project <path>` | Allow supported edits for this local project only. Repeat for each grant. |
+| `--write-token-file <file>` | Private editor token file, required with write grants. Print its link with `--link --token-file <file>`. |
 | `--link` | Print the link for `--token-file` and `--port`, and exit |
 | `--dist <dir>` | Optional custom static frontend directory |
 | `--idle-timeout <sec>` | Stop after this many seconds without use (`0` = never). An open page counts as use |
 
-On startup, the CLI prints the loopback URL, a one-click `#token=` fragment URL (consumed client-side and stripped from `window.location.hash` immediately), the per-session bearer token, and ready-to-use Tailscale Serve, `ssh -N -L`, and `~/.ssh/config` `LocalForward` commands.
+Without a token file, the CLI prints the loopback URL, a one-click `#token=` fragment URL (consumed client-side and stripped from `window.location.hash` immediately), the per-session bearer token, and ready-to-use Tailscale Serve, `ssh -N -L`, and `~/.ssh/config` `LocalForward` commands.
 
 ## How it works
 
