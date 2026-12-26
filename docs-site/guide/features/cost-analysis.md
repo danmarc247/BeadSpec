@@ -35,9 +35,11 @@ BeadSpec+ combines up to two sources, both kept strictly on your machine:
 
 ::: info Privacy and pricing
 - Local log reading is strictly read-only, runs locally with zero network calls or child processes, and **never reads, returns, or stores prompt text or secrets**.
-- Token counts are priced using a bundled static model pricing table (Claude, GPT, o3/o4, Gemini). Unknown models are reported at `$0.00` and counted as unpriced rather than estimated.
+- Prices come from a table inside BeadSpec+, taken from the public price pages of Anthropic, OpenAI and Google on 2026-12-26. Cache reads, cache writes and long prompts have their own prices. A model that is not in the table, and fast mode of Claude, count as unpriced instead of getting a guessed price.
+- The sum is an estimate at list prices. Discounts, subscriptions and price changes are not known to BeadSpec+.
+- A log belongs to a project when its folder is inside the project or one of its Git worktrees.
+- The newest 200 logs of the project are counted. A refresh reads only what was added since the last one.
 - Runs of the test driver in **Explore & Build** are not counted, because their usage is made up.
-- Scan bounds are capped (up to 200 newest files, 8 MiB per file) so large home directories stay fast.
 :::
 
 ## Related views

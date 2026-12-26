@@ -4711,12 +4711,16 @@ export type LocalAgentCost_Deserialize = {
 	model?: string | null,
 	project_cwd?: string | null,
 	issue_id?: string | null,
+	/**  Input that did not come from a cache. */
 	input_tokens: number | null,
+	/**  Output with reasoning. */
 	output_tokens: number | null,
+	/**  Input read from or written to a cache. */
 	cache_tokens: number | null,
 	model_calls: number,
+	/**  Without the calls in `unpriced`. */
 	cost_usd_estimate: number | null,
-	/**  Number of model calls whose model had no entry in the bundled pricing table. */
+	/**  Number of model calls whose price is unknown. */
 	unpriced: number,
 	updated_at_ms: number | null,
 };
@@ -4729,12 +4733,16 @@ export type LocalAgentCost = {
 	model: string | null,
 	project_cwd: string | null,
 	issue_id: string | null,
+	/**  Input that did not come from a cache. */
 	input_tokens: number | null,
+	/**  Output with reasoning. */
 	output_tokens: number | null,
+	/**  Input read from or written to a cache. */
 	cache_tokens: number | null,
 	model_calls: number,
+	/**  Without the calls in `unpriced`. */
 	cost_usd_estimate: number | null,
-	/**  Number of model calls whose model had no entry in the bundled pricing table. */
+	/**  Number of model calls whose price is unknown. */
 	unpriced: number,
 	updated_at_ms: number | null,
 };
