@@ -52,7 +52,7 @@ A **software factory** replaces scattered prompts with a repeatable, inspectable
 ## Visual Tour (v0.6.1)
 
 ### Cost Analysis & Token Efficiency
-Answer *"Which spec was pricey and stalled?"* and *"Which quick wins were token-efficient?"* by aggregating Gas City usage, BeadSpec+ agent runs, and opt-in local coding-agent logs (`~/.claude`, `~/.codex`, OpenCode).
+Answer *"Which spec was pricey and stalled?"* and *"Which quick wins were token-efficient?"* by adding up Gas City usage and, if you switch it on, the local logs of your coding agents (`~/.claude`, `~/.codex`, OpenCode).
 
 ![BeadSpec+ Cost Analysis view showing total spend, token breakdown, stalled specs, and quick wins](docs-site/public/screenshots/costs.webp)
 

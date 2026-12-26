@@ -242,7 +242,7 @@ Sessions can contain private texts and secrets. BeadSpec+ does not store them, d
       title: 'Cost analysis: spend and token efficiency',
       text: {
         manager: 'Cost analysis combines recorded AI spend across plans and work items so you can spot expensive stalled plans, quick wins that cost very little, and open work with spend already invested.',
-        developer: 'Cost analysis combines Gas City run costs (`gc costs`), BeadSpec+ Explore, Draft, and Build agent runs, and optional local coding-agent token logs (`~/.claude`, `~/.codex`, OpenCode — off by default, never reading prompt text). Use the question lenses to find pricey abandoned or stalled OpenSpec changes, token-efficient closed quick wins, open or blocked items with high burn, and prompt cache reuse.',
+        developer: 'Cost analysis combines Gas City run costs (`gc costs`) and optional local coding-agent token logs (`~/.claude`, `~/.codex`, OpenCode — off by default, never reading prompt text). Use the question lenses to find pricey abandoned or stalled OpenSpec changes, token-efficient closed quick wins, open or blocked items with high burn, and prompt cache reuse.',
       },
       keywords: ['cost', 'tokens', 'spend', 'budget', 'efficiency', 'cache', 'quick wins', 'abandoned', 'local logs', 'claude', 'codex', 'opencode'],
       related: ['beadspec.modules', 'gas-city.what', 'beadspec.privacy'],

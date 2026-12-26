@@ -88,7 +88,7 @@ export function CostAnalysisView() {
     <div className="@container flex h-full flex-col overflow-hidden bg-(--color-bg)" data-tour="cost-analysis-main">
       <PanelHeader
         title="Cost analysis"
-        description="Analyze spend and token efficiency across specs, issues, and agent runs"
+        description="Analyze spend and token efficiency across specs and issues"
         help="beadspec.costs"
         actions={(
           <div className="flex flex-wrap items-center gap-2">
@@ -114,7 +114,7 @@ export function CostAnalysisView() {
           <EmptyState
             icon={<Icon name="BarChart3" size="lg" />}
             title="No cost or token usage recorded yet"
-            description="Cost analysis combines Gas City run costs (gc costs), BeadSpec+ Explore, Draft, and Build agent runs, and optional local coding-agent token logs (~/.claude, ~/.codex, OpenCode)."
+            description="Cost analysis combines Gas City run costs (gc costs) and optional local coding-agent token logs (~/.claude, ~/.codex, OpenCode)."
             action={(
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {!settings.localAgentCosts && (

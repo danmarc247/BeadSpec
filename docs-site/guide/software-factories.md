@@ -38,7 +38,7 @@ BeadSpec+ does **not** lock your project into a proprietary database or hosted S
 | Multi-agent execution | [Gas City (`gc`)](https://gascity.com) | [City map & supervision](./features/gas-city.md), [Packs](./features/packs.md), spend guardrails, and [Slack/Discord chat](./features/gas-city-chat.md) |
 | Code intelligence | [GitNexus](https://www.npmjs.com/package/gitnexus) | [Code flows, symbols, and blast-radius impact](./features/gitnexus.md) locally and over SSH |
 | Human checkpoints | Beads + Gas City + OpenSpec | [Needs you](./features/needs-you.md) inbox sorted by downstream impact |
-| Spend & ROI visibility | Gas City + Agent runs + Local logs | [Cost Analysis](./features/cost-analysis.md) showing pricey/stalled specs vs token-efficient quick wins |
+| Spend & ROI visibility | Gas City + local agent logs | [Cost Analysis](./features/cost-analysis.md) showing pricey/stalled specs vs token-efficient quick wins |
 | Shared agent memory | [Ruflo](https://github.com/ruvnet/ruflo) (optional) | [Memory browser](./features/ruflo-memory.md) with pluggable shared-memory CLI support |
 | Remote & headless access | Local, WSL, SSH, Web View | [Projects & Environments](./features/projects.md) and loopback [Web View & CLI `--server`](./features/web-companion.md) |
 

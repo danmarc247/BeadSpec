@@ -481,7 +481,7 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
             <div class="sim-view-head">
               <div>
                 <h2>Cost Analysis</h2>
-                <p class="sim-muted">Analyze spend and token efficiency across specs, issues, and agent runs.</p>
+                <p class="sim-muted">Analyze spend and token efficiency across specs and issues.</p>
               </div>
               <div class="sim-segmented">
                 <button type="button" class="sim-seg-btn" :class="{ active: costLens === 'overview' }" @click="costLens = 'overview'">Overview</button>

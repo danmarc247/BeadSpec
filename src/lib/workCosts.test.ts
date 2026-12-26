@@ -20,7 +20,7 @@ const agentRun = (change_name: string, cost_usd_estimate: number, input_tokens: 
   project_path: '/repo/harbor',
   change_name,
   mode: 'build',
-  driver: 'fake',
+  driver: 'claude',
   permission_mode: 'workspace_write',
   limits: { max_duration_secs: 900, max_cost_usd_estimate: 5, max_turns: 16 },
   status: 'completed',
@@ -68,6 +68,12 @@ describe('workCosts', () => {
     expect([...result.byIssue.keys()]).toEqual(['harbor-1'])
     expect(result.byChange.get('berths')?.costUsd).toBeCloseTo(0.4)
     expect(aggregateWorkCosts(runs.slice(1), [], [{ id: 'harbor-1', labels: [] }]).hasAny).toBe(false)
+  })
+
+  it('leaves out the invented usage of the test driver', () => {
+    const result = aggregateWorkCosts([], [{ ...agentRun('berths', 0.25, 8_000, 2_000), driver: 'fake' }], [])
+    expect(result.hasAny).toBe(false)
+    expect(result.byChange.size).toBe(0)
   })
 
   it('gives the cost of single issues without the issues of the project', () => {

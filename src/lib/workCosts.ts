@@ -172,6 +172,8 @@ export function aggregateWorkCosts(
     if (hasWorkCostData(cost)) total = mergeWorkCost(total, cost, 'gas-city')
   }
   for (const run of agentRuns) {
+    // The test driver makes up its usage. Nobody paid for it.
+    if (run.driver === 'fake') continue
     const cost = fromAgentRun(run)
     if (!hasWorkCostData(cost)) continue
     total = mergeWorkCost(total, cost, 'agent-runs')

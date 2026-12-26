@@ -1,6 +1,6 @@
 # Cost Analysis & Spend Control
 
-The **Costs** view tracks token usage and USD spend across OpenSpec plans, Beads issues, Gas City agent runs, and optional local coding-agent token logs — helping you see where money went before it turns into a surprise bill.
+The **Costs** view tracks token usage and USD spend across OpenSpec plans, Beads issues, Gas City runs, and optional local coding-agent token logs — helping you see where money went before it turns into a surprise bill.
 
 ![Cost Analysis view showing spend, cache efficiency, pricey stalled specs, and quick wins](../../public/screenshots/costs.webp)
 
@@ -25,11 +25,10 @@ Inside **Gas City → Overview → Usage**, click **Set cap** to set a daily USD
 
 ## Where cost data comes from
 
-BeadSpec+ combines up to three sources, all kept strictly on your machine:
+BeadSpec+ combines up to two sources, both kept strictly on your machine:
 
 1. **Gas City runs** (`gc costs`) — recorded automatically when Gas City is enabled for the project. A city reports the runs of all its projects. Only runs of issues in this project are counted here. **Today, whole city** is the one figure that covers the other projects too.
-2. **BeadSpec+ agent runs** — recorded for Explore, Draft, and Build sessions started inside BeadSpec+.
-3. **Local coding-agent token logs** (optional, **off by default**) — when you switch on **Local logs: On** in the Costs view (or **Settings → Coding agents → Read local coding-agent token logs**), BeadSpec+ reads token counters and model names locally from:
+2. **Local coding-agent token logs** (optional, **off by default**) — when you switch on **Local logs: On** in the Costs view (or **Settings → Coding agents → Read local coding-agent token logs**), BeadSpec+ reads token counters and model names locally from:
    - `~/.claude/projects/**/*.jsonl` (Claude Code)
    - `~/.codex/sessions/**/*.jsonl` (Codex)
    - `~/.local/share/opencode/**/*.json*` (OpenCode)
@@ -37,6 +36,7 @@ BeadSpec+ combines up to three sources, all kept strictly on your machine:
 ::: info Privacy and pricing
 - Local log reading is strictly read-only, runs locally with zero network calls or child processes, and **never reads, returns, or stores prompt text or secrets**.
 - Token counts are priced using a bundled static model pricing table (Claude, GPT, o3/o4, Gemini). Unknown models are reported at `$0.00` and counted as unpriced rather than estimated.
+- Runs of the test driver in **Explore & Build** are not counted, because their usage is made up.
 - Scan bounds are capped (up to 200 newest files, 8 MiB per file) so large home directories stay fast.
 :::
 
