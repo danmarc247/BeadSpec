@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
-# Build and test a published Linux archive. Only the release workflow pushes the image.
+# Test either the local Linux build or a verified release archive.
 set -euo pipefail
-version=${1:?Usage: container/build.sh X.Y.Z}
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
+version=${1:?Usage: container/build.sh X.Y.Z | --candidate}
+candidate=
 root=$(cd "$(dirname "$0")" && pwd)
+if [[ $version == --candidate ]]; then
+  candidate="$root/../src-tauri/target/debug/beadspec-server"
+  version=$("$candidate" --version)
+  version=${version#beadspec-server }
+fi
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
 work=$(mktemp -d)
 name="beadspec-smoke-$$"
 image="beadspec-server:$version"
+if [[ -n $candidate ]]; then image="beadspec-server:candidate-$$"; fi
 cleanup() {
   if [[ -n ${cid:-} ]]; then docker rm -f "$cid" >/dev/null || true; fi
+  if [[ -n $candidate ]]; then docker image rm "$image" >/dev/null || true; fi
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -19,20 +27,30 @@ download() {
   curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$2" "$1"
 }
 
-archive=beadspec-server_${version}_linux_x86_64.tar.gz
-url="https://github.com/danmarc247/BeadSpecPlus/releases/download/v$version/$archive"
-download "$url" "$archive"
-download "$url.sha256" checksum
-read -r digest file < checksum
-[[ $file == "$archive" && $digest =~ ^[0-9a-f]{64}$ ]]
-printf '%s  %s\n' "$digest" "$archive" | sha256sum --check
-tar -xzf "$archive" -C files --strip-components=1 --no-same-owner
+if [[ -n $candidate ]]; then
+  strip -o files/beadspec-server "$candidate"
+  cp -R "$root/../dist" files/dist
+else
+  archive=beadspec-server_${version}_linux_x86_64.tar.gz
+  url="https://github.com/danmarc247/BeadSpecPlus/releases/download/v$version/$archive"
+  download "$url" "$archive"
+  download "$url.sha256" checksum
+  read -r digest file < checksum
+  [[ $file == "$archive" && $digest =~ ^[0-9a-f]{64}$ ]]
+  printf '%s  %s\n' "$digest" "$archive" | sha256sum --check
+  tar -xzf "$archive" -C files --strip-components=1 --no-same-owner
+fi
 test -s files/dist/index.html
 
 # Keep in step with the Linux pin in scripts/test-data/install-tools.ts.
 download https://github.com/gastownhall/beads/releases/download/v1.4.2/beads_1.4.2_linux_amd64.tar.gz bd.tar.gz
 echo '14b7d8edd3c45a1799f45bdfdfcf1a57dd85a83ec05432d9bcc8f4eb434d676b  bd.tar.gz' | sha256sum --check
 tar -xzf bd.tar.gz -C files bd LICENSE
+
+# Exercise editor persistence with the same verified bd that ships in the image.
+if [[ -n $candidate ]]; then
+  (cd "$root/.." && PATH="$work/files:$PATH" node scripts/test-data/web-editor.ts "$candidate")
+fi
 
 docker build --platform linux/amd64 --tag "$image" --file "$root/Dockerfile" \
   --label "org.opencontainers.image.source=https://github.com/danmarc247/BeadSpecPlus" \

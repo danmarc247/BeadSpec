@@ -114,6 +114,23 @@ jobs:
         run: bash scripts/check-headless-network.sh
         timeout-minutes: 2
 
+      - uses: oven-sh/setup-bun@v2
+        if: matrix.os == 'ubuntu-22.04'
+
+      - uses: actions/setup-node@v7
+        if: matrix.os == 'ubuntu-22.04'
+        with:
+          node-version-file: .node-version
+
+      - name: Exercise the candidate server and browser bundle in the Linux container
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          bun install --frozen-lockfile
+          bun run build:web
+          bunx playwright install --with-deps --only-shell chromium
+          bash container/build.sh --candidate
+        timeout-minutes: 10
+
       - name: Check generated bindings are committed
         if: matrix.os == 'ubuntu-22.04'
         run: git diff --exit-code src/bindings.ts
