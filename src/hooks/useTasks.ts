@@ -4,6 +4,8 @@ import { commands, unwrap } from '../ipc'
 import type { ReadyIssue, Task } from '../bindings'
 import { useAppStateValue } from '../contexts/HashStateContext'
 import { useSettings } from '../contexts/SettingsContext'
+import type { ActiveFilters } from '../lib/filterParser'
+import { oncePer } from '../lib/oncePer'
 import { listState, sharedTaskView } from '../lib/taskView'
 import { useBoard } from '../stores/board'
 import { useChangedOnly } from '../stores/changedOnly'
@@ -14,6 +16,12 @@ import { useUnseenIssues } from './useUnseen'
 const NO_TASKS: Task[] = []
 const NO_READY: ReadyIssue[] = []
 const NONE: ReadonlySet<string> = new Set()
+const NO_FILTERS: ActiveFilters = {}
+
+// Shared, because `sharedTaskView` compares its input by identity.
+const tasksOf = oncePer((ready: ReadyIssue[]) => ready.map(({ task }) => task))
+const withoutGitFilters = oncePer((filters: ActiveFilters): ActiveFilters =>
+  Object.fromEntries(Object.entries(filters).filter(([key]) => !isGitContextKey(key))))
 
 function useTasksQuery() {
   const project = useActiveProject()
@@ -89,14 +97,11 @@ export function useTaskView() {
   const actor = mode === 'focus' ? settings.actor : undefined
 
   // Filters on branch, worktree and repo wait, unseen, until Git details are shown again.
-  const filters = useMemo(
-    () => gitViews ? storedFilters ?? {} : Object.fromEntries(Object.entries(storedFilters ?? {}).filter(([key]) => !isGitContextKey(key))),
-    [gitViews, storedFilters],
-  )
+  const filters = gitViews ? storedFilters ?? NO_FILTERS : withoutGitFilters(storedFilters ?? NO_FILTERS)
 
   const view = useMemo(() => sharedTaskView({
     tasks: allTasks,
-    ready: isReady ? readyIssues.map(r => r.task) : undefined,
+    ready: isReady ? tasksOf(readyIssues) : undefined,
     actor,
     filters,
     scopeLabels: workspace ? [workspace.label_worktree, workspace.label_repo] : [],

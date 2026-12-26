@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import {
-  countsExcludingDim,
+  countsPerDim,
   type ActiveFilters,
   type detectDimensionGroups,
   type FilterDimension,
@@ -30,11 +30,15 @@ export function FiltersPopover({
   allTasks: Task[]
   onToggle: (dim: string, value: string) => void
 }) {
+  const countsByDim = useMemo(
+    () => countsPerDim(allTasks, activeFilters, groups.flatMap(group => group.dimensions.map(dim => dim.key))),
+    [groups, activeFilters, allTasks],
+  )
   return (
     <div className="py-2 min-w-64 max-w-80 max-h-[70vh] overflow-y-auto">
       {groups.map((group, gi) => {
         const enriched = group.dimensions.map(dim => {
-          const counts = countsExcludingDim(allTasks, activeFilters, dim.key)
+          const counts = countsByDim.get(dim.key) ?? {}
           const active = Array.isArray(activeFilters[dim.key]) ? (activeFilters[dim.key] as string[]) : []
           return { dim, counts, active }
         }).sort((a, b) => dimSortKey(a.dim, a.active, a.counts) - dimSortKey(b.dim, b.active, b.counts))

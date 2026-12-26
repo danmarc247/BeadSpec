@@ -12,6 +12,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - The result of a Dolt pull or push stays with its project when you switch to another one
 - When many issues change at once, the lists follow within about a second instead of standing still until it is over
 - **Live** loads the issue list only when an issue changed, which saves work in large projects
+- Large projects need less work for the filters, the views next to the issue list and the suggestions of an empty pane
 - **Expand sidebar** works in windows between 800 and 1023 pixels wide, and no longer changes the sidebar of wide windows
 
 ## [0.6.1] - 2026-12-26

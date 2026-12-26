@@ -5,6 +5,7 @@ import { useToast } from '../components/ui/useToast'
 import { useFeatureFlag } from '../contexts/SettingsContext'
 import { commands, unwrap } from '../ipc'
 import { errorMessage } from '../lib/errorMessage'
+import { oncePer } from '../lib/oncePer'
 import { addIssueNews, addPlanNews, type IssueNews, type PlanNews } from '../lib/unseen'
 import { useActiveProject, useHasBeads } from './useProject'
 
@@ -19,6 +20,8 @@ const plansKey = (project: string | null) => ['unseen-plans', project]
 
 const NO_ISSUES: ReadonlyMap<string, UnseenIssue> = new Map()
 const NO_PLANS: ReadonlyMap<string, UnseenPlan> = new Map()
+
+const issuesById = oncePer((issues: UnseenIssue[]): ReadonlyMap<string, UnseenIssue> => new Map(issues.map(issue => [issue.id, issue])))
 
 function useUnseenIssuesQuery() {
   const project = useActiveProject()
@@ -35,8 +38,7 @@ function useUnseenIssuesQuery() {
 export function useUnseenIssues() {
   const { data } = useUnseenIssuesQuery()
   const issues = data?.issues
-  const byId = useMemo(() => (issues?.length ? new Map(issues.map(issue => [issue.id, issue])) : NO_ISSUES), [issues])
-  return { byId, isKnown: data !== undefined }
+  return { byId: issues?.length ? issuesById(issues) : NO_ISSUES, isKnown: data !== undefined }
 }
 
 /** What was finished, started and added since the last visit. Null during the first one. */

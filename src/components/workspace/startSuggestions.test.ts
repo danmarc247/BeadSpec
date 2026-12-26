@@ -37,4 +37,13 @@ describe('suggestions for an empty pane', () => {
     const tasks = [task('done', { status: 'closed', labels: ['human'] }), task('system', { is_system: true, labels: ['human'] }), task('waiting')]
     expect(pick(tasks, [])).toEqual([])
   })
+
+  it('goes through the issues once, however many questions there are', () => {
+    let reads = 0
+    const tasks = Array.from({ length: 200 }, (_, i) => Object.defineProperty(task(`t${i}`, { status: i === 150 ? 'open' : 'closed', labels: ['human'] }), 'id', { get: () => { reads++; return `t${i}` } }))
+    const questions = Array.from({ length: 100 }, (_, i) => `t${i + 100}`)
+    const [first] = suggest(tasks, [], 'me', questions)
+    expect(first).toMatchObject({ reason: 'decision', task: tasks[150] })
+    expect(reads).toBeLessThan(500)
+  })
 })

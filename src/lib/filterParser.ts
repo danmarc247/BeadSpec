@@ -379,6 +379,15 @@ export function countsExcludingDim(
   return computeDimensionCounts(applyFilters(tasks, rest), dim)
 }
 
+/** `countsExcludingDim` for several dimensions. Those without a filter of their own share one filtered list. */
+export function countsPerDim(tasks: Filterable[], activeFilters: ActiveFilters, dims: readonly string[]): Map<string, Record<string, number>> {
+  const matching = applyFilters(tasks, activeFilters)
+  return new Map(dims.map(dim => [
+    dim,
+    activeFilters[dim]?.length ? countsExcludingDim(tasks, activeFilters, dim) : computeDimensionCounts(matching, dim),
+  ]))
+}
+
 export interface CoreFacetCounts {
   status: Record<string, number>
   priority: Record<string, number>
