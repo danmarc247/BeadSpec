@@ -4,8 +4,8 @@
 - [x] 1.3 Exercise creation and updates against the real Linux service.
 
 ## 2. Scale and operations
-- [ ] 2.1 Optimize embedded reads and rerun the real scale benchmark.
+- [x] 2.1 Optimize embedded reads and rerun the real scale benchmark.
 - [x] 2.2 Verify upgrades, preserve unrelated files and test competing installs.
 - [ ] 2.3 Require meaningful network probes and check the container against candidate code.
-- [ ] 2.4 Refresh documentation, screenshots and run the quality gates.
-- [ ] 2.5 Verify scoped Git, Gas City and saved cost summaries and install the candidate on AILAB.
+- [x] 2.4 Refresh documentation, screenshots and run the quality gates.
+- [x] 2.5 Verify scoped Git, Gas City and saved cost summaries and install the candidate on AILAB.
