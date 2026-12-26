@@ -32,7 +32,50 @@ const openMapping = async (page: Page) => {
   await expect(page.getByRole('complementary', { name: 'Details' }).getByRole('button', { name: 'Open bead' })).toBeVisible()
 }
 
+const PHONE = { width: 390, height: 844 }
+/** The Web View has no Gas City. */
+const ON_PHONE: DemoQuery = { gascity: 'none' }
+
 const SHOTS: Shot[] = [
+  {
+    name: 'mobile-needs-you', viewport: PHONE, query: ON_PHONE,
+    prepare: async page => {
+      await openView(page, 'Needs you')
+      await expect(page.getByRole('button', { name: /Decide the retention period/ })).toBeVisible()
+    },
+  },
+  {
+    name: 'mobile-progress', viewport: PHONE, query: ON_PHONE,
+    prepare: async page => {
+      await openView(page, 'Progress')
+      await expect(page.getByRole('region', { name: 'Working on now' })).toBeAttached()
+    },
+  },
+  { name: 'mobile-work', viewport: PHONE, query: ON_PHONE, prepare: page => expect(page.getByText(ISSUE.title).first()).toBeVisible() },
+  {
+    name: 'board',
+    prepare: async page => {
+      await openView(page, 'Board')
+      await expect(page.getByText(ISSUE.title).first()).toBeVisible()
+    },
+  },
+  {
+    name: 'costs',
+    prepare: async page => {
+      await openView(page, 'Costs')
+      await expect(page.getByRole('heading', { name: /cost/i }).first()).toBeVisible()
+    },
+  },
+  {
+    name: 'environments-web',
+    query: { environments: 'on' },
+    prepare: async page => {
+      await page.getByRole('button', { name: 'Settings', exact: true }).click()
+      const settings = page.getByRole('dialog')
+      await settings.getByRole('button', { name: 'Environments & Web View', exact: true }).click()
+      await settings.getByRole('switch', { name: /Web View/ }).click()
+    },
+  },
   { name: 'task-list', prepare: page => expect(issueRow(page, ISSUE.title)).toBeVisible() },
   {
     name: 'start-here',
