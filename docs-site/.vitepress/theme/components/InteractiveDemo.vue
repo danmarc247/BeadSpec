@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { withBase } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 import {
   DEMO_AGENTS,
   DEMO_ENVIRONMENTS,
@@ -12,6 +12,7 @@ import {
   type WorkSubMode,
 } from '../demoData'
 
+const { isDark } = useData()
 const activeView = ref<DemoViewId>('progress')
 const workMode = ref<WorkSubMode>('all')
 const search = ref('')
@@ -144,15 +145,21 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
 <template>
   <div class="sim-page">
     <div class="sim-banner">
-      <div>
-        <strong>Interactive Simulation · Harbor Sample Project</strong>
-        <span class="sim-muted"> — Fixed demo data running statically in your browser. Click around freely or follow the guided tour.</span>
+      <div class="sim-banner-left">
+        <a class="sim-back-link" :href="withBase('/')">← BeadSpec+</a>
+        <span class="sim-divider" aria-hidden="true">|</span>
+        <strong>Conceptual Simulation</strong>
+        <span class="sim-muted"> — Lightweight browser walkthrough with fixed sample data (simplified from the native desktop app).</span>
       </div>
       <div class="sim-banner-actions">
+        <button type="button" class="sim-btn sim-btn-ghost" @click="isDark = !isDark">
+          {{ isDark ? 'Light mode' : 'OLED Black' }}
+        </button>
         <button type="button" class="sim-btn sim-btn-ghost" @click="restartTour">
           {{ tourOpen ? 'Restart tour' : 'Start guided tour' }}
         </button>
-        <a class="sim-btn sim-btn-brand" :href="withBase('/guide/installation')">Install / Build v0.6.0 →</a>
+        <a class="sim-btn sim-btn-ghost" :href="withBase('/fit-check')">Do I need this?</a>
+        <a class="sim-btn sim-btn-brand" :href="withBase('/guide/installation')">Install / Build</a>
       </div>
     </div>
 
@@ -605,9 +612,33 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
 
 <style scoped>
 .sim-page {
-  max-width: 1240px;
+  min-height: 100vh;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: 20px 20px 48px;
+  padding: 14px 16px 28px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sim-banner-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sim-back-link {
+  font-weight: 600;
+  color: var(--vp-c-brand-1);
+  text-decoration: none;
+}
+
+.sim-back-link:hover {
+  text-decoration: underline;
+}
+
+.sim-divider {
+  color: var(--vp-c-border);
 }
 
 .sim-banner {
@@ -616,8 +647,8 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
-  padding: 12px 16px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
   border-radius: 12px;
   border: 1px solid var(--bs-card-border);
   background: var(--bs-card-bg);

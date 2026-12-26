@@ -19,7 +19,8 @@ export default defineConfig({
     siteTitle: 'BeadSpec+',
 
     nav: [
-      { text: 'Try Simulation', link: '/demo' },
+      { text: 'Try the Simulation', link: '/demo' },
+      { text: 'Do I Need This?', link: '/fit-check' },
       { text: 'Software Factories', link: '/guide/software-factories' },
       { text: 'Install & Build', link: '/guide/installation' },
       { text: 'Features', link: '/guide/features/views' },

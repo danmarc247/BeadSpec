@@ -10,14 +10,14 @@ hero:
     alt: BeadSpec+ Progress dashboard showing active items, plan completion, and cost summary
   actions:
     - theme: brand
-      text: Try it with simulation data!
+      text: Try the simulation
       link: /demo
+    - theme: alt
+      text: Do I need a software factory?
+      link: /fit-check
     - theme: alt
       text: Download & Build v0.6.0
       link: /guide/installation
-    - theme: alt
-      text: Why a Software Factory?
-      link: /guide/software-factories
 
 features:
   - icon: 🏭
@@ -43,6 +43,10 @@ features:
 <script setup>
 import { withBase } from 'vitepress'
 </script>
+
+<section class="bs-section" id="do-i-need-a-software-factory">
+  <FactoryFitQuiz />
+</section>
 
 <section class="bs-section">
   <div class="bs-section-head">
