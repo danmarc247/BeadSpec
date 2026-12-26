@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
 import type { NeedsYouItem } from '../../bindings'
-import * as transport from '../../lib/ipcTransport'
 import { PROJECT, closeApp, find, renderApp, text, type Handlers } from '../../test/app'
 
-vi.mock('../../lib/ipcTransport', { spy: true })
 afterEach(async () => {
   await closeApp()
-  vi.mocked(transport.isWebCompanionBrowser).mockReset()
+  vi.restoreAllMocks()
 })
 
 const issue = (id: string, fields: Partial<NeedsYouItem>): NeedsYouItem => ({
@@ -38,8 +36,7 @@ it.each([['quiet', []], ['finished', ['Leave it for now']]] as const)('keeps onl
 })
 
 it('asks only for what the browser can read, and says what is left out', async () => {
-  vi.mocked(transport.isWebCompanionBrowser).mockReturnValue(true)
-  const app = await renderApp({ hash: { view: 'needs-you' }, handlers: listing(issue('h-1', {})) })
+  const app = await renderApp({ browser: true, hash: { view: 'needs-you' }, handlers: listing(issue('h-1', {})) })
   expect(find('article h2', 'Title of h-1')).toBeTruthy()
   expect(app.calls.filter(call => call.command === 'bd_orphans' || call.command === 'get_city_needs')).toEqual([])
   expect(text()).not.toContain('could not be loaded')

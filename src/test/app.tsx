@@ -19,6 +19,8 @@ export type Handlers = Record<string, Handler>
 export interface AppOptions {
   /** Replies per command, in place of the default ones. Throw a string to fail like Rust does. */
   handlers?: Handlers
+  /** Use the same command fixtures for a browser session. */
+  browser?: boolean
   hash?: object
   project?: string | null
   tasks?: Task[]
@@ -176,13 +178,21 @@ export async function renderApp(options: AppOptions = {}) {
   }
 
   mockWindows('main')
-  mockIPC((command, payload) => {
+  const dispatch = (command: string, payload: unknown) => {
     const args = (payload ?? {}) as Record<string, unknown>
     calls.push({ command, args })
     const handler = options.handlers?.[command] ?? defaults[command]
     if (handler) return handler(args)
     throw `${command} is not available in this test`
-  }, { shouldMockEvents: true })
+  }
+  mockIPC(dispatch, { shouldMockEvents: true })
+  if (options.browser) {
+    const transport = await import('../lib/ipcTransport')
+    vi.spyOn(transport, 'isWebCompanionBrowser').mockReturnValue(true)
+    vi.spyOn(transport, 'invokeWeb').mockImplementation(async <T,>(command: string, args?: Record<string, unknown>) => {
+      return await dispatch(command, args) as T
+    })
+  }
 
   const { default: App } = await import('../App')
   // In the app these arrive one by one after the start.

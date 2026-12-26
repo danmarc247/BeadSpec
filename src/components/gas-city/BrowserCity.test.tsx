@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { setWebCompanionToken, clearWebCompanionToken } from '../../lib/ipcTransport'
 import { useProjectStore } from '../../hooks/useProject'
 import { cleanupApps, renderApp, settle } from '../../test/renderApp'
 import { BrowserCity } from './BrowserCity'
 
+beforeEach(() => setWebCompanionToken('reader'))
 afterEach(async () => {
+  clearWebCompanionToken()
   await cleanupApps()
   vi.unstubAllGlobals()
 })

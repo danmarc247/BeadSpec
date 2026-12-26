@@ -1,16 +1,24 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from 'vitest'
-import { closeApp, press, renderApp, settle } from './app'
+import { act } from 'react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { closeApp, renderApp, settle } from './app'
 
 afterEach(closeApp)
 
 it('keeps the delayed save of one app out of the next one', async () => {
   const first = await renderApp()
-  await press({ key: 'j', code: 'KeyJ' })
-  await press({ key: 'ArrowDown', code: 'ArrowDown' })
-  expect(first.activeTab()).not.toBeNull()
-  expect(first.stored.workspace).toBeUndefined()
-  await closeApp()
+  const { useWorkspaceStore } = await import('../stores/workspace')
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    await act(async () => { useWorkspaceStore.getState().openPreview('h-1') })
+    expect(first.activeTab()).not.toBeNull()
+    expect(first.stored.workspace).toBeUndefined()
+    await closeApp()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(first.stored.workspace).toBeUndefined()
+  } finally {
+    vi.useRealTimers()
+  }
 
   const second = await renderApp()
   await settle(50)
