@@ -80,7 +80,7 @@ export function MobileNavBar() {
             <span className="relative">
               <Icon name={VIEW_ICON[view.id]} size="sm" />
               {badge > 0 && (
-                <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-(--color-warning-fg) px-1 text-center text-2xs font-semibold leading-4 text-(--color-bg) tabular-nums">
+                <span className="absolute -top-1.5 left-3 min-w-4 rounded-full bg-(--color-warning-fg) px-1 text-center text-2xs font-semibold leading-4 text-(--color-bg) tabular-nums">
                   {badge > 99 ? '99+' : badge}
                 </span>
               )}

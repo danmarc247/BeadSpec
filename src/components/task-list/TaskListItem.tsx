@@ -3,7 +3,7 @@ import type { Task } from '../../bindings'
 import type { WorkerProvenance } from '../../lib/worker-findings'
 import { parsePausedNote } from '../../lib/parsePausedNote'
 import { LABEL_CHIP_CLASS, resolveStatus } from '../../lib/palettes'
-import { formatWorkCostBadge, formatWorkCostDetail, type WorkCost } from '../../lib/workCosts'
+import { formatWorkCostDetail, formatWorkCostShort, type WorkCost } from '../../lib/workCosts'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import { issueNewsParts, issueNewsSentence, type IssueNews } from '../../lib/unseen'
 import { NewsMark } from '../unseen/News'
@@ -116,7 +116,8 @@ export const TaskListItem = memo(function TaskListItem({ task, provenance, cost,
             {task.title}
           </span>
         </div>
-        <div className="mt-1 flex items-center gap-1 pl-(--space-page-x)">
+        {/* One line high: what does not fit wraps out of sight as a whole, instead of being cut off. */}
+        <div data-row-facts className="mt-1 flex h-4.5 flex-wrap content-start items-center gap-x-1 gap-y-2 overflow-hidden pl-(--space-page-x)">
           <span className="flex-shrink-0 text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
           {systemType && (
             <span
@@ -129,6 +130,14 @@ export const TaskListItem = memo(function TaskListItem({ task, provenance, cost,
           )}
           {newsMark}
           <DueNote status={task.status} dueAt={task.due_at} className="text-2xs" />
+          {cost && (
+            <span
+              title={formatWorkCostDetail(cost)}
+              className="flex-shrink-0 rounded-sm border border-(--color-border) bg-(--color-surface-hi) px-1 py-0 font-mono text-2xs leading-4 text-(--color-fg-muted) tabular-nums"
+            >
+              {formatWorkCostShort(cost)}
+            </span>
+          )}
           {provenance && (
             <span
               className={`text-2xs px-1 py-0 rounded-sm font-mono leading-4 max-w-24 truncate ${labelChipClass(`worker:${provenance.worker}`)}`}
@@ -147,16 +156,8 @@ export const TaskListItem = memo(function TaskListItem({ task, provenance, cost,
               {formatLabel(l)}
             </span>
           ))}
-          {filteredLabels.length > 2 && (
-            <span className="text-2xs text-(--color-fg-subtle)">+{filteredLabels.length - 2}</span>
-          )}
-          {cost && (
-            <span
-              title={formatWorkCostDetail(cost)}
-              className="flex-shrink-0 rounded-sm border border-(--color-border) bg-(--color-surface-hi) px-1 py-0 font-mono text-2xs leading-4 text-(--color-fg-muted) tabular-nums"
-            >
-              {formatWorkCostBadge(cost)}
-            </span>
+          {filteredLabels.length > visibleLabels.length && (
+            <span className="text-2xs text-(--color-fg-subtle)">+{filteredLabels.length - visibleLabels.length}</span>
           )}
         </div>
       </div>

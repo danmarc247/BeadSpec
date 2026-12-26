@@ -38,6 +38,8 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - The **Web View** opens in a browser again. It shows when the connection is lost, connects again by itself and then loads the current data
 - The Web View now says that it only shows projects: buttons for changes are disabled there, and views without data say so instead of showing an error or an empty page
 - **Needs you** no longer offers a comment box, choices and buttons that a View only project refuses, and the Web View no longer reports errors there for commits and Gas City, which it cannot read
+- Rows of the issue list show whole labels only. In a narrow list, the cost no longer covers the priority
+- On a phone, the number of items no longer covers the icon of **Needs you**
 - Stopping the Web View ends all open connections. Commands that fail there now report the error
 - `beadspec --server` no longer serves a `dist` folder it finds in the current directory; use `--dist`. `--idle-timeout` counts from the last use instead of from the start
 - The session token of the Web View always comes from the random source of the system, also on Windows

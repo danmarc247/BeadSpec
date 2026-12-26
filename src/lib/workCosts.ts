@@ -211,6 +211,11 @@ export function formatTokensShort(tokens: number): string {
   return `${compact(tokens)} tok`
 }
 
+/** The most telling part of the badge, where there is little room. */
+export function formatWorkCostShort(cost: WorkCost): string {
+  return formatWorkCostBadge(cost).split(' · ')[0]
+}
+
 export function formatWorkCostBadge(cost: WorkCost): string {
   const tokens = totalTokens(cost)
   const parts: string[] = []

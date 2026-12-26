@@ -46,7 +46,7 @@ describe('tool updates', () => {
   it('forgets a new version of BeadSpec+ after it was installed', () => {
     const store = createToolUpdatesStore(memory())
     store.getState().recordRelease(buildDemoAppRelease('now'))
-    expect(store.getState().app?.version).toBe('0.6.0')
+    expect(store.getState().app?.version).toBe('0.6.1')
     store.getState().recordRelease({ ...buildDemoAppRelease('now'), update_available: false })
     expect(store.getState().app).toBeNull()
   })

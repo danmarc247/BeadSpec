@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentRunSummary, CityUsage, LocalAgentCost, RunCost, Task } from '../bindings'
-import { aggregateWorkCosts, issueCosts, formatWorkCostBadge, formatWorkCostDetail, totalTokens } from './workCosts'
+import { aggregateWorkCosts, issueCosts, formatWorkCostBadge, formatWorkCostDetail, formatWorkCostShort, totalTokens } from './workCosts'
 
 const runCost = (run_id: string, cost_usd: number, input_tokens: number, output_tokens: number, cache_tokens = 0): RunCost => ({
   run_id,
@@ -112,6 +112,8 @@ describe('workCosts', () => {
     }
     expect(formatWorkCostBadge(cost)).toContain('$0.42')
     expect(formatWorkCostBadge(cost)).toContain('15K tok')
+    expect(formatWorkCostShort(cost)).toBe('$0.42')
+    expect(formatWorkCostShort({ ...cost, costUsd: 0 })).toBe('15K tok')
     expect(formatWorkCostDetail(cost)).toContain('+1 unpriced')
     expect(formatWorkCostDetail(cost)).toContain('5K cache')
   })
