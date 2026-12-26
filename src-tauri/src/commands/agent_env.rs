@@ -5,7 +5,11 @@ use tauri_plugin_opener::OpenerExt;
 use crate::agent_env::find::{find_agent_apps as find, AgentAppsReport, LocalPlaces};
 use crate::agent_env::open::{make_worktree, open_folder, plan, AgentAppRequest, Step};
 use crate::agent_env::AgentApp;
+use crate::db::pool::ProjectRegistry;
+use crate::permissions::require_write_in_project;
+use crate::settings::AppSettings;
 use crate::traceability::Workspace;
+use std::sync::{Arc, Mutex};
 
 /// Which of `apps` are on this computer and where the project lives. Starts none of them.
 #[tauri::command]
@@ -29,7 +33,12 @@ pub async fn open_in_agent_app(
     app_handle: tauri::AppHandle,
     agent_app: AgentApp,
     request: AgentAppRequest,
+    settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
+    registry: tauri::State<'_, Arc<ProjectRegistry>>,
 ) -> Result<(), String> {
+    if let AgentAppRequest::Worktree { path, .. } = &request {
+        require_write_in_project(&settings, &registry, path).await?;
+    }
     match plan(agent_app, &request)? {
         Step::Link(link) => app_handle
             .opener()

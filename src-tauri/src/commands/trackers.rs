@@ -168,8 +168,9 @@ pub async fn run_tracker_sync(
     kind: TrackerKind,
     direction: TrackerSyncDirection,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
+    registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<TrackerSyncResult, String> {
-    crate::permissions::require_write_state(&settings, &project_path)?;
+    crate::permissions::require_write_in_project(&settings, &registry, &project_path).await?;
     let bd_override = settings
         .lock()
         .unwrap_or_else(|err| err.into_inner())

@@ -3,8 +3,10 @@ use crate::gascity::dispatch::IssueRoute;
 use crate::gascity::formulas::{CityFormulaPreview, CityFormulaSelection, CityFormulas};
 use crate::gascity::model::{CityRuns, SendResult};
 use crate::gascity::GasCity;
+use crate::permissions::{require_write_in_project, require_write_state};
+use crate::settings::AppSettings;
 use chrono::Utc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 
 #[tauri::command]
@@ -18,6 +20,7 @@ pub async fn list_city_formulas(
 
 /// Attach a workflow to an existing issue, with the same checks as direct dispatch.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn send_city_formula(
     project_path: String,
     city_path: String,
@@ -26,7 +29,9 @@ pub async fn send_city_formula(
     formula: CityFormulaSelection,
     gas: State<'_, Arc<GasCity>>,
     registry: State<'_, Arc<ProjectRegistry>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<SendResult, String> {
+    require_write_in_project(&settings, &registry, &project_path).await?;
     let source = registry.get(&project_path).await?;
     let snapshot = source.check_for_changes().await?;
     gas.route_issue(
@@ -59,7 +64,9 @@ pub async fn save_city_formula(
     original: Option<String>,
     source: String,
     gas: State<'_, Arc<GasCity>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<(), String> {
+    require_write_state(&settings, &city_path)?;
     gas.save_formula(&city_path, &name, original.as_deref(), source)
         .await
 }
@@ -79,7 +86,9 @@ pub async fn delete_city_formula(
     city_path: String,
     name: String,
     gas: State<'_, Arc<GasCity>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<(), String> {
+    require_write_state(&settings, &city_path)?;
     gas.delete_formula(&city_path, &name).await
 }
 
@@ -113,7 +122,9 @@ pub async fn start_city_loop(
     formula: CityFormulaSelection,
     options: Option<crate::gascity::operations::LoopOptions>,
     gas: State<'_, Arc<GasCity>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<(), String> {
+    require_write_state(&settings, &city_path)?;
     gas.start_loop(&city_path, &agent, rig.as_deref(), formula, options)
         .await
 }
@@ -125,7 +136,9 @@ pub async fn configure_city_provider(
     create: bool,
     settings: crate::gascity::operations::ProviderSettings,
     gas: State<'_, Arc<GasCity>>,
+    app_settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<(), String> {
+    require_write_state(&app_settings, &city_path)?;
     gas.configure_provider(&city_path, &name, create, settings)
         .await
 }

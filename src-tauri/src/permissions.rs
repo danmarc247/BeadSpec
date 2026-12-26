@@ -9,6 +9,7 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 
 use crate::bd::api::BeadsDataSource;
+use crate::db::pool::ProjectRegistry;
 use crate::settings::AppSettings;
 
 /// Calm explanation returned whenever a write command is refused in `view_only` mode.
@@ -137,6 +138,22 @@ pub fn require_write_for_source(
 ) -> Result<ProjectPermission, String> {
     let guard = settings.lock().unwrap_or_else(|err| err.into_inner());
     require_write_with_remote(&guard, &source.project_path, source.is_joined())
+}
+
+/// Guard for commands that write next to Beads. Also knows an open project that is joined to a
+/// shared Beads server.
+pub async fn require_write_in_project(
+    settings: &Mutex<AppSettings>,
+    registry: &ProjectRegistry,
+    project_path: &str,
+) -> Result<ProjectPermission, String> {
+    match registry.get(project_path).await {
+        Ok(source) => {
+            require_write_state(settings, project_path)?;
+            require_write_for_source(settings, &source)
+        }
+        Err(_) => require_write_state(settings, project_path),
+    }
 }
 
 #[cfg(test)]

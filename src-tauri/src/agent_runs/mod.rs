@@ -88,6 +88,10 @@ pub struct AgentRunManager {
     active: Arc<Mutex<HashMap<String, ActiveRun>>>,
 }
 
+fn not_active(run_id: &str) -> String {
+    format!("Agent run “{run_id}” is not currently active.")
+}
+
 impl AgentRunManager {
     pub fn new(app_data_dir: Option<PathBuf>) -> Self {
         let base = app_data_dir
@@ -300,6 +304,14 @@ impl AgentRunManager {
         Ok(initial_summary)
     }
 
+    /// The project in which an active run works.
+    pub fn project_of(&self, run_id: &str) -> Result<String, String> {
+        let active = self.active.lock().unwrap_or_else(|e| e.into_inner());
+        let handle = active.get(run_id).ok_or_else(|| not_active(run_id))?;
+        let summary = handle.summary.lock().unwrap_or_else(|e| e.into_inner());
+        Ok(summary.project_path.clone())
+    }
+
     /// Sends a user answer, tool approval/denial, or follow-up message to an active run.
     pub fn answer_run(
         &self,
@@ -307,9 +319,7 @@ impl AgentRunManager {
         answer: AgentRunAnswer,
     ) -> Result<AgentRunSummary, String> {
         let active = self.active.lock().unwrap_or_else(|e| e.into_inner());
-        let handle = active
-            .get(run_id)
-            .ok_or_else(|| format!("Agent run “{run_id}” is not currently active."))?;
+        let handle = active.get(run_id).ok_or_else(|| not_active(run_id))?;
 
         let msg = match answer {
             AgentRunAnswer::QuestionAnswer { request_id, answer } => {

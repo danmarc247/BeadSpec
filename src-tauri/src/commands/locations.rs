@@ -5,7 +5,9 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::db::pool::ProjectRegistry;
 use crate::locations::{self, EnvironmentLook, LocationProblem, ProjectLocation, WslDistributions};
+use crate::permissions::{is_remote_project, require_write_state};
 use crate::settings::{AppSettings, BinaryPaths};
 use crate::tools::beads_setup::{self, BeadsSetupPlan, BeadsSetupResult};
 
@@ -86,7 +88,12 @@ pub async fn run_beads_setup(
     address: String,
     confirmed_command: String,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
+    registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<BeadsSetupResult, String> {
+    // A remote folder that is being added is no project yet, so nobody could choose its permission.
+    if !is_remote_project(&address) || registry.is_open_without_beads(&address).await {
+        require_write_state(&settings, &address)?;
+    }
     let paths = binary_paths(&settings);
     beads_setup::run(&address, &confirmed_command, &paths).await
 }

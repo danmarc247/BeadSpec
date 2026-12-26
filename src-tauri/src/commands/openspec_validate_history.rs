@@ -1,4 +1,6 @@
 use crate::commands::external::{derive_workspace_context, WorkspaceContext};
+use crate::db::pool::ProjectRegistry;
+use crate::permissions::require_write_in_project;
 use crate::ruflo::{join_key, key_part, Ruflo};
 use crate::settings::AppSettings;
 use chrono::{TimeZone, Utc};
@@ -69,7 +71,9 @@ pub async fn record_openspec_validation(
     change_slug: String,
     result_json: String,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
+    registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<(), String> {
+    require_write_in_project(&settings, &registry, &project_path).await?;
     let parsed: ValidationResultShape = serde_json::from_str(&result_json)
         .map_err(|e| format!("invalid validation result JSON: {e}"))?;
     let ruflo = Ruflo::for_project(&project_path, &settings)?;

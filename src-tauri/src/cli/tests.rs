@@ -58,6 +58,7 @@ impl Setup {
             gitnexus: Some(self.program.clone()),
             ruflo: Some(self.program.clone()),
             cass: Some(self.program.clone()),
+            may_write: Ok(()),
         }
     }
     fn request(&self, program: CliProgram, command: &str, args: &[&str]) -> CliRequest {
@@ -423,6 +424,7 @@ async fn real_city_lists_and_runs_its_commands() {
         gitnexus: None,
         ruflo: None,
         cass: None,
+        may_write: Ok(()),
     };
     let of_packs = packs::list(&programs, &city).await.unwrap();
     let names: Vec<_> = of_packs.iter().map(|c| c.path.join(" ")).collect();
@@ -476,4 +478,33 @@ async fn real_city_lists_and_runs_its_commands() {
         terminal: false,
     };
     assert!(error(cli.preview(&programs, &wrong).await).contains("does not know"));
+}
+
+#[tokio::test]
+async fn a_view_only_project_can_be_read_but_not_changed() {
+    let setup = Setup::new();
+    let cli = Cli::default();
+    let mut programs = setup.programs();
+    programs.may_write = Err(crate::permissions::VIEW_ONLY_ERROR.into());
+
+    let read = setup.request(CliProgram::Openspec, "show", &["a"]);
+    let preview = cli.preview(&programs, &read).await.unwrap();
+    assert!(cli.run(&programs, &read, &preview.token).await.is_ok());
+
+    // It can still be looked at and copied.
+    let write = setup.request(CliProgram::Openspec, "archive", &["a"]);
+    let preview = cli.preview(&programs, &write).await.unwrap();
+    assert_ne!(preview.risk, CliRisk::Read);
+    for refused in [
+        cli.run(&programs, &write, &preview.token).await.map(drop),
+        cli.open_terminal(&programs, &write, &preview.token).await,
+    ] {
+        assert_eq!(error(refused), crate::permissions::VIEW_ONLY_ERROR);
+    }
+
+    // About the computer, not about the project.
+    let machine = setup.request(CliProgram::Gc, "logout", &[]);
+    let preview = cli.preview(&programs, &machine).await.unwrap();
+    assert_ne!(preview.risk, CliRisk::Read);
+    assert!(cli.run(&programs, &machine, &preview.token).await.is_ok());
 }

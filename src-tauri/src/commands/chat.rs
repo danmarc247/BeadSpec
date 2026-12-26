@@ -1,5 +1,8 @@
 //! Chat with agents from Slack and Discord. Tokens only go in; no command returns one.
 use crate::gascity::chat::{model::*, Chat};
+use crate::permissions::require_write_state;
+use crate::settings::AppSettings;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 
 /// Reads files and asks `gc` about its configuration. Starts and changes nothing.
@@ -28,7 +31,9 @@ pub async fn save_slack_values(
     app_token: String,
     workspace: String,
     chat: State<'_, Chat>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<CityChat, String> {
+    require_write_state(&settings, &city_path)?;
     chat.save_values(&city_path, &bot_token, &app_token, &workspace)
         .await
 }
@@ -37,7 +42,9 @@ pub async fn save_slack_values(
 pub async fn delete_slack_values(
     city_path: String,
     chat: State<'_, Chat>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<CityChat, String> {
+    require_write_state(&settings, &city_path)?;
     chat.delete_values(&city_path).await
 }
 
@@ -60,7 +67,9 @@ pub async fn run_chat_action(
     token: String,
     confirmed_command: String,
     chat: State<'_, Chat>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<ChatResult, String> {
+    require_write_state(&settings, &city_path)?;
     chat.perform(&city_path, &action, &token, &confirmed_command)
         .await
 }

@@ -3,7 +3,9 @@ use crate::gascity::external_chat::{
     ExternalChat, ExternalChatChange, ExternalConversation, ExternalGroupChange, ExternalMessage,
 };
 use crate::gascity::GasCity;
-use std::sync::Arc;
+use crate::permissions::require_write_state;
+use crate::settings::AppSettings;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 
 #[tauri::command]
@@ -31,7 +33,9 @@ pub async fn change_city_binding(
     city_path: String,
     change: ExternalChatChange,
     gas: State<'_, Arc<GasCity>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<(), String> {
+    require_write_state(&settings, &city_path)?;
     gas.change_binding(&city_path, &change).await
 }
 
@@ -40,6 +44,8 @@ pub async fn change_external_group(
     city_path: String,
     change: ExternalGroupChange,
     gas: State<'_, Arc<GasCity>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<(), String> {
+    require_write_state(&settings, &city_path)?;
     gas.change_external_group(&city_path, &change).await
 }

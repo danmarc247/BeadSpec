@@ -315,3 +315,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         crate::commands::editors::open_in_editor,
     ])
 }
+
+#[cfg(test)]
+#[path = "registry_permissions.rs"]
+mod permissions;

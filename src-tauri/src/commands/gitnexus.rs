@@ -10,6 +10,7 @@ use crate::gitnexus::index::GitnexusStatus;
 use crate::gitnexus::session::Gitnexus;
 use crate::gitnexus::symbols::{SymbolDetail, SymbolHit};
 use crate::gitnexus::GitnexusError;
+use crate::permissions::require_write_in_project;
 use crate::settings::AppSettings;
 use chrono::Utc;
 use std::sync::{Arc, Mutex};
@@ -42,7 +43,11 @@ pub async fn run_gitnexus_analyze(
     rebuild: bool,
     settings: Settings<'_>,
     app: AppHandle,
+    registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<GitnexusAnalyzeProgress, GitnexusError> {
+    require_write_in_project(&settings, &registry, &project_path)
+        .await
+        .map_err(GitnexusError::other)?;
     let run = AnalyzeRun::claim(&project_path, &configured_path(&settings), rebuild).await?;
     let started = report(&app, &project_path, GitnexusAnalyzeStage::Started, None);
     tauri::async_runtime::spawn(async move {

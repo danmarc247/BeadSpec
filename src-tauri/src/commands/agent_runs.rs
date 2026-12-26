@@ -1,12 +1,15 @@
 //! Tauri commands for BeadSpec+ agent runs.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
 
 use crate::agent_runs::protocol::{
     AgentRunAnswer, AgentRunLog, AgentRunSummary, StartAgentRunRequest, AGENT_RUN_EVENT,
 };
 use crate::agent_runs::{AgentRunManager, EventSink};
+use crate::db::pool::ProjectRegistry;
+use crate::permissions::require_write_in_project;
+use crate::settings::AppSettings;
 
 /// Lists active and persisted agent runs for a project (optionally filtered by change name).
 #[tauri::command]
@@ -29,7 +32,10 @@ pub async fn start_agent_run(
     request: StartAgentRunRequest,
     app: AppHandle,
     manager: State<'_, Arc<AgentRunManager>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
+    registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<AgentRunSummary, String> {
+    require_write_in_project(&settings, &registry, &request.project_path).await?;
     let sink: EventSink = Arc::new(move |envelope| {
         let _ = app.emit(AGENT_RUN_EVENT, envelope);
     });
@@ -42,7 +48,11 @@ pub async fn answer_agent_run(
     run_id: String,
     answer: AgentRunAnswer,
     manager: State<'_, Arc<AgentRunManager>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
+    registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<AgentRunSummary, String> {
+    let project = manager.project_of(&run_id)?;
+    require_write_in_project(&settings, &registry, &project).await?;
     manager.answer_run(&run_id, answer)
 }
 

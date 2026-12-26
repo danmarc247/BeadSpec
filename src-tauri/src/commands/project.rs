@@ -685,7 +685,9 @@ pub async fn enable_project_journal(
     app: AppHandle,
     registry: State<'_, Arc<ProjectRegistry>>,
     watcher_registry: State<'_, Arc<WatcherRegistry>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<ProjectBackendStatus, String> {
+    crate::permissions::require_write_in_project(&settings, &registry, &project_path).await?;
     let gate = watcher_registry.lifecycle_gate(&project_path);
     let _lifecycle = gate.lock().await;
     if registry.is_open_without_beads(&project_path).await {

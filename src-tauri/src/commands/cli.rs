@@ -1,13 +1,16 @@
 //! Every command of all supported CLI platforms (`gc`, `openspec`, `bd`, `gitnexus`, `ruflo`, `cass`). See [`crate::cli`].
 use crate::cli::catalogue::{catalogue, CliCatalogue, CliCommand, CliProgram, CliRequest};
 use crate::cli::{Cli, CliHelp, CliOutcome, CliPreview, Programs};
+use crate::db::pool::ProjectRegistry;
 use crate::gascity::GasCity;
+use crate::permissions::require_write_in_project;
 use crate::settings::AppSettings;
 use std::sync::{Arc, Mutex};
 use tauri::State;
 
 type Gas<'a> = State<'a, Arc<GasCity>>;
 type Settings<'a> = State<'a, Arc<Mutex<AppSettings>>>;
+type Registry<'a> = State<'a, Arc<ProjectRegistry>>;
 
 fn programs<'a>(gas: &'a GasCity, settings: &Mutex<AppSettings>) -> Programs<'a> {
     let paths = settings
@@ -16,6 +19,22 @@ fn programs<'a>(gas: &'a GasCity, settings: &Mutex<AppSettings>) -> Programs<'a>
         .binary_paths
         .clone();
     Programs::from_binary_paths(gas, paths)
+}
+
+/// The programs for a request that runs, and whether it may write where it runs.
+async fn programs_for<'a>(
+    request: &CliRequest,
+    gas: &'a GasCity,
+    settings: &Mutex<AppSettings>,
+    registry: &ProjectRegistry,
+) -> Programs<'a> {
+    let mut programs = programs(gas, settings);
+    if let Some(place) = request.city_path.as_ref().or(request.project_path.as_ref()) {
+        programs.may_write = require_write_in_project(settings, registry, place)
+            .await
+            .map(drop);
+    }
+    programs
 }
 
 /// Commands of a project work in the store that was chosen for it, like the rest of the app.
@@ -69,9 +88,11 @@ pub async fn run_cli_command(
     cli: State<'_, Cli>,
     gas: Gas<'_>,
     settings: Settings<'_>,
+    registry: Registry<'_>,
 ) -> Result<CliOutcome, String> {
     let request = in_chosen_store(request);
-    let outcome = cli.run(&programs(&gas, &settings), &request, &token).await;
+    let programs = programs_for(&request, &gas, &settings, &registry).await;
+    let outcome = cli.run(&programs, &request, &token).await;
     if matches!(request.program, CliProgram::Openspec) {
         crate::openspec_home::forget();
     }
@@ -86,10 +107,11 @@ pub async fn open_cli_in_terminal(
     cli: State<'_, Cli>,
     gas: Gas<'_>,
     settings: Settings<'_>,
+    registry: Registry<'_>,
 ) -> Result<(), String> {
     let request = in_chosen_store(request);
-    cli.open_terminal(&programs(&gas, &settings), &request, &token)
-        .await
+    let programs = programs_for(&request, &gas, &settings, &registry).await;
+    cli.open_terminal(&programs, &request, &token).await
 }
 
 /// Stops a running command. Returns false when it has already ended.

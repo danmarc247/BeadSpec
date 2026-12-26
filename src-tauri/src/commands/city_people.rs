@@ -1,11 +1,14 @@
 //! Tauri commands for the sessions, agents and providers of a city.
 use crate::gascity::model::*;
 use crate::gascity::GasCity;
+use crate::permissions::require_write_state;
+use crate::settings::AppSettings;
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 
 type Gas<'a> = State<'a, Arc<GasCity>>;
+type Settings<'a> = State<'a, Arc<Mutex<AppSettings>>>;
 
 /// Starts an agent, which works on the account of the user and can cost money.
 /// `None` when it is accepted, but does not run yet.
@@ -14,7 +17,9 @@ pub async fn start_city_session(
     city_path: String,
     session: NewSession,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<Option<SessionRow>, String> {
+    require_write_state(&settings, &city_path)?;
     gas.start_session(&city_path, &session).await
 }
 
@@ -53,7 +58,9 @@ pub async fn set_provider_defaults(
     provider: String,
     values: BTreeMap<String, String>,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<(), String> {
+    require_write_state(&settings, &city_path)?;
     gas.set_provider_defaults(&city_path, &provider, &values)
         .await
 }
@@ -64,7 +71,9 @@ pub async fn create_city_agent(
     city_path: String,
     agent: NewAgent,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<(), String> {
+    require_write_state(&settings, &city_path)?;
     gas.create_agent(&city_path, &agent).await
 }
 
@@ -101,6 +110,8 @@ pub async fn clone_city_rig(
     city_path: String,
     rig: RigClone,
     gas: Gas<'_>,
+    settings: Settings<'_>,
 ) -> Result<bool, String> {
+    require_write_state(&settings, &city_path)?;
     gas.clone_rig(&city_path, &rig).await
 }

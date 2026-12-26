@@ -94,6 +94,8 @@ pub struct Programs<'a> {
     pub gitnexus: Option<PathBuf>,
     pub ruflo: Option<PathBuf>,
     pub cass: Option<PathBuf>,
+    /// Whether the project or city of the request may be changed, or why not.
+    pub may_write: Result<(), String>,
 }
 
 /// A checked command and where it runs.
@@ -105,6 +107,8 @@ struct Prepared {
     program: String,
     notes: Vec<String>,
     asks: bool,
+    /// It can change the project or city it runs in.
+    writes: bool,
 }
 
 fn resolve_override_or_path(override_path: &str, fallbacks: &[&str]) -> Option<PathBuf> {
@@ -133,6 +137,7 @@ impl<'a> Programs<'a> {
             gitnexus,
             ruflo,
             cass,
+            may_write: Ok(()),
             here: ThisComputer::new(paths),
         }
     }
@@ -228,6 +233,10 @@ impl<'a> Programs<'a> {
         .map(str::to_owned)
         .into_iter()
         .collect();
+        let writes = checked.risk != CliRisk::Read
+            && !is_machine
+            // Saved remote cities have no permission in BeadSpec+.
+            && !(request.program == CliProgram::Gc && request.context.is_some());
         let asks = checked.risk != CliRisk::Read || !notes.is_empty();
         let mut folder = place.unwrap_or_else(|| folder_of(&target, address));
         if matches!(target, TargetEnvironment::Local) && !Path::new(&folder).is_dir() {
@@ -248,6 +257,7 @@ impl<'a> Programs<'a> {
             program,
             notes,
             asks,
+            writes,
         })
     }
 }
@@ -378,6 +388,9 @@ impl Cli {
         token: &str,
     ) -> Result<Prepared, String> {
         let prepared = programs.prepare(request).await?;
+        if prepared.writes {
+            programs.may_write.clone()?;
+        }
         if locked(&self.questions).is_answer(Some(token), &prepared.about()) {
             Ok(prepared)
         } else {
