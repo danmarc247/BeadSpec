@@ -11,6 +11,28 @@ fn export_bindings() {
         )
         .expect("Failed to export TypeScript bindings");
     let bindings = std::fs::read_to_string(file).unwrap();
+    // Route the named arguments Specta already builds, before its result wrapper.
+    // Keep Tauri options and event bindings on the native side.
+    let native = r#"import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";"#;
+    assert_eq!(
+        bindings.matches(native).count(),
+        1,
+        "Specta invoke import changed"
+    );
+    let routed = r#"import { invoke as __NATIVE_INVOKE } from "@tauri-apps/api/core";
+import { invokeWeb, isWebCompanionBrowser } from "./lib/ipcTransport";"#;
+    let bindings = bindings.replace(native, routed);
+    let commands = "/** Commands */";
+    assert_eq!(
+        bindings.matches(commands).count(),
+        1,
+        "Specta commands marker changed"
+    );
+    let bindings = bindings.replace(commands, r#"function __TAURI_INVOKE<T>(command: string, args?: Record<string, unknown>, options?: InvokeOptions): Promise<T> {
+    return isWebCompanionBrowser() ? invokeWeb<T>(command, args) : __NATIVE_INVOKE<T>(command, args, options);
+}
+
+/** Commands */"#);
     std::fs::write(file, name_what_is_sent(&bindings)).unwrap();
 }
 

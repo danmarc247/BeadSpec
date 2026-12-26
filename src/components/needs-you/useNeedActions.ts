@@ -4,8 +4,7 @@ import type { AnswerOutcome, AnswerThen, CityMessage, IssueChange, PutOffItem, S
 import { invalidateProjectData, refreshMentioned } from '../../hooks/projectInvalidation'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { useWebEditor } from '../../hooks/useWebEditor'
-import { getWebCompanionToken } from '../../lib/ipcTransport'
-import { createWebTransport } from '../../lib/webTransport'
+import { webSession } from '../../lib/ipcTransport'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { dropIssue, dropSession, useRefreshCity } from '../../hooks/useNeedsYou'
 import { commands, unwrap } from '../../ipc'
@@ -177,7 +176,7 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
       const saved = savedKey(project, id)
       const isSaved = useTextDrafts.getState().drafts[saved] === text
       const outcome = await inTurn(project, () => webEditor
-        ? createWebTransport({ baseUrl: '', token: getWebCompanionToken() }).invoke<AnswerOutcome>('answerQuestion', {
+        ? webSession().invoke<AnswerOutcome>('answerQuestion', {
             projectPath: project, issueId: id, text, then, commentAdded: isSaved, expectedUpdatedAt: item.since,
           })
         : unwrap(commands.answerQuestion(project, id, text, then, isSaved)))

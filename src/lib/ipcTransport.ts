@@ -1,63 +1,20 @@
-/**
- * Runtime IPC transport bridge between Tauri desktop IPC (`bindings.ts`) and the
- * opt-in loopback Web View companion HTTP/SSE server (`createWebTransport`).
- *
- * Inside the Tauri desktop app, Demo harness, and Vitest, every command flows
- * straight through the native `commands` object with zero overhead. When the built
- * React SPA is opened in a regular browser served by `beadspec --server` or the
- * Web View companion, commands transparently route over `/api/invoke/<wire>` using
- * the per-session bearer token stored in `sessionStorage`.
- */
+/** Session and transport for the browser. Specta builds command arguments and results for both clients. */
 import { createWebTransport, type CompanionEvent, type StreamState } from './webTransport'
 
 export const COMPANION_TOKEN_STORAGE_KEY = 'beadspec:companion-token'
 
-/** Parameter names for commands exposed by the Web View companion server. */
-const WEB_COMMAND_ARG_NAMES: Record<string, readonly string[]> = {
-  connectProject: ['projectPath'],
-  detectProjectCapabilities: ['projectPath'],
-  listTasks: ['projectPath', 'statusFilter', 'labelFilter', 'sortCol', 'sortDir', 'filters'],
-  getTask: ['projectPath', 'issueId'],
-  searchTasks: ['projectPath', 'query'],
-  findSimilarIssues: ['projectPath', 'title'],
-  getTaskSummaries: ['projectPath', 'ids'],
-  createIssue: ['projectPath', 'issue'],
-  changeIssues: ['projectPath', 'issues', 'change'],
-  addComment: ['projectPath', 'issueId', 'body'],
-  sendComment: ['projectPath', 'issueId', 'text'],
-  getCityNeeds: ['cityPath'],
-  getSessionQuestion: ['cityPath', 'sessionId'],
-  answerCitySession: ['cityPath', 'sessionId', 'shown', 'allow'],
-  getTaskHistory: ['projectPath', 'issueId'],
-  getIssueRevision: ['projectPath'],
-  getProgressOverview: ['projectPath', 'slotStarts', 'includePlans'],
-  listReadyIssues: ['projectPath'],
-  getNeedsYou: ['projectPath'],
-  listReplies: ['projectPath'],
-  getWorkspaceContext: ['projectPath'],
-  listChanges: ['projectPath'],
-  listChangeSummaries: ['projectPath'],
-  readMainSpecs: ['projectPath'],
-  checkSpecCoverage: ['projectPath', 'changeSlug'],
-  buildTaskContextPack: ['projectPath', 'changeSlug', 'taskNum', 'budgetChars'],
-  listEnvironments: ['savedHosts'],
-  checkEnvironmentHealth: ['environmentId'],
-  addObservedProject: ['projectPath'],
-  removeObservedProject: ['projectPath'],
-  listCliCommands: ['program'],
-}
-
-/** Commands whose generated Tauri binding returns `Promise<T>` directly rather than `Result<T, E>`. */
-const UNWRAPPED_COMMANDS = new Set([
-  'cancelAppUpdate',
-  'cancelCliCommand',
-  'cancelToolAction',
-  'findEditors',
-  'getGithubRepository',
-  'getShortcutStatus',
-  'listCliCommands',
-  'listRunningWork',
-  'listSshHosts',
+// A desktop-only command may carry credentials or local paths. Reject it before
+// building an HTTP request. The server independently checks scope and permissions.
+const WEB_COMMANDS = new Set([
+  'connect_project', 'list_projects', 'detect_project_capabilities', 'get_workspace_context',
+  'list_tasks', 'get_task', 'get_task_history', 'get_issue_revision', 'get_task_summaries',
+  'search_tasks', 'find_similar_issues', 'list_ready_issues', 'get_progress_overview',
+  'get_needs_you', 'list_replies', 'create_issue', 'change_issues', 'add_comment', 'send_comment',
+  'get_city_needs', 'get_session_question', 'answer_city_session',
+  'list_changes', 'list_change_summaries', 'read_main_specs', 'check_spec_coverage', 'build_task_context_pack',
+  'web_companion_status', 'list_observed_projects', 'add_observed_project', 'remove_observed_project',
+  'get_multi_project_overview', 'list_environments', 'check_environment_health', 'list_cli_commands',
+  'list_ssh_hosts', 'list_wsl_distributions', 'list_running_work', 'list_agent_runs',
 ])
 
 /** Shown in place of what the server of the Web View has no command for. */
@@ -122,67 +79,28 @@ export function clearWebCompanionToken(): void {
   setWebCompanionToken('')
 }
 
-export function mapCommandArgs(commandName: string, positional: unknown[]): Record<string, unknown> {
-  const names = WEB_COMMAND_ARG_NAMES[commandName]
-  if (!names) {
-    if (positional.length === 1 && positional[0] && typeof positional[0] === 'object' && !Array.isArray(positional[0])) {
-      return positional[0] as Record<string, unknown>
-    }
-    return {}
-  }
-  const out: Record<string, unknown> = {}
-  for (let i = 0; i < names.length && i < positional.length; i++) {
-    if (positional[i] !== undefined) out[names[i]] = positional[i]
-  }
-  return out
-}
-
 export function subscribeWebCompanionEvents(
   onEvent: (event: CompanionEvent) => void,
   onState?: (state: StreamState) => void,
 ): () => void {
   const token = getWebCompanionToken()
   if (!token) return () => {}
-  const transport = createWebTransport({ baseUrl: '', token })
-  return transport.subscribeEvents(onEvent, onState)
+  return webSession(token).subscribeEvents(onEvent, onState)
 }
 
-/**
- * Wraps the generated `commands` table so standalone browser sessions served by the
- * Web View companion seamlessly invoke `/api/invoke/<wire>` while Tauri desktop,
- * demo, and unit-test sessions stay untouched.
- */
-export function wrapWithWebCompanionTransport<T extends Record<string, (...args: never[]) => unknown>>(
-  nativeCommands: T,
-  options?: {
-    isBrowser?: () => boolean
-    getToken?: () => string
-    fetchImpl?: typeof fetch
-  },
-): T {
-  const checkBrowser = options?.isBrowser ?? isWebCompanionBrowser
-  const readToken = options?.getToken ?? getWebCompanionToken
+/** Reads the current session at call time. Never retain credentials in a query key. */
+export function webSession(token = getWebCompanionToken()) {
+  if (!token) throw new Error('Web View session token is not set. Paste the session token to connect.')
+  return createWebTransport({ baseUrl: '', token })
+}
 
-  return new Proxy(nativeCommands, {
-    get(target, prop, receiver) {
-      const value = Reflect.get(target, prop, receiver)
-      if (typeof prop !== 'string' || typeof value !== 'function') return value
-      if (!checkBrowser()) return value
-
-      return async (...args: unknown[]) => {
-        try {
-          const token = readToken()
-          if (!token) throw new Error('Web View session token is not set. Paste the session token to connect.')
-          const transport = createWebTransport({ baseUrl: '', token, fetchImpl: options?.fetchImpl })
-          const data = await transport.invoke(prop, mapCommandArgs(prop, args))
-          return UNWRAPPED_COMMANDS.has(prop) ? data : { status: 'ok', data }
-        } catch (err) {
-          const message = err instanceof Error ? err.message : String(err)
-          const error = message.endsWith(NOT_SERVED) ? NOT_IN_WEB_VIEW : message
-          if (UNWRAPPED_COMMANDS.has(prop)) throw new Error(error)
-          return { status: 'error', error }
-        }
-      }
-    },
-  })
+/** Reject with the same string error as Tauri so Specta can apply the command's result type. */
+export async function invokeWeb<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  if (!WEB_COMMANDS.has(command)) return Promise.reject(NOT_IN_WEB_VIEW)
+  try {
+    return await webSession().invoke<T>(command, args)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return Promise.reject(message.endsWith(NOT_SERVED) ? NOT_IN_WEB_VIEW : message)
+  }
 }

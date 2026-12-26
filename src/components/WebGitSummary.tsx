@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { getWebCompanionToken } from '../lib/ipcTransport'
-import { createWebTransport } from '../lib/webTransport'
+import { getWebCompanionToken, webSession } from '../lib/ipcTransport'
 import { useModuleSettingsStore } from '../stores/moduleSettings'
 import { Icon } from './ui/Icon'
 
@@ -11,7 +10,7 @@ export function WebGitSummary({ projectPath }: { projectPath: string }) {
   const token = getWebCompanionToken()
   const { data, isSuccess } = useQuery({
     queryKey: ['web-git-summary', projectPath],
-    queryFn: () => createWebTransport({ baseUrl: '', token }).invoke<GitSummary | null>('webGitSummary', { projectPath }),
+    queryFn: () => webSession(token).invoke<GitSummary | null>('webGitSummary', { projectPath }),
     enabled: enabled && !!token,
     retry: false,
     gcTime: 0,

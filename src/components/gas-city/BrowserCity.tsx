@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useActiveProject } from '../../hooks/useProject'
 import { errorMessage } from '../../lib/errorMessage'
-import { getWebCompanionToken } from '../../lib/ipcTransport'
-import { createWebTransport } from '../../lib/webTransport'
+import { webSession } from '../../lib/ipcTransport'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon, type IconName } from '../ui/Icon'
@@ -20,7 +19,7 @@ export function BrowserCity() {
   const project = useActiveProject()
   const inventory = useQuery({
     queryKey: ['web-city-overview', project],
-    queryFn: () => createWebTransport({ baseUrl: '', token: getWebCompanionToken() })
+    queryFn: () => webSession()
       .invoke<CityInventory>('webCityOverview', { projectPath: project }),
     enabled: !!project,
     retry: false,

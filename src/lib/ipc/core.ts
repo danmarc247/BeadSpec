@@ -3,16 +3,13 @@
  * generated commands (`src/bindings.ts`), own-action tracking, running-work accounting,
  * and automatic Web View companion HTTP transport when opened in a standalone browser.
  */
-import { commands as generated } from '../../bindings'
+import { commands as transportCommands } from '../../bindings'
 import { isClosing } from '../issueChanges'
 import { ownActions } from '../notifications/ownActions'
 import { countRunning } from '../runningCommands'
-import { wrapWithWebCompanionTransport } from '../ipcTransport'
-
-const transportCommands = wrapWithWebCompanionTransport(generated)
 
 /** The generated commands. Those that close something note it, so it is not reported as news. */
-const noted: typeof generated = {
+const noted: typeof transportCommands = {
   ...transportCommands,
   changeIssues: (project, issues, change) => {
     const send = () => transportCommands.changeIssues(project, issues, change)
@@ -41,7 +38,7 @@ const noted: typeof generated = {
 const ISSUE = 'An issue is being changed.'
 const PLAN = 'An OpenSpec change is being changed.'
 const CITY = 'A Gas City is being changed.'
-export const commands: typeof generated = countRunning(noted, {
+export const commands: typeof transportCommands = countRunning(noted, {
   updateTaskField: ISSUE, addLabel: ISSUE, removeLabel: ISSUE, addComment: ISSUE, linkDependency: ISSUE, unlinkDependency: ISSUE,
   changeIssues: ISSUE, undoIssueChange: ISSUE, createIssue: ISSUE, claimTask: ISSUE, runAction: ISSUE, undoAction: ISSUE,
   answerQuestion: ISSUE, closeQuestion: ISSUE, sendComment: ISSUE,

@@ -18,7 +18,9 @@ As with every request on the internet, the other side also sees your IP address.
 
 The servers of Beads and Gas City that BeadSpec+ contacts run on your computer. If a different address is configured for the Gas City supervisor, BeadSpec+ uses that address.
 
-The **Web View companion server** in Settings is off by default. When started, it binds to `127.0.0.1` only, requires a per-session bearer token in the `Authorization` header (never in URL query parameters), rejects cross-origin requests, and stops when BeadSpec+ exits. The companion web clients (`webTransport.ts` and `ipcTransport.ts`) talk only to that loopback server or a user-configured tunnel (such as Tailscale Serve or `ssh -L`).
+The **Web View companion server** in Settings is off by default. When started, it binds to `127.0.0.1` only, requires a per-session bearer token in the `Authorization` header (never in URL query parameters), rejects cross-origin requests, and stops when BeadSpec+ exits. The browser connects to the server through its local address or a tunnel you configure, such as Tailscale Serve or `ssh -L`.
+
+In the 0.7 preview, desktop and Web View share the same command definitions. Web View checks whether the server supports a command before sending its arguments. The browser refuses redirects for sign-in, commands and live events. The server checks its own permissions on each request. [Compare reader and editor access](./features/web-companion.md#what-it-shows).
 
 The standalone Linux service can store a persistent reader token. In 0.7 an operator can also [grant editor access](./features/web-companion.md#editor-access) to specific local projects. Keep both links private. A reader link can reveal project data, and an editor link can authorize changes. The project grants restrict writes. The list in the observer is not a boundary for read access. Use a separate operating system account or mount only the projects you want the server to see.
 

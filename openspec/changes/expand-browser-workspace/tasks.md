@@ -13,3 +13,4 @@
 - [x] 2.7 Separate CLI, detail and list refresh costs in the large-project benchmark.
 - [x] 2.8 Enable scoped search, parent selection, duplicate hints, Markdown references and linked issue summaries in Web View.
 - [x] 2.9 Exercise sign-in, project navigation and issue creation on portrait touch screens.
+- [x] 2.10 Share generated bindings, check the browser allowlist before network access and test client compatibility.

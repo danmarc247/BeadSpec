@@ -25,6 +25,7 @@ describe('webTransport', () => {
     const result = await transport.invoke('listEnvironments', { savedHosts: ['build-box'] })
     expect(result).toEqual([{ id: 'local' }])
     expect(seen).toHaveLength(1)
+    expect(seen[0].init).toMatchObject({ credentials: 'omit', redirect: 'error' })
     expect(seen[0].url).toBe('http://127.0.0.1:43173/api/invoke/list_environments')
     expect(seen[0].url).not.toContain('secret-session-token')
     expect((seen[0].init?.headers as Record<string, string>).Authorization).toBe('Bearer secret-session-token')

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { useQuery } from '@tanstack/react-query'
-import { createWebTransport } from '../lib/webTransport'
+import { webSession } from '../lib/ipcTransport'
 import { useActiveProject } from './useProject'
 
 // Only controls that the companion supports opt into this permission. All other
@@ -17,7 +17,7 @@ export function useCheckWebEditor(token: string, session: number) {
   const project = useActiveProject()
   const check = useQuery({
     queryKey: ['web-project-permission', project, session],
-    queryFn: () => createWebTransport({ baseUrl: '', token }).invoke<string>('webProjectPermission', { projectPath: project }),
+    queryFn: () => webSession(token).invoke<string>('webProjectPermission', { projectPath: project }),
     enabled: !!project && !!token,
     retry: false,
     gcTime: 0,

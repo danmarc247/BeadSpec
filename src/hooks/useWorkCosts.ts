@@ -1,5 +1,4 @@
-import { getWebCompanionToken, isWebCompanionBrowser } from '../lib/ipcTransport'
-import { createWebTransport } from '../lib/webTransport'
+import { webSession, isWebCompanionBrowser } from '../lib/ipcTransport'
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
@@ -68,7 +67,7 @@ function useCostSources(project: string | null) {
   const agentRunsQuery = useQuery<AgentCostCounters[]>({
     queryKey: ['work-costs', 'agent-runs', project],
     queryFn: () => browser
-      ? createWebTransport({ baseUrl: '', token: getWebCompanionToken() }).invoke<AgentCostCounters[]>('webRunCosts', { projectPath: project })
+      ? webSession().invoke<AgentCostCounters[]>('webRunCosts', { projectPath: project })
       : unwrap(commands.listAgentRuns(project!, null)),
     enabled: (browser || openspecEnabled) && !!project,
     staleTime: 30_000,

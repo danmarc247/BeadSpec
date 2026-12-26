@@ -44,13 +44,14 @@ function authHeaders(token: string, extra?: Record<string, string>): Record<stri
 
 export function createWebTransport(config: WebTransportConfig) {
   const base = config.baseUrl.replace(/\/+$/, '')
-  const runFetch = config.fetchImpl ?? globalThis.fetch
+  const send = config.fetchImpl ?? globalThis.fetch
+  // A 307/308 can replay the request body at another origin even if the bearer header is removed.
+  const runFetch = (url: string, init: RequestInit) => send(url, { ...init, credentials: 'omit', redirect: 'error' })
 
   async function health(): Promise<CompanionHealth> {
     const res = await runFetch(`${base}/api/health`, {
       method: 'GET',
       headers: authHeaders(config.token),
-      credentials: 'omit',
     })
     if (res.status === 401) throw new Error('This token was rejected. Copy a current token from the server and try again.')
     if (!res.ok) {
@@ -65,7 +66,6 @@ export function createWebTransport(config: WebTransportConfig) {
       method: 'POST',
       headers: authHeaders(config.token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(args),
-      credentials: 'omit',
     })
     if (res.status === 401) throw new Error('Companion server rejected the session token.')
     if (res.status === 403) throw new Error('Companion server rejected a cross-origin request.')
@@ -111,7 +111,6 @@ export function createWebTransport(config: WebTransportConfig) {
           method: 'GET',
           headers: authHeaders(config.token, { Accept: 'text/event-stream' }),
           signal: controller.signal,
-          credentials: 'omit',
         })
         if (res.status === 401) {
           onState?.('refused')

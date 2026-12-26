@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
+  webSession,
   clearWebCompanionToken,
   getWebCompanionToken,
   isWebCompanionBrowser,
   setWebCompanionToken,
   subscribeWebCompanionEvents,
 } from '../lib/ipcTransport'
-import { createWebTransport, type StreamState } from '../lib/webTransport'
+import type { StreamState } from '../lib/webTransport'
 import { useCheckWebEditor } from '../hooks/useWebEditor'
 import { Button } from './ui/Button'
 import { Icon } from './ui/Icon'
@@ -90,7 +91,7 @@ export function WebCompanionBridge() {
     setChecking(true)
     setError(null)
     try {
-      await createWebTransport({ baseUrl: '', token: candidate }).health()
+      await webSession(candidate).health()
       setWebCompanionToken(candidate)
       setSession(previous => previous + 1)
       setToken(candidate)

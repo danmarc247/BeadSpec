@@ -53,3 +53,10 @@ Web View SHALL share its project workflows with desktop and keep core actions re
 #### Scenario: Touch navigation and editing
 - **WHEN** a user signs in, chooses a project and opens a form in portrait
 - **THEN** the user can navigate, search for a parent and submit the form without horizontal page scrolling
+
+### Requirement: Shared command transport
+Both clients SHALL use the same generated command arguments and result shapes. Web View SHALL only transmit supported operations to the same origin.
+
+#### Scenario: An unsupported desktop operation is requested
+- **WHEN** a browser calls a desktop-only command
+- **THEN** the browser reports that the operation is unavailable without sending its arguments
