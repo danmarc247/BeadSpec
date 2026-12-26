@@ -1,11 +1,23 @@
 # Web View Companion & Headless Server
 
-BeadSpec+ includes an optional, strictly loopback (`127.0.0.1`) HTTP + Server-Sent Events (SSE) companion server so you can use the full interactive BeadSpec+ UI — or observe multiple projects at once — from any browser or phone over Tailscale Serve or an SSH local port forward.
+BeadSpec+ includes an optional, strictly loopback (`127.0.0.1`) HTTP + Server-Sent Events (SSE) companion server so you can look at your projects from any browser or phone over Tailscale Serve or an SSH local port forward. The Web View only shows projects. You make changes in the BeadSpec+ app or in a terminal.
 
 ![Environments & Web View companion server settings](../../public/screenshots/environments-web.webp)
 
+## What it shows
+
+| In the Web View | Only in the app |
+|---|---|
+| All, Focus and Board | Needs you and Ready |
+| An issue with its details, dependencies and activity | Code changes and impact of an issue |
+| Progress and OpenSpec | Costs, Health, Activity, Code flows, Memory and Gas City |
+| The overview of several projects at `/observer` | Every change: issues, answers to agents, plans, commands |
+
+Each project counts as **View only** in the Web View, whatever its permission in the app is. A view without data there says so.
+
 ## Security model
 
+- **No changes to projects:** the server has no command that writes to a project. It can only add and remove projects from its own list.
 - **Off by default** and stopped automatically when BeadSpec+ exits.
 - **Loopback only:** refuses any non-`127.0.0.1` bind address.
 - **Per-session bearer token:** every API request requires the randomly generated session token in the `Authorization: Bearer …` header (`401` on missing or wrong token).
@@ -14,11 +26,11 @@ BeadSpec+ includes an optional, strictly loopback (`127.0.0.1`) HTTP + Server-Se
 
 ## Using BeadSpec+ from your phone
 
-When opened on a phone browser, BeadSpec+ automatically adapts to a single-column layout with a bottom navigation bar so you can unblock waiting agents, check plan completion, and inspect issues away from your desk:
+When opened on a phone browser, BeadSpec+ automatically adapts to a single-column layout with a bottom navigation bar so you can check progress and read issues away from your desk:
 
-| Needs You (Unblock Agents) | Live Progress Dashboard | Unified Work (Mobile Nav) |
-|---|---|---|
-| ![Needs You inbox on a phone](../../public/screenshots/mobile-needs-you.webp) | ![Progress dashboard on a phone](../../public/screenshots/mobile-progress.webp) | ![Unified Work list on a phone](../../public/screenshots/mobile-work.webp) |
+| Progress | Work |
+|---|---|
+| ![Progress dashboard on a phone](../../public/screenshots/mobile-progress.webp) | ![Unified Work list on a phone](../../public/screenshots/mobile-work.webp) |
 
 1. Start the companion server from **Settings → Environments & Web View** (or via `beadspec --server`).
 2. Expose `http://127.0.0.1:43173` privately to your own devices with `tailscale serve --bg http://127.0.0.1:43173` (or `ssh -N -L 43173:127.0.0.1:43173 <host>`).
@@ -49,8 +61,8 @@ beadspec --server --port 43173 --project /path/to/repo-a --project /path/to/repo
 
 On startup, the CLI prints the loopback URL, a one-click `#token=` fragment URL (consumed client-side and stripped from `window.location.hash` immediately), the per-session bearer token, and ready-to-use Tailscale Serve, `ssh -N -L`, and `~/.ssh/config` `LocalForward` commands.
 
-## Full Web App, Multi-Project Observer & performance
+## How it works
 
-- The companion server serves the full BeadSpec+ React SPA over `/api/invoke/<command>` and `/api/events` (SSE), alongside a dedicated Multi-Project Observer view and `/api/health`.
+- The companion server serves the BeadSpec+ web app, which reads over `/api/invoke/<command>` and `/api/events` (SSE), alongside a dedicated Multi-Project Observer view and `/api/health`.
 - Multi-project overviews load projects concurrently, and SSE change polling runs only while at least one browser subscriber is connected.
 - Static assets use HTTP/1.1 Keep-Alive, `TCP_NODELAY`, `ETag` / `304 Not Modified`, and immutable caching for `/assets/*`.
