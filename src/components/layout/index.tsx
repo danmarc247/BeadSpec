@@ -71,6 +71,8 @@ export function AppLayout() {
   const [listWidth, setListWidth] = useState(LIST_WIDTH.usual)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [compactDesktop, setCompactDesktop] = useState(false)
+  /** A compact window starts with the rail. Opening it there is not the choice for wide windows, so it is not saved. */
+  const [openInCompact, setOpenInCompact] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [isLoaded, setIsLoaded] = useState(false)
   const { settings } = useSettings()
@@ -152,12 +154,13 @@ export function AppLayout() {
   }, [drawerOpen])
 
   const toggleSidebar = useCallback(() => {
+    if (compactDesktop) return setOpenInCompact(isOpen => !isOpen)
     setSidebarCollapsed(prev => {
       const next = !prev
       void writeSidebarCollapsed(next)
       return next
     })
-  }, [])
+  }, [compactDesktop])
 
   const openDrawer = useCallback(() => setDrawerOpen(true), [])
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
@@ -172,7 +175,7 @@ export function AppLayout() {
   const Page = PAGES[activeView]
   const failure = useProjectStore(s => s.failure)
   const showDesktopSidebar = !isMobile && !isNarrow
-  const effectiveCollapsed = sidebarCollapsed || compactDesktop
+  const effectiveCollapsed = compactDesktop ? !openInCompact : sidebarCollapsed
 
   if (!isLoaded) return <div className="h-full bg-(--color-bg)" />
 

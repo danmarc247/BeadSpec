@@ -439,3 +439,19 @@ for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
     expect(await accessibilityProblems(page, '[data-mobile-nav]')).toEqual([])
   })
 }
+
+test('the sidebar can be opened in a compact window, which leaves the choice for wide windows alone', async ({ page, openDemo }) => {
+  await openDemo()
+  const [expand, collapse] = ['Expand sidebar', 'Collapse sidebar'].map(name => page.getByRole('button', { name }))
+  await expect(collapse).toBeVisible()
+  await page.setViewportSize({ width: 900, height: 800 })
+  await expand.click()
+  await expect(collapse).toBeVisible()
+  await collapse.click()
+  await expect(expand).toBeVisible()
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(collapse).toBeVisible()
+  await collapse.click()
+  await expect(expand).toBeVisible()
+})

@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useMutationState, useQuery, useQueryClient, type MutationState } from '@tanstack/react-query'
 import type { DoltSyncAction, DoltSyncResult } from '../../bindings'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { useActiveProject, useHasBeads } from '../../hooks/useProject'
@@ -17,6 +17,10 @@ const ACTION_COMMAND: Record<DoltSyncAction, string> = {
   push: 'bd dolt push',
 }
 
+interface SyncRequest { project: string; action: DoltSyncAction }
+
+const syncKey = (project: string | null) => ['dolt-sync', project]
+
 /**
  * Quiet top-bar pill shown only when the active Beads project has a configured Dolt remote.
  * Opens a compact popover with status summary and confirmed Pull / Push actions.
@@ -26,9 +30,7 @@ export const DoltSyncIndicator = memo(function DoltSyncIndicator() {
   const hasBeads = useHasBeads()
   const isViewOnly = useIsViewOnly(project)
   const queryClient = useQueryClient()
-  const [pendingAction, setPendingAction] = useState<DoltSyncAction | null>(null)
-  const [lastResult, setLastResult] = useState<DoltSyncResult | null>(null)
-  const [syncError, setSyncError] = useState<string | null>(null)
+  const [question, setQuestion] = useState<SyncRequest | null>(null)
 
   const statusQuery = useQuery({
     queryKey: ['dolt-sync-status', project],
@@ -38,24 +40,24 @@ export const DoltSyncIndicator = memo(function DoltSyncIndicator() {
     retry: false,
   })
 
-  const syncMutation = useMutation({
-    mutationFn: (action: DoltSyncAction) => runDoltSync(project!, action),
-    onMutate: () => {
-      setSyncError(null)
-    },
-    onSuccess: result => {
-      setPendingAction(null)
-      setLastResult(result)
-      if (result.succeeded && project) {
-        void queryClient.invalidateQueries({ queryKey: ['dolt-sync-status', project] })
-        void invalidateProjectData(queryClient, project)
-      }
-    },
-    onError: error => {
-      setPendingAction(null)
-      setSyncError(errorMessage(error, 'Dolt sync failed.'))
+  // A sync can still run when another project is opened, so all of it goes by the project it was started for.
+  const { mutate } = useMutation({
+    mutationKey: syncKey(project),
+    mutationFn: ({ project: target, action }: SyncRequest) => runDoltSync(target, action),
+    onSuccess: (result, { project: target }) => {
+      if (!result.succeeded) return
+      void queryClient.invalidateQueries({ queryKey: ['dolt-sync-status', target] })
+      void invalidateProjectData(queryClient, target)
     },
   })
+  const syncs = useMutationState({
+    filters: { mutationKey: syncKey(project), exact: true },
+    select: mutation => mutation.state as MutationState<DoltSyncResult, Error, SyncRequest>,
+  })
+  const sync = syncs.length > 0 ? syncs[syncs.length - 1] : undefined
+  const isRunning = sync?.status === 'pending'
+  const isRunningAction = (action: DoltSyncAction) => isRunning && sync.variables?.action === action
+  const pendingAction = question?.project === project ? question.action : null
 
   const status = statusQuery.data
   if (!project || !hasBeads || !status?.has_remote) return null
@@ -65,7 +67,7 @@ export const DoltSyncIndicator = memo(function DoltSyncIndicator() {
   return (
     <Popover.Root
       onOpenChange={open => {
-        if (!open) setPendingAction(null)
+        if (!open) setQuestion(null)
       }}
     >
       <Popover.Trigger asChild>
@@ -116,16 +118,14 @@ export const DoltSyncIndicator = memo(function DoltSyncIndicator() {
               <Button
                 variant="primary"
                 size="xs"
-                loading={syncMutation.isPending}
-                onClick={() => syncMutation.mutate(pendingAction)}
+                onClick={() => { setQuestion(null); mutate({ project, action: pendingAction }) }}
               >
                 Confirm
               </Button>
               <Button
                 variant="ghost"
                 size="xs"
-                disabled={syncMutation.isPending}
-                onClick={() => setPendingAction(null)}
+                onClick={() => setQuestion(null)}
               >
                 Cancel
               </Button>
@@ -136,40 +136,40 @@ export const DoltSyncIndicator = memo(function DoltSyncIndicator() {
             <Button
               variant="secondary"
               size="xs"
-              disabled={isViewOnly || syncMutation.isPending}
-              loading={syncMutation.isPending && syncMutation.variables === 'pull'}
+              disabled={isViewOnly || isRunning}
+              loading={isRunningAction('pull')}
               leadingIcon={<Icon name="ArrowDown" size="sm" />}
-              onClick={() => setPendingAction('pull')}
+              onClick={() => setQuestion({ project, action: 'pull' })}
             >
               Pull (bd dolt pull)
             </Button>
             <Button
               variant="secondary"
               size="xs"
-              disabled={isViewOnly || syncMutation.isPending}
-              loading={syncMutation.isPending && syncMutation.variables === 'push'}
+              disabled={isViewOnly || isRunning}
+              loading={isRunningAction('push')}
               leadingIcon={<Icon name="ArrowUp" size="sm" />}
-              onClick={() => setPendingAction('push')}
+              onClick={() => setQuestion({ project, action: 'push' })}
             >
               Push (bd dolt push)
             </Button>
           </div>
         )}
 
-        {lastResult && (
+        {sync?.data && (
           <div
             role="status"
             className="rounded-md bg-(--color-surface) p-2 text-xs text-(--color-fg-muted)"
           >
-            <p className={lastResult.succeeded ? 'text-(--color-fg)' : 'text-(--color-danger-fg)'}>
-              {lastResult.summary}
+            <p className={sync.data.succeeded ? 'text-(--color-fg)' : 'text-(--color-danger-fg)'}>
+              {sync.data.summary}
             </p>
           </div>
         )}
 
-        {syncError && (
+        {sync?.error && (
           <p role="alert" className="text-xs text-(--color-danger-fg)">
-            {syncError}
+            {errorMessage(sync.error, 'Dolt sync failed.')}
           </p>
         )}
       </Popover.Content>

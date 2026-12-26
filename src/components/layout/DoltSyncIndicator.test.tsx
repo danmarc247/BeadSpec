@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { PROJECT, click, closeApp, find, renderApp, settle } from '../../test/app'
 
@@ -112,5 +113,45 @@ describe('DoltSyncIndicator', () => {
     const pushBtn = find('button', /Push \(bd dolt push\)/, popover) as HTMLButtonElement
     expect(pullBtn.disabled).toBe(true)
     expect(pushBtn.disabled).toBe(true)
+  })
+
+  it('keeps result, question and refresh with the project that they are about', async () => {
+    const OTHER = '/projects/tides'
+    let finish = (_result: unknown) => {}
+    const app = await renderApp({
+      handlers: {
+        get_dolt_sync_status: ({ projectPath }) => ({ has_remote: true, remote_name: 'origin', summary: `Status of ${String(projectPath)}`, raw_output: '' }),
+        run_dolt_sync: () => new Promise(resolve => { finish = resolve }),
+      },
+    })
+    await settle(5)
+    const { useProjectStore } = await import('../../hooks/useProject')
+    const popover = () => document.querySelector<HTMLElement>('[data-testid="dolt-sync-popover"]')!
+    const show = async (project: string) => {
+      await act(async () => useProjectStore.setState({ activeProject: project }))
+      await settle(5)
+      if (!popover()) await click(document.querySelector('[data-testid="dolt-sync-indicator"]')!)
+    }
+    const pull = () => find('button', /Pull \(bd dolt pull\)/, popover()) as HTMLButtonElement
+    const readings = (project: string) => app.calls.filter(call => call.command === 'get_dolt_sync_status' && call.args.projectPath === project).length
+
+    await click(document.querySelector('[data-testid="dolt-sync-indicator"]')!)
+    await click(pull())
+    await click(find('button', 'Confirm', popover()))
+
+    await show(OTHER)
+    expect(popover().textContent).toContain(`Status of ${OTHER}`)
+    expect(document.querySelector('[data-testid="dolt-sync-confirm"]')).toBeNull()
+    expect(pull().disabled).toBe(false)
+    const before = { own: readings(PROJECT), other: readings(OTHER) }
+
+    await act(async () => finish({ action: 'pull', succeeded: true, summary: 'Pulled 3 commits.', raw_output: '' }))
+    await settle(5)
+    expect(popover().textContent).not.toContain('Pulled 3 commits.')
+    expect(readings(OTHER)).toBe(before.other)
+
+    await show(PROJECT)
+    expect(popover().textContent).toContain('Pulled 3 commits.')
+    expect(readings(PROJECT)).toBeGreaterThan(before.own)
   })
 })
