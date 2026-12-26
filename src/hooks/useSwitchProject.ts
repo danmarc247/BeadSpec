@@ -47,10 +47,23 @@ export function formatUnsavedDraftWarning(issues: readonly UnsavedIssueRef[]): s
   return `Unsaved changes on ${list}. They are kept as drafts on those issues. Switch project anyway?`
 }
 
+/** Resolves when no project is being opened. */
+async function whenNothingConnects(): Promise<void> {
+  if (!useProjectStore.getState().connecting) return
+  await new Promise<void>(resolve => {
+    const stop = useProjectStore.subscribe(({ connecting }) => {
+      if (connecting) return
+      stop()
+      resolve()
+    })
+  })
+}
+
 /** Close the connection of a project that was left, once its running changes are done. */
 async function releaseProject(project: string) {
   await whenProjectIsIdle(project)
-  // The user may have come back in the meantime.
+  // The user may be coming back: the project can have its new connection before it is the active one.
+  await whenNothingConnects()
   if (useProjectStore.getState().activeProject !== project) await commands.disconnectProject(project)
 }
 

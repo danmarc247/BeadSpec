@@ -3,6 +3,7 @@ import { act } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { HashStateProvider, useAppState } from '../contexts/HashStateContext'
+import { inTurn } from '../lib/changeRunner'
 import { DEFAULT_FILTERS, encodeHash, type AppHashState } from '../lib/hashState'
 import { draftKey, startDraft, editDraft, useFieldDrafts } from '../stores/fieldDrafts'
 import { cleanUp, mockBackend, render } from '../test/render'
@@ -95,4 +96,50 @@ it('names the live issue in the unsaved draft warning and skips drafts for delet
   expect(switchedAfter).not.toBeNull()
   expect(confirmSpy).not.toHaveBeenCalled()
   confirmSpy.mockRestore()
+})
+
+it('keeps the new connection of a project that is opened again while its last change ends', async () => {
+  const harbor = '/home/dev/code/harbor'
+  const disconnected: unknown[] = []
+  let endContext = () => {}
+  let contextIsAsked = false
+  mockBackend({ handlers: {
+    // The connection is there before the rest of what the window needs to know.
+    connect_project: ({ projectPath }) => ({ project_path: harbor === projectPath || projectPath === '/link/harbor' ? harbor : projectPath, project_id: 'p' }),
+    get_workspace_context: ({ projectPath }) => projectPath === '/link/harbor'
+      ? new Promise(resolve => { contextIsAsked = true; endContext = () => { resolve(null) } })
+      : null,
+    disconnect_project: ({ projectPath }) => { disconnected.push(projectPath); return null },
+  } })
+  useProjectStore.setState({ activeProject: harbor })
+  await render(<HashStateProvider><Probe /></HashStateProvider>)
+  let endChange = () => {}
+  const change = inTurn(harbor, () => new Promise<void>(resolve => { endChange = resolve }))
+  await act(async () => { await switchProject('/home/dev/code/other') })
+  expect(disconnected).toEqual([])
+
+  // Back by another path to the same folder, and the change ends before everything is loaded.
+  let back: Promise<unknown> = Promise.resolve()
+  await act(async () => { back = switchProject('/link/harbor') })
+  await vi.waitFor(() => { expect(contextIsAsked).toBe(true) })
+  await act(async () => { endChange(); await change; await new Promise(resolve => { setTimeout(resolve, 20) }) })
+  expect(disconnected).toEqual([])
+  await act(async () => { endContext(); await back })
+  await vi.waitFor(() => { expect(disconnected).toEqual(['/home/dev/code/other']) })
+  expect(useProjectStore.getState().activeProject).toBe(harbor)
+})
+
+it('closes the project that was left when the next one opens after its last change', async () => {
+  const disconnected: unknown[] = []
+  mockBackend({ handlers: {
+    connect_project: ({ projectPath }) => ({ project_path: projectPath, project_id: 'p' }),
+    disconnect_project: ({ projectPath }) => { disconnected.push(projectPath); return null },
+  } })
+  useProjectStore.setState({ activeProject: '/a' })
+  await render(<HashStateProvider><Probe /></HashStateProvider>)
+  let endChange = () => {}
+  const change = inTurn('/a', () => new Promise<void>(resolve => { endChange = resolve }))
+  await act(async () => { await switchProject('/b') })
+  await act(async () => { const next = switchProject('/c'); endChange(); await change; await next })
+  await vi.waitFor(() => { expect(disconnected.sort()).toEqual(['/a', '/b']) })
 })
