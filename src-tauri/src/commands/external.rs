@@ -212,13 +212,71 @@ pub(crate) fn human_respond_args(issue_id: &str, text: &str) -> [String; 4] {
 
 /// Derive workspace labels from `git rev-parse --abbrev-ref HEAD` in the
 /// given project root. Returns unknown/fallback values gracefully if not a
+/// Derive the repository directory name from `git rev-parse --git-common-dir`.
+/// Works for normal checkouts (`.git`), linked worktrees (`/path/to/repo/.git`
+/// or `../repo/.git`), bare repositories (`/srv/repo.git`), and POSIX/Windows paths.
+fn repo_name_from_common_dir(project_root: &str, common_dir: &str) -> Option<String> {
+    let trimmed = common_dir.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    // Split a path on both '/' and '\\' and lexically normalize '.' and '..' so
+    // SSH/WSL POSIX paths work consistently even when running on Windows.
+    fn split_parts(p: &str) -> impl Iterator<Item = &str> {
+        p.split(['/', '\\'])
+            .filter(|seg| !seg.is_empty() && *seg != ".")
+    }
+
+    let is_abs = trimmed.starts_with('/')
+        || trimmed.starts_with('\\')
+        || (trimmed.len() >= 2 && trimmed.as_bytes()[1] == b':');
+
+    let mut stack: Vec<&str> = Vec::new();
+    if !is_abs {
+        for seg in split_parts(project_root) {
+            if seg == ".." {
+                stack.pop();
+            } else {
+                stack.push(seg);
+            }
+        }
+    }
+    for seg in split_parts(trimmed) {
+        if seg == ".." {
+            stack.pop();
+        } else {
+            stack.push(seg);
+        }
+    }
+
+    // Common dir is usually `<repo>/.git`; drop the trailing `.git` component.
+    if stack.last().is_some_and(|last| *last == ".git") {
+        stack.pop();
+    }
+
+    let last = stack.pop()?;
+    let name = last.strip_suffix(".git").unwrap_or(last);
+    if name.is_empty() {
+        None
+    } else {
+        Some(name.to_string())
+    }
+}
+
 /// git repo.
 pub(crate) async fn derive_workspace_context(
     project_path: &str,
 ) -> Result<WorkspaceContext, String> {
     let remote = crate::ssh::SshWorkspace::parse(project_path)?;
     let wsl = crate::wsl::WslWorkspace::parse(project_path)?;
-    let git_args = ["git", "rev-parse", "--abbrev-ref", "HEAD"];
+    let git_args = [
+        "git",
+        "rev-parse",
+        "--abbrev-ref",
+        "HEAD",
+        "--git-common-dir",
+    ];
     let result = if let Some(remote) = remote.as_ref() {
         remote.text(&git_args).await.ok()
     } else if let Some(wsl) = wsl.as_ref() {
@@ -237,11 +295,24 @@ pub(crate) async fn derive_workspace_context(
             .filter(|out| out.exit_code == Some(0))
             .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
     };
-    let branch = result
-        .map(|value| value.trim().to_owned())
+    let mut lines = result.as_deref().unwrap_or("").lines();
+    let branch = lines
+        .next()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
         .unwrap_or_else(|| "unknown".into());
+    let common_dir = lines.next().map(str::trim).filter(|v| !v.is_empty());
 
     // Derive worktree label from the last path segment of project_path
+    let worktree_root = if let Some(remote) = remote.as_ref() {
+        remote.path.as_str()
+    } else if let Some(wsl) = wsl.as_ref() {
+        wsl.linux_path.as_str()
+    } else {
+        project_path
+    };
+
     let worktree = if let Some(remote) = remote.as_ref() {
         std::path::Path::new(&remote.path)
             .file_name()
@@ -258,8 +329,11 @@ pub(crate) async fn derive_workspace_context(
             .to_string()
     };
 
-    // Repo name is the directory name of the project root
-    let repo = worktree.clone();
+    // Repo name comes from the common git directory so linked worktrees carry
+    // the repository's real name rather than the worktree folder name.
+    let repo = common_dir
+        .and_then(|dir| repo_name_from_common_dir(worktree_root, dir))
+        .unwrap_or_else(|| worktree.clone());
 
     Ok(WorkspaceContext {
         label_branch: format!("branch:{branch}"),
@@ -514,5 +588,83 @@ mod ipc_allowlist_tests {
             super::find_executable_in_paths(&path_var, &["ruflo", "claude-flow"]),
             Some(ruflo)
         );
+    }
+
+    #[test]
+    fn repo_name_from_common_dir_handles_normal_linked_bare_and_windows() {
+        assert_eq!(
+            super::repo_name_from_common_dir("/home/user/projects/BeadSpec", ".git").as_deref(),
+            Some("BeadSpec")
+        );
+        assert_eq!(
+            super::repo_name_from_common_dir(
+                "/home/user/.t3/worktrees/BeadSpec/t3-abc",
+                "/home/user/projects/BeadSpec/.git",
+            )
+            .as_deref(),
+            Some("BeadSpec")
+        );
+        assert_eq!(
+            super::repo_name_from_common_dir("/work/wt-feature", "../main-repo/.git",).as_deref(),
+            Some("main-repo")
+        );
+        assert_eq!(
+            super::repo_name_from_common_dir("/work/wt", "/srv/repos/BeadSpec.git").as_deref(),
+            Some("BeadSpec")
+        );
+        assert_eq!(
+            super::repo_name_from_common_dir(r"C:\work\wt-1", r"C:\work\BeadSpec\.git").as_deref(),
+            Some("BeadSpec")
+        );
+        assert_eq!(super::repo_name_from_common_dir("/work/wt", ""), None);
+    }
+
+    #[tokio::test]
+    async fn derive_workspace_context_uses_common_repo_name_in_linked_worktree() {
+        let tmp = tempfile::tempdir().unwrap();
+        let main_repo = tmp.path().join("main-repo");
+        let linked_wt = tmp.path().join("wt-linked");
+        std::fs::create_dir_all(&main_repo).unwrap();
+
+        let git = |cwd: &std::path::Path, args: &[&str]| {
+            let out = std::process::Command::new("git")
+                .args(args)
+                .current_dir(cwd)
+                .env("GIT_AUTHOR_NAME", "Test")
+                .env("GIT_AUTHOR_EMAIL", "test@example.com")
+                .env("GIT_COMMITTER_NAME", "Test")
+                .env("GIT_COMMITTER_EMAIL", "test@example.com")
+                .output()
+                .unwrap();
+            assert!(
+                out.status.success(),
+                "git {:?} failed: {}",
+                args,
+                String::from_utf8_lossy(&out.stderr)
+            );
+        };
+
+        git(&main_repo, &["init", "-b", "main"]);
+        std::fs::write(main_repo.join("README.md"), "hello\n").unwrap();
+        git(&main_repo, &["add", "README.md"]);
+        git(&main_repo, &["commit", "-m", "initial"]);
+        git(
+            &main_repo,
+            &[
+                "worktree",
+                "add",
+                "-b",
+                "feat-linked",
+                linked_wt.to_str().unwrap(),
+            ],
+        );
+
+        let ctx = super::derive_workspace_context(linked_wt.to_str().unwrap())
+            .await
+            .unwrap();
+        assert_eq!(ctx.branch, "feat-linked");
+        assert_eq!(ctx.label_branch, "branch:feat-linked");
+        assert_eq!(ctx.label_worktree, "worktree:wt-linked");
+        assert_eq!(ctx.label_repo, "repo:main-repo");
     }
 }
