@@ -152,7 +152,10 @@ const AGENT_BUILD_PROMPT = `Clone https://github.com/danmarc247/BeadSpecPlus.git
 2. Run \`bun install\` and \`bun run tauri build\`.
 3. When the build finishes, tell me the exact path to the built app bundle or installer, and how to launch it (or run \`beadspec --server\` for loopback Web View).`
 
-const SERVER_CMD = 'beadspec --server --port 43173 --project /path/to/repo'
+const AGENT_HEADLESS_PROMPT = `Install headless BeadSpec+ here, so that I can open it in my web browser.
+1. Download https://raw.githubusercontent.com/danmarc247/BeadSpecPlus/main/scripts/headless.sh and read it.
+2. Run \`bash headless.sh install --projects-in <the folder with my projects>\`. Do not use sudo.
+3. Check it with \`bash headless.sh status\`, then give me the link that \`bash headless.sh link\` prints.`
 const TAILSCALE_CMD = 'tailscale serve --bg http://127.0.0.1:43173'
 
 const activeStage = ref(0)
@@ -288,7 +291,7 @@ onBeforeUnmount(() => {
           </div>
           <div class="ds-fact">
             <strong>Local, WSL, SSH &amp; Web View</strong>
-            <span>Open repos where they live, or serve the full interactive UI on loopback 127.0.0.1.</span>
+            <span>Open repos where they live, or read along in a browser on 127.0.0.1.</span>
           </div>
         </div>
       </div>
@@ -397,16 +400,16 @@ onBeforeUnmount(() => {
             <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />Remote &amp; phone access</span>
             <h2 class="ds-h2" style="margin:0 !important;">Check in from your phone, laptop, WSL, or SSH</h2>
             <p class="ds-lead">
-              Turn on the loopback Web View companion or run headless <code>beadspec --server</code> on your dev machine, then reach it privately from your phone over Tailscale Serve or an SSH tunnel. No public port is ever opened.
+              Run BeadSpec+ without a window in WSL or on a Linux server. It finds your projects and shows them in any browser. On a phone, you reach it privately over Tailscale Serve or an SSH tunnel; no public port is opened. The browser is for reading, and changes stay on your desk.
             </p>
 
             <div class="ds-remote-cmds">
               <div class="ds-cmd-card">
-                <span class="ds-cmd-label">Headless CLI server</span>
+                <span class="ds-cmd-label">Tell this to your agent, in WSL or on the server</span>
                 <div class="ds-cmd-line">
-                  <code>{{ SERVER_CMD }}</code>
-                  <button type="button" class="ds-btn--xs" @click="copyCmd('server', SERVER_CMD)">
-                    {{ copiedKey === 'server' ? 'Copied' : 'Copy' }}
+                  <code style="white-space:pre-wrap;">{{ AGENT_HEADLESS_PROMPT }}</code>
+                  <button type="button" class="ds-btn--xs" @click="copyCmd('headless', AGENT_HEADLESS_PROMPT)">
+                    {{ copiedKey === 'headless' ? 'Copied' : 'Copy' }}
                   </button>
                 </div>
               </div>
@@ -439,8 +442,8 @@ onBeforeUnmount(() => {
                 />
               </button>
               <figcaption>
-                <strong>Unblock agents</strong>
-                <span>Answer waiting decisions and permissions away from your desk.</span>
+                <strong>Needs you</strong>
+                <span>See which decisions wait for you, and how much work each one holds up.</span>
               </figcaption>
             </figure>
 

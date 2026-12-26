@@ -169,6 +169,10 @@ jobs:
           APPLE_SIGNING_IDENTITY: "-"
         run: bun run tauri build --ci ${{ matrix.args }}
 
+      - name: Build the program for the browser
+        if: matrix.system == 'linux'
+        run: cargo build --release --locked --manifest-path src-tauri/Cargo.toml --features headless --bin beadspec-server
+
       - name: Collect the files
         run: node scripts/release-files.mjs ${{ matrix.bundles }} ${{ matrix.system }} release-files
 

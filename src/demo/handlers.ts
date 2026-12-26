@@ -727,6 +727,8 @@ export function createHandlers(
           connected: true,
           has_beads: true,
           has_openspec: true,
+          has_gas_city: false,
+          has_gitnexus: false,
           open_count: open,
           in_progress_count: active,
           blocked_count: blocked,

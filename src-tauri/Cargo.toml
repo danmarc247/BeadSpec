@@ -20,6 +20,20 @@ path = "src/main.rs"
 name = "beadspec-mcp"
 path = "src/bin/beadspec-mcp.rs"
 
+# The web interface without a desktop, for WSL and servers. Behind a feature, so that the desktop
+# packages do not contain it.
+[[bin]]
+name = "beadspec-server"
+path = "src/bin/beadspec-server.rs"
+required-features = ["headless"]
+
+[[test]]
+name = "headless"
+required-features = ["headless"]
+
+[features]
+headless = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

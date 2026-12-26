@@ -103,6 +103,11 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml --test bindings
         timeout-minutes: 15
 
+      - name: Test the program for the browser, without desktop libraries
+        if: matrix.os == 'ubuntu-22.04'
+        run: cargo test --manifest-path src-tauri/Cargo.toml --features headless --test headless
+        timeout-minutes: 15
+
       - name: Check generated bindings are committed
         if: matrix.os == 'ubuntu-22.04'
         run: git diff --exit-code src/bindings.ts

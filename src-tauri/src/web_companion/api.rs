@@ -170,6 +170,9 @@ async fn dispatch_invoke(
                 .send(format!("event: projects-updated\ndata: {payload}\n\n"));
             serde_json::to_value(list).map_err(|e| e.to_string())
         }
+        "list_installed_tools" => {
+            serde_json::to_value(crate::tools::installed_here().await).map_err(|e| e.to_string())
+        }
         "get_multi_project_overview" => {
             let overview =
                 observer::collect_multi_project_overview(&ctx.registry, &ctx.observed_projects)

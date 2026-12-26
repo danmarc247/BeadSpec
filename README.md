@@ -43,7 +43,7 @@ A **software factory** replaces scattered prompts with a repeatable, inspectable
 3. **Execute** ([Gas City](https://gascity.com) or your coding agent) — Claim unblocked work atomically in isolated worktrees.
 4. **Analyze** ([GitNexus](https://www.npmjs.com/package/gitnexus)) — Inspect call graphs, execution flows, and blast radius before changing shared code.
 5. **Review & Verify** — Run the turn-based **Agent Review Loop**, check `REQ-XXX-NNN` spec coverage, and close issues to unblock downstream tasks.
-6. **Steer** (**BeadSpec+**) — Follow **Progress**, answer human checkpoints in **Needs you**, track **Costs**, and manage tools locally, in WSL, over SSH, or via the loopback **Web View**.
+6. **Steer** (**BeadSpec+**) — Follow **Progress**, answer human checkpoints in **Needs you**, track **Costs**, and manage tools locally, in WSL or over SSH. The **Web View** shows it all in a browser.
 
 > Read more in **[Software Factories](https://danmarc247.github.io/BeadSpecPlus/guide/software-factories)** or open **Learn** inside BeadSpec+.
 
@@ -78,7 +78,7 @@ Surface questions, agent permissions, and stuck work sorted by downstream impact
 | ![Needs You decision inbox](docs-site/public/screenshots/needs-you.webp) | ![Gas City overview](docs-site/public/screenshots/gas-city.webp) |
 
 ### Dependency-Ordered Tool Setup & Remote Web View (Desktop + Phone)
-Install, update, and align project-pinned CLI versions locally, in WSL, or over SSH — and run the full React app or Multi-Project Observer over the strictly loopback (`127.0.0.1`) Web View companion or headless `beadspec --server`. Pair with `tailscale serve` or an SSH tunnel to steer work and unblock agents directly from your phone.
+Install, update, and align project-pinned CLI versions locally, in WSL, or over SSH — and follow your projects in a browser through the Web View on `127.0.0.1`. With `tailscale serve` or an SSH tunnel you can also read along on your phone. Changes need the desktop app or the command line.
 
 | Tools & Updates | Environments & Web View |
 |---|---|
@@ -86,7 +86,7 @@ Install, update, and align project-pinned CLI versions locally, in WSL, or over 
 
 #### Simulated Mobile Phone Access (Loopback Web View)
 
-| Needs You (Unblock Agents) | Live Progress Dashboard | Unified Work (Mobile Nav) |
+| Needs You | Live Progress Dashboard | Unified Work (Mobile Nav) |
 |---|---|---|
 | <img src="docs-site/public/screenshots/mobile-needs-you.webp" alt="Needs You inbox on a phone" width="240" /> | <img src="docs-site/public/screenshots/mobile-progress.webp" alt="Progress dashboard on a phone" width="240" /> | <img src="docs-site/public/screenshots/mobile-work.webp" alt="Unified Work list on a phone" width="240" /> |
 
@@ -132,6 +132,19 @@ cd BeadSpecPlus
 bun install
 bun run tauri build
 ```
+
+#### In the browser, on WSL or a Linux server
+
+`beadspec-server` needs no desktop, finds your projects by itself and runs as a service. Tell this to your agent inside WSL or on the server:
+
+```text
+Install headless BeadSpec+ here, so that I can open it in my web browser.
+1. Download https://raw.githubusercontent.com/danmarc247/BeadSpecPlus/main/scripts/headless.sh and read it.
+2. Run `bash headless.sh install --projects-in <the folder with my projects>`. Do not use sudo.
+3. Check it with `bash headless.sh status`, then give me the link that `bash headless.sh link` prints.
+```
+
+The browser is for reading; changes need the desktop app or the command line. See [Installation](./docs-site/guide/installation.md#option-c-in-the-browser-without-a-desktop-wsl-linux-servers).
 
 Run headless loopback Web View server (serving the built UI at `127.0.0.1:43173`):
 ```bash

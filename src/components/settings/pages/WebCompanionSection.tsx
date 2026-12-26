@@ -324,6 +324,8 @@ export function WebCompanionSection() {
                       <span>Blocked: {project.blocked_count}</span>
                       <span>Closed: {project.closed_count}</span>
                       {project.has_openspec && <span className="text-(--color-accent-text)">OpenSpec</span>}
+                      {project.has_gas_city && <span className="text-(--color-accent-text)">Gas City</span>}
+                      {project.has_gitnexus && <span className="text-(--color-accent-text)">GitNexus</span>}
                     </div>
                   )}
                 </div>

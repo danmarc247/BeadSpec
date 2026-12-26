@@ -161,13 +161,15 @@ pub(crate) fn discover_static_dist() -> Option<PathBuf> {
     None
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ObservedProjectSummary {
     pub project_path: String,
     pub name: String,
     pub connected: bool,
     pub has_beads: bool,
     pub has_openspec: bool,
+    pub has_gas_city: bool,
+    pub has_gitnexus: bool,
     pub open_count: u32,
     pub in_progress_count: u32,
     pub blocked_count: u32,
@@ -302,6 +304,18 @@ impl WebCompanion {
         port: Option<u16>,
         static_dir: Option<PathBuf>,
     ) -> Result<WebCompanionStatus, String> {
+        self.start_with(bind_host, port, static_dir, None).await
+    }
+
+    /// With a `kept_token` the address stays the same as well: a busy port is an error then,
+    /// because a saved link would lead to another program.
+    pub async fn start_with(
+        &self,
+        bind_host: Option<&str>,
+        port: Option<u16>,
+        static_dir: Option<PathBuf>,
+        kept_token: Option<String>,
+    ) -> Result<WebCompanionStatus, String> {
         let host = bind_host.unwrap_or("127.0.0.1");
         let requested_port = port.unwrap_or(0);
         let addr = validate_loopback_bind(host, requested_port)?;
@@ -340,12 +354,20 @@ impl WebCompanion {
             .as_ref()
             .is_some_and(|dir| dir.join("index.html").is_file());
 
-        let listener = bind_loopback_with_fallback(addr).await?;
+        let listener = match &kept_token {
+            Some(_) => TcpListener::bind(addr)
+                .await
+                .map_err(|err| format!("Could not listen on {addr}: {err}"))?,
+            None => bind_loopback_with_fallback(addr).await?,
+        };
         let bound_addr = listener
             .local_addr()
             .map_err(|err| format!("Could not read bound address: {err}"))?;
 
-        let token = generate_session_token()?;
+        let token = match kept_token {
+            Some(token) => token,
+            None => generate_session_token()?,
+        };
         let (shutdown_tx, mut shutdown_rx) = oneshot::channel::<()>();
         let (events_tx, _) = broadcast::channel::<String>(SSE_CHANNEL_CAPACITY);
 

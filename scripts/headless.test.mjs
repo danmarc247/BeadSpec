@@ -1,0 +1,115 @@
+import { execFile, execFileSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { packHeadless } from './release-files.mjs'
+
+const script = fileURLToPath(new URL('./headless.sh', import.meta.url))
+const TOKEN = 'a'.repeat(64)
+let home, calls, server
+
+const program = (path, text) => {
+  writeFileSync(path, `#!/bin/bash\n${text}\n`)
+  chmodSync(path, 0o755)
+}
+const run = async (...args) => {
+  const env = { HOME: home, PATH: `${join(home, 'bin')}:/usr/bin:/bin`, LANG: 'C' }
+  try {
+    const { stdout, stderr } = await promisify(execFile)('bash', [script, ...args], { env })
+    return { code: 0, stdout, stderr }
+  } catch (error) {
+    return { code: error.code, stdout: error.stdout, stderr: error.stderr }
+  }
+}
+const archive = version => {
+  const dist = join(home, 'dist')
+  mkdirSync(dist, { recursive: true })
+  writeFileSync(join(dist, 'index.html'), version)
+  program(join(home, 'server'), `[ "$1" = --version ] && echo "beadspec-server ${version}" || echo "link $*"`)
+  return packHeadless(join(home, 'server'), dist, version, home)
+}
+/** A systemd that only notes what it is asked, and a server that answers like the real one. */
+const withSystemd = async () => {
+  calls = join(home, 'calls')
+  program(join(home, 'bin/systemctl'), `echo "$*" >> '${calls}'; mkdir -p "$HOME/.config/beadspec-server"; echo ${TOKEN} > "$HOME/.config/beadspec-server/token"`)
+  server = createServer((request, response) => {
+    response.statusCode = request.headers.authorization === `Bearer ${TOKEN}` ? 200 : 401
+    response.end()
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  return String(server.address().port)
+}
+const unit = () => readFileSync(join(home, '.config/systemd/user/beadspec-server.service'), 'utf8')
+
+// The script is for Linux, and Windows has another bash.
+describe.runIf(process.platform === 'linux')('the script that installs BeadSpec+ for the browser', () => {
+  beforeEach(() => {
+    home = realpathSync(mkdtempSync(join(tmpdir(), 'beadspec-headless-')))
+    mkdirSync(join(home, 'bin'))
+    program(join(home, 'bin/systemctl'), 'exit 1')
+    program(join(home, 'bin/loginctl'), 'exit 0')
+    program(join(home, 'bin/journalctl'), 'exit 0')
+  })
+  afterEach(() => {
+    server?.close()
+    server = undefined
+    rmSync(home, { recursive: true, force: true })
+  })
+
+  it('finds the usual folder, starts the service and removes everything but the projects', async () => {
+    const port = await withSystemd()
+    mkdirSync(join(home, 'projects/app'), { recursive: true })
+    const installed = await run('install', '--port', port, '--archive', archive('1.0.0'))
+    expect(installed).toMatchObject({ code: 0 })
+    expect(installed.stdout).toContain(`link --link --port ${port}`)
+    expect(installed.stdout + installed.stderr).not.toContain(TOKEN)
+    expect(unit()).toContain(` --projects-in "${home}/projects"\n`)
+    expect(readFileSync(calls, 'utf8')).toContain('--user restart beadspec-server')
+    expect((await run('status')).stdout).toContain(`It answers on http://localhost:${port}`)
+
+    // An update keeps the port and the folders, and removes the older program.
+    expect(await run('update', '--archive', archive('1.0.1'))).toMatchObject({ code: 0 })
+    expect(unit()).toContain(`--port ${port} `)
+    expect(unit()).toContain(` --projects-in "${home}/projects"\n`)
+    expect(existsSync(join(home, '.local/share/beadspec-server/1.0.0'))).toBe(false)
+    expect(readFileSync(join(home, '.local/share/beadspec-server/current/dist/index.html'), 'utf8')).toBe('1.0.1')
+    expect(existsSync(join(home, '.local/share/beadspec-server/current/headless.sh'))).toBe(true)
+
+    expect(await run('uninstall')).toMatchObject({ code: 0 })
+    for (const path of ['.local/share/beadspec-server', '.config/beadspec-server', '.config/systemd/user/beadspec-server.service']) {
+      expect(existsSync(join(home, path)), path).toBe(false)
+    }
+    expect(existsSync(join(home, 'projects/app'))).toBe(true)
+  }, 30_000)
+
+  it('writes names with special characters so that systemd reads them back', async () => {
+    const port = await withSystemd()
+    const folder = join(home, 'my 100% "$HOME" \\ work')
+    mkdirSync(folder)
+    expect(await run('install', '--project', folder, '--port', port, '--archive', archive('1.0.0'))).toMatchObject({ code: 0 })
+    expect(unit()).toContain(` --project "${home}/my 100%% \\"$$HOME\\" \\\\ work"\n`)
+    expect(unit()).not.toContain('--projects-in')
+  }, 30_000)
+
+  it('prints the command where nothing can start the server by itself', async () => {
+    mkdirSync(join(home, 'two words'))
+    const { code, stdout } = await run('install', '--project', join(home, 'two words'), '--archive', archive('1.0.0'))
+    expect(code).toBe(0)
+    expect(stdout).toContain(` --project ${home}/two\\ words\n`)
+    expect(existsSync(join(home, '.config/systemd'))).toBe(false)
+  }, 30_000)
+
+  it('changes nothing after a wrong option or a broken archive', async () => {
+    expect((await run('install', '--project', join(home, 'missing'))).stderr).toContain('there is no folder')
+    expect((await run('install', '--port', '80')).stderr).toContain('between 1024 and 65535')
+    expect((await run('update')).stderr).toContain('not installed')
+    writeFileSync(join(home, 'broken.tar.gz'), 'broken')
+    expect((await run('install', '--archive', join(home, 'broken.tar.gz'))).code).not.toBe(0)
+    expect(execFileSync('ls', ['-A', join(home, '.local/share/beadspec-server')], { encoding: 'utf8' })).toBe('')
+    expect(existsSync(join(home, '.config'))).toBe(false)
+  }, 30_000)
+})

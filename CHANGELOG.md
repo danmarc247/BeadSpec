@@ -19,6 +19,8 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Unified promotional & documentation website design system:** calibrated surfaces, borders, radii, and slate-blue accents directly to the OLED app screenshots across the landing page, standalone browser simulation (`/demo`), honest *"Do I need a software factory?"* questionnaire (`/fit-check`), and inner documentation guides
 - **Simulated mobile phone Web View screenshots** (`Needs you`, `Progress`, `Work`) and copy-ready **"Tell this to your agent"** local-build prompt (Claude Code, Codex, OpenCode) across the website, installation guide, and `README.md`
 - **Real-UI Playwright E2E use-case suite** (`tests/ui/use-cases.ui.ts`) covering all 9 core workflows including Cost Analysis and Gas City Cost Control
+- **BeadSpec+ in the browser for WSL and Linux servers:** `beadspec-server` needs no desktop. One command, or one sentence to your agent, installs it as a service with a link that stays the same
+- The server finds the projects in a folder by itself (`--projects-in`), and `/observer` shows which of them use Beads, OpenSpec, Gas City or GitNexus and which tools are installed
 
 ### Changed
 - Verified all frontend (`181`), docs-site, and Rust (`413`) dependencies are at highest compatible versions with zero security advisories, and refreshed `THIRD-PARTY-NOTICES` and licence manifests

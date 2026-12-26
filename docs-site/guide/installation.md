@@ -106,6 +106,45 @@ sudo rpm -U BeadSpec-*.x86_64.rpm
 
 ---
 
+## Option C: In the Browser, without a Desktop (WSL & Linux servers)
+
+`beadspec-server` is BeadSpec+ without a window. It runs as a service in WSL or on a Linux server, finds your projects by itself, and you open it in a web browser. It is for x86_64 with systemd, and needs no administrator rights and no desktop libraries.
+
+**Tell this to your agent**, inside WSL or on the server:
+
+```text
+Install headless BeadSpec+ here, so that I can open it in my web browser.
+1. Download https://raw.githubusercontent.com/danmarc247/BeadSpecPlus/main/scripts/headless.sh and read it.
+2. Run `bash headless.sh install --projects-in <the folder with my projects>`. Do not use sudo.
+3. Check it with `bash headless.sh status`, then give me the link that `bash headless.sh link` prints.
+```
+
+Or run it yourself:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/danmarc247/BeadSpecPlus/main/scripts/headless.sh | bash -s -- install
+```
+
+Without `--projects-in` or `--project`, it looks in `~/projects`, `~/Projects`, `~/code`, `~/dev` and `~/workspaces`. It shows each folder directly inside that uses Beads, OpenSpec, Gas City or GitNexus, and looks for new ones once a minute. The page `/observer` lists all projects and the tools installed on that computer.
+
+The link contains the token, so keep it to yourself. It stays the same after a restart or an update.
+
+- **WSL:** open the link in a browser on Windows. Windows stops WSL when nothing in it is in use, and the server stops with it. It starts again with WSL.
+- **A remote server:** forward the port with `ssh -N -L 43173:127.0.0.1:43173 you@server`, then open the link on your computer. The server listens on `127.0.0.1` only. For a phone, see [Web View](./features/web-companion.md).
+
+What you see in the browser is for reading. To change issues or plans, use the desktop app or the command line.
+
+Later commands:
+
+```bash
+~/.local/share/beadspec-server/current/headless.sh link       # the address, with its token
+~/.local/share/beadspec-server/current/headless.sh status
+~/.local/share/beadspec-server/current/headless.sh update     # the newest release
+~/.local/share/beadspec-server/current/headless.sh uninstall  # keeps your projects
+```
+
+---
+
 ## Install the Underlying Tools (`bd` + Optional Stack)
 
 Only **Beads (`bd`)** is required for issue tracking. OpenSpec, Gas City, GitNexus, Ruflo, and CASS are optional and can be installed at any time from inside BeadSpec+ via **Settings → Tools & Updates → Set up all…** (locally, in WSL, or over SSH).

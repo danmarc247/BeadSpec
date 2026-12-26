@@ -2,7 +2,9 @@
 //   node scripts/release-files.mjs <bundle folder> <macos|windows|linux> <new folder>
 // Fails when one is missing, so that an incomplete release is noticed at once.
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -22,6 +24,24 @@ export function findFiles(bundles, system, version) {
   })
 }
 
+/** The program for the browser with its web files, as `headless.sh` expects them. */
+export function packHeadless(program, dist, version, target) {
+  const folder = `beadspec-server_${version}_linux_x86_64`
+  const work = mkdtempSync(join(tmpdir(), 'beadspec-headless-'))
+  try {
+    mkdirSync(join(work, folder))
+    copyFileSync(program, join(work, folder, 'beadspec-server'))
+    copyFileSync(new URL('./headless.sh', import.meta.url), join(work, folder, 'headless.sh'))
+    cpSync(dist, join(work, folder, 'dist'), { recursive: true })
+    const archive = join(target, `${folder}.tar.gz`)
+    execFileSync('tar', ['-czf', archive, '--owner=0', '--group=0', '-C', work, folder], { stdio: 'inherit' })
+    writeFileSync(`${archive}.sha256`, `${createHash('sha256').update(readFileSync(archive)).digest('hex')}  ${folder}.tar.gz\n`)
+    return archive
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+}
+
 function main([bundles, system, target]) {
   const root = join(fileURLToPath(import.meta.url), '..', '..')
   const { version, productName } = JSON.parse(readFileSync(join(root, 'src-tauri/tauri.conf.json'), 'utf8'))
@@ -35,6 +55,7 @@ function main([bundles, system, target]) {
       env: { ...process.env, COPYFILE_DISABLE: '1' }, stdio: 'inherit',
     })
   }
+  if (system === 'linux') packHeadless(join(bundles, '..', 'beadspec-server'), join(root, 'dist'), version, target)
   console.log(readdirSync(target).join('\n'))
 }
 

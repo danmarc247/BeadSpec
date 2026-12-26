@@ -4,20 +4,28 @@
 //! initializing the Tauri GUI window, allowing headless or multi-project
 //! observation over Tailscale Serve or SSH local port forwarding.
 
-use std::path::PathBuf;
+use std::collections::HashSet;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::commands::project::{detect_local_capabilities, discover_projects_in_dirs};
 use crate::db::pool::ProjectRegistry;
-use crate::web_companion::{discover_static_dist, WebCompanion};
+use crate::web_companion::{discover_static_dist, generate_session_token, WebCompanion};
 
 pub const DEFAULT_SERVER_PORT: u16 = 43173;
+const LOOK_AGAIN: std::time::Duration = std::time::Duration::from_secs(60);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ServerCliOptions {
     pub port: u16,
     pub dist_dir: Option<PathBuf>,
     pub projects: Vec<String>,
+    /// Folders whose projects are found by themselves.
+    pub projects_in: Vec<PathBuf>,
     pub idle_timeout_secs: u64,
+    /// Keeps the token between starts, so that a saved link goes on working.
+    pub token_file: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,6 +36,8 @@ pub enum ServerCliAction {
     ShowHelp,
     /// Run the headless loopback companion server.
     RunServer(ServerCliOptions),
+    /// Print the link to a server with a token file.
+    PrintLink { port: u16, token_file: PathBuf },
 }
 
 pub fn usage_text() -> &'static str {
@@ -40,13 +50,18 @@ Usage:\n\
 Options:\n\
   --port <PORT>        Loopback port on 127.0.0.1 (default: 43173; 0 = random free port)\n\
   --project <PATH>     Observe a project directory (may be repeated for multiple projects)\n\
+  --projects-in <DIR>  Find the projects directly inside DIR that use Beads, OpenSpec, Gas City or\n\
+                       GitNexus, now and once a minute (may be repeated)\n\
   -p <PATH>            Short alias for --project\n\
   --dist <DIR>         Optional static web UI directory (falls back to built-in multi-project observer)\n\
+  --token-file <FILE>  Keep the token in this file, so that the link stays the same. Creates it\n\
+                       for you alone. The port must be free then, and the token is not printed\n\
+  --link               Print the link for --token-file and --port, and exit\n\
   --idle-timeout <SEC> Stop after SEC seconds without a request or an open page (default: 0 = never)\n\
   --help, -h           Show this help message\n\
 \n\
 Security:\n\
-  Binds strictly to 127.0.0.1 and requires the printed per-session bearer token\n\
+  Binds strictly to 127.0.0.1 and requires the printed bearer token\n\
   in the Authorization or X-BeadSpec-Token header. Expose remotely only via\n\
   Tailscale Serve or an SSH local port forward.\n"
 }
@@ -63,7 +78,10 @@ where
     let mut port = DEFAULT_SERVER_PORT;
     let mut dist_dir: Option<PathBuf> = None;
     let mut projects: Vec<String> = Vec::new();
+    let mut projects_in: Vec<PathBuf> = Vec::new();
     let mut idle_timeout_secs: u64 = 0;
+    let mut token_file: Option<PathBuf> = None;
+    let mut wants_link = false;
 
     let mut i = 0;
     while i < items.len() {
@@ -98,6 +116,14 @@ where
                 }
                 projects.push(trimmed.to_string());
             }
+            "--projects-in" => {
+                i += 1;
+                let value = items
+                    .get(i)
+                    .filter(|value| !value.trim().is_empty())
+                    .ok_or_else(|| "Missing folder for --projects-in".to_string())?;
+                projects_in.push(PathBuf::from(value));
+            }
             "--dist" => {
                 i += 1;
                 let value = items
@@ -105,6 +131,15 @@ where
                     .ok_or_else(|| "Missing directory for --dist".to_string())?;
                 dist_dir = Some(PathBuf::from(value));
             }
+            "--token-file" => {
+                i += 1;
+                let value = items
+                    .get(i)
+                    .filter(|value| !value.trim().is_empty())
+                    .ok_or_else(|| "Missing file for --token-file".to_string())?;
+                token_file = Some(PathBuf::from(value));
+            }
+            "--link" => wants_link = true,
             "--idle-timeout" => {
                 i += 1;
                 let value = items
@@ -138,8 +173,16 @@ where
                 }
                 projects.push(value.to_string());
             }
+            other
+                if other.starts_with("--projects-in=") && other.len() > "--projects-in=".len() =>
+            {
+                projects_in.push(PathBuf::from(&other["--projects-in=".len()..]));
+            }
             other if other.starts_with("--dist=") => {
                 dist_dir = Some(PathBuf::from(&other["--dist=".len()..]));
+            }
+            other if other.starts_with("--token-file=") && other.len() > "--token-file=".len() => {
+                token_file = Some(PathBuf::from(&other["--token-file=".len()..]));
             }
             other if other.starts_with("--idle-timeout=") => {
                 let value = &other["--idle-timeout=".len()..];
@@ -161,21 +204,173 @@ where
     if show_help {
         return Ok(ServerCliAction::ShowHelp);
     }
+    if token_file.is_some() && port == 0 {
+        return Err("--token-file needs a fixed --port, so that the link stays the same".into());
+    }
+    if wants_link {
+        let token_file = token_file.ok_or("--link needs --token-file")?;
+        return Ok(ServerCliAction::PrintLink { port, token_file });
+    }
 
     Ok(ServerCliAction::RunServer(ServerCliOptions {
         port,
         dist_dir,
         projects,
+        projects_in,
         idle_timeout_secs,
+        token_file,
     }))
+}
+
+/// The program `beadspec-server`, which has no window and needs no `--server`.
+pub fn run_headless_program() -> i32 {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|arg| arg == "--version") {
+        println!("beadspec-server {}", env!("CARGO_PKG_VERSION"));
+        return 0;
+    }
+    // With `--server` in front, the arguments never ask for the window.
+    run(parse_server_args(
+        std::iter::once("--server".to_string()).chain(args),
+    ))
+    .unwrap_or(2)
+}
+
+/// Finds the projects that were not there before. One that the user removed stays away.
+async fn observe_new_projects(
+    companion: &WebCompanion,
+    folders: &[PathBuf],
+    known: &mut HashSet<String>,
+) {
+    let folders = folders.to_vec();
+    let found = tokio::task::spawn_blocking(move || {
+        let mut found = discover_projects_in_dirs(&folders);
+        found.retain(|project| {
+            let tools = detect_local_capabilities(Path::new(&project.project_path));
+            tools.has_beads || tools.has_openspec || tools.has_gas_city || tools.has_gitnexus
+        });
+        found
+    })
+    .await
+    .unwrap_or_default();
+    for project in found {
+        if known.contains(&project.project_path) {
+            continue;
+        }
+        match companion.add_observed_project(&project.project_path).await {
+            Ok(_) => {
+                println!("Found project:     {}", project.project_path);
+                known.insert(project.project_path);
+            }
+            Err(error) => eprintln!("warning: skipping '{}': {error}", project.project_path),
+        }
+    }
+}
+
+async fn keep_looking(companion: &WebCompanion, folders: &[PathBuf], mut known: HashSet<String>) {
+    if folders.is_empty() {
+        return std::future::pending().await;
+    }
+    loop {
+        tokio::time::sleep(LOOK_AGAIN).await;
+        observe_new_projects(companion, folders, &mut known).await;
+    }
+}
+
+/// Reads the token, or makes one in a new file that only the user can read.
+fn kept_token(path: &Path) -> Result<String, String> {
+    let problem = |error: io::Error| format!("Token file {}: {error}", path.display());
+    match std::fs::read_to_string(path) {
+        Ok(text) => {
+            let token = text.trim();
+            if token.len() < 64 || !token.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                return Err(format!(
+                    "{} holds no token of BeadSpec+. Delete the file to get a new one",
+                    path.display()
+                ));
+            }
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let mode = std::fs::metadata(path)
+                    .map_err(problem)?
+                    .permissions()
+                    .mode();
+                if mode & 0o077 != 0 {
+                    return Err(format!(
+                        "Other users can read {}. Run: chmod 600 '{}'",
+                        path.display(),
+                        path.display()
+                    ));
+                }
+            }
+            Ok(token.to_owned())
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            let folder = path
+                .parent()
+                .filter(|folder| !folder.as_os_str().is_empty());
+            let folder = folder.unwrap_or(Path::new("."));
+            std::fs::create_dir_all(folder).map_err(problem)?;
+            let token = generate_session_token()?;
+            // A temporary file is for its owner alone, and appears under its name when complete.
+            let mut file = tempfile::NamedTempFile::new_in(folder).map_err(problem)?;
+            io::Write::write_all(&mut file, format!("{token}\n").as_bytes()).map_err(problem)?;
+            match file.persist_noclobber(path) {
+                Ok(_) => Ok(token),
+                // Another start was faster.
+                Err(error) if error.error.kind() == io::ErrorKind::AlreadyExists => {
+                    kept_token(path)
+                }
+                Err(error) => Err(problem(error.error)),
+            }
+        }
+        Err(error) => Err(problem(error)),
+    }
+}
+
+/// Ctrl+C, or a service that is stopped.
+async fn asked_to_stop() -> io::Result<()> {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+        let mut ended = signal(SignalKind::terminate())?;
+        tokio::select! {
+            result = tokio::signal::ctrl_c() => result,
+            _ = ended.recv() => Ok(()),
+        }
+    }
+    #[cfg(not(unix))]
+    tokio::signal::ctrl_c().await
 }
 
 /// Checks `std::env::args()` for `--server` / `--serve`.
 /// Returns `Some(exit_code)` if handled in CLI server mode, or `None` to continue launching the GUI.
 pub fn maybe_run_from_env() -> Option<i32> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    match parse_server_args(&args) {
+    run(parse_server_args(&args))
+}
+
+fn run(action: Result<ServerCliAction, String>) -> Option<i32> {
+    match action {
         Ok(ServerCliAction::LaunchGui) => None,
+        Ok(ServerCliAction::PrintLink { port, token_file }) => {
+            // Reading only: a link to a token that no server knows would not work.
+            let token = match token_file.exists() {
+                true => kept_token(&token_file),
+                false => Err(format!("{} does not exist yet", token_file.display())),
+            };
+            match token {
+                Ok(token) => {
+                    println!("http://localhost:{port}/#token={token}");
+                    Some(0)
+                }
+                Err(error) => {
+                    eprintln!("error: {error}");
+                    Some(1)
+                }
+            }
+        }
         Ok(ServerCliAction::ShowHelp) => {
             print!("{}", usage_text());
             Some(0)
@@ -203,11 +398,18 @@ pub fn maybe_run_from_env() -> Option<i32> {
 }
 
 async fn run_headless_server(options: ServerCliOptions) -> i32 {
+    let token = match options.token_file.as_deref().map(kept_token).transpose() {
+        Ok(token) => token,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return 1;
+        }
+    };
     let registry = Arc::new(ProjectRegistry::new());
     let companion = WebCompanion::with_registry(registry.clone());
 
     let mut initial_projects = options.projects;
-    if initial_projects.is_empty() {
+    if initial_projects.is_empty() && options.projects_in.is_empty() {
         if let Ok(cwd) = std::env::current_dir() {
             if cwd.join(".beads").is_dir() || cwd.join("openspec").is_dir() {
                 initial_projects.push(cwd.to_string_lossy().into_owned());
@@ -221,9 +423,25 @@ async fn run_headless_server(options: ServerCliOptions) -> i32 {
         }
     }
 
+    for folder in &options.projects_in {
+        if let Err(error) = std::fs::read_dir(folder) {
+            eprintln!(
+                "warning: cannot look for projects in {}: {error}",
+                folder.display()
+            );
+        }
+    }
+    let mut known = HashSet::new();
+    observe_new_projects(&companion, &options.projects_in, &mut known).await;
+
     let dist_dir = options.dist_dir.or_else(discover_static_dist);
     let status = match companion
-        .start(Some("127.0.0.1"), Some(options.port), dist_dir.clone())
+        .start_with(
+            Some("127.0.0.1"),
+            Some(options.port),
+            dist_dir.clone(),
+            token,
+        )
         .await
     {
         Ok(status) => status,
@@ -238,13 +456,19 @@ async fn run_headless_server(options: ServerCliOptions) -> i32 {
     let token = status.token.as_deref().unwrap_or("");
     println!("BeadSpec+ Web Companion server listening on {url}");
     println!("Observer UI:       {url}/observer");
-    if let Some(frag) = &status.url_with_fragment {
-        println!("One-click URL:     {frag}");
+    // The output of a service is kept in a log, where a lasting token does not belong.
+    if options.token_file.is_none() {
+        if let Some(frag) = &status.url_with_fragment {
+            println!("One-click URL:     {frag}");
+        }
     }
     if let Some(dir) = &dist_dir {
         println!("Static UI root:    {}", dir.display());
     }
-    println!("Session token:     {token}");
+    match &options.token_file {
+        Some(path) => println!("Token file:        {}", path.display()),
+        None => println!("Session token:     {token}"),
+    }
     if status.observed_projects.is_empty() {
         println!("Observed projects: (none — add via --project <path> or the web observer UI)");
     } else {
@@ -270,20 +494,27 @@ async fn run_headless_server(options: ServerCliOptions) -> i32 {
     }
     println!("Press Ctrl+C to stop.");
 
-    if options.idle_timeout_secs > 0 {
-        let idle = std::time::Duration::from_secs(options.idle_timeout_secs);
-        tokio::select! {
-            res = tokio::signal::ctrl_c() => {
-                if let Err(err) = res {
-                    eprintln!("warning: ctrl-c handler failed: {err}");
-                }
-            }
-            _ = companion.wait_until_idle(idle) => {
-                println!("\nIdle timeout reached ({}s); shutting down BeadSpec+ server...", options.idle_timeout_secs);
+    let idle = async {
+        match options.idle_timeout_secs {
+            0 => std::future::pending().await,
+            seconds => {
+                companion
+                    .wait_until_idle(std::time::Duration::from_secs(seconds))
+                    .await
             }
         }
-    } else if let Err(err) = tokio::signal::ctrl_c().await {
-        eprintln!("warning: ctrl-c handler failed: {err}");
+    };
+    tokio::select! {
+        result = asked_to_stop() => {
+            if let Err(error) = result {
+                eprintln!("warning: cannot wait for a signal: {error}");
+            }
+        }
+        _ = idle => println!(
+            "\nIdle timeout reached ({}s); shutting down BeadSpec+ server...",
+            options.idle_timeout_secs
+        ),
+        _ = keep_looking(&companion, &options.projects_in, known) => {}
     }
 
     println!("\nShutting down BeadSpec+ server...");
@@ -319,6 +550,9 @@ mod tests {
             "-p",
             "/repo/b",
             "--project=/repo/c",
+            "--projects-in",
+            "/a",
+            "--projects-in=/b",
             "--dist=/tmp/dist",
             "--idle-timeout=900",
         ])
@@ -333,7 +567,9 @@ mod tests {
                     "/repo/b".to_string(),
                     "/repo/c".to_string()
                 ],
+                projects_in: vec![PathBuf::from("/a"), PathBuf::from("/b")],
                 idle_timeout_secs: 900,
+                token_file: None,
             })
         );
     }
@@ -347,7 +583,9 @@ mod tests {
                 port: DEFAULT_SERVER_PORT,
                 dist_dir: None,
                 projects: Vec::new(),
+                projects_in: Vec::new(),
                 idle_timeout_secs: 0,
+                token_file: None,
             })
         );
         assert_eq!(
@@ -365,6 +603,36 @@ mod tests {
         assert!(parse_server_args(["--server", "--port", "abc"]).is_err());
         assert!(parse_server_args(["--server", "--bind", "0.0.0.0"]).is_err());
         assert!(parse_server_args(["--server", "--unknown"]).is_err());
+        assert!(parse_server_args(["--server", "--token-file"]).is_err());
+        assert!(parse_server_args(["--server", "--token-file", "t", "--port", "0"]).is_err());
+        assert!(parse_server_args(["--server", "--link"]).is_err());
         assert!(parse_server_args(["--server", "--project", "   "]).is_err());
+    }
+
+    #[tokio::test]
+    async fn finds_new_projects_and_leaves_removed_ones_away() {
+        let home = tempfile::tempdir().unwrap();
+        // The answers of the server name the real folder, on macOS behind a link.
+        let home = dunce::canonicalize(home.path()).unwrap();
+        for folder in ["specs/openspec", "plain/src", "git/.git", "graph/.gitnexus"] {
+            std::fs::create_dir_all(home.join(folder)).unwrap();
+        }
+        let companion = WebCompanion::with_registry(Arc::new(ProjectRegistry::new()));
+        let folders = [home.clone()];
+        let mut known = HashSet::new();
+        let path = |name: &str| home.join(name).to_string_lossy().into_owned();
+
+        observe_new_projects(&companion, &folders, &mut known).await;
+        let expected = [path("graph"), path("specs")];
+        assert_eq!(companion.list_observed_projects().await, expected);
+
+        companion
+            .remove_observed_project(&path("graph"))
+            .await
+            .unwrap();
+        std::fs::create_dir_all(home.join("new/openspec")).unwrap();
+        observe_new_projects(&companion, &folders, &mut known).await;
+        let expected = [path("specs"), path("new")];
+        assert_eq!(companion.list_observed_projects().await, expected);
     }
 }

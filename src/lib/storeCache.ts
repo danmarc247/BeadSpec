@@ -1,12 +1,15 @@
-import { load, type Store } from '@tauri-apps/plugin-store'
+import { load } from '@tauri-apps/plugin-store'
+import { browserStore, type AppStore } from './browserStore'
+import { isWebCompanionBrowser } from './ipcTransport'
 
-const storeCache = new Map<string, Promise<Store>>()
+const storeCache = new Map<string, Promise<AppStore>>()
 
 /**
  * Loads a Tauri plugin-store file at most once per filename and reuses the shared promise.
  * Failed loads are evicted so subsequent callers can retry cleanly.
  */
-export function getStore(file: string): Promise<Store> {
+export function getStore(file: string): Promise<AppStore> {
+  if (isWebCompanionBrowser()) return Promise.resolve(browserStore(file))
   const cached = storeCache.get(file)
   if (cached) return cached
 

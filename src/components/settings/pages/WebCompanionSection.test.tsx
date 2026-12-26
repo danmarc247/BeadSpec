@@ -46,6 +46,8 @@ describe('WebCompanionSection', () => {
         connected: true,
         has_beads: true,
         has_openspec: true,
+        has_gas_city: true,
+        has_gitnexus: false,
         open_count: 5,
         in_progress_count: 2,
         blocked_count: 1,

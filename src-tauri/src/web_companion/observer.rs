@@ -1,11 +1,12 @@
 //! Multi-project observation aggregation and zero-dependency fallback `/observer` UI.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 use tokio::sync::RwLock;
 
 use crate::bd::snapshot::IssueSnapshot;
+use crate::commands::project::{detect_local_capabilities, ProjectCapabilities};
 use crate::db::pool::{canonical_path, ProjectRegistry};
 use crate::progress::states::{ItemState, Items, Role};
 
@@ -88,105 +89,59 @@ async fn summarize_single_project(
     registry: Arc<ProjectRegistry>,
     project_path: String,
 ) -> ObservedProjectSummary {
-    let name = project_display_name(&project_path);
-    let local_path = PathBuf::from(&project_path);
     let is_remote = project_path.starts_with("ssh://") || project_path.starts_with("wsl://");
-    let has_beads = is_remote || local_path.join(".beads").is_dir();
-    let has_openspec = !is_remote && local_path.join("openspec").is_dir();
-
-    if !has_beads {
-        let _ = registry.register_without_beads(&project_path).await;
-        return ObservedProjectSummary {
-            project_path,
-            name,
-            connected: true,
-            has_beads: false,
-            has_openspec,
-            open_count: 0,
-            in_progress_count: 0,
-            blocked_count: 0,
-            closed_count: 0,
-            ready_count: 0,
-            total_count: 0,
-            revision: 0,
-            error: None,
-        };
-    }
-
-    let source = match registry.get(&project_path).await {
-        Ok(source) => source,
-        Err(_) => match registry.get_or_connect(&project_path, "", "").await {
-            Ok(source) => source,
-            Err(err) => {
-                return ObservedProjectSummary {
-                    project_path,
-                    name,
-                    connected: false,
-                    has_beads,
-                    has_openspec,
-                    open_count: 0,
-                    in_progress_count: 0,
-                    blocked_count: 0,
-                    closed_count: 0,
-                    ready_count: 0,
-                    total_count: 0,
-                    revision: 0,
-                    error: Some(err),
-                };
-            }
-        },
-    };
-
-    match source.snapshot().await {
-        Ok(snapshot) => {
-            let mut open_count = 0u32;
-            let mut in_progress_count = 0u32;
-            let mut blocked_count = 0u32;
-            let mut closed_count = 0u32;
-            let mut total_count = 0u32;
-
-            for row in snapshot.rows() {
-                total_count = total_count.saturating_add(1);
-                match row.task.status.as_str() {
-                    "in_progress" => in_progress_count = in_progress_count.saturating_add(1),
-                    "blocked" => blocked_count = blocked_count.saturating_add(1),
-                    "closed" | "tombstone" => closed_count = closed_count.saturating_add(1),
-                    _ => open_count = open_count.saturating_add(1),
-                }
-            }
-
-            ObservedProjectSummary {
-                project_path,
-                name,
-                connected: true,
-                has_beads: true,
-                has_openspec,
-                open_count,
-                in_progress_count,
-                blocked_count,
-                closed_count,
-                ready_count: count_ready(&snapshot, chrono::Utc::now().timestamp_millis() as f64),
-                total_count,
-                revision: snapshot.revision,
-                error: None,
-            }
-        }
-        Err(err) => ObservedProjectSummary {
-            project_path,
-            name,
-            connected: false,
+    let found = if is_remote {
+        ProjectCapabilities {
             has_beads: true,
-            has_openspec,
-            open_count: 0,
-            in_progress_count: 0,
-            blocked_count: 0,
-            closed_count: 0,
-            ready_count: 0,
-            total_count: 0,
-            revision: 0,
-            error: Some(err),
-        },
+            ..Default::default()
+        }
+    } else {
+        detect_local_capabilities(Path::new(&project_path))
+    };
+    let mut summary = ObservedProjectSummary {
+        name: project_display_name(&project_path),
+        project_path,
+        connected: true,
+        has_beads: found.has_beads,
+        has_openspec: found.has_openspec,
+        has_gas_city: found.has_gas_city,
+        has_gitnexus: found.has_gitnexus,
+        ..Default::default()
+    };
+    let path = &summary.project_path;
+    if !found.has_beads {
+        let _ = registry.register_without_beads(path).await;
+        return summary;
     }
+
+    let source = match registry.get(path).await {
+        Ok(source) => Ok(source),
+        Err(_) => registry.get_or_connect(path, "", "").await,
+    };
+    let snapshot = match source {
+        Ok(source) => source.snapshot().await,
+        Err(error) => Err(error),
+    };
+    let snapshot = match snapshot {
+        Ok(snapshot) => snapshot,
+        Err(error) => {
+            summary.connected = false;
+            summary.error = Some(error);
+            return summary;
+        }
+    };
+    for row in snapshot.rows() {
+        summary.total_count += 1;
+        match row.task.status.as_str() {
+            "in_progress" => summary.in_progress_count += 1,
+            "blocked" => summary.blocked_count += 1,
+            "closed" | "tombstone" => summary.closed_count += 1,
+            _ => summary.open_count += 1,
+        }
+    }
+    summary.ready_count = count_ready(&snapshot, chrono::Utc::now().timestamp_millis() as f64);
+    summary.revision = snapshot.revision;
+    summary
 }
 
 pub(crate) async fn collect_multi_project_overview(
@@ -305,6 +260,7 @@ pub(crate) const OBSERVER_HTML: &str = r#"<!doctype html>
     <div id="actionError" class="err"></div>
     <div id="totals" class="totals"></div>
     <div id="projectsGrid" class="grid"></div>
+    <div id="tools" class="tasks" style="display:none;"></div>
     <div id="tasksPanel" class="tasks" style="display:none;"></div>
   </section>
 </main>
@@ -347,7 +303,7 @@ async function loadOverview() {
 
   $('projectsGrid').innerHTML = overview.projects.map((p) => {
     const sel = selectedProject === p.project_path ? ' selected' : '';
-    const badges = [p.has_beads ? 'Beads' : null, p.has_openspec ? 'OpenSpec' : null].filter(Boolean).join(' · ');
+    const badges = [p.has_beads && 'Beads', p.has_openspec && 'OpenSpec', p.has_gas_city && 'Gas City', p.has_gitnexus && 'GitNexus'].filter(Boolean).join(' · ');
     return '<div class="card' + sel + '">'
       + '<div class="row"><div><strong>' + esc(p.name) + '</strong><div class="muted">' + esc(p.project_path) + '</div></div>'
       + '<button data-remove="' + esc(p.project_path) + '">Remove</button></div>'
@@ -373,6 +329,14 @@ async function loadOverview() {
   });
 
   if (selectedProject) await inspectProject(selectedProject);
+}
+
+async function loadTools() {
+  const tools = await apiInvoke('list_installed_tools');
+  $('tools').innerHTML = '<strong>Tools on this computer</strong>'
+    + (tools.length ? tools.map((t) => '<div class="task"><span>' + esc(t.name) + '</span><span class="muted">' + esc(t.version || 'version unknown') + '</span></div>').join('')
+      : '<div class="muted">None of the tools that BeadSpec+ knows was found.</div>');
+  $('tools').style.display = 'grid';
 }
 
 async function inspectProject(projectPath) {
@@ -442,6 +406,7 @@ async function connectWithToken(nextToken) {
     $('appView').style.display = 'grid';
     await loadOverview();
     startSse();
+    loadTools().catch((e) => { $('actionError').textContent = e.message; });
   } catch (e) {
     $('authError').textContent = e.message;
   }

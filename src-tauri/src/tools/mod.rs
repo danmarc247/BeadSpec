@@ -641,6 +641,31 @@ fn verify(
     }
 }
 
+#[derive(Debug, Serialize)]
+pub struct InstalledTool {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub version: Option<String>,
+}
+
+/// The tools on this computer. Asks only the programs themselves, never the internet.
+pub async fn installed_here() -> Vec<InstalledTool> {
+    let here = ThisComputer::new(crate::settings::BinaryPaths::default());
+    let Ok(probe) = probe_environment(&TargetEnvironment::Local, &here, &ToolId::ALL).await else {
+        return Vec::new();
+    };
+    ToolId::ALL
+        .into_iter()
+        .map(|id| (id.tool(), probe.tool(id)))
+        .filter(|(_, found)| found.installed)
+        .map(|(tool, found)| InstalledTool {
+            id: tool.id,
+            name: tool.name,
+            version: found.installed_version,
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

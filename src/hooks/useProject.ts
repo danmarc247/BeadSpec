@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { getStore } from '../lib/storeCache'
 import { emitTo } from '@tauri-apps/api/event'
 import { commands, unwrap } from '../ipc'
+import { isWebCompanionBrowser } from '../lib/ipcTransport'
 import type { ProjectCapabilities, ProjectMeta, WorkspaceContext } from '../bindings'
 
 const STORE_KEY = 'last-active-project'
@@ -94,7 +95,11 @@ export function useHasBeads(): boolean {
 export async function restoreLastProject(): Promise<string | null> {
   try {
     const store = await getStore(STORE_FILE)
-    return await store.get<string>(STORE_KEY) ?? null
+    const last = await store.get<string>(STORE_KEY)
+    if (last || !isWebCompanionBrowser()) return last ?? null
+    // The server was started for certain projects. With a single one, there is nothing to choose.
+    const projects = await unwrap(commands.listProjects())
+    return projects.length === 1 ? projects[0].project_path : null
   } catch {
     return null
   }
