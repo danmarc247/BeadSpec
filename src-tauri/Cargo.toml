@@ -61,6 +61,8 @@ dunce = "1"
 unicode-normalization = "0.1"
 # SHA-256 for opaque project_id derivation
 sha2 = "0.11"
+# Random source of the system, for the session token of the Web View
+getrandom = "0.4"
 # Captures GitNexus output: its CLI cuts JSON written to a pipe at 64 KiB
 tempfile = "3"
 # Removes colour codes and secrets from installer output before it is shown

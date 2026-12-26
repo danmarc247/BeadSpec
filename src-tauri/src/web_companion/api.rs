@@ -388,7 +388,7 @@ async fn dispatch_invoke(
             } else {
                 Some(saved_hosts)
             })
-            .await;
+            .await?;
             serde_json::to_value(envs).map_err(|e| e.to_string())
         }
         "check_environment_health" => {
@@ -397,7 +397,7 @@ async fn dispatch_invoke(
                 .or_else(|| args.get("environment_id"))
                 .and_then(serde_json::Value::as_str)
                 .unwrap_or("local");
-            let health = crate::environments::check_environment_health(id).await;
+            let health = crate::environments::check_environment_health(id).await?;
             serde_json::to_value(health).map_err(|e| e.to_string())
         }
         "list_ssh_hosts" => {

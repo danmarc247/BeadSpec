@@ -5,7 +5,9 @@ use std::sync::Arc;
 
 use tokio::sync::RwLock;
 
+use crate::bd::snapshot::IssueSnapshot;
 use crate::db::pool::{canonical_path, ProjectRegistry};
+use crate::progress::states::{ItemState, Items, Role};
 
 use super::{MultiProjectOverview, ObservedProjectSummary};
 
@@ -72,6 +74,16 @@ pub(crate) fn overview_signature(overview: &MultiProjectOverview) -> String {
     out
 }
 
+/// Issues that can be started now, counted like the progress view of the app.
+fn count_ready(snapshot: &IssueSnapshot, now_ms: f64) -> u32 {
+    let rows = snapshot.rows().filter(|row| !row.is_deleted()).collect();
+    Items::new(rows, now_ms)
+        .roles
+        .iter()
+        .filter(|role| **role == Role::Item(ItemState::Ready))
+        .count() as u32
+}
+
 async fn summarize_single_project(
     registry: Arc<ProjectRegistry>,
     project_path: String,
@@ -131,18 +143,11 @@ async fn summarize_single_project(
             let mut in_progress_count = 0u32;
             let mut blocked_count = 0u32;
             let mut closed_count = 0u32;
-            let mut ready_count = 0u32;
             let mut total_count = 0u32;
 
             for row in snapshot.rows() {
                 total_count = total_count.saturating_add(1);
                 match row.task.status.as_str() {
-                    "open" => {
-                        open_count = open_count.saturating_add(1);
-                        if row.links.iter().all(|l| l.kind != "blocks") {
-                            ready_count = ready_count.saturating_add(1);
-                        }
-                    }
                     "in_progress" => in_progress_count = in_progress_count.saturating_add(1),
                     "blocked" => blocked_count = blocked_count.saturating_add(1),
                     "closed" | "tombstone" => closed_count = closed_count.saturating_add(1),
@@ -160,7 +165,7 @@ async fn summarize_single_project(
                 in_progress_count,
                 blocked_count,
                 closed_count,
-                ready_count,
+                ready_count: count_ready(&snapshot, chrono::Utc::now().timestamp_millis() as f64),
                 total_count,
                 revision: snapshot.revision,
                 error: None,
@@ -386,14 +391,22 @@ async function inspectProject(projectPath) {
   }
 }
 
-async function startSse() {
+function showStream(label, isLive) {
+  $('sseDot').className = isLive ? 'dot live' : 'dot';
+  $('sseLabel').textContent = label;
+}
+
+async function startSse(failures = 0) {
   if (sseAbort) sseAbort.abort();
-  sseAbort = new AbortController();
+  const { signal } = sseAbort = new AbortController();
   try {
-    const res = await fetch('/api/events', { headers: { 'Authorization': 'Bearer ' + token }, signal: sseAbort.signal });
+    const res = await fetch('/api/events', { headers: { 'Authorization': 'Bearer ' + token }, signal });
+    if (res.status === 401) return showStream('This session has ended. Sign out and enter the new token.', false);
     if (!res.ok || !res.body) throw new Error('SSE HTTP ' + res.status);
-    $('sseDot').className = 'dot live';
-    $('sseLabel').textContent = 'Live';
+    showStream('Live', true);
+    // Changes can have been missed while there was no connection.
+    if (failures > 0) loadOverview().catch(() => {});
+    failures = 0;
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buf = '';
@@ -411,9 +424,11 @@ async function startSse() {
       }
     }
   } catch (_) {
-    $('sseDot').className = 'dot';
-    $('sseLabel').textContent = 'Disconnected';
+    // Handled like a stream that ended.
   }
+  if (signal.aborted) return;
+  showStream('No connection. Trying again…', false);
+  setTimeout(() => { if (!signal.aborted) startSse(failures + 1); }, Math.min(1000 * 2 ** failures, 30000));
 }
 
 async function connectWithToken(nextToken) {
@@ -463,3 +478,26 @@ if (token) connectWithToken(token);
 </body>
 </html>
 "#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn an_issue_is_ready_when_all_its_blockers_are_closed() {
+        let after = |id: &str, blocker: &str| {
+            json!({
+                "id": id, "title": id, "status": "open", "issue_type": "task",
+                "dependencies": [{ "issue_id": id, "depends_on_id": blocker, "type": "blocks" }],
+            })
+        };
+        let snapshot = IssueSnapshot::from_values(&[
+            json!({ "id": "a-1", "title": "Done", "status": "closed", "issue_type": "task" }),
+            json!({ "id": "a-2", "title": "Free", "status": "open", "issue_type": "task" }),
+            after("a-3", "a-1"),
+            after("a-4", "a-2"),
+        ]);
+        assert_eq!(count_ready(&snapshot, 0.0), 2);
+    }
+}

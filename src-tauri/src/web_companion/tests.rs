@@ -313,3 +313,86 @@ async fn supports_http11_keep_alive_etag_spa_fallback_and_multi_project_observat
 
     companion.stop().await;
 }
+
+async fn invoke(addr: SocketAddr, token: &str, command: &str, body: &str) -> String {
+    raw_http(
+        addr,
+        &format!(
+            "POST /api/invoke/{command} HTTP/1.1\r\nHost: 127.0.0.1\r\n\
+             Authorization: Bearer {token}\r\nConnection: close\r\n\
+             Content-Length: {}\r\n\r\n{body}",
+            body.len()
+        ),
+    )
+    .await
+}
+
+#[tokio::test]
+async fn answers_hold_the_value_itself_and_errors_have_an_error_status() {
+    let companion = WebCompanion::default();
+    let started = companion.start(None, Some(0), None).await.unwrap();
+    let addr: SocketAddr = started.bind_addr.unwrap().parse().unwrap();
+    let token = started.token.unwrap();
+
+    let list = invoke(addr, &token, "list_environments", "{}").await;
+    assert!(list.contains("\"data\":["), "{list}");
+    let health = invoke(
+        addr,
+        &token,
+        "check_environment_health",
+        r#"{"environmentId":"local"}"#,
+    )
+    .await;
+    assert!(!health.contains("\"Ok\""), "{health}");
+    assert!(health.contains("\"id\":\"local\""), "{health}");
+    let unknown = invoke(
+        addr,
+        &token,
+        "check_environment_health",
+        r#"{"environmentId":"nowhere"}"#,
+    )
+    .await;
+    assert!(unknown.starts_with("HTTP/1.1 400"), "{unknown}");
+    assert!(unknown.contains("\"status\":\"error\""), "{unknown}");
+    companion.stop().await;
+}
+
+/// Reads until the other side closes the connection.
+async fn is_closed_soon(stream: &mut TcpStream) -> bool {
+    let mut buf = [0u8; 1024];
+    tokio::time::timeout(Duration::from_secs(3), async {
+        while !matches!(stream.read(&mut buf).await, Ok(0) | Err(_)) {}
+    })
+    .await
+    .is_ok()
+}
+
+#[tokio::test]
+async fn stop_ends_open_connections_and_event_streams() {
+    let companion = WebCompanion::default();
+    let started = companion.start(None, Some(0), None).await.unwrap();
+    let addr: SocketAddr = started.bind_addr.unwrap().parse().unwrap();
+    let token = started.token.unwrap();
+    let request = |path: &str| {
+        format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\n\r\n")
+    };
+    let mut buf = [0u8; 1024];
+    let mut events = TcpStream::connect(addr).await.unwrap();
+    events
+        .write_all(request("/api/events").as_bytes())
+        .await
+        .unwrap();
+    assert!(events.read(&mut buf).await.unwrap() > 0);
+    let mut kept = TcpStream::connect(addr).await.unwrap();
+    kept.write_all(request("/api/health").as_bytes())
+        .await
+        .unwrap();
+    assert!(kept.read(&mut buf).await.unwrap() > 0);
+
+    companion.stop().await;
+    assert!(
+        is_closed_soon(&mut events).await,
+        "the event stream is open"
+    );
+    assert!(is_closed_soon(&mut kept).await, "the connection is open");
+}

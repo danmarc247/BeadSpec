@@ -16,14 +16,14 @@ mod tests;
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Mutex as StdMutex};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use tokio::net::TcpListener;
 use tokio::sync::{broadcast, oneshot, Mutex, RwLock, Semaphore};
+use tokio::task::JoinSet;
+use tokio::time::Instant;
 
 use crate::db::pool::ProjectRegistry;
 
@@ -198,6 +198,24 @@ struct RunningServer {
     task: tokio::task::JoinHandle<()>,
 }
 
+/// When somebody last used the server.
+#[derive(Clone)]
+pub(crate) struct LastUse(Arc<StdMutex<Instant>>);
+
+impl LastUse {
+    fn now() -> Self {
+        Self(Arc::new(StdMutex::new(Instant::now())))
+    }
+
+    pub(crate) fn touch(&self) {
+        *self.0.lock().unwrap_or_else(|error| error.into_inner()) = Instant::now();
+    }
+
+    fn at(&self) -> Instant {
+        *self.0.lock().unwrap_or_else(|error| error.into_inner())
+    }
+}
+
 /// Shared state accessible to HTTP handlers and background observers.
 #[derive(Clone)]
 pub(crate) struct ServerContext {
@@ -207,6 +225,7 @@ pub(crate) struct ServerContext {
     pub(crate) events_tx: broadcast::Sender<String>,
     pub(crate) registry: Arc<ProjectRegistry>,
     pub(crate) observed_projects: Arc<RwLock<Vec<String>>>,
+    pub(crate) last_use: LastUse,
 }
 
 /// Managed Tauri state (and standalone CLI server handle) for the opt-in companion server.
@@ -214,6 +233,7 @@ pub struct WebCompanion {
     inner: Mutex<Option<RunningServer>>,
     registry: Arc<ProjectRegistry>,
     observed_projects: Arc<RwLock<Vec<String>>>,
+    last_use: LastUse,
 }
 
 impl Default for WebCompanion {
@@ -228,6 +248,7 @@ impl WebCompanion {
             inner: Mutex::new(None),
             registry,
             observed_projects: Arc::new(RwLock::new(Vec::new())),
+            last_use: LastUse::now(),
         }
     }
 
@@ -324,7 +345,7 @@ impl WebCompanion {
             .local_addr()
             .map_err(|err| format!("Could not read bound address: {err}"))?;
 
-        let token = generate_session_token();
+        let token = generate_session_token()?;
         let (shutdown_tx, mut shutdown_rx) = oneshot::channel::<()>();
         let (events_tx, _) = broadcast::channel::<String>(SSE_CHANNEL_CAPACITY);
 
@@ -335,19 +356,23 @@ impl WebCompanion {
             events_tx: events_tx.clone(),
             registry: self.registry.clone(),
             observed_projects: self.observed_projects.clone(),
+            last_use: self.last_use.clone(),
         };
+        self.last_use.touch();
         let semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT_CONNECTIONS));
 
         let task = tokio::spawn(async move {
             let mut poll_interval = tokio::time::interval(OBSERVER_POLL_INTERVAL);
             poll_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
             let mut last_signature = String::new();
+            let mut connections = JoinSet::new();
 
             loop {
                 tokio::select! {
                     _ = &mut shutdown_rx => {
                         break;
                     }
+                    Some(_) = connections.join_next() => {}
                     _ = poll_interval.tick() => {
                         if ctx.events_tx.receiver_count() > 0 {
                             let overview = observer::collect_multi_project_overview(&ctx.registry, &ctx.observed_projects).await;
@@ -384,7 +409,7 @@ impl WebCompanion {
                                     continue;
                                 };
                                 let conn_ctx = ctx.clone();
-                                tokio::spawn(async move {
+                                connections.spawn(async move {
                                     let _permit = permit;
                                     http::handle_connection(stream, conn_ctx).await;
                                 });
@@ -396,6 +421,7 @@ impl WebCompanion {
                     }
                 }
             }
+            connections.shutdown().await;
         });
 
         let observed = self.observed_projects.read().await.clone();
@@ -418,10 +444,36 @@ impl WebCompanion {
             if let Some(tx) = server.shutdown_tx.take() {
                 let _ = tx.send(());
             }
-            let _ = tokio::time::timeout(Duration::from_secs(2), server.task).await;
+            if tokio::time::timeout(Duration::from_secs(2), &mut server.task)
+                .await
+                .is_err()
+            {
+                // Also ends the connections, which belong to the task.
+                server.task.abort();
+            }
         }
         let observed = self.observed_projects.read().await.clone();
         WebCompanionStatus::stopped(observed)
+    }
+
+    /// Returns when nobody has used the server for `limit`. An open event stream is use.
+    pub async fn wait_until_idle(&self, limit: Duration) {
+        loop {
+            let is_watched = self
+                .inner
+                .lock()
+                .await
+                .as_ref()
+                .is_some_and(|server| server.events_tx.receiver_count() > 0);
+            if is_watched {
+                self.last_use.touch();
+            }
+            let end = self.last_use.at() + limit;
+            if end <= Instant::now() {
+                return;
+            }
+            tokio::time::sleep_until(end).await;
+        }
     }
 
     pub async fn publish_event(&self, event: &str, payload_json: &str) {
@@ -443,54 +495,10 @@ pub fn validate_loopback_bind(host: &str, port: u16) -> Result<SocketAddr, Strin
     Ok(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port))
 }
 
-/// Generates a 256-bit (64 hex chars) per-session bearer token using OS entropy when available,
-/// hashed with SHA-256 alongside process/time/counter uniqueness.
-pub fn generate_session_token() -> String {
-    static COUNTER: AtomicU64 = AtomicU64::new(1);
-    let mut hasher = Sha256::new();
-    let mut os_bytes = [0u8; 32];
-    if fill_os_random(&mut os_bytes) {
-        hasher.update(os_bytes);
-    }
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    hasher.update(nanos.to_le_bytes());
-    hasher.update(std::process::id().to_le_bytes());
-    hasher.update(COUNTER.fetch_add(1, Ordering::Relaxed).to_le_bytes());
-    let digest = hasher.finalize();
-    let mut hex = String::with_capacity(64);
-    for byte in digest {
-        use std::fmt::Write as _;
-        let _ = write!(&mut hex, "{byte:02x}");
-    }
-    hex
-}
-
-#[cfg(unix)]
-fn fill_os_random(buf: &mut [u8]) -> bool {
-    use std::io::Read as _;
-    std::fs::File::open("/dev/urandom")
-        .and_then(|mut file| file.read_exact(buf))
-        .is_ok()
-}
-
-#[cfg(not(unix))]
-fn fill_os_random(buf: &mut [u8]) -> bool {
-    let mut state = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos() as u64
-        ^ (std::process::id() as u64).rotate_left(17);
-    for chunk in buf.chunks_mut(8) {
-        state ^= state << 13;
-        state ^= state >> 7;
-        state ^= state << 17;
-        let bytes = state.to_le_bytes();
-        for (dst, src) in chunk.iter_mut().zip(bytes.iter()) {
-            *dst = *src;
-        }
-    }
-    true
+/// A new 256-bit bearer token as 64 hex characters, from the random source of the system.
+pub fn generate_session_token() -> Result<String, String> {
+    let mut bytes = [0u8; 32];
+    getrandom::fill(&mut bytes)
+        .map_err(|error| format!("The system gave no random numbers for the token: {error}"))?;
+    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }

@@ -268,6 +268,7 @@ pub(crate) async fn handle_connection(mut stream: TcpStream, ctx: ServerContext)
             }
         }
 
+        ctx.last_use.touch();
         let write_result = match (req.method.as_str(), path) {
             ("GET", "/api/health") => {
                 let count = ctx.observed_projects.read().await.len();
@@ -304,6 +305,7 @@ pub(crate) async fn handle_connection(mut stream: TcpStream, ctx: ServerContext)
             }
             ("GET", "/api/events") => {
                 handle_sse(&mut stream, ctx.events_tx.subscribe()).await;
+                ctx.last_use.touch();
                 return;
             }
             ("POST", p) if p.starts_with("/api/invoke/") => {
@@ -362,22 +364,30 @@ event: ready\ndata: {\"connected\":true}\n\n";
     }
     let _ = stream.flush().await;
 
+    let (mut from_client, mut to_client) = stream.split();
+    let mut ignored = [0u8; 256];
     let mut heartbeat = tokio::time::interval(Duration::from_secs(20));
     loop {
         tokio::select! {
-            _ = heartbeat.tick() => {
-                if stream.write_all(b": keepalive\n\n").await.is_err() {
+            // Nothing more is asked here, so this only tells when the page is closed.
+            read = from_client.read(&mut ignored) => {
+                if matches!(read, Ok(0) | Err(_)) {
                     break;
                 }
-                let _ = stream.flush().await;
+            }
+            _ = heartbeat.tick() => {
+                if to_client.write_all(b": keepalive\n\n").await.is_err() {
+                    break;
+                }
+                let _ = to_client.flush().await;
             }
             msg = rx.recv() => {
                 match msg {
                     Ok(frame) => {
-                        if stream.write_all(frame.as_bytes()).await.is_err() {
+                        if to_client.write_all(frame.as_bytes()).await.is_err() {
                             break;
                         }
-                        let _ = stream.flush().await;
+                        let _ = to_client.flush().await;
                     }
                     Err(broadcast::error::RecvError::Lagged(_)) => continue,
                     Err(broadcast::error::RecvError::Closed) => break,

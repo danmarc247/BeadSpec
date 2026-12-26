@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::db::pool::ProjectRegistry;
-use crate::web_companion::WebCompanion;
+use crate::web_companion::{discover_static_dist, WebCompanion};
 
 pub const DEFAULT_SERVER_PORT: u16 = 43173;
 
@@ -42,7 +42,7 @@ Options:\n\
   --project <PATH>     Observe a project directory (may be repeated for multiple projects)\n\
   -p <PATH>            Short alias for --project\n\
   --dist <DIR>         Optional static web UI directory (falls back to built-in multi-project observer)\n\
-  --idle-timeout <SEC> Auto-stop after SEC seconds of inactivity (default: 0 = disabled)\n\
+  --idle-timeout <SEC> Stop after SEC seconds without a request or an open page (default: 0 = never)\n\
   --help, -h           Show this help message\n\
 \n\
 Security:\n\
@@ -170,25 +170,6 @@ where
     }))
 }
 
-fn auto_detect_dist_dir(explicit: Option<PathBuf>) -> Option<PathBuf> {
-    if let Some(dir) = explicit {
-        return Some(dir);
-    }
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(parent) = exe.parent() {
-            let sibling = parent.join("dist");
-            if sibling.join("index.html").is_file() {
-                return Some(sibling);
-            }
-        }
-    }
-    let cwd_dist = PathBuf::from("dist");
-    if cwd_dist.join("index.html").is_file() {
-        return Some(cwd_dist);
-    }
-    None
-}
-
 /// Checks `std::env::args()` for `--server` / `--serve`.
 /// Returns `Some(exit_code)` if handled in CLI server mode, or `None` to continue launching the GUI.
 pub fn maybe_run_from_env() -> Option<i32> {
@@ -240,7 +221,7 @@ async fn run_headless_server(options: ServerCliOptions) -> i32 {
         }
     }
 
-    let dist_dir = auto_detect_dist_dir(options.dist_dir);
+    let dist_dir = options.dist_dir.or_else(discover_static_dist);
     let status = match companion
         .start(Some("127.0.0.1"), Some(options.port), dist_dir.clone())
         .await
@@ -297,7 +278,7 @@ async fn run_headless_server(options: ServerCliOptions) -> i32 {
                     eprintln!("warning: ctrl-c handler failed: {err}");
                 }
             }
-            _ = tokio::time::sleep(idle) => {
+            _ = companion.wait_until_idle(idle) => {
                 println!("\nIdle timeout reached ({}s); shutting down BeadSpec+ server...", options.idle_timeout_secs);
             }
         }

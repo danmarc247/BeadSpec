@@ -294,6 +294,7 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "dunce",
+ "getrandom 0.4.4",
  "jsonc-parser",
  "libc",
  "minisign",
