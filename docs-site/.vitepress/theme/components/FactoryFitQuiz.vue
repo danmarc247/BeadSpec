@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
 
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
+
 interface ChallengeQuestion {
   id: string
   title: string
@@ -113,14 +115,17 @@ function resetQuiz() {
 
 <template>
   <div class="quiz-wrap">
-    <div class="quiz-head">
-      <div class="quiz-head-copy">
+    <div class="quiz-head" :class="{ compact: props.embedded }">
+      <div v-if="!props.embedded" class="quiz-head-copy">
         <span class="quiz-eyebrow">Honest Fit Check · Not a sales pitch</span>
         <h2>Do I need a software factory?</h2>
         <p class="quiz-sub">
           BeadSpec+ is an option, not a requirement. Answer 5 quick questions about how you work with coding agents today
           to see whether it would genuinely help — or whether it would just add unnecessary overhead.
         </p>
+      </div>
+      <div v-else class="quiz-embedded-label">
+        5 quick questions · Honest assessment
       </div>
       <div class="quiz-progress">
         <span>{{ answeredCount }} / {{ QUESTIONS.length }} answered</span>
@@ -208,10 +213,9 @@ function resetQuiz() {
 
 <style scoped>
 .quiz-wrap {
-  background: var(--bs-surface-0);
-  border: 1px solid var(--bs-hairline);
-  border-top: 2px solid var(--bs-accent);
-  border-radius: 0;
+  background: var(--bs-bg-0);
+  border: 1px solid var(--bs-border-strong);
+  border-radius: var(--bs-r-md);
   padding: 24px;
 }
 
@@ -222,6 +226,17 @@ function resetQuiz() {
   gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 20px;
+}
+
+.quiz-head.compact {
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.quiz-embedded-label {
+  font-family: var(--vp-font-family-mono);
+  font-size: 11.5px;
+  color: var(--bs-text-3);
 }
 
 .quiz-head-copy {
@@ -257,19 +272,20 @@ function resetQuiz() {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12.5px;
-  color: var(--vp-c-text-2);
-  padding: 6px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--vp-c-border);
-  background: var(--vp-c-bg);
+  font-family: var(--vp-font-family-mono);
+  font-size: 11.5px;
+  color: var(--bs-text-2);
+  padding: 5px 10px;
+  border-radius: var(--bs-r-sm);
+  border: 1px solid var(--bs-border);
+  background: var(--bs-bg-1);
 }
 
 .quiz-reset {
   border: none;
   background: transparent;
-  color: var(--vp-c-brand-1);
-  font-size: 12px;
+  color: var(--bs-accent-ink);
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   padding: 0;
@@ -278,13 +294,13 @@ function resetQuiz() {
 .quiz-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .quiz-item {
-  border: 1px solid var(--bs-hairline);
-  background: var(--bs-surface-1);
-  border-radius: 0;
+  border: 1px solid var(--bs-border);
+  background: var(--bs-bg-1);
+  border-radius: var(--bs-r-sm);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -321,44 +337,44 @@ function resetQuiz() {
 .quiz-choice {
   font-size: 12.5px;
   font-weight: 500;
-  padding: 7px 13px;
-  border-radius: 0;
-  border: 1px solid var(--bs-hairline);
-  background: var(--bs-surface-0);
-  color: var(--vp-c-text-2);
+  padding: 6px 12px;
+  border-radius: var(--bs-r-sm);
+  border: 1px solid var(--bs-border-strong);
+  background: var(--bs-bg-0);
+  color: var(--bs-text-2);
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
 .quiz-choice:hover {
-  border-color: var(--bs-accent-text);
-  color: var(--vp-c-text-1);
+  border-color: var(--bs-accent-ink);
+  color: var(--bs-text-1);
 }
 
 .quiz-choice.selected {
-  border-color: var(--bs-accent);
-  background: var(--bs-accent-soft);
-  color: var(--vp-c-text-1);
+  border-color: var(--bs-accent-border);
+  background: var(--bs-accent-wash);
+  color: var(--bs-text-1);
   font-weight: 600;
 }
 
 .quiz-pending {
-  margin-top: 16px;
+  margin-top: 14px;
   font-size: 13px;
-  color: var(--vp-c-text-3);
+  color: var(--bs-text-3);
   text-align: center;
   padding: 12px;
-  border: 1px dashed var(--bs-hairline);
-  border-radius: 0;
+  border: 1px dashed var(--bs-border-strong);
+  border-radius: var(--bs-r-sm);
 }
 
 .quiz-result {
-  margin-top: 18px;
-  border-radius: 0;
+  margin-top: 16px;
+  border-radius: var(--bs-r-md);
   padding: 20px;
-  border: 1px solid var(--bs-hairline);
-  border-left: 3px solid var(--bs-accent);
-  background: var(--bs-surface-1);
+  border: 1px solid var(--bs-border-strong);
+  border-left: 3px solid var(--bs-accent-ink);
+  background: var(--bs-bg-1);
 }
 
 .quiz-result.tier-fit {
@@ -454,8 +470,8 @@ function resetQuiz() {
 .quiz-btn {
   display: inline-flex;
   align-items: center;
-  padding: 9px 16px;
-  border-radius: 0;
+  padding: 8px 14px;
+  border-radius: var(--bs-r-sm);
   font-size: 13px;
   font-weight: 500;
   text-decoration: none !important;

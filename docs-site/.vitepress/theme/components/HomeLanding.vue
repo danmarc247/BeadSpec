@@ -3,29 +3,27 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import FactoryFitQuiz from './FactoryFitQuiz.vue'
 
-interface Chapter {
+interface Stage {
   num: string
   code: string
   title: string
   subtitle: string
   body: string
-  metricLabel: string
-  metricValue: string
+  metric: string
   shot: string
   alt: string
   link: string
   linkLabel: string
 }
 
-const CHAPTERS: Chapter[] = [
+const STAGES: Stage[] = [
   {
     num: '01',
-    code: 'SPECS',
+    code: 'Specs',
     title: 'Write specs in Markdown and turn them into tasks',
     subtitle: 'OpenSpec Browser & Review Loop',
-    body: 'Keep proposals and delta requirements in plain repository files. Review inline diffs against main specs, leave comments anchored to exact quotes, and import the resulting tasks into Beads.',
-    metricLabel: 'Review flow',
-    metricValue: 'Turn-based human ↔ agent',
+    body: 'Keep proposals and delta requirements in plain repository files. Review inline diffs against main specs, leave comments anchored to exact quotes, and import tasks straight into Beads.',
+    metric: 'Turn-based human ↔ agent review',
     shot: '/screenshots/openspec-review.webp',
     alt: 'OpenSpec Change detail with documents, path progress, checks, and Agent Review Loop',
     link: '/guide/features/openspec-browser',
@@ -33,12 +31,11 @@ const CHAPTERS: Chapter[] = [
   },
   {
     num: '02',
-    code: 'DECISIONS',
+    code: 'Decisions',
     title: 'Answer blocking questions without hunting through terminals',
     subtitle: 'Needs You Inbox',
-    body: 'Instead of checking five terminal tabs to see which agent got stuck, Needs You puts every question, permission prompt, stalled issue, and finished plan in one inbox ordered by how much work it unblocks.',
-    metricLabel: 'Ordering',
-    metricValue: 'By downstream tasks unblocked',
+    body: 'Instead of checking five terminal tabs to see which agent got stuck, Needs You gathers every question, permission prompt, stalled task, and finished plan ordered by how much work it unblocks.',
+    metric: 'Sorted by downstream impact',
     shot: '/screenshots/needs-you.webp',
     alt: 'Needs you inbox collecting questions, stuck agents, and decisions sorted by downstream impact',
     link: '/guide/features/needs-you',
@@ -46,12 +43,11 @@ const CHAPTERS: Chapter[] = [
   },
   {
     num: '03',
-    code: 'WORK',
+    code: 'Work',
     title: 'Move between lists, Ready work, and a Kanban board',
     subtitle: 'Unified Work & Split Panes',
     body: 'Switch inline between All, Focus, Ready, and Board without losing your selection. Open issues and specs side by side in split tabs, and sync two-way with Linear, Jira, GitHub, or GitLab.',
-    metricLabel: 'Views',
-    metricValue: 'All · Focus · Ready · Board',
+    metric: 'All · Focus · Ready · Board',
     shot: '/screenshots/task-detail.webp',
     alt: 'Unified Work view with inline All/Focus/Ready/Board bar, issue list, and full issue detail panel',
     link: '/guide/features/views',
@@ -59,12 +55,11 @@ const CHAPTERS: Chapter[] = [
   },
   {
     num: '04',
-    code: 'COSTS',
+    code: 'Costs',
     title: 'See which specs burned tokens, and cap daily spend',
     subtitle: 'Cost Analysis & Spend Guardrails',
     body: 'Attribute token usage and USD spend back to specs and issues. Spot expensive stalled changes next to cheap quick wins, and set a daily Gas City budget cap that suspends the city when reached.',
-    metricLabel: 'Cost control',
-    metricValue: 'Per-spec spend + daily auto-suspend',
+    metric: 'Per-spec spend + daily auto-suspend',
     shot: '/screenshots/costs.webp',
     alt: 'Cost Analysis view highlighting spend, cache reuse, pricey stalled specs, and quick wins',
     link: '/guide/features/cost-analysis',
@@ -72,12 +67,11 @@ const CHAPTERS: Chapter[] = [
   },
   {
     num: '05',
-    code: 'IMPACT',
+    code: 'Impact',
     title: 'Trace task blockers and code blast radius before merging',
     subtitle: 'Dependency Graph & GitNexus',
     body: 'Inspect upstream blockers and downstream tasks in an interactive dependency graph, and check function call flows and symbol impact with GitNexus locally or over SSH.',
-    metricLabel: 'Analysis',
-    metricValue: 'Issue graph + static call map',
+    metric: 'Issue graph + static call map',
     shot: '/screenshots/dependency-graph.webp',
     alt: 'Interactive React Flow dependency graph showing upstream blockers and downstream work',
     link: '/guide/features/dependency-graph',
@@ -85,12 +79,11 @@ const CHAPTERS: Chapter[] = [
   },
   {
     num: '06',
-    code: 'REMOTE',
+    code: 'Remote',
     title: 'Work locally, in WSL, over SSH, or from a browser',
     subtitle: 'Environments & Loopback Web View',
     body: 'Open repositories where they already live without copying files. When you want browser or phone access, run the opt-in 127.0.0.1 Web View companion or headless beadspec --server behind Tailscale or an SSH tunnel.',
-    metricLabel: 'Access',
-    metricValue: 'Native app + 127.0.0.1 Web View',
+    metric: 'Native app + 127.0.0.1 Web View',
     shot: '/screenshots/environments-web.webp',
     alt: 'Environments & Web View settings showing Local, WSL, SSH hosts, and loopback companion server',
     link: '/guide/features/web-companion',
@@ -98,11 +91,11 @@ const CHAPTERS: Chapter[] = [
   },
 ]
 
-const SPOTLIGHTS = [
+const GALLERY = [
   {
     tag: 'MULTI-AGENT',
     title: 'Gas City Agent Teams',
-    desc: 'Watch running agents across local, WSL, and SSH cities, read grouped mail and sessions, and manage daily spend limits.',
+    desc: 'Watch running agents across local, WSL, and SSH cities, read grouped mail and sessions, and enforce daily spend limits.',
     shot: '/screenshots/gas-city.webp',
     alt: 'Gas City agent teams overview with city map, sessions, and daily spend guardrails',
     link: '/guide/features/gas-city',
@@ -162,18 +155,13 @@ const AGENT_BUILD_PROMPT = `Clone https://github.com/danmarc247/BeadSpecPlus.git
 const SERVER_CMD = 'beadspec --server --port 43173 --project /path/to/repo'
 const TAILSCALE_CMD = 'tailscale serve --bg http://127.0.0.1:43173'
 
+const activeStage = ref(0)
 const buildTab = ref<'agent' | 'manual'>('agent')
-
-const activeChapter = ref(0)
-const heroCanvas = ref<HTMLCanvasElement | null>(null)
-const chapterEls = ref<HTMLElement[]>([])
+const stageEls = ref<HTMLElement[]>([])
 const lightbox = ref<{ src: string; alt: string } | null>(null)
 const copiedKey = ref<string | null>(null)
 
 let observer: IntersectionObserver | null = null
-let revealObserver: IntersectionObserver | null = null
-let rafId = 0
-let cleanupCanvas: (() => void) | null = null
 let copyTimer: number | null = null
 
 function openLightbox(src: string, alt: string) {
@@ -199,251 +187,92 @@ async function copyCmd(key: string, text: string) {
       copiedKey.value = null
     }, 1800)
   } catch {
-    // Clipboard API unavailable in restricted contexts
+    // Clipboard unavailable
   }
 }
 
-function jumpToChapter(index: number) {
-  activeChapter.value = index
-  const el = chapterEls.value[index]
+function jumpToStage(index: number) {
+  activeStage.value = index
+  const el = stageEls.value[index]
   if (el) {
     el.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 }
 
-function onSpotlightMove(event: MouseEvent) {
-  const target = event.currentTarget as HTMLElement | null
-  if (!target) return
-  const rect = target.getBoundingClientRect()
-  target.style.setProperty('--mx', `${event.clientX - rect.left}px`)
-  target.style.setProperty('--my', `${event.clientY - rect.top}px`)
-}
-
-function initConstellation() {
-  const canvas = heroCanvas.value
-  if (!canvas) return
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  let width = 0
-  let height = 0
-  let dpr = Math.min(window.devicePixelRatio || 1, 2)
-  const pointer = { x: -9999, y: -9999 }
-
-  interface Node {
-    x: number
-    y: number
-    vx: number
-    vy: number
-    r: number
-    accent: boolean
-  }
-
-  let nodes: Node[] = []
-
-  const resize = () => {
-    const rect = canvas.getBoundingClientRect()
-    width = rect.width
-    height = rect.height
-    dpr = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = Math.max(1, Math.floor(width * dpr))
-    canvas.height = Math.max(1, Math.floor(height * dpr))
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-    const count = Math.max(24, Math.min(50, Math.floor((width * height) / 24000)))
-    nodes = Array.from({ length: count }, (_, i) => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.24,
-      vy: (Math.random() - 0.5) * 0.24,
-      r: i % 6 === 0 ? 2.5 : 1.4,
-      accent: i % 5 === 0,
-    }))
-  }
-
-  const onMove = (e: MouseEvent) => {
-    const rect = canvas.getBoundingClientRect()
-    pointer.x = e.clientX - rect.left
-    pointer.y = e.clientY - rect.top
-  }
-  const onLeave = () => {
-    pointer.x = -9999
-    pointer.y = -9999
-  }
-
-  resize()
-  window.addEventListener('resize', resize)
-  window.addEventListener('mousemove', onMove, { passive: true })
-  window.addEventListener('mouseleave', onLeave)
-
-  const draw = () => {
-    ctx.clearRect(0, 0, width, height)
-    const isDark = document.documentElement.classList.contains('dark')
-    const lineRgb = isDark ? '69, 137, 255' : '15, 98, 254'
-    const dotMuted = isDark ? 'rgba(244, 244, 244, 0.24)' : 'rgba(15, 23, 42, 0.2)'
-    const dotAccent = isDark ? 'rgba(110, 166, 255, 0.85)' : 'rgba(15, 98, 254, 0.78)'
-
-    for (const n of nodes) {
-      if (!reduced) {
-        n.x += n.vx
-        n.y += n.vy
-        if (n.x < 0 || n.x > width) n.vx *= -1
-        if (n.y < 0 || n.y > height) n.vy *= -1
-      }
-    }
-
-    for (let i = 0; i < nodes.length; i++) {
-      const a = nodes[i]
-      for (let j = i + 1; j < nodes.length; j++) {
-        const b = nodes[j]
-        const dx = a.x - b.x
-        const dy = a.y - b.y
-        const dist = Math.hypot(dx, dy)
-        if (dist < 145) {
-          const alpha = (1 - dist / 145) * (isDark ? 0.19 : 0.12)
-          ctx.strokeStyle = `rgba(${lineRgb}, ${alpha.toFixed(3)})`
-          ctx.lineWidth = 1
-          ctx.beginPath()
-          ctx.moveTo(a.x, a.y)
-          ctx.lineTo(b.x, b.y)
-          ctx.stroke()
-        }
-      }
-
-      const pd = Math.hypot(a.x - pointer.x, a.y - pointer.y)
-      if (pd < 180) {
-        const alpha = (1 - pd / 180) * 0.42
-        ctx.strokeStyle = `rgba(${lineRgb}, ${alpha.toFixed(3)})`
-        ctx.lineWidth = 1.15
-        ctx.beginPath()
-        ctx.moveTo(a.x, a.y)
-        ctx.lineTo(pointer.x, pointer.y)
-        ctx.stroke()
-      }
-
-      ctx.fillStyle = a.accent ? dotAccent : dotMuted
-      ctx.beginPath()
-      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2)
-      ctx.fill()
-    }
-
-    if (!reduced) {
-      rafId = window.requestAnimationFrame(draw)
-    }
-  }
-
-  draw()
-
-  cleanupCanvas = () => {
-    window.cancelAnimationFrame(rafId)
-    window.removeEventListener('resize', resize)
-    window.removeEventListener('mousemove', onMove)
-    window.removeEventListener('mouseleave', onLeave)
-  }
-}
-
 onMounted(() => {
-  initConstellation()
   window.addEventListener('keydown', onKeyDown)
 
   observer = new IntersectionObserver(
     entries => {
       for (const entry of entries) {
         if (entry.isIntersecting) {
-          const idx = Number((entry.target as HTMLElement).dataset.chapterIndex)
-          if (!Number.isNaN(idx)) activeChapter.value = idx
+          const idx = Number((entry.target as HTMLElement).dataset.stageIndex)
+          if (!Number.isNaN(idx)) activeStage.value = idx
         }
       }
     },
     { rootMargin: '-35% 0px -35% 0px', threshold: 0.15 },
   )
 
-  chapterEls.value.forEach(el => {
+  stageEls.value.forEach(el => {
     if (el) observer?.observe(el)
   })
-
-  revealObserver = new IntersectionObserver(
-    entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible')
-          revealObserver?.unobserve(entry.target)
-        }
-      }
-    },
-    { threshold: 0.12 },
-  )
-
-  document.querySelectorAll('.exp-reveal').forEach(el => revealObserver?.observe(el))
 })
 
 onBeforeUnmount(() => {
-  cleanupCanvas?.()
   window.removeEventListener('keydown', onKeyDown)
   if (copyTimer) window.clearTimeout(copyTimer)
   observer?.disconnect()
-  revealObserver?.disconnect()
 })
 </script>
 
 <template>
-  <div class="exp-root">
-    <!-- 1. OPENING STAGE -->
-    <section class="exp-hero">
-      <canvas ref="heroCanvas" class="exp-canvas" aria-hidden="true" />
-      <div class="exp-hero-glow" aria-hidden="true" />
+  <div class="ds-page">
+    <!-- 1. HERO -->
+    <section class="ds-hero">
+      <div class="ds-container ds-hero-inner">
+        <div class="ds-hero-copy">
+          <div class="ds-hero-pill">
+            <strong>v0.6.0</strong>
+            <span>·</span>
+            <span>Open Source · macOS, Windows, Linux, WSL, SSH &amp; Web</span>
+          </div>
 
-      <div class="exp-container exp-hero-inner">
-        <div class="exp-hero-top">
-          <span class="exp-tag">
-            <span class="exp-tag-dot" />
-            v0.6.0 · OPEN SOURCE
-          </span>
-          <span class="exp-index">macOS · Windows · Linux · WSL · SSH · Web View</span>
-        </div>
-
-        <div class="exp-hero-body">
-          <h1 class="exp-hero-title">
-            <span class="exp-hero-brand">BeadSpec+</span>
-            <span class="exp-hero-accent">One control plane for specs, tasks, and coding agents</span>
+          <h1 class="ds-hero-title">
+            <span class="ds-hero-brand">BeadSpec+</span>
+            <span class="ds-hero-tagline">One control plane for specs, tasks, and coding agents</span>
           </h1>
-          <p class="exp-hero-lead">
-            A desktop and web UI over OpenSpec, Beads, Gas City, GitNexus, and Ruflo.
+
+          <p class="ds-hero-lead">
+            A desktop and web workspace over OpenSpec, Beads, Gas City, GitNexus, and Ruflo.
             See what is ready, what is blocked, what waits for your decision, and what it costs — reading the open files already in your repo.
           </p>
 
-          <div class="exp-hero-actions">
-            <a class="exp-cta exp-cta-primary" :href="withBase('/demo')">
+          <div class="ds-hero-actions">
+            <a class="ds-btn ds-btn--primary" :href="withBase('/demo')">
               <span>Try the simulation</span>
-              <span class="exp-arrow" aria-hidden="true">→</span>
+              <span aria-hidden="true">→</span>
             </a>
-            <a class="exp-cta exp-cta-ghost" :href="withBase('/fit-check')">
+            <a class="ds-btn ds-btn--secondary" :href="withBase('/fit-check')">
               <span>Do I need a software factory?</span>
-              <span class="exp-arrow" aria-hidden="true">→</span>
             </a>
-            <a class="exp-cta exp-cta-text" :href="withBase('/guide/installation')">
-              Download &amp; Build v0.6.0 →
+            <a class="ds-btn ds-btn--ghost" :href="withBase('/guide/installation')">
+              Install or build v0.6.0 →
             </a>
           </div>
         </div>
 
-        <!-- Framed Progress Screenshot (Click to zoom) -->
-        <div class="exp-hero-stage">
-          <span class="exp-corner exp-corner-tl" aria-hidden="true" />
-          <span class="exp-corner exp-corner-tr" aria-hidden="true" />
-          <span class="exp-corner exp-corner-bl" aria-hidden="true" />
-          <span class="exp-corner exp-corner-br" aria-hidden="true" />
-          <div class="exp-stage-chrome">
-            <div class="exp-stage-dots" aria-hidden="true">
+        <div class="ds-window">
+          <div class="ds-window-bar">
+            <div class="ds-window-dots" aria-hidden="true">
               <span /><span /><span />
             </div>
-            <span class="exp-stage-title">BeadSpec+ · harbor · Progress</span>
-            <span class="exp-stage-badge">Click screenshot to inspect</span>
+            <span>BeadSpec+ · harbor · Progress</span>
+            <span class="ds-window-hint">Click to zoom</span>
           </div>
           <button
             type="button"
-            class="exp-zoom-trigger"
+            class="ds-zoom-btn"
             aria-label="Inspect Progress dashboard screenshot full size"
             @click="openLightbox('/screenshots/progress.webp', 'BeadSpec+ Progress dashboard showing active items, plan completion, and cost summary')"
           >
@@ -454,114 +283,110 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <div class="exp-hero-foot">
-          <a href="#how-it-works" class="exp-scroll-cue">
-            <span>See how the tools connect</span>
-            <span class="exp-scroll-line" aria-hidden="true" />
-          </a>
-          <div class="exp-hero-stats">
-            <div><strong>Repo-owned</strong><span>Plain files, no cloud account</span></div>
-            <div><strong>Only bd required</strong><span>Every other tool is optional</span></div>
-            <div><strong>Local · WSL · SSH</strong><span>Plus loopback Web View</span></div>
+        <div class="ds-hero-facts">
+          <div class="ds-fact">
+            <strong>100% repository-owned</strong>
+            <span>Plain Markdown specs and Beads issues stay in your repo. No cloud account, no telemetry.</span>
+          </div>
+          <div class="ds-fact">
+            <strong>Only Beads (bd) required</strong>
+            <span>Add OpenSpec, Gas City, GitNexus, Ruflo, or external trackers only when they earn their keep.</span>
+          </div>
+          <div class="ds-fact">
+            <strong>Local, WSL, SSH &amp; Web View</strong>
+            <span>Open repos where they live, or serve the full interactive UI on loopback 127.0.0.1.</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. SCROLLYTELLING 6-STAGE WALKTHROUGH -->
-    <section id="how-it-works" class="exp-story">
-      <div class="exp-container">
-        <div class="exp-story-header exp-reveal">
-          <span class="exp-tag"><span class="exp-tag-dot" />HOW IT WORKS</span>
-          <h2 class="exp-section-heading">From written spec to shipped code, without glue scripts</h2>
-          <p class="exp-section-sub">
-            Scroll through the six stages below — or click any step — to see how BeadSpec+ connects your CLI tools while leaving them usable from the terminal.
+    <!-- 2. HOW IT WORKS (6-STAGE WORKBENCH) -->
+    <section id="how-it-works" class="ds-band">
+      <div class="ds-container">
+        <div class="ds-section-head">
+          <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />How it works</span>
+          <h2 class="ds-h2">From written spec to shipped code, without glue scripts</h2>
+          <p class="ds-lead">
+            Scroll through the six stages or pick any step below. Every tool keeps working from the terminal if you close BeadSpec+.
           </p>
         </div>
 
-        <nav class="exp-scrubber" aria-label="Workflow stages">
+        <nav class="ds-tabs" aria-label="Workflow stages">
           <button
-            v-for="(ch, i) in CHAPTERS"
-            :key="ch.num"
+            v-for="(s, i) in STAGES"
+            :key="s.num"
             type="button"
-            class="exp-scrub-btn"
-            :class="{ active: activeChapter === i }"
-            @click="jumpToChapter(i)"
+            class="ds-tab"
+            :class="{ active: activeStage === i }"
+            @click="jumpToStage(i)"
           >
-            <span class="exp-scrub-num">{{ ch.num }}</span>
-            <span class="exp-scrub-code">{{ ch.code }}</span>
+            <span class="ds-tab-num">{{ s.num }}</span>
+            <span>{{ s.code }}</span>
           </button>
         </nav>
 
-        <div class="exp-story-grid">
-          <div class="exp-chapters">
+        <div class="ds-story-grid">
+          <div class="ds-steps">
             <article
-              v-for="(ch, i) in CHAPTERS"
-              :key="ch.num"
-              :ref="el => { if (el) chapterEls[i] = el as HTMLElement }"
-              :data-chapter-index="i"
-              class="exp-chapter"
-              :class="{ active: activeChapter === i }"
-              @click="activeChapter = i"
+              v-for="(s, i) in STAGES"
+              :key="s.num"
+              :ref="el => { if (el) stageEls[i] = el as HTMLElement }"
+              :data-stage-index="i"
+              class="ds-step"
+              :class="{ active: activeStage === i }"
+              @click="activeStage = i"
             >
-              <div class="exp-chapter-meta">
-                <span class="exp-chapter-num">{{ ch.num }}</span>
-                <span class="exp-chapter-code">{{ ch.code }}</span>
+              <div class="ds-step-meta">
+                <span>{{ s.num }}</span>
+                <span>·</span>
+                <span>{{ s.subtitle }}</span>
               </div>
-              <h3>{{ ch.title }}</h3>
-              <p class="exp-chapter-sub">{{ ch.subtitle }}</p>
-              <p class="exp-chapter-body">{{ ch.body }}</p>
-
-              <div class="exp-chapter-metric">
-                <span class="exp-metric-k">{{ ch.metricLabel }}</span>
-                <span class="exp-metric-v">{{ ch.metricValue }}</span>
+              <h3>{{ s.title }}</h3>
+              <p>{{ s.body }}</p>
+              <div class="ds-step-foot">
+                <span class="ds-chip">{{ s.metric }}</span>
+                <a class="ds-link" :href="withBase(s.link)">{{ s.linkLabel }} →</a>
               </div>
 
-              <a class="exp-chapter-link" :href="withBase(ch.link)">
-                <span>{{ ch.linkLabel }}</span>
-                <span aria-hidden="true">→</span>
-              </a>
-
-              <div class="exp-mobile-shot">
-                <img :src="withBase(ch.shot)" :alt="ch.alt" loading="lazy" />
+              <div class="ds-mobile-inline-shot ds-window">
+                <img :src="withBase(s.shot)" :alt="s.alt" loading="lazy" style="display:block;width:100%;height:auto;" />
               </div>
             </article>
           </div>
 
-          <div class="exp-sticky-col">
-            <div class="exp-sticky-frame">
-              <div class="exp-sticky-hud">
-                <span class="exp-hud-pill">
-                  {{ CHAPTERS[activeChapter].num }} / 06 · {{ CHAPTERS[activeChapter].code }}
-                </span>
-                <span class="exp-hud-sub">{{ CHAPTERS[activeChapter].subtitle }}</span>
+          <div class="ds-sticky">
+            <div class="ds-window">
+              <div class="ds-window-bar">
+                <div class="ds-window-dots" aria-hidden="true">
+                  <span /><span /><span />
+                </div>
+                <span>{{ STAGES[activeStage].num }} / 06 · {{ STAGES[activeStage].subtitle }}</span>
+                <span class="ds-window-hint">Click to zoom</span>
               </div>
-
               <button
                 type="button"
-                class="exp-sticky-viewport exp-zoom-trigger"
-                :aria-label="`Inspect ${CHAPTERS[activeChapter].subtitle} screenshot full size`"
-                @click="openLightbox(CHAPTERS[activeChapter].shot, CHAPTERS[activeChapter].alt)"
+                class="ds-zoom-btn ds-sticky-viewport"
+                :aria-label="`Inspect ${STAGES[activeStage].subtitle} screenshot full size`"
+                @click="openLightbox(STAGES[activeStage].shot, STAGES[activeStage].alt)"
               >
                 <img
-                  v-for="(ch, i) in CHAPTERS"
-                  :key="ch.num"
-                  :src="withBase(ch.shot)"
-                  :alt="ch.alt"
-                  class="exp-sticky-img"
-                  :class="{ visible: activeChapter === i }"
+                  v-for="(s, i) in STAGES"
+                  :key="s.num"
+                  :src="withBase(s.shot)"
+                  :alt="s.alt"
+                  class="ds-sticky-img"
+                  :class="{ visible: activeStage === i }"
                 />
               </button>
-
-              <div class="exp-sticky-bar">
-                <div class="exp-sticky-progress">
+              <div class="ds-window-foot">
+                <div class="ds-progress-track">
                   <div
-                    class="exp-sticky-progress-fill"
-                    :style="{ width: `${((activeChapter + 1) / CHAPTERS.length) * 100}%` }"
+                    class="ds-progress-fill"
+                    :style="{ width: `${((activeStage + 1) / STAGES.length) * 100}%` }"
                   />
                 </div>
-                <a class="exp-inline-cta" :href="withBase(CHAPTERS[activeChapter].link)">
-                  {{ CHAPTERS[activeChapter].linkLabel }} →
+                <a class="ds-link" :href="withBase(STAGES[activeStage].link)">
+                  {{ STAGES[activeStage].linkLabel }} →
                 </a>
               </div>
             </div>
@@ -570,145 +395,133 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <!-- 3. MOBILE & REMOTE ACCESS VIA LOOPBACK WEB VIEW -->
-    <section class="exp-mobile-band">
-      <div class="exp-container">
-        <div class="exp-story-header exp-reveal">
-          <span class="exp-tag"><span class="exp-tag-dot" />REMOTE &amp; PHONE ACCESS</span>
-          <h2 class="exp-section-heading">Check in from your phone, laptop, WSL, or SSH</h2>
-          <p class="exp-section-sub">
-            Start the loopback Web View companion or headless <code>beadspec --server</code> on your dev machine and reach it privately from your phone over Tailscale Serve or an SSH tunnel. No public port is ever opened.
-          </p>
-        </div>
+    <!-- 3. REMOTE & PHONE ACCESS -->
+    <section class="ds-band ds-band--subtle">
+      <div class="ds-container">
+        <div class="ds-remote-layout">
+          <div class="ds-remote-copy">
+            <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />Remote &amp; phone access</span>
+            <h2 class="ds-h2" style="margin:0 !important;">Check in from your phone, laptop, WSL, or SSH</h2>
+            <p class="ds-lead">
+              Turn on the loopback Web View companion or run headless <code>beadspec --server</code> on your dev machine, then reach it privately from your phone over Tailscale Serve or an SSH tunnel. No public port is ever opened.
+            </p>
 
-        <div class="exp-phone-grid exp-reveal">
-          <figure class="exp-phone-card">
-            <button
-              type="button"
-              class="exp-phone-bezel exp-zoom-trigger"
-              aria-label="Inspect mobile Needs You screenshot full size"
-              @click="openLightbox('/screenshots/mobile-needs-you.webp', 'BeadSpec+ Needs You inbox accessed from a mobile phone browser')"
-            >
-              <div class="exp-phone-bar">
-                <span>127.0.0.1:43173</span>
-                <span>Needs you</span>
+            <div class="ds-remote-cmds">
+              <div class="ds-cmd-card">
+                <span class="ds-cmd-label">Headless CLI server</span>
+                <div class="ds-cmd-line">
+                  <code>{{ SERVER_CMD }}</code>
+                  <button type="button" class="ds-btn--xs" @click="copyCmd('server', SERVER_CMD)">
+                    {{ copiedKey === 'server' ? 'Copied' : 'Copy' }}
+                  </button>
+                </div>
               </div>
-              <img
-                :src="withBase('/screenshots/mobile-needs-you.webp')"
-                alt="BeadSpec+ Needs You inbox accessed from a mobile phone browser"
-                loading="lazy"
-              />
-            </button>
-            <figcaption>
-              <strong>Unblock agents away from your desk</strong>
-              <span>Reply to waiting decisions and permission prompts from your phone so background work keeps moving.</span>
-            </figcaption>
-          </figure>
-
-          <figure class="exp-phone-card">
-            <button
-              type="button"
-              class="exp-phone-bezel exp-zoom-trigger"
-              aria-label="Inspect mobile Progress screenshot full size"
-              @click="openLightbox('/screenshots/mobile-progress.webp', 'BeadSpec+ Progress dashboard accessed from a mobile phone browser')"
-            >
-              <div class="exp-phone-bar">
-                <span>127.0.0.1:43173</span>
-                <span>Progress</span>
+              <div class="ds-cmd-card">
+                <span class="ds-cmd-label">Private phone access (Tailscale)</span>
+                <div class="ds-cmd-line">
+                  <code>{{ TAILSCALE_CMD }}</code>
+                  <button type="button" class="ds-btn--xs" @click="copyCmd('tailscale', TAILSCALE_CMD)">
+                    {{ copiedKey === 'tailscale' ? 'Copied' : 'Copy' }}
+                  </button>
+                </div>
               </div>
-              <img
-                :src="withBase('/screenshots/mobile-progress.webp')"
-                alt="BeadSpec+ Progress dashboard accessed from a mobile phone browser"
-                loading="lazy"
-              />
-            </button>
-            <figcaption>
-              <strong>Check live plan progress</strong>
-              <span>See active specs, completion bars, and recent activity across one or several observed projects.</span>
-            </figcaption>
-          </figure>
-
-          <figure class="exp-phone-card">
-            <button
-              type="button"
-              class="exp-phone-bezel exp-zoom-trigger"
-              aria-label="Inspect mobile Work view screenshot full size"
-              @click="openLightbox('/screenshots/mobile-work.webp', 'BeadSpec+ Unified Work issue list accessed from a mobile phone browser')"
-            >
-              <div class="exp-phone-bar">
-                <span>127.0.0.1:43173</span>
-                <span>Work</span>
-              </div>
-              <img
-                :src="withBase('/screenshots/mobile-work.webp')"
-                alt="BeadSpec+ Unified Work issue list accessed from a mobile phone browser"
-                loading="lazy"
-              />
-            </button>
-            <figcaption>
-              <strong>Browse issues and switch views</strong>
-              <span>The bottom bar gives one-thumb access to All, Focus, Ready, Board, Costs, and OpenSpec.</span>
-            </figcaption>
-          </figure>
-        </div>
-
-        <div class="exp-remote-strip exp-reveal">
-          <div class="exp-cmd-cell">
-            <span class="exp-eco-k">HEADLESS CLI SERVER</span>
-            <div class="exp-cmd-row">
-              <code>{{ SERVER_CMD }}</code>
-              <button type="button" class="exp-copy-btn" @click="copyCmd('server', SERVER_CMD)">
-                {{ copiedKey === 'server' ? 'Copied' : 'Copy' }}
-              </button>
             </div>
+
+            <a class="ds-link" :href="withBase('/guide/features/web-companion')">Web View &amp; Remote Access guide →</a>
           </div>
-          <div class="exp-cmd-cell">
-            <span class="exp-eco-k">PRIVATE PHONE ACCESS (TAILSCALE)</span>
-            <div class="exp-cmd-row">
-              <code>{{ TAILSCALE_CMD }}</code>
-              <button type="button" class="exp-copy-btn" @click="copyCmd('tailscale', TAILSCALE_CMD)">
-                {{ copiedKey === 'tailscale' ? 'Copied' : 'Copy' }}
+
+          <div class="ds-phone-trio">
+            <figure class="ds-phone-item">
+              <button
+                type="button"
+                class="ds-phone-bezel"
+                aria-label="Inspect mobile Needs You screenshot full size"
+                @click="openLightbox('/screenshots/mobile-needs-you.webp', 'BeadSpec+ Needs You inbox accessed from a mobile phone browser')"
+              >
+                <img
+                  :src="withBase('/screenshots/mobile-needs-you.webp')"
+                  alt="BeadSpec+ Needs You inbox accessed from a mobile phone browser"
+                  loading="lazy"
+                />
               </button>
-            </div>
+              <figcaption>
+                <strong>Unblock agents</strong>
+                <span>Answer waiting decisions and permissions away from your desk.</span>
+              </figcaption>
+            </figure>
+
+            <figure class="ds-phone-item">
+              <button
+                type="button"
+                class="ds-phone-bezel"
+                aria-label="Inspect mobile Progress screenshot full size"
+                @click="openLightbox('/screenshots/mobile-progress.webp', 'BeadSpec+ Progress dashboard accessed from a mobile phone browser')"
+              >
+                <img
+                  :src="withBase('/screenshots/mobile-progress.webp')"
+                  alt="BeadSpec+ Progress dashboard accessed from a mobile phone browser"
+                  loading="lazy"
+                />
+              </button>
+              <figcaption>
+                <strong>Live progress</strong>
+                <span>Check active plans and completion bars across observed repos.</span>
+              </figcaption>
+            </figure>
+
+            <figure class="ds-phone-item">
+              <button
+                type="button"
+                class="ds-phone-bezel"
+                aria-label="Inspect mobile Work view screenshot full size"
+                @click="openLightbox('/screenshots/mobile-work.webp', 'BeadSpec+ Unified Work issue list accessed from a mobile phone browser')"
+              >
+                <img
+                  :src="withBase('/screenshots/mobile-work.webp')"
+                  alt="BeadSpec+ Unified Work issue list accessed from a mobile phone browser"
+                  loading="lazy"
+                />
+              </button>
+              <figcaption>
+                <strong>Unified work</strong>
+                <span>One-thumb mobile bottom nav for All, Focus, Ready, and Board.</span>
+              </figcaption>
+            </figure>
           </div>
-          <a class="exp-inline-cta" :href="withBase('/guide/features/web-companion')">Web View &amp; Remote Access Guide →</a>
         </div>
       </div>
     </section>
 
-    <!-- 4. MORE VIEWS GALLERY (NO DUPLICATES) -->
-    <section class="exp-gallery">
-      <div class="exp-container">
-        <div class="exp-story-header exp-reveal">
-          <span class="exp-tag"><span class="exp-tag-dot" />MORE VIEWS</span>
-          <h2 class="exp-section-heading">More views from the same project</h2>
-          <p class="exp-section-sub">
-            Supervise agent teams, split tabs side by side, manage CLI tool versions, or try the workflow safely in the bundled Harbor sample project.
+    <!-- 4. MORE VIEWS GALLERY -->
+    <section class="ds-band">
+      <div class="ds-container">
+        <div class="ds-section-head">
+          <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />More views</span>
+          <h2 class="ds-h2">More views from the same project</h2>
+          <p class="ds-lead">
+            Supervise agent teams, arrange split tabs side by side, align CLI tool versions, or explore safely inside the bundled Harbor sample project.
           </p>
         </div>
 
-        <div class="exp-spotlight-grid">
-          <article
-            v-for="item in SPOTLIGHTS"
-            :key="item.title"
-            class="exp-spot-card exp-reveal"
-            @mousemove="onSpotlightMove"
-          >
-            <button
-              type="button"
-              class="exp-spot-img"
-              :aria-label="`Inspect ${item.title} screenshot full size`"
-              @click="openLightbox(item.shot, item.alt)"
-            >
-              <img :src="withBase(item.shot)" :alt="item.alt" loading="lazy" />
-            </button>
-            <div class="exp-spot-body">
-              <span class="exp-spot-tag">{{ item.tag }}</span>
+        <div class="ds-gallery-grid">
+          <article v-for="item in GALLERY" :key="item.title" class="ds-card">
+            <div class="ds-card-media">
+              <button
+                type="button"
+                class="ds-zoom-btn"
+                :aria-label="`Inspect ${item.title} screenshot full size`"
+                @click="openLightbox(item.shot, item.alt)"
+              >
+                <img :src="withBase(item.shot)" :alt="item.alt" loading="lazy" />
+              </button>
+            </div>
+            <div class="ds-card-body">
+              <span class="ds-eyebrow">{{ item.tag }}</span>
               <h3>{{ item.title }}</h3>
               <p>{{ item.desc }}</p>
-              <div class="exp-spot-card-foot">
-                <a :href="withBase(item.link)" class="exp-spot-more">Read guide →</a>
-                <span class="exp-spot-zoom-hint">Click image to zoom</span>
+              <div class="ds-card-foot">
+                <a class="ds-link" :href="withBase(item.link)">Read guide →</a>
+                <span class="ds-muted-mono">Click image to zoom</span>
               </div>
             </div>
           </article>
@@ -717,92 +530,94 @@ onBeforeUnmount(() => {
     </section>
 
     <!-- 5. HONEST FIT CHECK -->
-    <section id="do-i-need-a-software-factory" class="exp-fit-band">
-      <div class="exp-container">
-        <div class="exp-story-header exp-reveal">
-          <span class="exp-tag"><span class="exp-tag-dot" />HONEST FIT CHECK</span>
-          <h2 class="exp-section-heading">Do you actually need a software factory?</h2>
-          <p class="exp-section-sub">
-            BeadSpec+ is an option, not a requirement. Take 30 seconds to check whether it solves real friction in your workflow, or whether it would just add overhead.
-          </p>
-        </div>
-        <div class="exp-reveal">
-          <FactoryFitQuiz />
+    <section id="do-i-need-a-software-factory" class="ds-band ds-band--subtle">
+      <div class="ds-container">
+        <div class="ds-split-4-8">
+          <div class="ds-split-sticky">
+            <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />Honest fit check</span>
+            <h2 class="ds-h2" style="margin:0 !important;">Do you actually need a software factory?</h2>
+            <p class="ds-lead">
+              BeadSpec+ is an option, not a requirement. If a single coding agent and plain Git already work smoothly for you, this is overkill. Answer 5 quick questions for an honest assessment.
+            </p>
+            <a class="ds-link" :href="withBase('/fit-check')">Open standalone page →</a>
+          </div>
+
+          <FactoryFitQuiz embedded />
         </div>
       </div>
     </section>
 
     <!-- 6. OPEN ECOSYSTEM -->
-    <section class="exp-ecosystem">
-      <div class="exp-container">
-        <div class="exp-story-header exp-reveal">
-          <span class="exp-tag"><span class="exp-tag-dot" />OPEN ECOSYSTEM</span>
-          <h2 class="exp-section-heading">Built on independent open-source tools</h2>
-          <p class="exp-section-sub">
+    <section class="ds-band">
+      <div class="ds-container">
+        <div class="ds-section-head">
+          <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />Open ecosystem</span>
+          <h2 class="ds-h2">Built on independent open-source tools</h2>
+          <p class="ds-lead">
             BeadSpec+ builds on
-            <a class="exp-link" href="https://github.com/boardthatpowder/BeadSpec" target="_blank" rel="noreferrer">BeadSpec ↗</a>
-            by Dean Hart. Only <strong>Beads</strong> is required; every other tool is optional and keeps working from the CLI if you close the app.
+            <a class="ds-link" href="https://github.com/boardthatpowder/BeadSpec" target="_blank" rel="noreferrer">BeadSpec ↗</a>
+            by Dean Hart. Only <strong>Beads</strong> is required; every other tool is optional and stays usable from the CLI.
           </p>
         </div>
 
-        <div class="exp-eco-grid exp-reveal">
-          <div class="exp-eco-card" @mousemove="onSpotlightMove">
-            <span class="exp-eco-k">REQUIRED</span>
+        <div class="ds-matrix">
+          <div class="ds-matrix-cell">
+            <span class="ds-eyebrow">Required</span>
             <h3>Beads (<code>bd</code>)</h3>
             <p>Git-friendly, Dolt-backed issue tracker and dependency graph.</p>
-            <div class="exp-eco-links">
+            <div class="ds-link-row">
               <a :href="withBase('/guide/relationship-with-bd')">Guide →</a>
               <a href="https://github.com/gastownhall/beads" target="_blank" rel="noreferrer">GitHub ↗</a>
             </div>
           </div>
 
-          <div class="exp-eco-card" @mousemove="onSpotlightMove">
-            <span class="exp-eco-k">OPTIONAL · SPECS</span>
+          <div class="ds-matrix-cell">
+            <span class="ds-eyebrow">Optional · Specs</span>
             <h3>OpenSpec</h3>
             <p>Markdown specifications, delta requirements, validation, and structured tasks.</p>
-            <div class="exp-eco-links">
+            <div class="ds-link-row">
               <a :href="withBase('/guide/features/openspec-browser')">Guide →</a>
               <a href="https://openspec.dev" target="_blank" rel="noreferrer">openspec.dev ↗</a>
               <a href="https://github.com/Fission-AI/OpenSpec" target="_blank" rel="noreferrer">GitHub ↗</a>
             </div>
           </div>
 
-          <div class="exp-eco-card" @mousemove="onSpotlightMove">
-            <span class="exp-eco-k">OPTIONAL · AGENTS</span>
+          <div class="ds-matrix-cell">
+            <span class="ds-eyebrow">Optional · Agents</span>
             <h3>Gas City (<code>gc</code>)</h3>
             <p>Multi-agent orchestration with streets, houses, mail, and per-session token metrics.</p>
-            <div class="exp-eco-links">
+            <div class="ds-link-row">
               <a :href="withBase('/guide/features/gas-city')">Guide →</a>
               <a href="https://gascity.com" target="_blank" rel="noreferrer">gascity.com ↗</a>
               <a href="https://docs.gascity.com" target="_blank" rel="noreferrer">Docs ↗</a>
             </div>
           </div>
 
-          <div class="exp-eco-card" @mousemove="onSpotlightMove">
-            <span class="exp-eco-k">OPTIONAL · CODE MAPS</span>
+          <div class="ds-matrix-cell">
+            <span class="ds-eyebrow">Optional · Code maps</span>
             <h3>GitNexus</h3>
-            <p>Static call graph, execution flows, symbol inspection, and blast-radius analysis.</p>
-            <div class="exp-eco-links">
+            <p>Static call graph, execution flows, symbol inspection, and blast-radius analysis locally or over SSH.</p>
+            <div class="ds-link-row">
               <a :href="withBase('/guide/features/gitnexus')">Guide →</a>
               <a href="https://www.npmjs.com/package/gitnexus" target="_blank" rel="noreferrer">npm ↗</a>
             </div>
           </div>
 
-          <div class="exp-eco-card" @mousemove="onSpotlightMove">
-            <span class="exp-eco-k">OPTIONAL · MEMORY</span>
+          <div class="ds-matrix-cell">
+            <span class="ds-eyebrow">Optional · Memory</span>
             <h3>Ruflo &amp; Shared Memory</h3>
             <p>Cross-session agent notes via <code>ruvnet/ruflo</code> or any compatible CLI adapter.</p>
-            <div class="exp-eco-links">
+            <div class="ds-link-row">
               <a :href="withBase('/guide/features/ruflo-memory')">Guide →</a>
               <a href="https://github.com/ruvnet/ruflo" target="_blank" rel="noreferrer">GitHub ↗</a>
             </div>
           </div>
 
-          <div class="exp-eco-card" @mousemove="onSpotlightMove">
-            <span class="exp-eco-k">OPTIONAL · SYNC &amp; MCP</span>
+          <div class="ds-matrix-cell">
+            <span class="ds-eyebrow">Optional · Sync &amp; MCP</span>
             <h3>MCP, Agents &amp; Trackers</h3>
-            <p>Stdio MCP server, Claude Code / Codex / OpenCode, CASS, and Linear / Jira / GitHub / GitLab sync.</p>
-            <div class="exp-eco-links">
+            <p>Stdio MCP server, Claude Code / Codex / OpenCode, CASS, and confirmed Linear, Jira, GitHub &amp; GitLab sync.</p>
+            <div class="ds-link-row">
               <a :href="withBase('/guide/mcp-server')">MCP →</a>
               <a :href="withBase('/guide/coding-agents')">Agents →</a>
               <a :href="withBase('/guide/features/issue-trackers')">Trackers →</a>
@@ -812,47 +627,42 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <!-- 7. CLOSING STAGE: BUILD FROM SOURCE -->
-    <section class="exp-closing">
-      <div class="exp-container">
-        <div class="exp-closing-card exp-reveal">
-          <span class="exp-corner exp-corner-tl" aria-hidden="true" />
-          <span class="exp-corner exp-corner-tr" aria-hidden="true" />
-          <span class="exp-corner exp-corner-bl" aria-hidden="true" />
-          <span class="exp-corner exp-corner-br" aria-hidden="true" />
-          <div class="exp-closing-copy">
-            <span class="exp-tag"><span class="exp-tag-dot" />INSTALL OR BUILD · v0.6.0</span>
-            <h2>Build from source, or try the browser simulation first</h2>
-            <p>
+    <!-- 7. INSTALL, BUILD, OR TELL YOUR AGENT -->
+    <section class="ds-band ds-band--subtle ds-band--last">
+      <div class="ds-container">
+        <div class="ds-build-panel">
+          <div class="ds-build-copy">
+            <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />Install or build · v0.6.0</span>
+            <h2 class="ds-h2">Build from source, or hand the build to your coding agent</h2>
+            <p class="ds-lead">
               Pre-built installers for macOS, Windows, and Linux are on GitHub Releases, but they are
               <strong>not yet Apple-notarized or Authenticode-signed</strong>.
-              If you already have Rust and Bun installed, building from source is straightforward and recommended.
+              Building locally with Rust and Bun is straightforward and recommended.
             </p>
-            <div class="exp-hero-actions">
-              <a class="exp-cta exp-cta-primary" :href="withBase('/guide/installation')">
+            <div class="ds-build-actions">
+              <a class="ds-btn ds-btn--primary" :href="withBase('/guide/installation')">
                 <span>Install &amp; Build Guide</span>
-                <span class="exp-arrow" aria-hidden="true">→</span>
+                <span aria-hidden="true">→</span>
               </a>
-              <a class="exp-cta exp-cta-ghost" :href="withBase('/demo')">
+              <a class="ds-btn ds-btn--secondary" :href="withBase('/demo')">
                 <span>Try the simulation</span>
-                <span class="exp-arrow" aria-hidden="true">→</span>
               </a>
             </div>
-            <div class="exp-eco-links" style="margin-top: 16px;">
+            <div class="ds-link-row">
               <a href="https://github.com/danmarc247/BeadSpecPlus/releases/latest" target="_blank" rel="noreferrer">GitHub Releases ↗</a>
               <a href="https://github.com/danmarc247/BeadSpecPlus" target="_blank" rel="noreferrer">Source Repository ↗</a>
               <a :href="withBase('/guide/privacy')">Privacy &amp; Security →</a>
             </div>
           </div>
 
-          <div class="exp-code-box">
-            <div class="exp-code-box-head">
-              <div class="exp-code-tabs" role="tablist" aria-label="Build method">
+          <div class="ds-codebox">
+            <div class="ds-codebox-head">
+              <div class="ds-codebox-tabs" role="tablist" aria-label="Build method">
                 <button
                   type="button"
                   role="tab"
                   :aria-selected="buildTab === 'agent'"
-                  class="exp-code-tab"
+                  class="ds-codebox-tab"
                   :class="{ active: buildTab === 'agent' }"
                   @click="buildTab = 'agent'"
                 >
@@ -862,7 +672,7 @@ onBeforeUnmount(() => {
                   type="button"
                   role="tab"
                   :aria-selected="buildTab === 'manual'"
-                  class="exp-code-tab"
+                  class="ds-codebox-tab"
                   :class="{ active: buildTab === 'manual' }"
                   @click="buildTab = 'manual'"
                 >
@@ -871,35 +681,34 @@ onBeforeUnmount(() => {
               </div>
               <button
                 type="button"
-                class="exp-copy-btn"
+                class="ds-btn--xs"
                 @click="copyCmd(buildTab === 'agent' ? 'agent-build' : 'build', buildTab === 'agent' ? AGENT_BUILD_PROMPT : BUILD_CMD)"
               >
                 {{ copiedKey === (buildTab === 'agent' ? 'agent-build' : 'build') ? 'Copied' : (buildTab === 'agent' ? 'Copy prompt' : 'Copy commands') }}
               </button>
             </div>
-            <div v-if="buildTab === 'agent'" class="exp-agent-prompt-wrap">
-              <p class="exp-agent-hint">Paste this into Claude Code, Codex, OpenCode, or any coding agent:</p>
-              <pre class="exp-closing-code exp-closing-prompt"><code>{{ AGENT_BUILD_PROMPT }}</code></pre>
-            </div>
-            <pre v-else class="exp-closing-code"><code>{{ BUILD_CMD }}</code></pre>
+            <p v-if="buildTab === 'agent'" class="ds-codebox-hint">
+              Paste this into Claude Code, Codex, OpenCode, or any coding agent:
+            </p>
+            <pre :class="{ 'is-prompt': buildTab === 'agent' }"><code>{{ buildTab === 'agent' ? AGENT_BUILD_PROMPT : BUILD_CMD }}</code></pre>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- FULL-SIZE SCREENSHOT LIGHTBOX -->
+    <!-- FULL-SIZE LIGHTBOX -->
     <div
       v-if="lightbox"
-      class="exp-lightbox"
+      class="ds-lightbox"
       role="dialog"
       aria-modal="true"
       aria-label="Full-size screenshot preview"
       @click.self="closeLightbox"
     >
-      <div class="exp-lightbox-inner">
-        <div class="exp-lightbox-bar">
+      <div class="ds-lightbox-dialog">
+        <div class="ds-lightbox-bar">
           <span>{{ lightbox.alt }}</span>
-          <button type="button" class="exp-copy-btn" @click="closeLightbox">Close (Esc)</button>
+          <button type="button" class="ds-btn--xs" @click="closeLightbox">Close (Esc)</button>
         </div>
         <img :src="lightbox.src" :alt="lightbox.alt" />
       </div>

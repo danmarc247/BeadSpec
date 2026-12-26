@@ -3,7 +3,7 @@ import type { Theme } from 'vitepress'
 import HomeLanding from './components/HomeLanding.vue'
 import InteractiveDemo from './components/InteractiveDemo.vue'
 import FactoryFitQuiz from './components/FactoryFitQuiz.vue'
-import './custom.css'
+import './design-system.css'
 
 export default {
   extends: DefaultTheme,

@@ -649,10 +649,9 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
   gap: 12px;
   margin-bottom: 12px;
   padding: 10px 14px;
-  border-radius: 0;
-  border: 1px solid var(--bs-hairline);
-  border-top: 2px solid var(--bs-accent);
-  background: var(--bs-surface-1);
+  border-radius: var(--bs-r-md);
+  border: 1px solid var(--bs-border-strong);
+  background: var(--bs-bg-1);
   font-size: 13px;
 }
 
@@ -664,11 +663,11 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
 }
 
 .sim-shell {
-  border: 1px solid var(--bs-hairline);
-  border-radius: 0;
+  border: 1px solid var(--bs-border-strong);
+  border-radius: var(--bs-r-lg);
   overflow: hidden;
-  background: var(--bs-surface-0);
-  box-shadow: var(--bs-shot-shadow);
+  background: var(--bs-bg-0);
+  box-shadow: var(--bs-window-shadow);
 }
 
 .sim-topbar {
@@ -678,8 +677,8 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--bs-hairline);
-  background: var(--bs-surface-1);
+  border-bottom: 1px solid var(--bs-border);
+  background: var(--bs-bg-1);
   font-size: 13px;
 }
 
@@ -696,7 +695,7 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 2px;
+  border-radius: var(--bs-r-sm);
   background: var(--bs-accent);
   color: #ffffff;
   font-size: 11px;
@@ -762,24 +761,24 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
   justify-content: space-between;
   gap: 6px;
   padding: 7px 9px;
-  border-radius: 8px;
+  border-radius: var(--bs-r-sm);
   border: 1px solid transparent;
   background: transparent;
-  color: var(--vp-c-text-2);
+  color: var(--bs-text-2);
   font-size: 13px;
   text-align: left;
   cursor: pointer;
 }
 
 .sim-nav-item:hover {
-  background: var(--vp-c-bg-soft);
-  color: var(--vp-c-text-1);
+  background: var(--bs-bg-2);
+  color: var(--bs-text-1);
 }
 
 .sim-nav-item.active {
-  background: var(--vp-c-brand-soft);
-  border-color: var(--vp-c-brand-1);
-  color: var(--vp-c-text-1);
+  background: var(--bs-accent-wash);
+  border-color: var(--bs-accent-border);
+  color: var(--bs-text-1);
   font-weight: 600;
 }
 
@@ -809,9 +808,9 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
 }
 
 .sim-tour-card {
-  border: 1px solid var(--vp-c-brand-1);
-  background: var(--bs-card-bg);
-  border-radius: 12px;
+  border: 1px solid var(--bs-accent-border);
+  background: var(--bs-bg-1);
+  border-radius: var(--bs-r-md);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
