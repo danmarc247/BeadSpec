@@ -77,8 +77,17 @@ Surface questions, agent permissions, and stuck work sorted by downstream impact
 |---|---|
 | ![Needs You decision inbox](docs-site/public/screenshots/needs-you.webp) | ![Gas City overview](docs-site/public/screenshots/gas-city.webp) |
 
-### Dependency-Ordered Tool Setup & Remote Web View (Desktop + Phone)
-Install, update, and align project-pinned CLI versions locally, in WSL, or over SSH — and follow your projects in a browser through the Web View on `127.0.0.1`. With `tailscale serve` or an SSH tunnel you can also read along on your phone. Reader links stay read-only. The 0.7 headless server adds a [separate editor link](./docs-site/guide/features/web-companion.md#editor-access) for specific local projects. Create an issue, assign it, change priority or labels, and close or reopen it from your browser. The project badge shows your access. The browser also shows [Git checkout details, Gas City configuration and saved run costs](./docs-site/guide/features/web-companion.md#project-details) for host-approved projects.
+### Browser access from WSL and Linux
+
+Keep your projects on the host. [Install the headless service](#in-the-browser-on-wsl-or-a-linux-server) and open the private reader link on Windows. The service listens on `127.0.0.1`. For a remote machine, use an SSH tunnel or Tailscale Serve.
+
+**0.7 preview** — Give selected projects a [separate editor link](./docs-site/guide/features/web-companion.md#editor-access). Look for the **Editor** badge to create an issue, change its assignee, priority or labels, close or reopen it, and answer questions. Existing reader links stay read-only.
+
+| Create an issue in the browser | Explore the project’s Gas City |
+|---|---|
+| [![Browser issue form with priority, labels and assignee](docs-site/public/screenshots/web-create.webp)](./docs-site/guide/features/web-companion.md#editor-access) | [![Harbor agents, rigs, providers and issue workflow](docs-site/public/screenshots/web-city.webp)](./docs-site/guide/features/web-companion.md#project-details) |
+
+The browser can also show [Git checkout details and saved run costs](./docs-site/guide/features/web-companion.md#project-details) for host-approved projects. Use the desktop to install tools and manage local, WSL and SSH environments.
 
 | Tools & Updates | Environments & Web View |
 |---|---|
@@ -146,7 +155,7 @@ Install headless BeadSpec+ here, so that I can open it in my web browser.
 3. Check it with `bash headless.sh status`, then give me the link that `bash headless.sh link` prints.
 ```
 
-On Linux with user systemd, the new installer restores the previous service and settings if an upgrade fails its health check. Access defaults to read-only. The 0.7 Linux container bundles the Beads CLI for embedded projects. See [Installation](./docs-site/guide/installation.md#option-c-in-the-browser-for-wsl-and-linux-servers).
+On Linux with user systemd, the new installer restores the previous service and settings if an upgrade fails its health check. Access defaults to read-only. The 0.7 preview container bundles the Beads CLI for embedded projects. See [Installation](./docs-site/guide/installation.md#option-c-in-the-browser-for-wsl-and-linux-servers).
 
 Run headless loopback Web View server (serving the built UI at `127.0.0.1:43173`):
 ```bash

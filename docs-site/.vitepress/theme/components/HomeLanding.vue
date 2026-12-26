@@ -82,8 +82,8 @@ const STAGES: Stage[] = [
     code: 'Remote',
     title: 'Work locally, in WSL, over SSH, or from a browser',
     subtitle: 'Environments & Loopback Web View',
-    body: 'Open repositories where they already live without copying files. When you want browser or phone access, run the opt-in 127.0.0.1 Web View companion or headless beadspec --server behind Tailscale or an SSH tunnel.',
-    metric: 'Native app + 127.0.0.1 Web View',
+    body: 'Keep your repositories in WSL or on a Linux server. Open the private reader link to follow work from any browser. The 0.7 preview adds a separate editor link for projects you choose.',
+    metric: 'Read-only by default',
     shot: '/screenshots/environments-web.webp',
     alt: 'Environments & Web View settings showing Local, WSL, SSH hosts, and loopback companion server',
     link: '/guide/features/web-companion',
@@ -92,6 +92,30 @@ const STAGES: Stage[] = [
 ]
 
 const GALLERY = [
+  {
+    tag: 'WEB · 0.7 PREVIEW',
+    title: 'Create a Beads issue',
+    desc: 'Give an issue a priority and owner, add labels and connect it to an OpenSpec plan from your browser.',
+    shot: '/screenshots/web-create.webp',
+    alt: 'New issue form in the Harbor workspace with an assignee, priority and labels',
+    link: '/guide/features/web-companion#editor-access',
+  },
+  {
+    tag: 'WEB · 0.7 PREVIEW',
+    title: 'Answer a waiting agent',
+    desc: 'Review questions in Needs you. An editor can answer for an approved project. A city decision requires its own grant.',
+    shot: '/screenshots/web-editor.webp',
+    alt: 'Needs you showing an issue question and a Gas City decision with editor access',
+    link: '/guide/features/web-companion#editor-access',
+  },
+  {
+    tag: 'WEB · 0.7 PREVIEW',
+    title: 'Explore a Gas City',
+    desc: 'See which projects, agents and providers the city uses. Follow an issue from its rig to an agent session in the diagram.',
+    shot: '/screenshots/web-city.webp',
+    alt: 'Harbor city with two rigs, two agents, a local provider and an issue workflow diagram',
+    link: '/guide/features/web-companion#project-details',
+  },
   {
     tag: 'MULTI-AGENT',
     title: 'Gas City Agent Teams',
@@ -291,7 +315,7 @@ onBeforeUnmount(() => {
           </div>
           <div class="ds-fact">
             <strong>Local, WSL, SSH &amp; Web View</strong>
-            <span>Open repos where they live, or read along in a browser on 127.0.0.1.</span>
+            <span>Open a WSL or Linux workspace in your browser.</span>
           </div>
         </div>
       </div>
@@ -398,9 +422,12 @@ onBeforeUnmount(() => {
         <div class="ds-remote-layout">
           <div class="ds-remote-copy">
             <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />Remote &amp; phone access</span>
-            <h2 class="ds-h2" style="margin:0 !important;">Check in from your phone, laptop, WSL, or SSH</h2>
+            <h2 class="ds-h2" style="margin:0 !important;">Open your WSL projects from Windows</h2>
             <p class="ds-lead">
-              Run BeadSpec+ without a window in WSL or on a Linux server. It finds your projects and shows them in any browser. On a phone, you reach it privately over Tailscale Serve or an SSH tunnel; no public port is opened. The browser is for reading, and changes stay on your desk.
+              Run BeadSpec+ in WSL and open its private link in your Windows browser. For a remote Linux host, connect through an SSH tunnel or Tailscale Serve. The standard link is read-only.
+            </p>
+            <p class="ds-lead">
+              In the <strong>0.7 preview</strong>, a separate editor link lets you create issues, assign work and answer questions in selected projects. Look for the Editor badge beside your project name.
             </p>
 
             <div class="ds-remote-cmds">
