@@ -32,7 +32,7 @@ When either Cargo subcommand is absent, `bun run deps:check` still completes and
 
 ## Automated CI checks
 
-- **Security Audit** (`.github/workflows/security-audit.yml`) runs weekly on Mondays at 06:23 UTC, on pull requests that change `package.json`, `bun.lock`, `docs-site/package.json`, `docs-site/bun.lock`, `src-tauri/Cargo.toml`, or `src-tauri/Cargo.lock`, and via `workflow_dispatch`. It runs `bun audit` and `cargo audit --file src-tauri/Cargo.lock`, publishes the results to the workflow summary, and emits warnings when advisories are found.
+- **Security Audit** (`.github/workflows/security-audit.yml`) runs weekly on Mondays at 06:23 UTC, on pushes to `main` and pull requests that change `package.json`, `bun.lock`, `docs-site/package.json`, `docs-site/bun.lock`, `src-tauri/Cargo.toml`, or `src-tauri/Cargo.lock`, and via `workflow_dispatch`. It runs `bun audit` and `cargo audit --file src-tauri/Cargo.lock`, publishes the results to the workflow summary, and fails when a vulnerability is found. Notices about unmaintained crates do not fail it.
 - **Release gate** (`.github/workflows/release.yml`) runs `verify-checks` before `draft` and `build`. A tag release proceeds only when both `CI` and `Integration` completed with `success` for `github.sha`. Manual `workflow_dispatch` runs accept `test=true` (dry-run draft without a tag) or `skip_checks=true` (documented manual recovery only); tag pushes never bypass the gate.
 
 ## Updating dependencies
@@ -59,4 +59,6 @@ When either Cargo subcommand is absent, `bun run deps:check` still completes and
 - Local-timezone day-boundary calculations (`Local`, `NaiveDate`, `FixedOffset`, `TimeZone`) in `commands/issue_fields.rs`, `commands/issue_changes.rs`, and `gascity/chat/log.rs`.
 - RFC 3339 parsing and timestamp arithmetic (`DateTime::parse_from_rfc3339`, `Duration`) in `bd/snapshot.rs`, `commands/read.rs`, `events/activity.rs`, `progress/mod.rs`, `gascity/*`, `trackers/mod.rs`, and `tools/*`.
 
-Replacing `chrono` across those modules would carry timezone-handling regression risk without removing transitive date/time dependencies already pulled by other crates. Revisit only if a `chrono` advisory or dependency conflict arises.
+Replacing `chrono` across those modules would carry timezone-handling regression risk without removing transitive date/time dependencies already pulled by other crates.
+
+Since then, RUSTSEC-2026-0543 reports `chrono` as unmaintained. It names no vulnerability. The replacement is planned for 0.7 (`BEADSPEC-de6uc`).
