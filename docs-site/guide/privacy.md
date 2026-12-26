@@ -20,6 +20,10 @@ The servers of Beads and Gas City that BeadSpec+ contacts run on your computer. 
 
 The **Web View companion server** in Settings is off by default. When started, it binds to `127.0.0.1` only, requires a per-session bearer token in the `Authorization` header (never in URL query parameters), rejects cross-origin requests, and stops when BeadSpec+ exits. The companion web clients (`webTransport.ts` and `ipcTransport.ts`) talk only to that loopback server or a user-configured tunnel (such as Tailscale Serve or `ssh -L`).
 
+The standalone Linux service can store a persistent reader token. In 0.7 an operator can also [grant editor access](./features/web-companion.md#editor-access) to specific local projects. Keep both links private. A reader link can reveal project data, and an editor link can authorize changes. The project grants restrict writes. The list in the observer is not a boundary for read access. Use a separate operating system account or mount only the projects you want the server to see.
+
+Release automation checks the application, documentation site and Rust dependencies against known advisories. Browser tests flag unexpected requests to other origins. The Linux smoke test traces the server and its child processes while they discover projects and tools. These checks cover those scenarios only.
+
 The optional **Local coding-agent token logs** scanner in **Costs** / **Settings → Coding agents** is off by default. When enabled, it reads token counts and model names locally from `~/.claude`, `~/.codex`, and OpenCode files with bounded size/file caps, zero network calls, zero child processes, and never reads, returns, or stores prompt text or secrets.
 
 ## Connections of programs that BeadSpec+ starts
