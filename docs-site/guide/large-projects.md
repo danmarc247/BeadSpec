@@ -51,8 +51,9 @@ Several defaults further reduce render cost on large repositories:
 
 **Live Mode** refreshes active project data every 5, 15, or 30 seconds (default: 5 seconds).
 
-Two safeguards prevent runaway background load:
+Three safeguards prevent runaway background load:
 
+- The issue list is loaded only when an issue changed since the last refresh.
 - Live Mode pauses automatically while the application window is hidden and refreshes once when the window becomes visible again.
 - A scheduled tick is skipped if a refresh for the active project is already in flight, preventing overlapping requests on embedded databases, slow disks, or SSH links.
 

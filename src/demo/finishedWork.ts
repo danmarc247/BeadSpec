@@ -44,15 +44,19 @@ export function prepareFinishedWork({ finished }: Pick<DemoOptions, 'finished'>)
   if (finished === 'history') sampleHistory().reverse().forEach(note => put(PROJECT_PATH, note))
 }
 
-/** Returns what to run before each list of issues: the second one shows the finished work. */
+/**
+ * Returns what to run before the issues are listed, or asked for their revision. The first look
+ * after the first list finds the finished work.
+ */
 export function createFinishedWork({ finished }: Pick<DemoOptions, 'finished'>, project: DemoProject) {
-  let lists = 0
-  return async () => {
-    if (++lists !== 2 || (finished !== 'single' && finished !== 'bundle')) return
+  let looks = 0
+  return async (what: 'list' | 'revision') => {
+    if (what === 'revision' && looks === 0) return
+    if (++looks !== 2 || (finished !== 'single' && finished !== 'bundle')) return
     for (const id of FINISHED[finished]) {
       project.setField(id, 'status', 'closed')
       // Like a record of the Beads journal.
-      const record = { seq: lists, op: 'close', issue_id: id, actor: 'harbor/coder-1' }
+      const record = { seq: looks, op: 'close', issue_id: id, actor: 'harbor/coder-1' }
       await emit(activityChannel(PROJECT_PATH), {
         id: `bd:journal:${id}`, ts: new Date().toISOString(), kind: 'bd.close', source: 'bd',
         summary: `Issue ${id}: close`, detail: JSON.stringify(record), correlation_id: id,

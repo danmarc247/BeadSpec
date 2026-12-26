@@ -85,7 +85,7 @@ test('explains itself in the help, which stays usable next to new messages', asy
 test('says nothing about issues closed in this window', async ({ page, openDemo }) => {
   await openDemo({ finished: 'history' })
   await issueRow(page, ISSUE.title).click()
-  const live = () => page.evaluate(() => window.__DEMO__!.calls.filter(call => call.command === 'list_tasks').length)
+  const live = () => page.evaluate(() => window.__DEMO__!.calls.filter(call => call.command === 'get_issue_revision').length)
   await expect.poll(live, waitForLive).toBeGreaterThan(1)
   await page.getByRole('button', { name: 'in progress', exact: true }).first().click()
   await page.getByRole('button', { name: 'closed', exact: true }).click()
@@ -125,7 +125,7 @@ test('has one Notifications section in Settings, and it works', async ({ page, o
   await expect(settings.getByRole('switch', { name: 'Plans and specs' })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(bell(page)).toHaveAccessibleName('Notifications, off')
-  await expect.poll(() => page.evaluate(() => window.__DEMO__!.calls.filter(call => call.command === 'list_tasks').length), waitForLive).toBeGreaterThan(2)
+  await expect.poll(() => page.evaluate(() => window.__DEMO__!.calls.filter(call => call.command === 'get_issue_revision').length), waitForLive).toBeGreaterThan(2)
   await expect(message(page)).toHaveCount(0)
 })
 

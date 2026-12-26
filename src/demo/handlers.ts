@@ -191,7 +191,7 @@ export function createHandlers(
     listTasks: async (_path, filters, statusFilter, labelFilter, sortCol, sortDir) => {
       if (scenario === 'loading') return never
       if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
-      await finishWork()
+      await finishWork('list')
       const tasks = filterTasks(project.tasks.values(), filters, statusFilter, labelFilter, sortCol, sortDir)
       return { tasks: tasks.map(toTask), total_count: tasks.length, revision: project.revision }
     },
@@ -205,7 +205,10 @@ export function createHandlers(
       return { ...detail, links: project.linksOf(project.get(id)) }
     },
     getTaskSummaries: (_path, ids) => project.summaries(ids),
-    getIssueRevision: () => project.revision,
+    getIssueRevision: async () => {
+      await finishWork('revision')
+      return project.revision
+    },
     getTaskHistory: (_path, id) => project.history(id),
     searchTasks: (_path, query) => {
       const filters = { status: [], priority: [], labels: [], search: query }
