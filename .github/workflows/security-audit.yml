@@ -4,9 +4,9 @@ on:
   schedule:
     # Weekly Monday at 06:23 UTC.
     - cron: '23 6 * * 1'
-  pull_request:
+  push:
     branches: [main]
-    paths:
+    paths: &locks
       - 'package.json'
       - 'bun.lock'
       - 'docs-site/package.json'
@@ -14,6 +14,9 @@ on:
       - 'src-tauri/Cargo.toml'
       - 'src-tauri/Cargo.lock'
       - '.github/workflows/security-audit.yml'
+  pull_request:
+    branches: [main]
+    paths: *locks
   workflow_dispatch:
 
 permissions: {}
@@ -46,8 +49,9 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ]; then
-            echo "::warning::bun audit reported vulnerabilities in root dependencies (exit $status). See job summary."
+            echo "::error::bun audit reported vulnerabilities in root dependencies (exit $status). See job summary."
           fi
+          exit "$status"
 
       - name: Audit docs-site npm dependencies
         run: |
@@ -63,8 +67,9 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ]; then
-            echo "::warning::bun audit reported vulnerabilities in docs-site dependencies (exit $status). See job summary."
+            echo "::error::bun audit reported vulnerabilities in docs-site dependencies (exit $status). See job summary."
           fi
+          exit "$status"
 
   rust-audit:
     name: Rust dependency audit
@@ -99,5 +104,6 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ]; then
-            echo "::warning::cargo audit reported advisories for src-tauri/Cargo.lock (exit $status). See job summary."
+            echo "::error::cargo audit reported advisories for src-tauri/Cargo.lock (exit $status). See job summary."
           fi
+          exit "$status"
