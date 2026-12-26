@@ -46,6 +46,10 @@ const withSystemd = async () => {
       restart)
         if [ -f "$HOME/fail-restart" ]; then rm "$HOME/fail-restart"; exit 1; fi
         touch "$HOME/active"
+        if [ -s "$HOME/.config/beadspec-server/write-projects" ]; then
+          file="$HOME/.config/beadspec-server/editor-token"
+          [ -f "$file" ] || echo "new-editor" > "$file"
+        fi
         file="$HOME/.config/beadspec-server/token"
         if [ ! -f "$file" ]; then echo ${TOKEN} > "$file"; fi
         if [ -f "$HOME/fail-health" ]; then rm "$HOME/fail-health"; echo invalid > "$file"; fi
@@ -145,6 +149,36 @@ describe.runIf(process.platform === 'linux')('the script that installs BeadSpec+
       '.config/beadspec-server', '.config/systemd/user/beadspec-server.service']) {
       expect(existsSync(join(home, path)), path).toBe(false)
     }
+  }, 30_000)
+
+  it('keeps grants explicit, rotates editor links and restores them on a failed update', async () => {
+    const port = await withSystemd()
+    const first = join(home, 'first project')
+    const second = join(home, 'second')
+    const token = join(home, '.config/beadspec-server/editor-token')
+    mkdirSync(first)
+    mkdirSync(second)
+    const release = archive('1.0.0')
+    const upgrade = (...options) => run('update', '--archive', release, ...options)
+    expect((await run('install', '--archive', release, '--port', port, '--write-project', first)).code).toBe(0)
+    expect(unit()).toContain(`--write-project "${first}"`)
+    expect((await run('link')).stdout).not.toContain('editor-token')
+    expect((await run('editor-link')).stdout).toContain(token)
+    writeFileSync(token, 'old-editor')
+    expect((await upgrade()).code).toBe(0)
+    expect(readFileSync(token, 'utf8')).toBe('old-editor')
+    writeFileSync(join(home, 'fail-restart'), '')
+    expect((await upgrade('--write-project', second)).code).not.toBe(0)
+    expect(unit()).toContain(`--write-project "${first}"`)
+    expect(readFileSync(token, 'utf8')).toBe('old-editor')
+    expect((await upgrade('--write-project', second)).code).toBe(0)
+    expect(unit()).not.toContain(first)
+    expect(readFileSync(token, 'utf8').trim()).toBe('new-editor')
+    expect((await upgrade('--read-only', '--write-project', first)).code).not.toBe(0)
+    expect((await upgrade('--read-only')).code).toBe(0)
+    expect(unit()).not.toContain('--write-')
+    expect(existsSync(token)).toBe(false)
+    expect((await run('editor-link')).code).not.toBe(0)
   }, 30_000)
 
   it('writes names with special characters so that systemd reads them back', async () => {

@@ -4,6 +4,9 @@
 #   headless.sh install [--projects-in DIR]... [--project DIR]... [--port PORT] [--version X.Y.Z | --archive FILE]
 #       --projects-in finds the projects inside a folder by itself, also those that you add later.
 #       Without any folder, it looks in ~/projects, ~/Projects, ~/code, ~/dev and ~/workspaces.
+#       --write-project DIR grants editor access only to the listed folders. Repeat for more.
+#       --read-only revokes every editor grant. Either option invalidates old editor links.
+#   headless.sh editor-link       the private editor link, only after an explicit grant
 #   headless.sh update            the newest release, with the same projects and the same link
 #   headless.sh link              the address to open, with its token
 #   headless.sh status
@@ -23,6 +26,8 @@ UNIT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 UNIT=$UNIT_DIR/$NAME.service
 PROGRAM=$PROGRAM_DIR/current/$NAME
 TOKEN=$CONFIG_DIR/token
+EDITOR_TOKEN=$CONFIG_DIR/editor-token
+GRANTS=$CONFIG_DIR/write-projects
 
 fail() { echo "error: $*" >&2; exit 1; }
 usage() {
@@ -42,6 +47,12 @@ project_options() {
       [ -z "$folder" ] || printf ' %s %s' "$option" "$("$1" "$folder")"
     done < "$CONFIG_DIR/${list%%:*}"
   done
+  if [ -s "$GRANTS" ]; then
+    printf ' --write-token-file %s' "$("$1" "$EDITOR_TOKEN")"
+    while IFS= read -r folder; do
+      printf ' --write-project %s' "$("$1" "$folder")"
+    done < "$GRANTS"
+  fi
 }
 for_shell() { printf '%q' "$1"; }
 
@@ -133,7 +144,7 @@ restore_installation() {
   if [ -d "$WORK/replaced" ]; then mv "$WORK/replaced" "$PROGRAM_DIR/$INSTALLED" || failed=true; fi
   rm -f "$PROGRAM_DIR/current" || failed=true
   if [ -L "$WORK/current" ]; then cp -a "$WORK/current" "$PROGRAM_DIR/current" || failed=true; fi
-  rm -f "$CONFIG_DIR"/{port,projects,projects-in,token} || failed=true
+  rm -f "$CONFIG_DIR"/{port,projects,projects-in,token,write-projects,editor-token} || failed=true
   if [ -d "$WORK/config" ]; then
     cp -a "$WORK/config/." "$CONFIG_DIR/" || failed=true
   else
@@ -202,15 +213,20 @@ start() {
 }
 
 install_command() {
-  local projects=() folders=() archive= version= new_port= project name
+  local projects=() folders=() editors=() revoke=false archive= version= new_port= project name
   while [ $# -gt 0 ]; do
     case $1 in
-      --project|--projects-in|--port|--version|--archive) [ -n "${2:-}" ] || fail "$1 needs a value" ;;&
-      --project|--projects-in)
+      --project|--projects-in|--write-project|--port|--version|--archive) [ -n "${2:-}" ] || fail "$1 needs a value" ;;&
+      --project|--projects-in|--write-project)
         project=$(realpath -e -- "$2" 2>/dev/null) && [ -d "$project" ] || fail "there is no folder $2"
         case $project in *$'\n'*) fail "the name of a folder has a line break" ;; esac
-        if [ "$1" = --project ]; then projects+=("$project"); else folders+=("$project"); fi
+        case $1 in
+          --project) projects+=("$project") ;;
+          --write-project) editors+=("$project") ;;
+          --projects-in) folders+=("$project") ;;
+        esac
         shift 2 ;;
+      --read-only) revoke=true; shift ;;
       --port)
         [[ $2 =~ ^[0-9]{1,5}$ ]] && ((10#$2 >= 1024 && 10#$2 <= 65535)) || fail "the port has to be between 1024 and 65535"
         new_port=$2; shift 2 ;;
@@ -220,9 +236,15 @@ install_command() {
     esac
   done
   [ "$(id -u)" != 0 ] || fail "run this as your own user, not as root"
+  if "$revoke" && [ ${#editors[@]} -gt 0 ]; then fail "choose --read-only or --write-project"; fi
   put_in_place "$archive" "$version"
   mkdir -p "$CONFIG_DIR"
   chmod 700 "$CONFIG_DIR"
+  # A previous editor must never inherit new grants. Plain upgrades keep the link.
+  if "$revoke" || [ ${#editors[@]} -gt 0 ]; then
+    rm -f "$GRANTS" "$EDITOR_TOKEN"
+    if ! "$revoke"; then printf '%s\n' "${editors[@]}" > "$GRANTS"; fi
+  fi
   [ -z "$new_port" ] || echo "$new_port" > "$CONFIG_DIR/port"
   # Named folders replace the earlier ones. Without any, those stay.
   if [ $((${#projects[@]} + ${#folders[@]})) != 0 ] || [ ! -e "$CONFIG_DIR/projects" ]; then
@@ -263,6 +285,9 @@ main() {
   case $command in
     install) install_command "$@" ;;
     update) [ -d "$CONFIG_DIR" ] || fail "BeadSpec+ is not installed here"; install_command "$@" ;;
+    editor-link)
+      [ -s "$GRANTS" ] && [ -f "$EDITOR_TOKEN" ] || fail "no editor link. Start with --write-project first"
+      "$PROGRAM" --link --port "$(port)" --token-file "$EDITOR_TOKEN" ;;
     link) [ -x "$PROGRAM" ] || fail "BeadSpec+ is not installed here"; link ;;
     status) status_command ;;
     uninstall) uninstall_command ;;
