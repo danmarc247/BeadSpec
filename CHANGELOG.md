@@ -4,6 +4,13 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Fixed
+- **Issue tracker sync:** pull and push work with GitHub and GitLab, also from All commands. The preview lists the changes that `bd` prints and no longer says "already in sync" while changes are waiting. If it does not understand the output, it says so
+- **Local cost logs:** Claude Code messages and cached or reasoning tokens of Codex are counted once, cache writes have their own price, and newer models have the right one. A model without a known price counts as unpriced
+- **Local cost logs:** projects with the same folder name are no longer mixed, logs of other projects no longer use up the limit, and a refresh reads only what was added
+- **Explore & Build:** a run ends when its agent ends, also if a background process keeps running. Git and OpenSpec commands that can change something, such as `git branch -D` or `git diff --output`, ask first
+- **Explore & Build:** the Claude Code, Codex, ACP and custom agents could not work and are no longer offered. Only the built-in practice agent runs for now
+
 ## [0.6.1] - 2026-12-26
 
 ### Added
