@@ -63,7 +63,7 @@ You can also hide a tab where it is: right-click it, or focus it and press `Shif
 
 | Setting | Options | Description |
 |---|---|---|
-| Theme | Dark (default) / OLED black / Light / Cream / System | OLED black is the dark theme on pure black. Cream is a light theme on a warm, softer background. System switches between Dark and Light with your operating system. |
+| Theme | OLED black (default) / Dark / Light / Cream / System | OLED black is the pure-black (`#000000`) default theme. Dark is low-glare slate. Cream is a warm light theme. System follows your operating system. |
 | Density | Compact / Default / Comfortable | Controls row height and spacing throughout the app |
 | Zoom | 0.5x – 2.0x | Scales all UI text and elements |
 

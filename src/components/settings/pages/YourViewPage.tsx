@@ -91,6 +91,12 @@ export function YourViewPage() {
           onChange={advancedMode => updateSettings({ advancedMode })}
           description="Show Health, Activity, Memory, Code flows, Past sessions, Dolt sync, and low-level settings (Integrations, Environments, Binary Paths)."
         />
+        <SwitchRow
+          label="Unified Work sidebar"
+          checked={settings.unifiedWorkNav}
+          onChange={unifiedWorkNav => updateSettings({ unifiedWorkNav })}
+          description="Combine All, Focus, Ready, and Board into one Work sidebar item and switch between them inline above the issue list."
+        />
       </SettingsGroup>
 
       <SettingsGroup title="Parts of the app" note="A part that is off is hidden everywhere, with its tabs. Nothing is deleted, and nothing stops running.">

@@ -24,16 +24,16 @@ describe('settingsStore theme settings', () => {
     save.mockClear()
   })
 
-  it('starts with the dark theme', () => {
-    expect(DEFAULT_SETTINGS.theme).toBe('dark')
+  it('starts with the OLED black theme', () => {
+    expect(DEFAULT_SETTINGS.theme).toBe('oled')
   })
 
-  it('migrates older settings without a theme to dark', async () => {
+  it('migrates older settings without a theme to OLED black', async () => {
     storeState.set('settings', { density: 'compact' })
 
     const settings = await loadSettings()
 
-    expect(settings.theme).toBe('dark')
+    expect(settings.theme).toBe('oled')
     expect(settings.density).toBe('compact')
   })
 

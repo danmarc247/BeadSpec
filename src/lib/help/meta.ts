@@ -14,6 +14,7 @@ export interface TopicMeta {
 export const HELP_TOPICS_META = [
   // BeadSpec+
   { id: 'beadspec.what', title: 'What does BeadSpec+ do?', product: 'beadspec' },
+  { id: 'beadspec.software-factory', title: 'What is a software factory, and why use one?', product: 'beadspec' },
   { id: 'beadspec.together', title: 'What does not happen automatically?', product: 'beadspec' },
   { id: 'beadspec.issues', title: 'The issue list', product: 'beadspec' },
   { id: 'beadspec.changed', title: 'The dots: what changed since you last looked', product: 'beadspec' },

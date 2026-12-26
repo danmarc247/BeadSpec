@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent, type MouseEvent } from 'react'
 import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
+import { useSettings } from '../../contexts/SettingsContext'
+import { isWorkMode } from '../filters/WorkModeBar'
 import { useNeedsYou } from '../../hooks/useNeedsYou'
 import { useActiveProject, useHasBeads } from '../../hooks/useProject'
 import { cn } from '../../lib/cn'
@@ -102,6 +104,7 @@ export interface ViewSwitcherProps {
 
 export function ViewSwitcher({ collapsed = false, onToggleCollapse, drawer = false, onCloseDrawer }: ViewSwitcherProps = {}) {
   const setState = useSetAppState()
+  const { settings } = useSettings()
   const { views, activeView } = useViews()
   const requested = useAppStateValue(state => state.view) ?? 'all'
   const hasProject = useActiveProject() !== null
@@ -179,7 +182,7 @@ export function ViewSwitcher({ collapsed = false, onToggleCollapse, drawer = fal
             )}
             <div className="flex flex-col gap-0.5">
               {group.items.map(v => {
-                const active = activeView === v.id
+                const active = activeView === v.id || (settings.unifiedWorkNav && v.id === 'all' && isWorkMode(activeView))
                 if (v.id === 'needs-you') {
                   return (
                     <NeedsYouNavButton

@@ -23,7 +23,27 @@ export const BEADSPEC_HELP = {
       title: 'What does BeadSpec+ do?',
       text: aboutTool('beadspec'),
       keywords: ['start', 'overview', 'introduction', 'about'],
-      related: ['beads.what', 'openspec.what', 'gas-city.what', 'gitnexus.what', 'beadspec.modules'],
+      related: ['beadspec.software-factory', 'beads.what', 'openspec.what', 'gas-city.what', 'gitnexus.what', 'beadspec.modules'],
+    },
+    {
+      id: 'beadspec.software-factory',
+      kind: 'explain',
+      title: 'What is a software factory, and why use one?',
+      text: {
+        manager: `A **software factory** is a repeatable way of building software where written plans, a shared list of work items, AI workers, and human checks work in order instead of in scattered chat threads.
+
+**Why teams need one.** Once several people or AI workers change the same product at once, ad-hoc prompts lose context between sessions, repeat mistakes, and hide what waits for a decision. Putting plans, dependencies, and status in shared project files keeps work steady, inspectable, and resumable.
+
+**How BeadSpec+ supports it.** BeadSpec+ puts the whole line in one window: agreed plans in **Plans**, ordered work in **All** and **Ready**, human checkpoints in **Needs you**, delivery speed in **Progress**, AI worker teams in **Agent teams**, and token spend in **Costs**.`,
+        developer: `A **software factory** is a repeatable engineering pipeline where written specs, a durable task graph, autonomous coding agents, and verification checks work together in plain repository files instead of ephemeral chat threads.
+
+**Why you need one.** Once coding agents produce more changes than one person can hold in memory, ad-hoc chats drop context across sessions, drift from requirements, and obscure what blocks what. Keeping specs, issues, agent handoffs, and checks versioned in the repository makes multi-agent delivery inspectable and resumable.
+
+**How BeadSpec+ supports it.** BeadSpec+ is the control plane over open, independent tools: **OpenSpec** for plans and requirements, **Beads** for the dependency graph, **Gas City** for agent teams, and **GitNexus** for code impact — plus **Needs you**, **Progress**, and **Costs** so you steer the factory without juggling terminals.`,
+      },
+      keywords: ['software factory', 'factory', 'pipeline', 'why', 'agents', 'workflow', 'spec-driven', 'autonomous'],
+      related: ['beadspec.what', 'beadspec.together', 'openspec.what', 'beads.what', 'gas-city.what', 'gitnexus.what'],
+      source: { label: 'Software Factories', url: guideLink('software-factories') },
     },
     {
       id: 'beadspec.together',

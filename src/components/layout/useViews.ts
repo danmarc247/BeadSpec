@@ -38,6 +38,7 @@ export function useViews(): ChosenViews {
       sessionSearchEnabled,
       hasOpenDocuments,
       advancedMode: settings.advancedMode,
+      unifiedWorkNav: settings.unifiedWorkNav,
       capabilities,
     }
     const chosen = chooseViews(context, { requested, hidden })
@@ -57,6 +58,7 @@ export function useViews(): ChosenViews {
     sessionSearchEnabled,
     hasOpenDocuments,
     settings.advancedMode,
+    settings.unifiedWorkNav,
     capabilities,
     role,
     hidden,

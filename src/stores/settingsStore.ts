@@ -62,6 +62,8 @@ export interface AppSettings {
   localAgentCosts: boolean
   /** Reveal power-user views (Health, Activity, Memory, Code flows, Past sessions), advanced settings pages, and Dolt sync. */
   advancedMode: boolean
+  /** Collapse All, Focus, Ready, and Board into a single Work entry in the sidebar (switching inline via the Work bar). */
+  unifiedWorkNav: boolean
   /** The agent environments that "Open in" offers. BeadSpec+ does not look for the others. */
   agentEnvironments: EnvironmentId[]
   /** Look for new versions of the tools and of BeadSpec+ once a day. */
@@ -81,7 +83,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   binaryPaths: { bd: '', openspec: '', ruflo: '', gitnexus: '', cass: '' },
   actor: 'me',
   quickCaptureShortcut: 'CmdOrCtrl+Shift+N',
-  theme: 'dark',
+  theme: 'oled',
   density: 'default',
   zoom: 1.0,
   notificationPrefs: { enabled: true, issues: true, plans: true },
@@ -89,6 +91,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   followMcp: false,
   localAgentCosts: false,
   advancedMode: false,
+  unifiedWorkNav: false,
   agentEnvironments: [],
   autoCheckTools: false,
   editor: null,

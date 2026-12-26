@@ -87,6 +87,8 @@ export interface ViewContext {
   hasOpenDocuments?: boolean
   /** Whether power-user views (Health, Activity, Memory, Code flows, Past sessions) appear in the sidebar. */
   advancedMode?: boolean
+  /** Collapse All, Focus, Ready, and Board into a single Work entry in the sidebar. */
+  unifiedWorkNav?: boolean
   capabilities: ViewCapabilities | null
 }
 
@@ -100,7 +102,7 @@ const DOCUMENTS_VIEW: ViewItem = { id: 'all', label: 'Documents', description: '
 
 /** Every view whose part is on. One whose tool is missing or not set up is among them, because it explains that. */
 export function getAvailableViews(ctx: ViewContext): AvailableView[] {
-  const { hasProject, capabilities, advancedMode = true } = ctx
+  const { hasProject, capabilities, advancedMode = true, unifiedWorkNav = false } = ctx
   const withoutBeads = capabilities !== null && !capabilities.has_beads
   const gitnexusEnabled = ctx.gitnexusEnabled ?? ctx.gitCodeViewsEnabled
   const isOn = { openspec: ctx.openspecEnabled, gascity: ctx.gasCityEnabled, git: ctx.gitCodeViewsEnabled, ruflo: ctx.rufloEnabled, tracker: Boolean(ctx.trackerName), sessions: Boolean(ctx.sessionSearchEnabled) }
@@ -118,13 +120,16 @@ export function getAvailableViews(ctx: ViewContext): AvailableView[] {
       case 'memory':
         // Notes of agents are rarely what a manager looks for, so without Ruflo it is not advertised there.
         return hasProject ? [withAdvanced({ ...view, unlisted: !ctx.rufloAvailable && ctx.role === 'manager' })] : []
-      case 'all':
-        return [withoutBeads && ctx.openspecEnabled && ctx.hasOpenDocuments ? DOCUMENTS_VIEW : view]
+      case 'all': {
+        if (withoutBeads && ctx.openspecEnabled && ctx.hasOpenDocuments) return [DOCUMENTS_VIEW]
+        return [unifiedWorkNav ? { ...view, label: 'Work', description: 'All, Focus, Ready, and Board in one place' } : view]
+      }
       case 'focus':
       case 'ready':
       case 'board':
-      case 'health':
         // One tab is enough to say that the project has no Beads.
+        return [withAdvanced({ ...view, unlisted: withoutBeads || unifiedWorkNav })]
+      case 'health':
         return [withAdvanced({ ...view, unlisted: withoutBeads })]
       case 'progress':
       case 'costs':
@@ -157,14 +162,16 @@ export function chooseViews(ctx: ViewContext, { requested, hidden }: { requested
   const listed = on.length > 0 ? on : usual.slice(0, 1)
   const isListed = (id: TopLevelView) => listed.some(view => view.id === id)
   const hasBeads = ctx.capabilities?.has_beads ?? true
+  const isUnifiedSubView = (id: TopLevelView) =>
+    Boolean(ctx.unifiedWorkNav) && isListed('all') && (id === 'focus' || id === 'ready' || id === 'board')
 
   const activeView = requested && reachable.some(view => view.id === requested) ? requested
     : !requested && hasBeads && isListed('all') ? 'all'
     : resolveBestView(listed, ctx)
   return {
     reachable, listed, activeView,
-    views: reachable.filter(view => isListed(view.id) || view.id === activeView),
-    isHidden: !isListed(activeView) && hidden.includes(tabKey('view', activeView)),
+    views: reachable.filter(view => isListed(view.id) || (view.id === activeView && !isUnifiedSubView(view.id))),
+    isHidden: !isListed(activeView) && !isUnifiedSubView(activeView) && hidden.includes(tabKey('view', activeView)),
   }
 }
 

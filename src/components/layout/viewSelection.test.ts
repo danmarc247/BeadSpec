@@ -102,6 +102,18 @@ describe('the views on offer', () => {
     expect(choose({ advancedMode: false }, 'health').activeView).toBe('health')
   })
 
+  it('collapses All, Focus, Ready, and Board under one Work entry when unifiedWorkNav is true', () => {
+    const unified = choose({ unifiedWorkNav: true }, 'ready')
+    expect(unified.activeView).toBe('ready')
+    expect(unified.isHidden).toBe(false)
+    expect(ids(unified.views)).toContain('all')
+    expect(ids(unified.views)).not.toContain('focus')
+    expect(ids(unified.views)).not.toContain('ready')
+    expect(ids(unified.views)).not.toContain('board')
+    expect(unified.views.find(view => view.id === 'all')?.label).toBe('Work')
+    expect(ids(unified.reachable)).toEqual(expect.arrayContaining(['all', 'focus', 'ready', 'board']))
+  })
+
   it('calls the work area Documents while plan documents are open without Beads', () => {
     const label = (more: Partial<ViewContext>) => choose({ capabilities: OPENSPEC_ONLY, ...more }).views.find(view => view.id === 'all')?.label
     expect(label({})).toBe('All')

@@ -9,6 +9,7 @@ BeadSpec+ is a Tauri 2.0 desktop application (Rust + React/TypeScript) for manag
 - Ask before adding production dependencies or changing public APIs.
 - Prefer small commits and tight diffs.
 - Trunk only: commit finished steps straight to `main`, without feature branches or PRs. Before each push run `git pull --rebase`, `bun run check`, the browser test files you touched, and `cargo test` when Rust changed. If a check fails on `main` afterwards, fix or revert it first. Never force-push `main`.
+- **Keep `README.md`, screenshots, and the promotional website (`docs-site/`) current:** whenever user-visible views, workflows, tools, or defaults change, update `README.md`, refresh affected screenshots in `docs-site/public/screenshots/` (OLED black theme), update `docs-site/` pages, and verify `bun run docs:check-links` + `bun run docs:build` in `docs-site/`.
 - If scope grows, use `openspec-beads-followup` or `openspec-beads-scope-change` — never silently expand a claimed issue.
 
 ## Disk Space: delete build output

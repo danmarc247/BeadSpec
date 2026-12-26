@@ -30,6 +30,10 @@ import { useOnboarding } from './stores/onboarding'
 import { useSampleProject } from './stores/sampleProject'
 import { useSessionSearchStore } from './stores/sessionSearch'
 import { useToolActionDialog } from './stores/toolActionDialog'
+import { isWebCompanionBrowser } from './lib/ipcTransport'
+
+const WebCompanionBridge = onDemand(async () => (await import('./components/WebCompanionBridge')).WebCompanionBridge,
+  { useWanted: () => isWebCompanionBrowser() })
 
 const UpdateWatcher = onDemand(async () => (await import('./components/tools/UpdateWatcher')).UpdateWatcher)
 const CommandPalette = onDemand(async () => (await import('./components/CommandPalette')).CommandPalette,
@@ -84,6 +88,7 @@ export default function App() {
         <HashStateProvider>
           <DensityProvider>
             <AppInit />
+            <WebCompanionBridge />
             <HelpDock>
               <ErrorBoundary>
                 <AppLayout />

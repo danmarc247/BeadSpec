@@ -1,76 +1,117 @@
-# Installation
+# Installation & Building from Source
 
-BeadSpec+ needs the Beads command `bd`, version 1.3 or newer. Install it first. `bd` sets up its Dolt database on the first run, so Dolt does not have to be installed separately.
+BeadSpec+ runs natively on **macOS, Windows, and Linux**, and works with projects stored locally, inside **WSL**, or on remote **SSH** hosts. It also ships a headless loopback **Web View** server (`beadspec --server`) for browser access over Tailscale Serve or SSH port forwarding.
 
-## Step 1: Install bd
+::: warning Not Yet Notarized or Code-Signed
+Pre-built installers on GitHub Releases are **not yet notarized by Apple or signed for Windows SmartScreen**. Because BeadSpec+ is open source and runs locally over your own tools, **we recommend building directly from source** whenever you have Rust and Bun installed. If you prefer a pre-built release binary, follow the one-time OS verification steps below.
+:::
 
-| Platform | Command |
-|---|---|
-| macOS | `brew install beads` |
-| Linux | Download it from the [Beads releases page](https://github.com/gastownhall/beads/releases), make it executable, and put it in a folder on your `$PATH` |
-| Windows | Download `bd.exe` from the [Beads releases page](https://github.com/gastownhall/beads/releases) and add its folder to `%PATH%` |
+## Option A (Recommended): Build from Source
 
-Check the installation with `bd --version`.
+Building locally takes a few minutes on the first compile, verifies every dependency on your own machine, and avoids OS Gatekeeper / SmartScreen warnings completely.
 
-## Step 2: Install BeadSpec+
+### Prerequisites
 
-Download the installer from the [Releases page](https://github.com/danmarc247/BeadSpecPlus/releases). In the file names below, `*` stands for the version. The files and the installed app are still called `BeadSpec`, without the plus.
+| Requirement | Version | Source |
+|---|---|---|
+| **Git** | Any recent | [git-scm.com](https://git-scm.com) |
+| **Rust toolchain** | Stable (`rustup`) | [rustup.rs](https://rustup.rs) |
+| **Bun** | `1.2+` (or Node `20+`) | [bun.sh](https://bun.sh) |
+| **Beads (`bd`)** | `1.3+` (recommended `1.4+`) | [gastownhall/beads](https://github.com/gastownhall/beads) |
 
-### macOS
+**Linux system packages (Debian/Ubuntu 22.04+):**
+```bash
+sudo apt-get update
+sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev pkg-config
+```
 
-There is an installer for Apple Silicon only. On an Intel Mac, [build from source](#building-from-source).
+### Build & Run
 
-Download `BeadSpec_*_aarch64.dmg`, open it, and drag `BeadSpec` to `/Applications`.
+```bash
+git clone https://github.com/danmarc247/BeadSpecPlus.git
+cd BeadSpecPlus
+bun install
 
-::: warning Gatekeeper
-The app is not notarized by Apple, so macOS may block the first launch. If it does, run this command in Terminal and open the app again:
+# Generate typed IPC bindings and build the native desktop bundle
+bun run tauri build
+```
+
+Your native installer and binary will appear under `src-tauri/target/release/bundle/`.
+
+To launch in development mode instead:
+```bash
+bun run tauri dev
+```
+
+To run the headless loopback Web View server (serving the built frontend at `127.0.0.1:43173`):
+```bash
+bun run build:no-bindings
+./src-tauri/target/release/beadspec --server --port 43173 --project /path/to/your/repo
+```
+
+See [Contributing & Build Guide](../contributing/index.md) for platform-specific build notes and test commands.
+
+---
+
+## Option B: Pre-built Releases (GitHub)
+
+Download the latest release from the [BeadSpec+ Releases page](https://github.com/danmarc247/BeadSpecPlus/releases/latest). In the filenames below, `*` is the release version (for example `0.6.0`). Note that installers currently use the filename `BeadSpec`.
+
+### macOS (Apple Silicon)
+
+Download `BeadSpec_*_aarch64.dmg`, open it, and drag `BeadSpec` to `/Applications`. (On Intel Macs, use [Option A: Build from Source](#option-a-recommended-build-from-source).)
+
+Because the `.app` is not yet Apple-notarized, macOS Gatekeeper will block the first launch. Remove the quarantine attribute once in Terminal, then open the app normally:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/BeadSpec.app
 ```
-:::
 
-### Windows
+### Windows (64-bit)
 
 Download `BeadSpec_*_x64_en-US.msi` or `BeadSpec_*_x64-setup.exe` and run it.
 
-::: tip SmartScreen
-The installers are not signed, so Windows may show a SmartScreen warning. Click **More info**, then **Run anyway**.
-:::
+Because the installer is not yet Authenticode-signed, Windows Defender SmartScreen may show *"Windows protected your PC"*. Click **More info** → **Run anyway**.
 
-### Linux
+### Linux (x86_64)
 
-The packages are for 64-bit x86.
-
-**AppImage** (most distributions):
+**AppImage** (works on most distributions):
 ```bash
 chmod +x BeadSpec_*_amd64.AppImage
 ./BeadSpec_*_amd64.AppImage
 ```
 
-**Debian/Ubuntu** (`.deb`):
+**Debian / Ubuntu (`.deb`):**
 ```bash
+sudo apt-get install -y libwebkit2gtk-4.1-0
 sudo dpkg -i BeadSpec_*_amd64.deb
 ```
 
-**Fedora/RHEL** (`.rpm`):
+**Fedora / RHEL (`.rpm`):**
 ```bash
 sudo rpm -U BeadSpec-*.x86_64.rpm
 ```
 
-**Required system library** (Ubuntu 22.04 and newer):
+---
+
+## Install the Underlying Tools (`bd` + Optional Stack)
+
+Only **Beads (`bd`)** is required for issue tracking. OpenSpec, Gas City, GitNexus, Ruflo, and CASS are optional and can be installed at any time from inside BeadSpec+ via **Settings → Tools & Updates → Set up all…** (locally, in WSL, or over SSH).
+
+| Tool | Purpose | Install / Official Link |
+|---|---|---|
+| **[Beads (`bd`)](https://github.com/gastownhall/beads)** | Durable issue & dependency graph (required) | `brew install beads` or [GitHub Releases](https://github.com/gastownhall/beads/releases) |
+| **[OpenSpec](https://openspec.dev)** | Spec-driven Markdown plans & validation | `npm i -g @fission-ai/openspec` · [GitHub](https://github.com/Fission-AI/OpenSpec) |
+| **[Gas City (`gc`)](https://gascity.com)** | Multi-agent orchestration & spend metrics | [docs.gascity.com](https://docs.gascity.com) |
+| **[GitNexus](https://www.npmjs.com/package/gitnexus)** | Call graph, execution flows & blast-radius impact | `npm i -g gitnexus` |
+| **[Ruflo](https://github.com/ruvnet/ruflo)** | Optional shared agent memory (formerly Claude Flow) | [github.com/ruvnet/ruflo](https://github.com/ruvnet/ruflo) |
+
+Check your Beads installation with:
 ```bash
-sudo apt-get install libwebkit2gtk-4.1-0
+bd --version
 ```
 
-## Step 3: Launch
+## First Launch
 
-Open BeadSpec+. The first time, a [short setup](./features/projects.md#the-first-start) asks how you work and which project to open. If `bd` is missing, install it under **Settings → Tools & Updates**. If it is installed but not found, set its path under **Settings → Binary Paths**.
-
-## Update
-
-See [Tools & Updates](./features/tools-and-updates.md#beadspec-itself).
-
-## Building from Source
-
-See [Contributing](../contributing/index.md) for the prerequisites and commands.
+Open BeadSpec+ (it launches in **OLED black** by default; switch to Dark, Light, Cream, or System anytime under **Settings → Appearance**). The [First Setup wizard](./features/projects.md#the-first-start) lets you choose **Project Manager** or **Developer** wording, explains how the software factory stages connect, picks a project, and checks required tools.

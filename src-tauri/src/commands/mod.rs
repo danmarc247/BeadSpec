@@ -32,6 +32,7 @@ pub mod openspec_validate_history;
 pub mod progress;
 pub mod project;
 pub mod read;
+pub mod registry;
 pub mod reviews;
 pub mod ruflo_memory;
 pub mod ruflo_sessions;

@@ -15,10 +15,24 @@ import { TOOL_ICONS } from './toolIcons'
 import { ToolsPicture } from './ToolsPicture'
 
 const SECTIONS = [
+  { id: 'learn-factory', title: 'Software factories' },
   { id: 'learn-tools', title: 'What each tool does' },
   { id: 'learn-story', title: 'How they work together' },
   { id: 'learn-gaps', title: 'What does not happen automatically' },
 ] as const
+
+const SOFTWARE_FACTORY: Wording = {
+  manager: `A **software factory** is a repeatable way of building software where written plans, an ordered work list, AI workers, and human decisions connect step by step instead of living in separate chat threads.
+
+**Why teams need one.** Ad-hoc chats work for one quick change, but they break down when several tasks run in parallel: decisions get buried, requirements drift, and nobody can tell what is ready or what is stuck. Keeping plans, work items, and checkpoints together makes delivery predictable.
+
+**How BeadSpec+ supports it.** BeadSpec+ gives you one place to read plans, follow **Progress**, answer blockers in **Needs you**, supervise **Agent teams**, and track **Costs** — while every underlying file stays owned by your project.`,
+  developer: `A **software factory** is a repeatable engineering pipeline where written specs, a durable dependency graph, coding agents, and verification checks operate on plain repository files instead of disposable chat transcripts.
+
+**Why you need one.** Once coding agents generate changes across several tasks in parallel, pure chat workflows lose context across restarts, forget what blocks what, and hide stalled work or runaway token burn. A factory model keeps specifications, issue state, agent handoffs, and checks inspectable and resumable.
+
+**How BeadSpec+ supports it.** BeadSpec+ acts as the desktop and web control window over independent open tools — [OpenSpec](https://openspec.dev) for plans and requirements, [Beads](https://github.com/gastownhall/beads) for durable issues and dependencies, [Gas City](https://gascity.com) for multi-agent orchestration, and [GitNexus](https://www.npmjs.com/package/gitnexus) for code impact — adding **Needs you**, **Progress**, **Costs**, and review loops without locking in your data.`,
+}
 
 /** What each tool does, how they work together on one piece of work, and where that breaks. */
 export function ToolsPage({ audience }: { audience: HelpAudience }) {
@@ -39,17 +53,23 @@ export function ToolsPage({ audience }: { audience: HelpAudience }) {
       </section>
 
       <Section {...SECTIONS[0]}>
+        <div className="rounded-xl border border-(--color-border) bg-(--color-surface) p-5">
+          <Text className="max-w-3xl">{read(SOFTWARE_FACTORY)}</Text>
+        </div>
+      </Section>
+
+      <Section {...SECTIONS[1]}>
         <ul className="divide-y divide-(--color-border) border-y border-(--color-border)">
           {forReader<ToolFacts>(TOOLS, audience).map(tool => <ToolRow key={tool.id} tool={tool} read={read} />)}
         </ul>
       </Section>
 
-      <Section {...SECTIONS[1]}>
+      <Section {...SECTIONS[2]}>
         <Text className="max-w-3xl">{read(STORY)}</Text>
         <Story audience={audience} />
       </Section>
 
-      <Section {...SECTIONS[2]}>
+      <Section {...SECTIONS[3]}>
         <dl className="divide-y divide-(--color-border) border-y border-(--color-border)">
           {forReader(GAPS, audience).map(gap => (
             <div key={gap.id} className="grid gap-x-8 gap-y-1 py-4 @regular:grid-cols-[16rem_minmax(0,1fr)]">

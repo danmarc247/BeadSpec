@@ -10,7 +10,7 @@
         "height": 800,
         "minWidth": 720,
         "minHeight": 560,
-        "backgroundColor": "#0f1114",
+        "backgroundColor": "#000000",
         "preventOverflow": true,
         "visible": false,
         "focus": false,

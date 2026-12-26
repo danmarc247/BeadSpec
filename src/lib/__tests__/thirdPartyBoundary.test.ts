@@ -63,6 +63,11 @@ const ISOLATED_PACKAGES: ReadonlyArray<{
     label: '@fontsource-variable/inter',
     allowed: ['lib/fonts.ts'],
   },
+  {
+    pattern: /from\s+['"]@tauri-apps\/api\/core['"]/,
+    label: '@tauri-apps/api/core',
+    allowed: ['bindings.ts'],
+  },
 ]
 
 function walkTsFiles(dir: string, out: string[] = []): string[] {

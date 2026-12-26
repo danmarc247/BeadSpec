@@ -1,0 +1,426 @@
+//! `/api/invoke/<command>` JSON dispatcher for the Web View companion & full React SPA.
+
+use serde::Deserialize;
+use tokio::net::TcpStream;
+
+use crate::commands::read::{TaskFilters, TasksResponse};
+
+use super::http::write_json_response;
+use super::{observer, ServerContext, WebCompanionStatus};
+
+#[derive(Debug, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct InvokeProjectArgs {
+    #[serde(alias = "project_path")]
+    project_path: Option<String>,
+    #[serde(alias = "issue_id")]
+    issue_id: Option<String>,
+    #[serde(alias = "change_slug")]
+    change_slug: Option<String>,
+    #[serde(alias = "task_num")]
+    task_num: Option<String>,
+    #[serde(alias = "budget_chars")]
+    budget_chars: Option<u32>,
+    #[serde(alias = "status_filter")]
+    status_filter: Option<Vec<String>>,
+    #[serde(alias = "label_filter")]
+    label_filter: Option<Vec<String>>,
+    #[serde(alias = "sort_col")]
+    sort_col: Option<String>,
+    #[serde(alias = "sort_dir")]
+    sort_dir: Option<String>,
+    #[serde(alias = "slot_starts")]
+    slot_starts: Option<Vec<f64>>,
+    #[serde(alias = "include_plans")]
+    include_plans: Option<bool>,
+    filters: Option<TaskFilters>,
+}
+
+async fn resolve_source(
+    ctx: &ServerContext,
+    project_path: &str,
+) -> Result<Option<crate::db::pool::BeadsDataSource>, String> {
+    if project_path.trim().is_empty() {
+        return Err("Missing project_path".into());
+    }
+    match ctx.registry.get(project_path).await {
+        Ok(source) => Ok(Some(source)),
+        Err(_) if ctx.registry.is_open_without_beads(project_path).await => Ok(None),
+        Err(_) => {
+            let local = std::path::Path::new(project_path);
+            let is_remote =
+                project_path.starts_with("ssh://") || project_path.starts_with("wsl://");
+            if !is_remote && !local.join(".beads").is_dir() {
+                let _ = ctx.registry.register_without_beads(project_path).await;
+                Ok(None)
+            } else {
+                ctx.registry
+                    .get_or_connect(project_path, "", "")
+                    .await
+                    .map(Some)
+            }
+        }
+    }
+}
+
+pub(crate) async fn handle_invoke(
+    stream: &mut TcpStream,
+    command: &str,
+    body: &[u8],
+    ctx: &ServerContext,
+    keep_alive: bool,
+) -> std::io::Result<()> {
+    let args: serde_json::Value = if body.is_empty() {
+        serde_json::json!({})
+    } else {
+        match serde_json::from_slice(body) {
+            Ok(v) => v,
+            Err(_) => {
+                return write_json_response(
+                    stream,
+                    400,
+                    "Bad Request",
+                    &serde_json::json!({ "status": "error", "error": "Invalid JSON body." }),
+                    keep_alive,
+                )
+                .await;
+            }
+        }
+    };
+
+    let result = dispatch_invoke(command, args, ctx).await;
+
+    match result {
+        Ok(data) => {
+            write_json_response(
+                stream,
+                200,
+                "OK",
+                &serde_json::json!({ "status": "ok", "data": data }),
+                keep_alive,
+            )
+            .await
+        }
+        Err(error) => {
+            write_json_response(
+                stream,
+                400,
+                "Bad Request",
+                &serde_json::json!({ "status": "error", "error": error }),
+                keep_alive,
+            )
+            .await
+        }
+    }
+}
+
+async fn dispatch_invoke(
+    command: &str,
+    args: serde_json::Value,
+    ctx: &ServerContext,
+) -> Result<serde_json::Value, String> {
+    match command {
+        "web_companion_status" => {
+            let observed = ctx.observed_projects.read().await.clone();
+            let spa_available = ctx
+                .static_dir
+                .as_ref()
+                .is_some_and(|dir| dir.join("index.html").is_file());
+            let status = WebCompanionStatus::running_on(
+                ctx.addr,
+                ctx.token.as_ref().clone(),
+                observed,
+                spa_available,
+            );
+            serde_json::to_value(status).map_err(|e| e.to_string())
+        }
+        "list_observed_projects" => {
+            let list = ctx.observed_projects.read().await.clone();
+            serde_json::to_value(list).map_err(|e| e.to_string())
+        }
+        "add_observed_project" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let path = parsed.project_path.unwrap_or_default();
+            match observer::add_observed_project_inner(&ctx.observed_projects, &path).await {
+                Ok(list) => {
+                    let payload = serde_json::json!({
+                        "project_count": list.len(),
+                        "action": "added"
+                    })
+                    .to_string();
+                    let _ = ctx
+                        .events_tx
+                        .send(format!("event: projects-updated\ndata: {payload}\n\n"));
+                    serde_json::to_value(list).map_err(|e| e.to_string())
+                }
+                Err(err) => Err(err),
+            }
+        }
+        "remove_observed_project" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let path = parsed.project_path.unwrap_or_default();
+            let list = observer::remove_observed_project_inner(&ctx.observed_projects, &path).await;
+            let payload = serde_json::json!({
+                "project_count": list.len(),
+                "action": "removed"
+            })
+            .to_string();
+            let _ = ctx
+                .events_tx
+                .send(format!("event: projects-updated\ndata: {payload}\n\n"));
+            serde_json::to_value(list).map_err(|e| e.to_string())
+        }
+        "get_multi_project_overview" => {
+            let overview =
+                observer::collect_multi_project_overview(&ctx.registry, &ctx.observed_projects)
+                    .await;
+            serde_json::to_value(overview).map_err(|e| e.to_string())
+        }
+        "list_projects" => {
+            let observed = ctx.observed_projects.read().await.clone();
+            if observed.is_empty() {
+                crate::commands::project::list_projects()
+                    .await
+                    .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
+            } else {
+                let metas: Vec<crate::commands::project::ProjectMeta> = observed
+                    .iter()
+                    .map(|path| crate::commands::project::ProjectMeta {
+                        project_path: path.clone(),
+                        project_id: crate::commands::project::project_id_from_path(path),
+                        name: observer::project_display_name(path),
+                        prefix: String::new(),
+                        compatible: true,
+                        schema_message: String::new(),
+                    })
+                    .collect();
+                serde_json::to_value(metas).map_err(|e| e.to_string())
+            }
+        }
+        "connect_project" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let project_path = parsed.project_path.unwrap_or_default();
+            match resolve_source(ctx, &project_path).await {
+                Ok(_) => {
+                    let meta = crate::commands::project::ProjectMeta {
+                        project_path: project_path.clone(),
+                        project_id: crate::commands::project::project_id_from_path(&project_path),
+                        name: observer::project_display_name(&project_path),
+                        prefix: String::new(),
+                        compatible: true,
+                        schema_message: String::new(),
+                    };
+                    serde_json::to_value(meta).map_err(|e| e.to_string())
+                }
+                Err(err) => Err(err),
+            }
+        }
+        "detect_project_capabilities" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let project_path = parsed.project_path.unwrap_or_default();
+            if project_path.trim().is_empty() {
+                Err("Missing project_path".into())
+            } else {
+                crate::commands::project::detect_project_capabilities(project_path)
+                    .await
+                    .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
+            }
+        }
+        "list_running_work" => Ok(serde_json::json!([])),
+        "list_agent_runs" => Ok(serde_json::json!([])),
+        "list_tasks" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let project_path = parsed.project_path.unwrap_or_default();
+            match resolve_source(ctx, &project_path).await {
+                Ok(None) => Ok(serde_json::to_value(TasksResponse {
+                    tasks: Vec::new(),
+                    total_count: 0,
+                    revision: 0,
+                })
+                .unwrap_or(serde_json::Value::Null)),
+                Ok(Some(source)) => match source.snapshot().await {
+                    Ok(snapshot) => {
+                        let tasks = snapshot.rows().map(|row| row.task.clone()).collect();
+                        let mut response = crate::commands::read::filter_tasks(
+                            tasks,
+                            parsed.filters,
+                            parsed.status_filter,
+                            parsed.label_filter,
+                            parsed.sort_col,
+                            parsed.sort_dir,
+                        );
+                        response.revision = snapshot.revision;
+                        serde_json::to_value(response).map_err(|e| e.to_string())
+                    }
+                    Err(err) => Err(err),
+                },
+                Err(err) => Err(err),
+            }
+        }
+        "get_task" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let project_path = parsed.project_path.unwrap_or_default();
+            let issue_id = parsed.issue_id.unwrap_or_default();
+            if issue_id.trim().is_empty() {
+                Err("Missing issue_id".into())
+            } else {
+                match resolve_source(ctx, &project_path).await? {
+                    Some(source) => crate::commands::read::load_task_detail(&source, &issue_id)
+                        .await
+                        .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string())),
+                    None => Err("Project has no Beads database".into()),
+                }
+            }
+        }
+        "get_task_history" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let project_path = parsed.project_path.unwrap_or_default();
+            let issue_id = parsed.issue_id.unwrap_or_default();
+            if issue_id.trim().is_empty() {
+                Err("Missing issue_id".into())
+            } else {
+                match resolve_source(ctx, &project_path).await? {
+                    Some(source) => crate::commands::read::task_history(&source, &issue_id)
+                        .await
+                        .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string())),
+                    None => Ok(serde_json::json!([])),
+                }
+            }
+        }
+        "get_issue_revision" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let project_path = parsed.project_path.unwrap_or_default();
+            match resolve_source(ctx, &project_path).await? {
+                Some(source) => source
+                    .check_for_changes()
+                    .await
+                    .map(|c| serde_json::json!(c.revision)),
+                None => Ok(serde_json::json!(0)),
+            }
+        }
+        "get_progress_overview" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let project_path = parsed.project_path.unwrap_or_default();
+            if project_path.trim().is_empty() {
+                Err("Missing project_path".into())
+            } else {
+                let _ = resolve_source(ctx, &project_path).await;
+                crate::commands::progress::load_progress(
+                    project_path,
+                    parsed.slot_starts.unwrap_or_default(),
+                    parsed.include_plans.unwrap_or(true),
+                    &ctx.registry,
+                )
+                .await
+                .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
+            }
+        }
+        "list_changes" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let project_path = parsed.project_path.unwrap_or_default();
+            if project_path.trim().is_empty() {
+                Err("Missing project_path".into())
+            } else {
+                crate::commands::openspec::list_changes(project_path)
+                    .await
+                    .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
+            }
+        }
+        "list_change_summaries" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let project_path = parsed.project_path.unwrap_or_default();
+            let source = resolve_source(ctx, &project_path).await?;
+            crate::commands::openspec::load_change_summaries(&project_path, source.as_ref())
+                .await
+                .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
+        }
+        "read_main_specs" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let project_path = parsed.project_path.unwrap_or_default();
+            if project_path.trim().is_empty() {
+                Err("Missing project_path".into())
+            } else {
+                crate::commands::spec_review::files::read_main_specs(project_path)
+                    .await
+                    .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
+            }
+        }
+        "check_spec_coverage" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let project_path = parsed.project_path.unwrap_or_default();
+            if project_path.trim().is_empty() {
+                Err("Missing project_path".into())
+            } else {
+                crate::commands::openspec::check_spec_coverage(project_path, parsed.change_slug)
+                    .await
+                    .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
+            }
+        }
+        "build_task_context_pack" => {
+            let parsed: InvokeProjectArgs = serde_json::from_value(args).unwrap_or_default();
+            let project_path = parsed.project_path.unwrap_or_default();
+            let change_slug = parsed.change_slug.unwrap_or_default();
+            let task_num = parsed.task_num.unwrap_or_default();
+            if project_path.trim().is_empty()
+                || change_slug.trim().is_empty()
+                || task_num.trim().is_empty()
+            {
+                Err("Missing project_path, change_slug, or task_num".into())
+            } else {
+                crate::commands::openspec::build_task_context_pack(
+                    project_path,
+                    change_slug,
+                    task_num,
+                    parsed.budget_chars,
+                )
+                .await
+                .and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
+            }
+        }
+        "list_environments" => {
+            let saved_hosts: Vec<String> = args
+                .get("savedHosts")
+                .or_else(|| args.get("saved_hosts"))
+                .and_then(|v| serde_json::from_value(v.clone()).ok())
+                .unwrap_or_default();
+            let envs = crate::environments::list_environments(if saved_hosts.is_empty() {
+                None
+            } else {
+                Some(saved_hosts)
+            })
+            .await;
+            serde_json::to_value(envs).map_err(|e| e.to_string())
+        }
+        "check_environment_health" => {
+            let id = args
+                .get("environmentId")
+                .or_else(|| args.get("environment_id"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("local");
+            let health = crate::environments::check_environment_health(id).await;
+            serde_json::to_value(health).map_err(|e| e.to_string())
+        }
+        "list_ssh_hosts" => {
+            let hosts = crate::commands::locations::list_ssh_hosts().await;
+            serde_json::to_value(hosts).map_err(|e| e.to_string())
+        }
+        "list_wsl_distributions" => crate::commands::locations::list_wsl_distributions()
+            .await
+            .and_then(|distros| serde_json::to_value(distros).map_err(|e| e.to_string())),
+        "list_cli_commands" => args
+            .get("program")
+            .cloned()
+            .ok_or_else(|| "Missing 'program'".to_string())
+            .and_then(|v| {
+                serde_json::from_value::<crate::cli::catalogue::CliProgram>(v)
+                    .map_err(|e| e.to_string())
+            })
+            .and_then(|program| {
+                serde_json::to_value(crate::cli::catalogue::catalogue(program))
+                    .map_err(|e| e.to_string())
+            }),
+        other => Err(format!(
+            "Command '{other}' is not exposed over the Web View companion."
+        )),
+    }
+}

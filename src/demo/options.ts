@@ -13,7 +13,7 @@ const CHOICES = {
     'openspec-only', 'gascity-only', 'beads-only', 'all-closed',
   ],
   has: ['everything', 'no-openspec', 'nothing'],
-  theme: ['dark', 'oled', 'light', 'cream', 'system'],
+  theme: ['oled', 'dark', 'light', 'cream', 'system'],
   density: ['default', 'compact', 'comfortable'],
   gitnexus: ['fresh', 'stale', 'off', 'unindexed', 'broken', 'outdated', 'too-large'],
   git: ['on', 'none'],

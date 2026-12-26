@@ -4,7 +4,15 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
 ### Added
+- **Software Factory onboarding & Learn guide:** added a concise explanation of why teams need a software factory to First Setup (`TogetherStep`) and a dedicated **Software factories** section and help topic in **Learn** (with both Project Manager and Developer wording)
+- **OLED black default theme:** BeadSpec+ now launches in true OLED black (`#000000`) by default across the desktop window, web app, demo, and documentation website (switchable anytime to Dark, Light, Cream, or System)
+- **Full Web View SPA transport & expanded companion API:** wired `src/lib/ipcTransport.ts` and a lazy `WebCompanionBridge` so opening `/` on the loopback Web View companion or `beadspec --server` runs the full React app with session bearer auth and live SSE cache invalidation, alongside the `/observer` multi-project dashboard
+- **Unified Work mode bar & optional Unified Work sidebar:** added a one-click inline `All | Focus | Ready | Board` switcher above the issue list and Board, plus an optional **Unified Work sidebar** switch in **Settings → Your view** to collapse all four into one `Work` sidebar item
+- **Unified `ToolRuntime` & third-party adapter boundaries:** added `src-tauri/src/tool_runtime.rs` (normalized Local/WSL/SSH targets, TTL capability/flag probing cache, resilient JSON parsing, structured tool errors), isolated Radix UI, Lucide, `@dnd-kit`, fonts, and `@tauri-apps/api/core` behind internal adapters enforced by `thirdPartyBoundary.test.ts`, and split large backend/frontend modules (`web_companion/`, `commands/openspec/`, `commands/registry.rs`, `src/lib/ipc/*`, `FilterBar.tsx`)
+- **`change_task_context` MCP tool & `// REQ-XXX-NNN` reverse-lookup:** exposes budgeted task context packs with live code and test traceability annotations in `beadspec-mcp`
 - **OpenSpec change worktrees:** create, inspect, open in editor or folder, and safely remove a dedicated Git/Beads worktree (`change/<slug>`) per change with confirmation before removing uncommitted or unmerged work
 - **Advanced mode option in Settings → Your view:** keeps everyday work clean by hiding power-user/diagnostics views (`Health`, `Activity`, `Memory`, `Code flows`, `Past sessions`), low-level Settings pages (`Integrations`, `Agent environments`, `Environments & Web View`, `Binary Paths`), and the top-bar `Dolt` sync pill unless Advanced mode is switched on (everything remains reachable via Command Palette and Settings search)
 - **Opt-in local coding-agent cost & token ingestion:** strictly local read-only JSONL scanner for `~/.claude`, `~/.codex`, and OpenCode logs with bundled pricing table, toggled in **Settings > Coding agents** or **Costs** (off by default)

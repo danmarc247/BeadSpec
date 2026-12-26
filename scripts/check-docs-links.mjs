@@ -177,15 +177,16 @@ export function extractMarkdownReferences(markdown) {
       }
     }
 
-    // HTML <img src="..."> and <a href="...">
-    const htmlPattern = /<(img|a)\b[^>]*?\b(src|href)=["']([^"']+)["']/gi
+    // HTML <img src="...">, <img :src="withBase('...')">, and <a href="...">
+    const htmlPattern = /<(img|a)\b[^>]*?(?::(src|href)=["']withBase\(['"]([^'"]+)['"]\)["']|\b(?<!:)(src|href)=["']([^"']+)["'])/gi
     for (const match of clean.matchAll(htmlPattern)) {
       const tag = match[1].toLowerCase()
-      const attr = match[2].toLowerCase()
+      const attr = (match[2] ?? match[4]).toLowerCase()
+      const target = (match[3] ?? match[5]).trim()
       if (tag === 'img' && attr === 'src') {
-        refs.push({ kind: 'image', target: match[3].trim(), line: lineNumber })
+        refs.push({ kind: 'image', target, line: lineNumber })
       } else if (tag === 'a' && attr === 'href') {
-        refs.push({ kind: 'link', target: match[3].trim(), line: lineNumber })
+        refs.push({ kind: 'link', target, line: lineNumber })
       }
     }
   }

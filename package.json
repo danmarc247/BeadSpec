@@ -1,6 +1,6 @@
 {
   "name": "beadspec",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Desktop app for Beads issues, OpenSpec changes, Gas City agents and GitNexus code maps. For macOS, Windows and Linux, with projects in WSL and over SSH.",
   "author": "Dean Hart",
   "license": "MIT OR Apache-2.0",

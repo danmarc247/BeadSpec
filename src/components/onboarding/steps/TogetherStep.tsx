@@ -41,6 +41,14 @@ export function TogetherStep() {
         ? 'Start with the work list alone and turn on plans or agent teams later when your team uses them.'
         : 'Beads is the only required tool. OpenSpec, Gas City, and GitNexus are independent add-ons enabled per project.'}
     >
+      <div className="mb-4 rounded-xl border border-(--color-border) bg-(--color-surface) px-4 py-3 text-sm">
+        <p className="font-medium text-(--color-fg)">Why a software factory?</p>
+        <p className="mt-1 text-pretty text-(--color-fg-muted)">
+          {manager
+            ? 'When people and AI helpers work in parallel, scattered chat threads lose context and hide what waits for a decision. A software factory turns ideas into written plans, ordered work items, and clear checkpoints so delivery stays steady and inspectable.'
+            : 'When coding agents work across multiple tasks, ad-hoc chat prompts lose state between sessions and hide what is blocked. A software factory keeps plans, task dependencies, agent handoffs, and checks in plain project files so delivery stays repeatable and inspectable.'}
+        </p>
+      </div>
       <Flow>
         <ol className="grid grid-cols-3 gap-y-6 rounded-xl bg-(--color-surface) p-5">
           {STAGES[role].map(({ icon, title, tool, text }, index) => (
@@ -57,7 +65,10 @@ export function TogetherStep() {
           ))}
         </ol>
       </Flow>
-      <p className="mt-3 px-1"><HelpLink topic="beadspec.together" text="What does not happen automatically?" /></p>
+      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-1">
+        <HelpLink topic="beadspec.software-factory" text="More on software factories" />
+        <HelpLink topic="beadspec.together" text="What does not happen automatically?" />
+      </p>
     </StepPage>
   )
 }

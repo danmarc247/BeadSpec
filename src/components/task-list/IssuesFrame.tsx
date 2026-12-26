@@ -13,6 +13,7 @@ import { useChangedOnly } from '../../stores/changedOnly'
 import { openNewIssue } from '../../stores/newIssue'
 import { areTabsAlone, useWorkspaceStore } from '../../stores/workspace'
 import { FilterBar } from '../filters/FilterBar'
+import { WorkModeBar } from '../filters/WorkModeBar'
 import { openSettingsPage } from '../settings/SettingsDialog'
 import { useShortcut } from '../shortcuts/useShortcut'
 import { Button } from '../ui/Button'
@@ -46,6 +47,7 @@ export function IssuesFrame({ view, label, layout = 'list', children }: IssuesFr
 
   return (
     <section aria-label={label} className="h-full flex flex-col overflow-hidden">
+      {showFilters && <WorkModeBar />}
       {showFilters && <FilterBar view={view} layout={layout} />}
       {showFilters && view.error !== null && (
         <div role="alert" className="flex flex-shrink-0 items-center gap-2 border-b border-(--color-border) px-3 py-2 text-xs text-(--color-fg-muted)">

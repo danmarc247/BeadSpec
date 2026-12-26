@@ -54,7 +54,7 @@ it('the backend opens connections in the reviewed places only', () => {
     'gascity/packs/catalogue.rs: 1', // `registry.gascity.com` and any HTTPS pack registry in `~/.gc/registries.toml`
     'tools/latest.rs: 1', // newest versions
     'trackers/client.rs: 1', // the issue tracker that the user connects
-    'web_companion.rs: 1', // opt-in Web View companion server bound strictly to 127.0.0.1
+    'web_companion/mod.rs: 1', // opt-in Web View companion server bound strictly to 127.0.0.1
   ])
 })
 
