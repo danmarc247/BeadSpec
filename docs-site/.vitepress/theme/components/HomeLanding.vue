@@ -426,7 +426,7 @@ onBeforeUnmount(() => {
               Run BeadSpec+ in WSL and open its private link in your Windows browser. For a remote Linux host, connect through an SSH tunnel or Tailscale Serve. The standard link is read-only.
             </p>
             <p class="ds-lead">
-              In the <strong>0.7 preview</strong>, a separate editor link lets you create issues, assign work and answer questions in selected projects. On a phone, tap More → Search issues and actions to find a task or follow its dependencies.
+              In the <strong>0.7 preview</strong>, a separate editor link lets you create issues, assign work and answer questions in selected projects. On a phone, open an issue and use Back to return to your place in the list. Forward reopens the issue.
             </p>
 
             <div class="ds-remote-cmds">
@@ -477,18 +477,18 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="ds-phone-bezel"
-                aria-label="Inspect mobile Progress screenshot full size"
-                @click="openLightbox('/screenshots/mobile-progress.webp', 'BeadSpec+ Progress dashboard accessed from a mobile phone browser')"
+                aria-label="Enlarge the issue details"
+                @click="openLightbox('/screenshots/mobile-detail.webp', 'Berth reservations with Details, Dependencies and Activity tabs')"
               >
                 <img
-                  :src="withBase('/screenshots/mobile-progress.webp')"
-                  alt="BeadSpec+ Progress dashboard accessed from a mobile phone browser"
+                  :src="withBase('/screenshots/mobile-detail.webp')"
+                  alt="Berth reservations with Details, Dependencies and Activity tabs"
                   loading="lazy"
                 />
               </button>
               <figcaption>
-                <strong>Live progress</strong>
-                <span>See which plans are active in your project.</span>
+                <strong>Inspect an issue</strong>
+                <span>Check dependencies and read the activity history.</span>
               </figcaption>
             </figure>
 

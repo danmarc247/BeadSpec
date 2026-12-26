@@ -93,11 +93,11 @@ The browser can also show [Git checkout details and saved run costs](./docs-site
 
 #### Web View in portrait
 
-In the 0.7 preview, tap **More → Search issues and actions** to find an issue without a keyboard shortcut. To create one, open **All** and tap **+**. The form scrolls while the action buttons stay in reach.
+In the 0.7 preview, tap **More → Search issues and actions** to find an issue by title or ID. Open an issue from **All**, then use your browser’s **Back** button to return to the same place in the filtered list. **Forward** reopens the issue. Editors can tap **+** in **All** to create an issue.
 
-| Needs you | Progress | Work |
+| Issue list | Issue details | Check for duplicates |
 |---|---|---|
-| <img src="docs-site/public/screenshots/mobile-needs-you.webp" alt="Needs You inbox on a phone" width="240" /> | <img src="docs-site/public/screenshots/mobile-progress.webp" alt="Progress dashboard on a phone" width="240" /> | <img src="docs-site/public/screenshots/mobile-work.webp" alt="Unified Work list on a phone" width="240" /> |
+| <img src="docs-site/public/screenshots/mobile-work.webp" alt="Harbor issue list on a phone" width="240" /> | <img src="docs-site/public/screenshots/mobile-detail.webp" alt="Issue details with Back to the list above the title" width="240" /> | <img src="docs-site/public/screenshots/mobile-create.webp" alt="A similar reservation issue appears while typing" width="240" /> |
 
 ---
 

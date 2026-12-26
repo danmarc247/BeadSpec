@@ -1,6 +1,8 @@
 # Task Detail
 
-Click any issue in the task list to open its detail panel as a tab. It has the tabs **Details**, **Dependencies**, **Activity**, **Code changes** and **Impact**.
+Open an issue to see **Details**, **Dependencies** and **Activity**. On desktop, enabling Git and GitNexus adds **Code changes** and **Impact**.
+
+The editing and undo instructions below describe the desktop app. In the [0.7 Web View preview](./web-companion.md#what-it-shows), an editor link lets you change the title, description, status, priority, assignee and labels in selected projects. Use the desktop for other fields and undo.
 
 ![Task detail panel showing fields and description editor](../../public/screenshots/task-detail.webp)
 

@@ -67,3 +67,24 @@ Web View SHALL mount the workspace only after authentication, and remove cached 
 #### Scenario: An editor reconnects as a reader
 - **WHEN** an editor disconnects and enters a reader token
 - **THEN** the login page has no workspace or active shortcuts, the new session checks access again, and the previous editor controls stay unavailable
+
+### Requirement: Narrow browser navigation
+In a narrow Web View, opening an issue from its list SHALL make the list reachable with browser Back. Forward SHALL restore the detail within the same project. Hidden tabs SHALL stay out of list URLs. Repeated tab changes SHALL reuse the detail history entry.
+
+#### Scenario: Return to the same results
+- **WHEN** a reader opens an issue from a filtered list and navigates Back
+- **THEN** the list retains its filters and position, and reloading the list does not open a hidden issue
+
+### Requirement: Current issue search results
+Issue search SHALL prevent selection of results belonging to a previous query while the new query is pending.
+
+#### Scenario: Quickly replacing a search
+- **WHEN** an operator replaces a query before the next response arrives
+- **THEN** previous matches are unavailable for selection
+
+### Requirement: Browser issue capabilities
+The issue panel SHALL offer only available tabs. The browser SHALL preserve the project Git summary without exposing desktop-only code changes or GitNexus impact.
+
+#### Scenario: An editor inspects an issue on a phone
+- **WHEN** a project has Git and GitNexus enabled
+- **THEN** the browser shows Details, Dependencies and Activity by default and omits Code changes and Impact

@@ -2,7 +2,12 @@
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HashStateProvider, useSetAppState } from '../contexts/HashStateContext'
+import * as transport from '../lib/ipcTransport'
+import { useWorkspaceStore } from '../stores/workspace'
+import { useProjectStore } from './useProject'
 import { cleanUp, render } from '../test/render'
+
+vi.mock('../lib/ipcTransport', { spy: true })
 
 let setAppState: ReturnType<typeof useSetAppState>
 
@@ -20,7 +25,37 @@ describe('useHashSync search history handling', () => {
 
   afterEach(async () => {
     await cleanUp()
+    vi.restoreAllMocks()
+    useWorkspaceStore.setState(useWorkspaceStore.getInitialState(), true)
+    useProjectStore.setState(useProjectStore.getInitialState(), true)
     window.history.replaceState(null, '', '/')
+  })
+
+  it('keeps one detail entry and ignores it after switching projects', async () => {
+    vi.mocked(transport.isWebCompanionBrowser).mockReturnValue(true)
+    const workspace = useWorkspaceStore.getState()
+    workspace.setNarrow(true)
+    useProjectStore.setState({ activeProjectId: 'harbor' })
+    await render(<HashStateProvider><Probe /></HashStateProvider>, { parts: false })
+    const push = vi.spyOn(window.history, 'pushState')
+    await act(async () => {
+      workspace.openPreview('h-1')
+      workspace.openPreview('h-2')
+      vi.advanceTimersByTime(200)
+    })
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(decodeURIComponent(location.hash)).toContain('h-2')
+    const entry = history.state
+    const address = location.href
+    expect(address).not.toContain('harbor')
+    await act(async () => {
+      workspace.resetAll()
+      useProjectStore.setState({ activeProjectId: 'island' })
+      history.replaceState(entry, '', address)
+      window.dispatchEvent(new PopStateEvent('popstate', { state: entry }))
+    })
+    expect(useWorkspaceStore.getState().side).toBe('list')
+    expect(decodeURIComponent(location.hash)).not.toContain('h-2')
   })
 
   it('uses throttled/debounced replaceState and never pushState for search-only edits', async () => {

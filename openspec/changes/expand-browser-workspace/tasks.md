@@ -15,3 +15,6 @@
 - [x] 2.9 Exercise sign-in, project navigation and issue creation on portrait touch screens.
 - [x] 2.10 Share generated bindings, check the browser allowlist before network access and test client compatibility.
 - [x] 2.11 Verify private links before opening the workspace and remove workspace UI and cached queries on disconnect.
+- [x] 2.12 Restore list and issue navigation with browser history on narrow screens and test project isolation.
+- [x] 2.13 Prevent selecting stale results while issue searches are pending.
+- [x] 2.14 Hide unavailable issue tabs while preserving scoped browser Git summaries.

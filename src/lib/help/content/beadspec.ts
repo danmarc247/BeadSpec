@@ -266,16 +266,20 @@ Compare cost per completed issue, spending on blocked work and prompt cache reus
     {
       id: 'beadspec.web-companion',
       kind: 'explain',
-      title: 'Web View companion & headless --server mode',
+      title: 'Open BeadSpec+ in a browser',
       text: {
-        manager: `Open the private link from the person running BeadSpec+ to view projects in your browser. A reader link is read-only. Keep the link private because it contains your access key.
+        manager: `Open the private link from the person running BeadSpec+ to view projects in your browser. A reader link lets you inspect issues. Keep the link private because it contains your access key.
 
-With an editor link you can create issues, change their status, priority, assignee or labels, edit text, comment and answer questions in **Needs you**. The host chooses which projects you can edit.`,
+With an editor link you can create issues, change their status, priority, assignee or labels, edit text, comment and answer questions in **Needs you**. The host chooses which projects you can edit.
+
+On a phone, tap **More → Search issues and actions**. When you open an issue from a list, use your browser’s **Back** button to return to your place and **Forward** to reopen it.`,
         developer: `Start **Web View** in **Settings > Environments & Web View** or run \`beadspec --server --port 7788 --project /path/to/repo\`. Use \`--projects-in\` to discover projects in a directory. The server listens on \`127.0.0.1\`. For remote access, use SSH port forwarding or Tailscale Serve.
 
-Reader links are read-only. Pair \`--write-project\` with \`--write-token-file\` for a separate editor link. Editors can create and update individual issues, comment and answer questions in **Needs you**. Agent approvals require access to the city root. Keep both links private.`,
+Reader links are read-only. Pair \`--write-project\` with \`--write-token-file\` for a separate editor link. Editors can create and update individual issues, comment and answer questions in **Needs you**. Agent approvals require access to the city root. Keep both links private.
+
+On a narrow screen, **Back** returns to the filtered issue list and **Forward** reopens the detail in the same project. **Disconnect** clears the tab’s token and query cache. Drafts and preferences can remain on the device.`,
       },
-      keywords: ['web', 'companion', 'server', 'cli', 'headless', '--write-project', '--write-token-file', '--projects-in', 'editor link', 'reader link', 'tailscale', 'ssh', 'tunnel', 'multi-project', 'loopback', 'browser'],
+      keywords: ['web', 'companion', 'server', 'cli', 'headless', '--write-project', '--write-token-file', '--projects-in', 'editor link', 'reader link', 'tailscale', 'ssh', 'tunnel', 'multi-project', 'loopback', 'browser', 'phone', 'portrait', 'back', '--server'],
       related: ['beadspec.projects', 'beadspec.privacy'],
       source: { label: 'Web View & CLI Server', url: guideLink('features/web-companion') },
     },

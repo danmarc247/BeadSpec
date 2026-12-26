@@ -295,6 +295,66 @@ test('editor access follows the granted project and session, including stale dec
 test.describe('portrait Web View', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
+  test('browser Back preserves the list and Forward restores the issue', async ({ page }) => {
+    const project = { project_path: PROJECT, project_id: 'p1', name: 'harbor', prefix: '', compatible: true, schema_message: '' }
+    const since = '2026-01-02T03:04:05Z'
+    const tasks = Array.from({ length: 100 }, (_, i) => ({
+      id: 'h-' + i, title: 'Inspect berth ' + i, issue_type: 'task', task_type: 'task', status: 'open', priority: 2,
+      run_id: null, is_system: false, due_at: null, worker_provenance: null, assignee: null,
+      created_at: since, updated_at: since, labels: [], dependencies: [], dependents: [], links: [], description: 'Check the dock',
+    }))
+    await page.route('**/api/**', route => {
+      const request = route.request()
+      const ok = (data: unknown) => route.fulfill({ json: { status: 'ok', data } })
+      switch (new URL(request.url()).pathname.split('/').pop()) {
+        case 'events': return route.fulfill({ contentType: 'text/event-stream', body: 'event: ready\ndata: {}\n\n' })
+        case 'list_projects': return ok([project])
+        case 'connect_project': return ok(project)
+        case 'detect_project_capabilities': return ok({ has_beads: true })
+        case 'web_project_permission': return ok('view_only')
+        case 'list_tasks': return ok({ tasks, total_count: tasks.length, revision: 1 })
+        case 'get_task': return ok(tasks.find(t => t.id === request.postDataJSON().issueId))
+        case 'get_task_history': return ok([])
+        default: return route.fulfill({ status: 400, json: { status: 'error', error: 'Unavailable' } })
+      }
+    })
+    await page.goto('/index.html#token=' + TOKEN)
+    await page.getByRole('navigation', { name: 'Mobile views' }).getByRole('button', { name: 'All', exact: true }).tap()
+    const rows = page.locator('[data-issue-row]')
+    await expect(rows.first()).toBeVisible()
+    const list = rows.first().locator('xpath=ancestor::div[contains(@class,"overflow-y-auto")][1]')
+    await list.evaluate(el => { el.scrollTop = 850 })
+    const id = await list.evaluate(async el => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const rect = el.getBoundingClientRect()
+      return document.elementFromPoint(rect.x + 55, rect.y + rect.height / 2)?.closest('[data-issue-row]')?.getAttribute('data-issue-row')
+    })
+    expect(id).toBeTruthy()
+    const row = page.locator(`[data-issue-row="${id}"]`)
+    const position = await list.evaluate(el => el.scrollTop)
+    expect(position).toBeGreaterThan(0)
+    const address = page.url()
+    const length = await page.evaluate(() => history.length)
+    await row.tap()
+    const back = page.getByRole('button', { name: 'Back to the list', exact: true })
+    await expect(back).toBeVisible()
+    await expect(page.locator('[data-tour="issue-tab"]')).toHaveText(['Details', /Dependencies/, 'Activity'])
+    expect(await page.evaluate(() => history.length)).toBe(length + 1)
+    expect(decodeURIComponent(page.url())).toContain('"taskId":"' + id + '"')
+    await page.goBack()
+    await expect(back).toHaveCount(0)
+    await expect(page).toHaveURL(address)
+    expect(await list.evaluate(el => el.scrollTop)).toBe(position)
+    await page.goForward()
+    await expect(back).toBeVisible()
+    expect(decodeURIComponent(page.url())).toContain('"taskId":"' + id + '"')
+    await back.tap()
+    await expect(page).toHaveURL(address)
+    await page.reload()
+    await expect(rows.first()).toBeVisible()
+    await expect(back).toHaveCount(0)
+  })
+
   test('sign in, search and create a child issue by touch', async ({ page, context, baseURL }) => {
     const origin = new URL(baseURL!).origin
     const unexpected = await guardOrigin(context, origin)

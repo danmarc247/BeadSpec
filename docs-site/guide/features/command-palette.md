@@ -6,7 +6,9 @@ The command palette finds issues, views, settings and actions with the keyboard.
 
 ## Opening
 
-Press `⌘K` (macOS) or `Ctrl+K` (Windows/Linux). It also works while you type in a field.
+Press `⌘K` (macOS) or `Ctrl+K` (Windows/Linux). It also works while you type in a field. In the 0.7 Web View preview on a phone, tap **More → Search issues and actions**.
+
+Changing your search clears previous issue matches while the new results load. The browser shows up to 20 issue matches. See [Web View permissions](./web-companion.md#what-it-shows) for editing limits.
 
 ## What you can do
 

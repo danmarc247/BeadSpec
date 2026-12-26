@@ -18,14 +18,14 @@ export function useDebounced<T>(value: T, ms: number): T {
 export function useIssueSearch(project: string | null, query: string) {
   const typed = query.trim()
   const settled = useDebounced(typed, 150)
-  const enabled = project !== null && typed !== '' && settled !== ''
+  // Both the palette and the picker let users act on a result immediately.
+  // Never offer choices for the previous text while the new query settles.
+  const enabled = project !== null && typed !== '' && typed === settled
   const search = useQuery({
     queryKey: ['search', project, settled],
     queryFn: () => unwrap(commands.searchTasks(project!, settled)),
     enabled,
     staleTime: 5_000,
-    // The list must not empty itself between two letters.
-    placeholderData: (previous, query) => query?.queryKey[1] === project ? previous : undefined,
   })
   return {
     results: enabled ? search.data ?? NO_RESULTS : NO_RESULTS,

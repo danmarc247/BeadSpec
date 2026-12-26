@@ -2,6 +2,8 @@
 
 The task list shows the issues of a Beads project, with groups and filters.
 
+In the [0.7 Web View preview](./web-companion.md#using-beadspec-from-your-phone), tap an issue and use browser **Back** to return to the same filters and scroll position. Tap **Back to the list** before reloading if you want to keep the list on screen.
+
 ![Task list with KPI bar and grouped issues](../../public/screenshots/task-list.webp)
 
 ## Layout

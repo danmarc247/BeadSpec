@@ -46,7 +46,7 @@ Use the desktop for tool installation, shell commands, agent controls, local age
 
 ### Find and link issues
 
-1. Open a host-authorized Beads project. Press **Ctrl+K** or **⌘K** and type an issue ID or part of its title. The server returns up to 20 matches.
+1. Open a host-authorized Beads project. Press **Ctrl+K** or **⌘K** and type an issue ID or part of its title. The server returns up to 20 matches. When you change the search text, old matches disappear while the next results load.
 2. Open **Dependencies** on an issue to see what blocks it and what waits for it. You can switch between the graph and a list.
 3. With editor access, press **N** to create an issue. Check up to five suggested matches as you type. Choose **Parent issue** to file it under an existing issue.
 4. In a description, choose **Link an issue** to insert a Markdown reference. This mentions the issue without making it a blocker.
@@ -73,13 +73,15 @@ Every API request needs a valid token. The browser sends it in the `Authorizatio
 
 In portrait, tap the project name at the top to change folders. The navigation bar stays at the bottom. In the 0.7 preview, tap **More → Search issues and actions** to search by title or ID.
 
-With an editor link, tap **All** and then **+**. Check any matching titles before you create an issue. Scroll down to choose a parent, then tap **Create issue**.
+Open an issue from **All**. In the 0.7 preview, your browser’s **Back** button returns you to the same place in the filtered list. **Forward** reopens the last issue you viewed in that project. To stay on the list after reloading, tap **Back to the list** before you reload.
 
-<img src="../../public/screenshots/mobile-create.webp" width="300" alt="Web View suggests an existing reservation issue while an editor types on a phone" />
+The issue tabs are **Details**, **Dependencies** and **Activity**. Use the desktop for **Code changes** and **Impact**. With an editor link, tap **+** in **All** to create an issue. Check similar titles and choose a parent before tapping **Create issue**.
 
-| Needs you | Progress | Work |
+| All | Details | New issue |
 |---|---|---|
-| ![Needs you on a phone](../../public/screenshots/mobile-needs-you.webp) | ![Progress dashboard on a phone](../../public/screenshots/mobile-progress.webp) | ![Unified Work list on a phone](../../public/screenshots/mobile-work.webp) |
+| ![Harbor issue list](../../public/screenshots/mobile-work.webp) | ![Back to the list above the open reservation issue](../../public/screenshots/mobile-detail.webp) | ![A matching reservation issue appears while typing](../../public/screenshots/mobile-create.webp) |
+
+### Connect your phone with Tailscale
 
 1. Start the server from **Settings → Environments & Web View** or run `beadspec --server`. Check the port it prints.
 2. On the host, run `tailscale serve --bg http://127.0.0.1:43173`. Substitute your actual port if it differs.

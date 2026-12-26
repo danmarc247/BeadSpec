@@ -2,6 +2,8 @@
 
 Issues and documents open as tabs in the workspace. The workspace can be split into panes to show several of them side by side.
 
+On a phone, the list and the open tab share one screen. Tap **Back to the list** to see the list again. In the 0.7 Web View preview, browser **Back** and **Forward** move between the list and the last open issue in the same project. Switching tabs updates that one history entry.
+
 ## Tabs
 
 Clicking an issue opens it as a **preview tab** (italic title). The next issue you open replaces the preview. To keep a tab open, press `Enter` on the focused issue or double-click the tab to **pin** it. Pinned tabs persist until you close them.

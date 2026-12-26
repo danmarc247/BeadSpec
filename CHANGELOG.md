@@ -16,6 +16,8 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - Managed Linux upgrades prevent concurrent changes, verify the web bundle and restore the previous program, settings and service if the new version fails to start.
 
 ### Fixed
+- On narrow screens, browser Back returns to the filtered issue list and Forward reopens the issue in the same project. Web View hides the desktop-only Code changes and Impact tabs.
+- The command palette and issue picker clear previous matches immediately when the search text changes.
 - **Gas City:** tabs that do not fit in the window are listed under **More**, and **What is Gas City?** always stays in view
 - Web View shutdown waits for the listener task to finish.
 - **Needs you** and **Merged orphans** follow at once when an agent closes an issue that a commit mentions. Until now it could stay in the list for up to five minutes

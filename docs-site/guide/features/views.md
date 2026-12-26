@@ -2,6 +2,8 @@
 
 The collapsible left sidebar (grouped into **Work**, **Planning**, **Automation**, and **Code**) lists the views. It can collapse to a narrow icon rail on desktop, switches to a slide-over drawer on narrow desktop windows, and uses a bottom navigation bar on phones. Which views appear depends on the project and on the parts that are switched on in **Settings → Your view**.
 
+The table lists desktop views. See [Web View access](./web-companion.md#what-it-shows) for the views and actions available with a reader or editor link. [See Progress on a phone](../../public/screenshots/mobile-progress.webp).
+
 | View | What it shows | Appears |
 |---|---|---|
 | **Needs you** | Questions, decisions and stuck work that wait for a person. See [Needs you](./needs-you.md) | Always |
