@@ -17,10 +17,10 @@ export function SimilarIssues({ issues, onOpen, className }: SimilarIssuesProps)
       <p role="status" className="text-xs text-(--color-fg-muted)">Maybe this exists already:</p>
       <ul>
         {issues.map(({ id, title, status }) => (
-          <li key={id} className="flex items-baseline gap-2">
+          <li key={id} className="flex items-baseline gap-2 @max-sm:flex-col @max-sm:gap-0">
             <Button
               variant="link"
-              className={cn('h-auto min-w-0 shrink truncate text-sm font-normal', status === 'closed' && 'text-(--color-fg-muted)')}
+              className={cn('h-auto min-w-0 max-w-full shrink truncate text-sm font-normal', status === 'closed' && 'text-(--color-fg-muted)')}
               title={title}
               aria-label={`${title}, ${statusLabel(status)}`}
               onClick={() => onOpen(id)}

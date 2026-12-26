@@ -58,7 +58,7 @@ function NewIssueForm({ project }: { project: string }) {
   const workspace = contextLabels(useWorkspaceContext()).filter(label => !draft.withoutLabels.includes(label))
   const form = useIssueForm(project, { ...draft, labels: [...workspace, ...draft.labels] })
   const browser = isWebCompanionBrowser()
-  const similar = useSimilarIssues(browser ? null : project, draft.title)
+  const similar = useSimilarIssues(project, draft.title)
   const [created, setCreated] = useState<{ id: string; title: string } | null>(null)
   const [pickingParent, setPickingParent] = useState(false)
   const titleField = useRef<HTMLInputElement>(null)
@@ -110,6 +110,7 @@ function NewIssueForm({ project }: { project: string }) {
       <Dialog.Content
         size="wide"
         data-tour="new-issue"
+        className="@container"
         aria-describedby={undefined}
         onOpenAutoFocus={event => { event.preventDefault(); titleField.current?.focus() }}
         onKeyDown={onKeyDown}
@@ -119,69 +120,59 @@ function NewIssueForm({ project }: { project: string }) {
           {!browser && <Button size="sm" variant="ghost" leadingIcon={<Icon name="ScanText" size="sm" />} onClick={() => { closeNewIssue(); openCodeScan(project) }}>Import from a code scan</Button>}
         </div>
         <form className="flex min-h-0 flex-1 flex-col" noValidate onSubmit={event => void save(event)}>
-          <fieldset disabled={form.saving} className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-            {form.failure && (
-              <div role="alert" className="flex gap-2 rounded-md border border-(--color-danger)/40 bg-(--color-danger-subtle) px-3 py-2 text-sm text-(--color-fg)">
-                <Icon name="CircleX" size="sm" className="mt-0.5 shrink-0 text-(--color-danger)" />
-                <span className="min-w-0 break-words">{describeSaveProblem(form.failure)}</span>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <fieldset disabled={form.saving} className="min-w-0 space-y-4 px-5 py-4 @max-sm:px-3">
+              {form.failure && (
+                <div role="alert" className="flex gap-2 rounded-md border border-(--color-danger)/40 bg-(--color-danger-subtle) px-3 py-2 text-sm text-(--color-fg)">
+                  <Icon name="CircleX" size="sm" className="mt-0.5 shrink-0 text-(--color-danger)" />
+                  <span className="min-w-0 break-words">{describeSaveProblem(form.failure)}</span>
+                </div>
+              )}
+
+              <Field id={`${id}-title`} label="Title" error={form.titleError ?? undefined}>
+                <TextInput
+                  ref={titleField} id={`${id}-title`} value={draft.title} invalid={form.titleError !== null} autoComplete="off"
+                  aria-describedby={form.titleError ? `${id}-title-error` : undefined} aria-required
+                  onChange={event => edit({ title: event.target.value })}
+                />
+              </Field>
+              <SimilarIssues issues={similar} onOpen={id => { closeNewIssue(); openTask(id, { pin: true }) }} />
+
+              <div>
+                <div className="mb-1 text-sm font-medium text-(--color-fg)" aria-hidden>Description</div>
+                <MarkdownField label="Description" value={draft.description} onChange={description => edit({ description })} project={project} placeholder="What is it about, and how do you know it is done? Markdown works here." />
               </div>
-            )}
 
-            <Field id={`${id}-title`} label="Title" error={form.titleError ?? undefined}>
-              <TextInput
-                ref={titleField} id={`${id}-title`} value={draft.title} invalid={form.titleError !== null} autoComplete="off"
-                aria-describedby={form.titleError ? `${id}-title-error` : undefined} aria-required
-                onChange={event => edit({ title: event.target.value })}
-              />
-            </Field>
-            <SimilarIssues issues={similar} onOpen={id => { closeNewIssue(); openTask(id, { pin: true }) }} />
-
-            <div>
-              <div className="mb-1 text-sm font-medium text-(--color-fg)" aria-hidden>Description</div>
-              <MarkdownField label="Description" value={draft.description} onChange={description => edit({ description })} project={project} placeholder="What is it about, and how do you know it is done? Markdown works here." />
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
-              <Field id={`${id}-type`} label="Type">
-                <select id={`${id}-type`} className={SELECT} value={draft.issueType} onChange={event => edit({ issueType: event.target.value })}>
-                  {ISSUE_TYPES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-                </select>
-              </Field>
-              <Field id={`${id}-priority`} label="Priority">
-                <select id={`${id}-priority`} className={SELECT} value={draft.priority} onChange={event => edit({ priority: Number(event.target.value) })}>
-                  {PRIORITIES.map(({ value }) => <option key={value} value={value}>{priorityLabel(value)}</option>)}
-                </select>
-              </Field>
-              <Field id={`${id}-assignee`} label="Assignee">
-                <TextInput id={`${id}-assignee`} list={`${id}-people`} value={draft.assignee} placeholder="Nobody yet" autoComplete="off" onChange={event => edit({ assignee: event.target.value })} />
-                <datalist id={`${id}-people`}>
-                  {[...new Set([settings.actor.trim(), ...known.assignees])].filter(Boolean).map(name => <option key={name} value={name}>{name}</option>)}
-                </datalist>
-              </Field>
-            </div>
-
-            <LabelsField
-              id={`${id}-labels`}
-              known={known.labels}
-              labels={[...workspace.filter(label => gitViews || !isGitContextLabel(label)), ...draft.labels]}
-              onAdd={label => edit({ labels: [...draft.labels.filter(other => other !== label), label] })}
-              onRemove={label => edit(workspace.includes(label)
-                ? { withoutLabels: [...draft.withoutLabels, label] }
-                : { labels: draft.labels.filter(other => other !== label) })}
-            />
-
-            <div className="grid grid-cols-2 gap-3">
-              {browser ? (
-                <Field id={`${id}-parent`} label="Parent issue ID" helper="Optional. Beads may also add the parent’s labels.">
-                  <TextInput
-                    id={`${id}-parent`} value={draft.parent?.id ?? ''} autoComplete="off"
-                    onChange={event => {
-                      const parentId = event.target.value.trim()
-                      edit({ parent: parentId ? { id: parentId, title: '' } : null })
-                    }}
-                  />
+              <div className="grid grid-cols-2 gap-3 @lg:grid-cols-3 @max-lg:[&>div:last-child]:col-span-2">
+                <Field id={`${id}-type`} label="Type">
+                  <select id={`${id}-type`} className={SELECT} value={draft.issueType} onChange={event => edit({ issueType: event.target.value })}>
+                    {ISSUE_TYPES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                  </select>
                 </Field>
-              ) : (
+                <Field id={`${id}-priority`} label="Priority">
+                  <select id={`${id}-priority`} className={SELECT} value={draft.priority} onChange={event => edit({ priority: Number(event.target.value) })}>
+                    {PRIORITIES.map(({ value }) => <option key={value} value={value}>{priorityLabel(value)}</option>)}
+                  </select>
+                </Field>
+                <Field id={`${id}-assignee`} label="Assignee">
+                  <TextInput id={`${id}-assignee`} list={`${id}-people`} value={draft.assignee} placeholder="Nobody yet" autoComplete="off" onChange={event => edit({ assignee: event.target.value })} />
+                  <datalist id={`${id}-people`}>
+                    {[...new Set([settings.actor.trim(), ...known.assignees])].filter(Boolean).map(name => <option key={name} value={name}>{name}</option>)}
+                  </datalist>
+                </Field>
+              </div>
+
+              <LabelsField
+                id={`${id}-labels`}
+                known={known.labels}
+                labels={[...workspace.filter(label => gitViews || !isGitContextLabel(label)), ...draft.labels]}
+                onAdd={label => edit({ labels: [...draft.labels.filter(other => other !== label), label] })}
+                onRemove={label => edit(workspace.includes(label)
+                  ? { withoutLabels: [...draft.withoutLabels, label] }
+                  : { labels: draft.labels.filter(other => other !== label) })}
+              />
+
+              <div className="grid gap-3 @sm:grid-cols-2">
                 <div className="flex min-w-0 flex-col gap-1">
                   <span className="text-sm font-medium text-(--color-fg)">Parent issue</span>
                   <div className="flex items-center gap-1">
@@ -192,13 +183,13 @@ function NewIssueForm({ project }: { project: string }) {
                   </div>
                   {draft.parent && <p className="text-xs text-(--color-fg-subtle)">Beads may also add the labels of the parent.</p>}
                 </div>
-              )}
-              <ChangeField id={`${id}-change`} project={project} value={draft.change} onChange={change => edit({ change })} />
-            </div>
-          </fieldset>
+                <ChangeField id={`${id}-change`} project={project} value={draft.change} onChange={change => edit({ change })} />
+              </div>
+            </fieldset>
+          </div>
 
-          <Dialog.Footer>
-            <span className="mr-auto text-xs text-(--color-fg-subtle)">
+          <Dialog.Footer className="flex-wrap @max-sm:justify-between @max-sm:px-3 @max-sm:[&>button]:min-h-11">
+            <span className="mr-auto @max-sm:hidden text-xs text-(--color-fg-subtle)">
               {isUntouched(draft) ? `${formatCombo('mod+enter', isMac())} creates it` : 'Kept as a draft if you close this'}
             </span>
             {!isUntouched(draft) && <Button variant="ghost" disabled={form.saving} onClick={() => { discardNewIssue(project); form.reset(); titleField.current?.focus() }}>Clear</Button>}

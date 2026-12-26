@@ -102,7 +102,7 @@ test('editor access follows the granted project and session, including stale dec
   const issue = {
     id: 'h-1', title: 'Choose a route', issue_type: 'task', task_type: 'task', status: 'open', assignee: null, priority: 2,
     since, kind: 'question', text: 'Which route?', holds: 0, circle: [], finished_children: 0,
-    created_at: since, updated_at: since, labels: [] as string[], dependencies: [], dependents: [], links: [], description: 'First draft',
+    created_at: since, updated_at: since, labels: ['human'] as string[], dependencies: [], dependents: [], links: [], description: 'First draft',
   }
   const decision = { request_id: 'r1', kind: 'approval', prompt: 'Run checks?', command: 'bun run check', is_complete: true, tool: null, description: null }
   const writes: unknown[] = []
@@ -120,6 +120,9 @@ test('editor access follows the granted project and session, including stale dec
       case 'detect_project_capabilities': return ok({ has_beads: true, has_gas_city: true, has_git: false, has_openspec: false })
       case 'web_project_permission': return ok(editor && args.projectPath === PROJECT ? 'normal' : 'view_only')
       case 'list_tasks': return ok({ tasks: [], total_count: 0, revision: 1 })
+      case 'search_tasks': return ok(args.projectPath === PROJECT && args.query === 'route' ? [issue] : [])
+      case 'find_similar_issues': return ok(args.projectPath === PROJECT && args.title === 'Check the tide'
+        ? [{ id: 'h-3', title: 'Check the tide tables', status: 'open' }] : [])
       case 'get_task': return ok(issue)
       case 'get_task_history': return ok([])
       case 'get_needs_you': return ok({ items: [issue], put_off: [], waiting_total: 0 })
@@ -182,6 +185,10 @@ test('editor access follows the granted project and session, including stale dec
   expect(writes.shift()).toMatchObject({ projectPath: PROJECT, issues: [{ id: issue.id, value: 'Choose a route' }], change: { kind: 'edit', field: 'title', value: 'Choose a safe route' } })
   const description = page.getByRole('region', { name: 'Description', exact: true })
   await description.getByRole('button', { name: 'Edit', exact: true }).click()
+  await description.getByRole('button', { name: 'Link an issue' }).click()
+  await page.getByLabel('Search tasks to reference').fill('route')
+  await page.getByRole('dialog').getByRole('button', { name: /h-1 Choose a safe route/ }).click()
+  await expect(page.getByLabel('Description, markdown source')).toHaveValue(/Choose a safe route/)
   await page.getByLabel('Description, markdown source').fill('Second draft')
   await description.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(description.getByText('Second draft')).toBeVisible()
@@ -194,6 +201,8 @@ test('editor access follows the granted project and session, including stale dec
     await expect.poll(() => writes.length).toBe(1)
     expect(writes.shift()).toMatchObject({ projectPath: PROJECT, issues: [{ id: issue.id }], change })
   }
+  await page.getByRole('button', { name: 'Needs decision' }).click()
+  await changed({ kind: 'remove_label', label: 'human' })
   await page.getByRole('button', { name: /^Priority:/ }).click()
   await page.getByRole('button', { name: /^Priority 1, high High$/i }).click()
   await changed({ kind: 'priority', priority: 1 })
@@ -227,7 +236,10 @@ test('editor access follows the granted project and session, including stale dec
   expect(writes.shift()).toMatchObject({ projectPath: PROJECT, issue: { title: 'Lost reply' } })
   expect(writes).toEqual([])
   await newTitle.fill('Check the tide')
-  await dialog.getByLabel('Parent issue ID').fill(' h-1 ')
+  await expect(dialog.getByRole('region', { name: 'Similar issues' })).toContainText('Check the tide tables')
+  await dialog.getByRole('button', { name: 'Parent issue: None. Choose' }).click()
+  await page.getByLabel('Search tasks to reference').fill('route')
+  await page.getByRole('dialog').getByRole('button', { name: /h-1 Choose a safe route/ }).click()
   await dialog.getByRole('button', { name: 'Create issue' }).click()
   await expect(dialog).toContainText('h-2 was created')
   expect(writes.shift()).toMatchObject({ projectPath: PROJECT, issue: { title: 'Check the tide', issue_type: 'task', priority: 2, parent: 'h-1' } })
@@ -260,4 +272,79 @@ test('editor access follows the granted project and session, including stale dec
   await expect(page.getByRole('button', { name: /Local logs/ })).toHaveCount(0)
   expect(writes).toEqual([])
   expect(unexpected).toEqual([])
+})
+
+test.describe('portrait Web View', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('sign in, search and create a child issue by touch', async ({ page, context, baseURL }) => {
+    const origin = new URL(baseURL!).origin
+    const unexpected = await guardOrigin(context, origin)
+    const project = { project_path: PROJECT, project_id: 'p1', name: 'harbor', prefix: '', compatible: true, schema_message: '' }
+    const parent = { id: 'h-1', title: 'Manage berth reservations', status: 'open', score: 100 }
+    const created: unknown[] = []
+    await page.route(url => url.origin === origin && url.pathname.startsWith('/api/'), async route => {
+      const request = route.request()
+      const path = new URL(request.url()).pathname
+      if (await request.headerValue('authorization') !== 'Bearer ' + TOKEN) return route.fulfill({ status: 401 })
+      if (path === '/api/health') return route.fulfill({ json: { status: 'ok' } })
+      if (path === '/api/events') return route.fulfill({ contentType: 'text/event-stream', body: 'event: ready\ndata: {}\n\n' })
+      const args = request.postDataJSON()
+      const ok = (data: unknown) => route.fulfill({ json: { status: 'ok', data } })
+      switch (path.split('/').pop()) {
+        case 'list_projects': return ok([project])
+        case 'connect_project': return ok(project)
+        case 'web_project_permission': return ok('normal')
+        case 'detect_project_capabilities': return ok({ has_beads: true })
+        case 'list_tasks': return ok({ tasks: [], total_count: 0, revision: 1 })
+        case 'find_similar_issues': return ok([])
+        case 'search_tasks': return ok(args.projectPath === PROJECT && args.query === 'berth' ? [parent] : [])
+        case 'create_issue': created.push(args.issue); return ok('h-2')
+        default: return route.fulfill({ status: 400, json: { status: 'error', error: 'Unavailable' } })
+      }
+    })
+    await page.goto('/index.html')
+    const token = page.getByLabel('Session bearer token')
+    await token.fill(TOKEN)
+    await page.getByRole('button', { name: 'Connect', exact: true }).tap()
+    await page.getByRole('button', { name: /^No project/ }).tap()
+    await page.getByText('harbor', { exact: true }).first().tap()
+    const nav = page.getByRole('navigation', { name: 'Mobile views' })
+    await nav.getByRole('button', { name: 'More views' }).tap()
+    await page.getByText('Search issues and actions', { exact: true }).tap()
+    const search = page.getByLabel('Search actions, views, settings and issues')
+    await search.fill('berth')
+    await expect(page.getByRole('listbox', { name: 'Results' })).toContainText(parent.title)
+    await page.keyboard.press('Escape')
+    await nav.getByRole('button', { name: 'All', exact: true }).tap()
+    await page.getByLabel('New issue', { exact: true }).tap()
+    const form = page.getByRole('dialog', { name: /New issue/ })
+    await form.getByLabel('Title', { exact: true }).fill('Check berth depth')
+    // Mobile browsers pan and shrink the visual viewport with the keyboard open.
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!
+      Object.defineProperty(viewport, 'height', { configurable: true, value: 405 })
+      Object.defineProperty(viewport, 'offsetTop', { configurable: true, value: 42 })
+      viewport.dispatchEvent(new Event('resize'))
+    })
+    await expect.poll(() => form.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(447)
+    await form.getByRole('button', { name: 'Parent issue: None. Choose' }).tap()
+    await page.getByLabel('Search tasks to reference').fill('berth')
+    await page.getByRole('button', { name: /h-1 Manage berth reservations/ }).tap()
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!
+      Reflect.deleteProperty(viewport, 'height')
+      Reflect.deleteProperty(viewport, 'offsetTop')
+      viewport.dispatchEvent(new Event('resize'))
+    })
+    const submit = form.getByRole('button', { name: 'Create issue' })
+    await expect(submit).toBeInViewport()
+    for (const el of [page.getByTestId('web-companion-bar'), page.locator('[data-mobile-nav]'), form, form.locator('fieldset')]) {
+      expect(await el.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
+    }
+    await submit.tap()
+    await expect(page.getByRole('dialog')).toContainText('h-2 was created')
+    expect(created).toMatchObject([{ title: 'Check berth depth', parent: parent.id }])
+    expect(unexpected).toEqual([])
+  })
 })

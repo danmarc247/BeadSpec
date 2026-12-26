@@ -4,6 +4,7 @@ import { useNeedsYou } from '../../hooks/useNeedsYou'
 import { useActiveProject } from '../../hooks/useProject'
 import { cn } from '../../lib/cn'
 import { openHelp, useHelpStore } from '../../stores/help'
+import { openPalette, usePalette } from '../actions/uiState'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
@@ -45,11 +46,11 @@ export function MobileNavBar() {
     setState(viewSelectionState(id))
   }
 
-  const openHelpFromHere = () => {
-    // The help gives the focus back to where it was opened, and this menu is gone by then.
+  const openFromMenu = (show: () => void) => {
+    // Give the dialog a return target that survives closing the menu.
     moreButton.current?.focus()
     setMoreOpen(false)
-    openHelp({ kind: 'home' })
+    show()
   }
 
   return (
@@ -112,11 +113,20 @@ export function MobileNavBar() {
           align="end"
           sideOffset={8}
           aria-label="More views"
-          // The help takes the focus itself.
-          onCloseAutoFocus={event => { if (useHelpStore.getState().open) event.preventDefault() }}
-          className="w-56 p-1.5"
+          onCloseAutoFocus={event => { if (useHelpStore.getState().open || usePalette.getState().open) event.preventDefault() }}
+          collisionPadding={8}
+          className="w-72 max-w-[calc(100vw-1rem)] overscroll-contain p-1.5"
         >
           <div className="flex flex-col gap-0.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => openFromMenu(openPalette)}
+              className="h-auto min-h-11 w-full justify-start gap-2.5 px-2.5 py-2 text-left text-sm"
+            >
+              <Icon name="Search" size="sm" />
+              Search issues and actions
+            </Button>
             {overflow.map(view => {
               const active = activeView === view.id
               return (
@@ -127,7 +137,7 @@ export function MobileNavBar() {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => select(view.id)}
                   className={cn(
-                    'h-auto w-full justify-start gap-2.5 px-2.5 py-2 text-left text-xs',
+                    'h-auto min-h-11 w-full justify-start gap-2.5 px-2.5 py-2 text-left text-sm',
                     active ? 'bg-(--color-accent-subtle) text-(--color-accent-text)' : 'text-(--color-fg)',
                   )}
                 >
@@ -144,8 +154,8 @@ export function MobileNavBar() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={openHelpFromHere}
-              className="h-auto w-full justify-start gap-2.5 px-2.5 py-2 text-left text-xs text-(--color-fg-muted)"
+              onClick={() => openFromMenu(() => openHelp({ kind: 'home' }))}
+              className="h-auto min-h-11 w-full justify-start gap-2.5 px-2.5 py-2 text-left text-sm text-(--color-fg-muted)"
             >
               <Icon name="CircleHelp" size="sm" className="shrink-0" />
               <span>Help</span>

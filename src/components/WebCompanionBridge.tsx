@@ -34,6 +34,31 @@ export function WebCompanionBridge() {
   const [state, setState] = useState<keyof typeof LABELS>('connecting')
   const [checking, setChecking] = useState(false)
 
+  // iOS resizes and pans the visual viewport when the keyboard opens.
+  // Keep the shared dialog footer inside it without changing pinch zoom.
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!viewport || !isWebCompanionBrowser()) return
+    const style = document.documentElement.style
+    const reset = () => {
+      style.removeProperty('--dialog-center')
+      style.removeProperty('--dialog-height')
+    }
+    const fit = () => {
+      if (viewport.scale !== 1 || viewport.height >= window.innerHeight) return reset()
+      style.setProperty('--dialog-center', `${viewport.offsetTop + viewport.height / 2}px`)
+      style.setProperty('--dialog-height', `${Math.max(0, viewport.height - 16)}px`)
+    }
+    fit()
+    viewport.addEventListener('resize', fit)
+    viewport.addEventListener('scroll', fit)
+    return () => {
+      viewport.removeEventListener('resize', fit)
+      viewport.removeEventListener('scroll', fit)
+      reset()
+    }
+  }, [])
+
   useEffect(() => {
     if (!token || !isWebCompanionBrowser()) return
     setState('connecting')
@@ -82,16 +107,20 @@ export function WebCompanionBridge() {
     return (
       <div
         data-testid="web-companion-bar"
-        className="flex shrink-0 items-center justify-between gap-3 border-b border-(--color-border) bg-(--color-surface) px-4 py-1.5 text-xs text-(--color-fg-muted)"
+        className="@container flex shrink-0 items-center justify-between gap-1 border-b border-(--color-border) bg-(--color-surface) px-2 py-1 text-xs text-(--color-fg-muted)"
       >
         <span className="flex items-center gap-2">
           <span
             aria-hidden="true"
             className={state === 'live' ? 'size-2 rounded-full bg-(--color-success)' : 'size-2 rounded-full bg-(--color-fg-subtle)'}
           />
-          <span role="status">Web View companion ({LABELS[state]})</span>
+          <span role="status">
+            <span className="hidden @lg:inline">Web View · </span>
+            <span className="@max-lg:sr-only">{LABELS[state]}</span>
+            <span aria-hidden="true" className="@lg:hidden">{state === 'live' ? 'Live' : state === 'connecting' ? 'Joining' : 'Offline'}</span>
+          </span>
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center @lg:gap-2 @max-lg:[&>button]:min-h-11 @max-lg:[&>button]:px-1.5">
           <Button size="xs" variant="ghost" onClick={() => window.location.assign('/observer')}>All projects</Button>
           <Button
             size="xs"
@@ -118,9 +147,9 @@ export function WebCompanionBridge() {
   return (
     <div
       data-testid="web-companion-auth"
-      className="fixed inset-0 z-50 flex overflow-y-auto bg-(--color-bg) p-3 sm:p-6 text-(--color-fg)"
+      className="@container fixed inset-0 z-50 flex overflow-y-auto bg-(--color-bg) p-4 text-(--color-fg)"
     >
-      <div className="m-auto w-full min-w-0 max-w-lg space-y-4 rounded-xl border border-(--color-border) bg-(--color-surface) p-4 sm:p-6">
+      <div className="m-auto w-full min-w-0 max-w-lg space-y-4 rounded-xl border border-(--color-border) bg-(--color-surface) p-4 @sm:p-6">
         <div className="flex items-center gap-2">
           <Icon name="Globe" size="md" className="text-(--color-accent-text)" />
           <h1 className="text-base font-semibold">Connect to BeadSpec+ Web View</h1>
@@ -128,7 +157,7 @@ export function WebCompanionBridge() {
         <p className="text-xs leading-relaxed text-(--color-fg-muted)">
           Paste your reader or editor token. It stays in this tab. If you have a private link, open it in your browser’s address bar to sign in.
         </p>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 @sm:flex-row @sm:items-center">
           <input
             type="password"
             aria-label="Session bearer token"
@@ -138,9 +167,9 @@ export function WebCompanionBridge() {
             onKeyDown={e => {
               if (e.key === 'Enter') void connect()
             }}
-            className="h-(--control-h) min-w-0 flex-1 rounded-md border border-(--color-border-control) bg-(--color-bg) px-3 text-sm text-(--color-fg)"
+            className="h-(--control-h) min-w-0 @max-sm:min-h-11 @sm:flex-1 rounded-md border border-(--color-border-control) bg-(--color-bg) px-3 text-sm text-(--color-fg)"
           />
-          <Button variant="primary" loading={checking} disabled={!input.trim()} onClick={() => void connect()}>
+          <Button className="@max-sm:min-h-11" variant="primary" loading={checking} disabled={!input.trim()} onClick={() => void connect()}>
             Connect
           </Button>
         </div>

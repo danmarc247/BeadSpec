@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { isWebCompanionBrowser } from '../../lib/ipcTransport'
 import { MarkdownView } from '../markdown/MarkdownView'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
@@ -81,11 +80,9 @@ export function MarkdownField({ id, label, value, onChange, project, placeholder
             <Icon name={icon} size="sm" />
           </IconButton>
         ))}
-        {!isWebCompanionBrowser() && (
-          <IconButton type="button" label="Link an issue" disabled={preview} onMouseDown={keepFocus} onClick={() => setPickingIssue(true)} className={TOOL_CLASS}>
-            <Icon name="Link" size="sm" />
-          </IconButton>
-        )}
+        <IconButton type="button" label="Link an issue" disabled={preview} onMouseDown={keepFocus} onClick={() => setPickingIssue(true)} className={TOOL_CLASS}>
+          <Icon name="Link" size="sm" />
+        </IconButton>
         <Button ref={previewButton} variant="ghost" size="xs" aria-pressed={preview} onMouseDown={keepFocus} onClick={togglePreview} onKeyDown={onKeyDown} className="ml-auto">
           Preview
         </Button>
@@ -125,7 +122,7 @@ export function MarkdownField({ id, label, value, onChange, project, placeholder
   )
 }
 
-const TOOL_CLASS = 'inline-flex h-7 w-7 items-center justify-center rounded-md text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg) disabled:opacity-40'
+const TOOL_CLASS = 'inline-flex h-7 w-7 pointer-coarse:size-10 items-center justify-center rounded-md text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg) disabled:opacity-40'
 
 /** Replaces text as if it had been typed, so that the browser's undo keeps working. */
 function replaceRange(field: HTMLTextAreaElement, { start, end, text }: TextEdit) {

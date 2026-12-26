@@ -34,6 +34,29 @@ async function exercise(url: string, editor: string, reader: string, project: st
     await page.addInitScript(({ origin, token }) => {
       if (location.origin === origin) sessionStorage.setItem('beadspec:companion-token', token)
     }, { origin: url, token: editor })
+    if (process.env.BEADSPEC_PHONE_SCREENSHOT) {
+      const phone = await browser.newPage({
+        viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block',
+      })
+      await phone.route(request => request.origin !== url, route => {
+        outside.push(route.request().resourceType())
+        return route.abort()
+      })
+      await phone.goto(url + '/index.html')
+      await phone.getByLabel('Session bearer token').fill(editor)
+      await phone.getByRole('button', { name: 'Connect', exact: true }).tap()
+      await phone.getByRole('button', { name: /^No project/ }).tap()
+      await phone.getByText('harbor', { exact: true }).first().tap()
+      await phone.getByRole('navigation', { name: 'Mobile views' }).getByRole('button', { name: 'All', exact: true }).tap()
+      await phone.getByLabel('New issue', { exact: true }).tap()
+      const form = phone.getByRole('dialog')
+      await form.getByLabel('Title', { exact: true }).fill('Check berth reservations')
+      await form.getByLabel('Description', { exact: true }).fill('Warn the clerk if two boats request the same berth.')
+      await expect(form.getByRole('region', { name: 'Similar issues' })).toBeVisible()
+      await phone.evaluate(() => document.fonts.ready)
+      await phone.screenshot({ path: process.env.BEADSPEC_PHONE_SCREENSHOT, animations: 'disabled' })
+      await phone.close()
+    }
     await page.goto(url + '/index.html')
     await page.getByRole('button', { name: /^No project/ }).click()
     await page.getByText('harbor', { exact: true }).first().click()
@@ -47,6 +70,28 @@ async function exercise(url: string, editor: string, reader: string, project: st
       await page.screenshot({ path: process.env.BEADSPEC_CITY_SCREENSHOT, animations: 'disabled' })
     }
     await page.getByRole('button', { name: 'All', exact: true }).first().click()
+    // Check lookup through the reader path too. The graph needs typed links in both directions.
+    async function lookup(command: string, args: object) {
+      const response = await fetch(url + '/api/invoke/' + command, {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30_000),
+        headers: { Authorization: 'Bearer ' + reader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectPath: project, ...args }),
+      })
+      const result = await response.json()
+      assert.equal(result.status, 'ok', result.error)
+      return result.data
+    }
+    const parent = 'harbor-9k2'
+    const child = 'harbor-9k2.1'
+    const results = await lookup('search_tasks', { query: parent })
+    assert.equal(results[0].id, parent)
+    const matches = await lookup('find_similar_issues', { title: results[0].title })
+    assert.equal(matches[0].id, parent)
+    const summaries = await lookup('get_task_summaries', { ids: [parent, child, child] })
+    assert.equal(summaries.tasks.length, 2)
+    for (const [index, id] of [child, parent].entries()) {
+      assert(summaries.tasks[index].links.some((link: { id: string, outgoing: boolean }) => link.id === id && link.outgoing === Boolean(index)))
+    }
     await page.getByLabel('New issue', { exact: true }).click()
     const dialog = page.getByRole('dialog')
     const title = 'Show tide times on the arrivals board'
@@ -56,6 +101,10 @@ async function exercise(url: string, editor: string, reader: string, project: st
     const labels = dialog.getByPlaceholder('Add a label, then Enter')
     await labels.fill('arrivals')
     await labels.press('Enter')
+    await dialog.getByRole('button', { name: 'Parent issue: None. Choose' }).click()
+    await page.getByLabel('Search tasks to reference').fill('Berth reservations')
+    await page.getByRole('button', { name: /harbor-9k2 Berth reservations v2/ }).click()
+    await expect(dialog.getByRole('button', { name: /Parent issue: harbor-9k2/ })).toBeVisible()
     const screenshot = process.env.BEADSPEC_EDITOR_SCREENSHOT
     if (screenshot) {
       await page.locator('[data-theme="oled"]').first().waitFor({ state: 'attached' })

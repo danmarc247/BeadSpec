@@ -338,6 +338,14 @@
     --target-min: 2.75rem;
     --nav-h: 2.75rem;
   }
+
+  /* Keep Safari from zooming in as the keyboard opens. Pinch zoom stays available. */
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+  textarea,
+  select,
+  [contenteditable="true"] {
+    font-size: max(16px, 1rem);
+  }
 }
 
 /* Menus, dialogs and toasts. surface-hi would not show on them. */

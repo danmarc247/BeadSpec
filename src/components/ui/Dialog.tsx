@@ -101,7 +101,7 @@ const Content = forwardRef<
     <FocusReturningContent
       ref={ref}
       className={cn(
-        'fixed left-1/2 top-1/2 z-[51] flex max-h-[85vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden',
+        'fixed left-1/2 top-[var(--dialog-center,50%)] z-[51] flex max-h-[var(--dialog-height,85dvh)] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden',
         SIZE_CLASSES[size],
         'raised rounded-xl border border-transparent bg-(--color-surface-raised) text-(--color-fg) shadow-(--shadow-dialog)',
         'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98',

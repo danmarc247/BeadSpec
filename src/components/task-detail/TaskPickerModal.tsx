@@ -32,7 +32,7 @@ export function TaskPickerModal({ title = 'Select a task', not, onSelect, onClos
 
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose() }}>
-      <Dialog.Content className="w-96 p-0">
+      <Dialog.Content className="max-w-96 p-0">
         <Dialog.Header className={title === 'Select a task' ? 'sr-only' : undefined}>{title}</Dialog.Header>
         <Dialog.Body className="p-0" data-stops>
           <div className="flex items-center px-4 border-b border-(--color-border)">
@@ -44,7 +44,7 @@ export function TaskPickerModal({ title = 'Select a task', not, onSelect, onClos
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search tasks to reference…"
-            className="flex-1 py-3 bg-transparent text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle) outline-none"
+            className="min-w-0 flex-1 py-3 bg-transparent text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle) outline-none"
           />
           </div>
           <div className="max-h-64 overflow-y-auto">
@@ -59,7 +59,7 @@ export function TaskPickerModal({ title = 'Select a task', not, onSelect, onClos
                 variant="ghost"
                 size="sm"
                 onClick={() => onSelect(t)}
-                className="h-auto w-full justify-start text-left px-4 py-2.5 hover:bg-(--color-surface-hi) gap-3 rounded-none border-0"
+                className="h-auto min-h-11 w-full justify-start text-left px-4 py-2.5 hover:bg-(--color-surface-hi) gap-3 rounded-none border-0"
               >
                 <span className="text-xs font-mono text-(--color-fg-subtle) flex-shrink-0">{t.id}</span>
                 <span className="text-sm text-(--color-fg) flex-1 truncate">{t.title}</span>

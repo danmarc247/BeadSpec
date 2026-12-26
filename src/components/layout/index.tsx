@@ -247,9 +247,9 @@ const TopBar = memo(function TopBar({ onOpenDrawer, drawerOpen }: { onOpenDrawer
 
   return (
     <div className="flex-shrink-0 border-b border-(--color-border)/80 bg-(--color-bg)">
-      <div className={cn('flex min-h-12 items-center gap-x-2 gap-y-1.5 py-2', isMobile ? 'flex-nowrap px-3' : 'flex-wrap px-4')}>
+      <div className={cn('flex min-h-12 items-center gap-x-2 gap-y-1.5 py-2', isMobile ? 'flex-nowrap gap-x-1 px-2 py-0.5' : 'flex-wrap px-4')}>
         {/* Brand + project */}
-        <div className="flex min-w-0 items-center gap-2 flex-shrink-0">
+        <div className={cn('flex min-w-0 items-center', isMobile ? 'flex-1 gap-1' : 'shrink-0 gap-2')}>
           {isNarrow && !isMobile && (
             <IconButton
               size="sm"
@@ -260,12 +260,16 @@ const TopBar = memo(function TopBar({ onOpenDrawer, drawerOpen }: { onOpenDrawer
               <Icon name="PanelsTopLeft" size="md" />
             </IconButton>
           )}
-          <div className="flex items-center gap-2">
-            <Logo className="size-6" />
-            {!isMobile && <span className="text-sm font-semibold text-(--color-fg) tracking-tight">BeadSpec+</span>}
-          </div>
-          {!isMobile && <div className="w-px h-5 bg-(--color-surface-hi)" />}
-          <ProjectSwitcher />
+          {!isMobile && (
+            <>
+              <div className="flex items-center gap-2">
+                <Logo className="size-6" />
+                <span className="text-sm font-semibold text-(--color-fg) tracking-tight">BeadSpec+</span>
+              </div>
+              <div className="w-px h-5 bg-(--color-surface-hi)" />
+            </>
+          )}
+          <ProjectSwitcher compact={isMobile} />
           {isViewOnly && (
             <Tooltip label={accessLabel} description={editor ? WEB_EDITOR_EXPLANATION : viewOnlyExplanation()}>
               <Button
@@ -275,7 +279,7 @@ const TopBar = memo(function TopBar({ onOpenDrawer, drawerOpen }: { onOpenDrawer
                 aria-label={`Project permission: ${accessLabel}`}
                 leadingIcon={<Icon name={editor ? "Pencil" : "Eye"} size="sm" />}
                 onClick={() => openSettingsPage('view', 'Project permission')}
-                className="text-(--color-fg-muted)"
+                className="min-h-(--target-min) text-(--color-fg-muted)"
               >
                 {accessLabel}
               </Button>
@@ -359,7 +363,7 @@ function WorkArea({ hasList, listWidth, onResize }: { hasList: boolean; listWidt
       >
         {tabsAlone && (
           <div className="flex-shrink-0 border-b border-(--color-border) px-2 py-1">
-            <Button variant="ghost" size="xs" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={() => useWorkspaceStore.getState().showList()}>
+            <Button variant="ghost" size="xs" className="min-h-(--target-min)" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={() => useWorkspaceStore.getState().showList()}>
               Back to the list
             </Button>
           </div>

@@ -4,6 +4,8 @@ import { useAddToProjects, useProjectList } from '../../hooks/useProjectList'
 import { useSwitchProject } from '../../hooks/useSwitchProject'
 import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
 import { openAddProject } from '../../stores/addProject'
+import { isWebCompanionBrowser } from '../../lib/ipcTransport'
+import { cn } from '../../lib/cn'
 import { errorMessage } from '../../lib/errorMessage'
 import { filterProjects } from '../../lib/usability/helpers'
 import { LocalCityProjects } from '../gas-city/LocalCityProjects'
@@ -12,7 +14,8 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 
-export function ProjectSwitcher() {
+export function ProjectSwitcher({ compact = false }: { compact?: boolean }) {
+  const browser = isWebCompanionBrowser()
   const activeProject = useProjectStore(state => state.activeProject)
   const open = useProjectStore(state => state.switcherOpen)
   const setOpen = useProjectStore(state => state.setSwitcherOpen)
@@ -86,7 +89,7 @@ export function ProjectSwitcher() {
   }
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={cn('relative', compact && 'min-w-0 flex-1')}>
       <Button
         ref={triggerRef}
         variant="ghost"
@@ -95,16 +98,19 @@ export function ProjectSwitcher() {
           if (open) closeMenu()
           else setOpen(true)
         }}
-        className="h-auto px-2.5 py-1 text-(--color-fg)"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-label={activeProject ? `Project: ${activeName}` : undefined}
+        className={cn('h-auto min-h-(--target-min) px-2.5 py-1 text-(--color-fg)', compact && 'w-full justify-start px-1 text-sm')}
         disabled={connecting}
       >
-        <span className="font-medium">{connecting ? '…' : activeProject ? `Project: ${activeName}` : activeName}</span>
-        <Icon name="ChevronDown" size="sm" className="text-(--color-fg-subtle)" />
+        <span className="truncate font-medium">{connecting ? '…' : activeProject && !compact ? `Project: ${activeName}` : activeName}</span>
+        <Icon name="ChevronDown" size="sm" className="shrink-0 text-(--color-fg-subtle)" />
       </Button>
 
       {connectError && (
-        <div role="alert" className="absolute top-full left-0 mt-1 flex items-start gap-2 text-xs text-(--color-danger-fg) bg-(--color-surface) border border-(--color-danger)/40 rounded px-2.5 py-1.5 z-50 max-w-xs whitespace-pre-wrap">
-          <span className="flex-1">{connectError}</span>
+        <div role="alert" className="absolute top-full left-0 mt-1 flex w-[calc(100vw-1rem)] items-start gap-2 text-xs text-(--color-danger-fg) bg-(--color-surface) border border-(--color-danger)/40 rounded px-2.5 py-1.5 z-50 max-w-xs whitespace-pre-wrap">
+          <span className="min-w-0 flex-1 wrap-anywhere">{connectError}</span>
           <IconButton
             size="sm"
             label="Dismiss error"
@@ -123,12 +129,14 @@ export function ProjectSwitcher() {
           aria-label="Projects"
           tabIndex={-1}
           onKeyDown={onMenuKeyDown}
-          className="absolute top-full left-0 mt-1 w-64 bg-(--color-surface) border border-(--color-border-strong) rounded-lg shadow-xl z-50 py-1"
+          className={cn('absolute top-full left-0 mt-1 w-64 bg-(--color-surface) border border-(--color-border-strong) rounded-lg shadow-xl z-50 py-1',
+            compact && 'max-h-[60dvh] w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain',
+          )}
         >
           {projects.length >= 4 && (
             <div className="border-b border-(--color-border) px-2 py-2">
               <input
-                ref={el => { if (el && open) el.focus() }}
+                ref={el => { if (el && open && !compact) el.focus() }}
                 type="search"
                 value={projectQuery}
                 onChange={e => {
@@ -158,7 +166,7 @@ export function ProjectSwitcher() {
                 onClick={() => switchProject(p.project_path)}
                 title={p.project_path}
                 className={[
-                  'h-auto w-full justify-between gap-2 rounded-none px-3 py-2 text-left',
+                  'h-auto min-h-(--target-min) w-full justify-between gap-2 rounded-none px-3 py-2 text-left',
                   idx === activeIndex && projectQuery ? 'bg-(--color-surface-hi)' : '',
                   p.project_path === activeProject ? 'text-(--color-accent-text)' : 'text-(--color-fg)',
                 ].join(' ')}
@@ -179,7 +187,7 @@ export function ProjectSwitcher() {
           })}
           </div>
 
-          {gasCity && (
+          {gasCity && !browser && (
             <LocalCityProjects
               known={projects.map(p => p.project_path)}
               onOpen={path => void switchProject(path, true)}
@@ -191,15 +199,16 @@ export function ProjectSwitcher() {
               variant="ghost"
               size="sm"
               onClick={() => {
+                if (browser) return window.location.assign('/observer')
                 setConnectError(null)
                 setOpen(false)
                 // This entry goes away with the menu, so the dialog gives the focus back to the menu button.
                 ref.current?.querySelector('button')?.focus()
                 openAddProject()
               }}
-              className="h-auto w-full justify-start rounded-none px-3 py-2 text-xs"
+              className="h-auto min-h-(--target-min) w-full justify-start rounded-none px-3 py-2 text-xs"
             >
-              + Add project…
+              {browser ? 'All projects' : '+ Add project…'}
             </Button>
           </div>
         </div>
