@@ -77,6 +77,7 @@ jobs:
             librsvg2-dev \
             libgtk-3-dev \
             patchelf \
+            strace \
             build-essential
 
       - name: Install Rust stable
@@ -107,6 +108,11 @@ jobs:
         if: matrix.os == 'ubuntu-22.04'
         run: cargo test --manifest-path src-tauri/Cargo.toml --features headless --test headless
         timeout-minutes: 15
+
+      - name: Check network activity during local project and tool discovery
+        if: matrix.os == 'ubuntu-22.04'
+        run: bash scripts/check-headless-network.sh
+        timeout-minutes: 2
 
       - name: Check generated bindings are committed
         if: matrix.os == 'ubuntu-22.04'
