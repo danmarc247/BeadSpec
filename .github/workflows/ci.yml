@@ -129,13 +129,13 @@ jobs:
         working-directory: docs-site
 
   ui:
-    name: UI tests (${{ matrix.shard }} of 2)
+    name: UI tests (${{ matrix.shard }} of 3)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
 
@@ -152,7 +152,7 @@ jobs:
         run: bunx playwright install --with-deps --only-shell chromium
 
       - name: UI tests
-        run: bun run test:ui --shard=${{ matrix.shard }}/2
+        run: bun run test:ui --shard=${{ matrix.shard }}/3
 
       - name: Upload report
         if: failure()
