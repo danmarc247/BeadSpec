@@ -10,14 +10,14 @@ hero:
     alt: BeadSpec+ Progress dashboard showing active items, plan completion, and cost summary
   actions:
     - theme: brand
+      text: Try it with simulation data!
+      link: /demo
+    - theme: alt
       text: Download & Build v0.6.0
       link: /guide/installation
     - theme: alt
       text: Why a Software Factory?
       link: /guide/software-factories
-    - theme: alt
-      text: GitHub Repository
-      link: https://github.com/danmarc247/BeadSpecPlus
 
 features:
   - icon: 🏭

@@ -17,7 +17,8 @@
 </p>
 
 <p align="center">
-  <a href="https://danmarc247.github.io/BeadSpecPlus/"><strong>Website &amp; Full Guide</strong></a> ·
+  <a href="https://danmarc247.github.io/BeadSpecPlus/demo"><strong>Try it with simulation data!</strong></a> ·
+  <a href="https://danmarc247.github.io/BeadSpecPlus/">Website &amp; Full Guide</a> ·
   <a href="#why-a-software-factory">Why a Software Factory</a> ·
   <a href="#visual-tour-v060">Visual Tour</a> ·
   <a href="#install-or-build-from-source">Install &amp; Build</a> ·
