@@ -10,7 +10,6 @@ import { initWorkspacePersistence } from '../../stores/workspacePersist'
 import { KpiBar } from '../filters/KpiBar'
 import { usePersistedGroupBy } from '../../hooks/usePersistedGroupBy'
 import { TaskListPanel } from '../task-list/TaskListPanel'
-import { NotificationBell } from '../notifications/NotificationBell'
 import { RefreshButton } from './RefreshButton'
 import { LiveModeToggle } from './LiveModeToggle'
 import { onDemand } from '../onDemand'
@@ -36,6 +35,7 @@ import { IconButton } from '../ui/IconButton'
 import { Logo } from '../ui/Logo'
 import { Tooltip } from '../ui/Tooltip'
 
+const NotificationBell = onDemand(async () => (await import('../notifications/NotificationBell')).NotificationBell)
 const MobileNavBar = onDemand(async () => (await import('./MobileNavBar')).MobileNavBar)
 const OutdatedToolsIndicator = onDemand(async () => (await import('./OutdatedToolsIndicator')).OutdatedToolsIndicator)
 
@@ -298,7 +298,7 @@ const TopBar = memo(function TopBar({ onOpenDrawer, drawerOpen }: { onOpenDrawer
           {showGitnexusBadge && <GitnexusBadge />}
           {!isMobile && <LiveModeToggle />}
           <div className="flex items-center">
-            <NotificationBell />
+            {project && <NotificationBell />}
             {!isMobile && <RefreshButton />}
             {!isMobile && <HelpButton />}
             <SettingsButton />
