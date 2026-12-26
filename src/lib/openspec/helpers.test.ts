@@ -100,8 +100,12 @@ describe('cardViews and feedback', () => {
       },
     },
     comments: [
-      { id: 'c1', requirement: change.requirements[0].key, scenario: null, body: 'Explain retries', created_at: 120, resolved: false },
+      { id: 'c1', requirement: change.requirements[0].key, scenario: null, body: 'Explain retries', created_at: 120, resolved: false, anchor: null, batch_id: null },
     ],
+    review_state: 'open',
+    next_batch_id: 1,
+    batches: [],
+    artifact_snapshots: {},
   })
 
   it('cycles views for changed, removed and renamed requirements', () => {

@@ -86,7 +86,7 @@ export function useChangeReview(project: string, change: string) {
   const orphans = useMemo(() => (parsed && review ? orphanedComments(parsed, review) : []), [parsed, review])
   const progress = useMemo(() => reviewProgress(items), [items])
   return {
-    source: source.data, change: parsed, items, orphans, progress, questions,
+    source: source.data, change: parsed, storedReview: review, items, orphans, progress, questions,
     damagedCopy: stored.data?.damaged_copy ?? null,
     isLoading: source.isPending || stored.isPending,
     error: source.error ?? stored.error,

@@ -22,6 +22,58 @@ pub struct Acceptance {
     pub at: u32,
 }
 
+/// Exact text selection anchor inside an OpenSpec artifact, used for inline
+/// comments and stale/re-anchor detection when an agent revises the file.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct SelectionAnchor {
+    pub path: String,
+    pub quote: String,
+    #[serde(default)]
+    pub prefix: String,
+    #[serde(default)]
+    pub suffix: String,
+    pub line_start: u32,
+    pub line_end: u32,
+}
+
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum ReviewLoopState {
+    #[default]
+    Open,
+    Approved,
+    Ended,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct ReviewBatch {
+    pub id: u32,
+    pub submitted_at: u32,
+    #[serde(default)]
+    pub summary: Option<String>,
+    #[serde(default)]
+    pub comment_ids: Vec<String>,
+    #[serde(default)]
+    pub end_after: bool,
+    /// `"pending"` | `"working"` | `"replied"`
+    #[serde(default = "default_batch_status")]
+    pub agent_status: String,
+    #[serde(default)]
+    pub agent_reply: Option<String>,
+    #[serde(default)]
+    pub replied_at: Option<u32>,
+}
+
+fn default_batch_status() -> String {
+    "pending".to_string()
+}
+
+fn default_next_batch_id() -> u32 {
+    1
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct ReviewComment {
     pub id: String,
@@ -32,15 +84,44 @@ pub struct ReviewComment {
     pub body: String,
     pub created_at: u32,
     pub resolved: bool,
+    /// Optional inline text selection anchor inside a Markdown artifact.
+    #[serde(default)]
+    pub anchor: Option<SelectionAnchor>,
+    /// Batch id this comment was submitted in (`None` while still editable/drafted).
+    #[serde(default)]
+    pub batch_id: Option<u32>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct SpecReview {
     /// Accepted requirements by key.
     #[serde(default)]
     pub accepted: BTreeMap<String, Acceptance>,
     #[serde(default)]
     pub comments: Vec<ReviewComment>,
+    #[serde(default)]
+    pub review_state: ReviewLoopState,
+    #[serde(default = "default_next_batch_id")]
+    pub next_batch_id: u32,
+    #[serde(default)]
+    pub batches: Vec<ReviewBatch>,
+    /// Artifact path -> text captured when the latest batch was submitted,
+    /// powering "What changed" revision diffs after an agent revises the change.
+    #[serde(default)]
+    pub artifact_snapshots: BTreeMap<String, String>,
+}
+
+impl Default for SpecReview {
+    fn default() -> Self {
+        Self {
+            accepted: BTreeMap::new(),
+            comments: Vec::new(),
+            review_state: ReviewLoopState::Open,
+            next_batch_id: 1,
+            batches: Vec::new(),
+            artifact_snapshots: BTreeMap::new(),
+        }
+    }
 }
 
 /// One change to a review.
@@ -57,6 +138,15 @@ pub enum ReviewUpdate {
         scenario: Option<String>,
         body: String,
     },
+    AddSelectionComment {
+        requirement: String,
+        anchor: SelectionAnchor,
+        body: String,
+    },
+    ReanchorComment {
+        id: String,
+        anchor: SelectionAnchor,
+    },
     EditComment {
         id: String,
         body: String,
@@ -67,6 +157,20 @@ pub enum ReviewUpdate {
     },
     DeleteComment {
         id: String,
+    },
+    /// Submit all unbatched comments (and optional general summary) to the agent loop.
+    SubmitReviewBatch {
+        summary: Option<String>,
+        end_after: bool,
+        snapshots: BTreeMap<String, String>,
+    },
+    SetReviewState {
+        state: ReviewLoopState,
+    },
+    RecordAgentReply {
+        batch_id: u32,
+        status: String,
+        reply: Option<String>,
     },
     /// A requirement got a new name in the app. Its review moves along.
     RenameRequirement {
@@ -291,11 +395,107 @@ fn apply(review: &mut SpecReview, update: ReviewUpdate) -> Result<(), String> {
                 body: text(body)?,
                 created_at: now(),
                 resolved: false,
+                anchor: None,
+                batch_id: None,
             });
+        }
+        ReviewUpdate::AddSelectionComment {
+            requirement,
+            anchor,
+            body,
+        } => {
+            if anchor.quote.trim().is_empty() || anchor.quote.len() > 10_000 {
+                return Err("Selection quote must be between 1 and 10,000 characters".into());
+            }
+            let body = text(body)?;
+            if body.len() > 10_000 {
+                return Err("Comment exceeds the 10,000-character limit".into());
+            }
+            review.comments.push(ReviewComment {
+                id: new_comment_id(review),
+                requirement,
+                scenario: None,
+                body,
+                created_at: now(),
+                resolved: false,
+                anchor: Some(anchor),
+                batch_id: None,
+            });
+        }
+        ReviewUpdate::ReanchorComment { id, anchor } => {
+            comment(review, &id)?.anchor = Some(anchor);
         }
         ReviewUpdate::EditComment { id, body } => comment(review, &id)?.body = text(body)?,
         ReviewUpdate::ResolveComment { id, resolved } => comment(review, &id)?.resolved = resolved,
         ReviewUpdate::DeleteComment { id } => review.comments.retain(|comment| comment.id != id),
+        ReviewUpdate::SubmitReviewBatch {
+            summary,
+            end_after,
+            snapshots,
+        } => {
+            let clean_summary = summary
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty());
+            if let Some(ref s) = clean_summary {
+                if s.len() > 10_000 {
+                    return Err("Review summary exceeds the 10,000-character limit".into());
+                }
+            }
+            let batch_id = review.next_batch_id.max(1);
+            let mut comment_ids = Vec::new();
+            for item in &mut review.comments {
+                if item.batch_id.is_none() && !item.resolved {
+                    item.batch_id = Some(batch_id);
+                    comment_ids.push(item.id.clone());
+                }
+            }
+            if comment_ids.is_empty() && clean_summary.is_none() {
+                return Err("Add a comment or message before submitting a batch".into());
+            }
+            review.next_batch_id = batch_id.saturating_add(1);
+            review.batches.push(ReviewBatch {
+                id: batch_id,
+                submitted_at: now(),
+                summary: clean_summary,
+                comment_ids,
+                end_after,
+                agent_status: "pending".into(),
+                agent_reply: None,
+                replied_at: None,
+            });
+            if !snapshots.is_empty() {
+                review.artifact_snapshots = snapshots;
+            }
+            if end_after {
+                review.review_state = ReviewLoopState::Ended;
+            }
+        }
+        ReviewUpdate::SetReviewState { state } => {
+            review.review_state = state;
+        }
+        ReviewUpdate::RecordAgentReply {
+            batch_id,
+            status,
+            reply,
+        } => {
+            let batch = review
+                .batches
+                .iter_mut()
+                .find(|b| b.id == batch_id)
+                .ok_or_else(|| format!("Review batch #{batch_id} was not found"))?;
+            let normalized = match status.as_str() {
+                "pending" | "working" | "replied" => status,
+                other => return Err(format!("Unsupported agent batch status '{other}'")),
+            };
+            batch.agent_status = normalized;
+            if let Some(reply_text) = reply
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+            {
+                batch.agent_reply = Some(reply_text);
+                batch.replied_at = Some(now());
+            }
+        }
         ReviewUpdate::RenameRequirement { from, to } => {
             if let Some(acceptance) = review.accepted.remove(&from) {
                 review.accepted.insert(to.clone(), acceptance);
@@ -548,5 +748,97 @@ mod tests {
         assert_eq!(review.accepted.len(), 60);
         let ids: std::collections::HashSet<_> = review.comments.iter().map(|c| &c.id).collect();
         assert_eq!(ids.len(), 60);
+    }
+
+    #[test]
+    fn selection_comments_batches_reanchor_and_agent_replies_roundtrip() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = open(&dir);
+        let anchor = SelectionAnchor {
+            path: "proposal.md".into(),
+            quote: "Must stay local".into(),
+            prefix: "## Security\n".into(),
+            suffix: " on loopback.".into(),
+            line_start: 4,
+            line_end: 4,
+        };
+        let stored = store
+            .update(
+                "add-loop",
+                ReviewUpdate::AddSelectionComment {
+                    requirement: "proposal.md".into(),
+                    anchor: anchor.clone(),
+                    body: "Mention 127.0.0.1 explicitly.".into(),
+                },
+            )
+            .unwrap();
+        assert_eq!(stored.review.comments.len(), 1);
+        let cid = stored.review.comments[0].id.clone();
+        assert_eq!(stored.review.comments[0].anchor, Some(anchor));
+        assert_eq!(stored.review.comments[0].batch_id, None);
+
+        let mut snapshots = BTreeMap::new();
+        snapshots.insert(
+            "proposal.md".into(),
+            "## Security\nMust stay local on loopback.\n".into(),
+        );
+        let stored = store
+            .update(
+                "add-loop",
+                ReviewUpdate::SubmitReviewBatch {
+                    summary: Some("Clarify loopback binding".into()),
+                    end_after: false,
+                    snapshots,
+                },
+            )
+            .unwrap();
+        assert_eq!(stored.review.batches.len(), 1);
+        assert_eq!(stored.review.batches[0].id, 1);
+        assert_eq!(stored.review.batches[0].comment_ids, vec![cid.clone()]);
+        assert_eq!(stored.review.batches[0].agent_status, "pending");
+        assert_eq!(stored.review.comments[0].batch_id, Some(1));
+        assert!(stored.review.artifact_snapshots.contains_key("proposal.md"));
+
+        let stored = store
+            .update(
+                "add-loop",
+                ReviewUpdate::RecordAgentReply {
+                    batch_id: 1,
+                    status: "replied".into(),
+                    reply: Some("Updated proposal.md to specify 127.0.0.1.".into()),
+                },
+            )
+            .unwrap();
+        assert_eq!(stored.review.batches[0].agent_status, "replied");
+        assert!(stored.review.batches[0].replied_at.is_some());
+
+        let new_anchor = SelectionAnchor {
+            path: "proposal.md".into(),
+            quote: "Must stay local on 127.0.0.1".into(),
+            prefix: "## Security\n".into(),
+            suffix: ".".into(),
+            line_start: 5,
+            line_end: 5,
+        };
+        let stored = store
+            .update(
+                "add-loop",
+                ReviewUpdate::ReanchorComment {
+                    id: cid,
+                    anchor: new_anchor.clone(),
+                },
+            )
+            .unwrap();
+        assert_eq!(stored.review.comments[0].anchor, Some(new_anchor));
+
+        let stored = store
+            .update(
+                "add-loop",
+                ReviewUpdate::SetReviewState {
+                    state: ReviewLoopState::Approved,
+                },
+            )
+            .unwrap();
+        assert_eq!(stored.review.review_state, ReviewLoopState::Approved);
     }
 }

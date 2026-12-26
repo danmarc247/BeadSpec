@@ -6,11 +6,14 @@ import { useActiveProject } from '../../hooks/useProject'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { useTasksValue } from '../../hooks/useTasks'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
-import { getChangeTaskMapping, syncMissingBeadsTasks } from '../../ipc'
+import { buildTaskContextPack, getChangeTaskMapping, syncMissingBeadsTasks } from '../../ipc'
+import { isSshProject } from '../../lib/projectPath'
+import { useCopyFeedback } from '../../lib/usability/useCopyFeedback'
 import { errorMessage } from '../../lib/errorMessage'
 import { STATUS_PALETTE } from '../../lib/palettes'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { useToast } from '../ui/useToast'
 
 interface TaskMappingPanelProps {
   changeSlug: string
@@ -28,6 +31,20 @@ export function TaskMappingPanel({ changeSlug, epicId, isReadOnly = false }: Tas
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { toast } = useToast()
+  const { copiedKey, copy } = useCopyFeedback()
+  const ssh = project ? isSshProject(project) : false
+
+  const handleCopyContext = async (taskNum: string) => {
+    if (!project || ssh) return
+    try {
+      const pack = await buildTaskContextPack(project, changeSlug, taskNum, 8000)
+      await copy(`ctx-${taskNum}`, pack.rendered)
+      toast(`Copied ${pack.used_chars.toLocaleString()} chars of task context${pack.omitted.length > 0 ? ` (${pack.omitted.length} omitted)` : ''}`)
+    } catch (err) {
+      toast(`Could not build task context: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
   const [syncNotice, setSyncNotice] = useState<string | null>(null)
 
   const loadMapping = useCallback(async (signal: { cancelled: boolean }) => {
@@ -109,6 +126,7 @@ export function TaskMappingPanel({ changeSlug, epicId, isReadOnly = false }: Tas
                 <th className="px-2 py-1 font-medium">Description</th>
                 <th className="px-2 py-1 font-medium">Status</th>
                 <th className="px-2 py-1 font-medium">Issue</th>
+                {!ssh && <th className="px-2 py-1 font-medium">Context</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-(--color-border)">
@@ -147,6 +165,23 @@ export function TaskMappingPanel({ changeSlug, epicId, isReadOnly = false }: Tas
                         <span className="text-(--color-fg-subtle)">—</span>
                       )}
                     </td>
+                    {!ssh && (
+                      <td className="whitespace-nowrap px-2 py-1">
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          aria-label={`Copy task context for ${entry.num}`}
+                          title="Copy budgeted ~8k task-scoped OpenSpec context pack (spec-ctx)"
+                          onClick={e => {
+                            e.stopPropagation()
+                            void handleCopyContext(entry.num)
+                          }}
+                          className="h-auto px-2 py-0.5 text-2xs"
+                        >
+                          {copiedKey === `ctx-${entry.num}` ? 'Copied' : 'Context'}
+                        </Button>
+                      </td>
+                    )}
                   </tr>
                 )
               })}

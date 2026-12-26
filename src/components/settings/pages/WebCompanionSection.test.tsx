@@ -24,9 +24,11 @@ describe('WebCompanionSection', () => {
       bind_addr: running ? '127.0.0.1:7788' : null,
       port: running ? 7788 : null,
       url: running ? 'http://127.0.0.1:7788' : null,
+      url_with_fragment: running ? 'http://127.0.0.1:7788/observer#token=secret-session-token' : null,
       token: running ? 'secret-session-token' : null,
       tailscale_command: running ? 'tailscale serve --bg 7788' : null,
-      ssh_tunnel_command: running ? 'ssh -L 7788:127.0.0.1:7788 user@host' : null,
+      ssh_tunnel_command: running ? 'ssh -N -L 7788:127.0.0.1:7788 user@host' : null,
+      ssh_config_snippet: running ? 'LocalForward 127.0.0.1:7788 127.0.0.1:7788' : null,
       cli_command: 'beadspec --server --port 7788',
       observed_projects: [...observed],
     })

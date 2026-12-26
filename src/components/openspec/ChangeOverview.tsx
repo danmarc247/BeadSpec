@@ -25,9 +25,13 @@ import { Skeleton } from '../ui/Skeleton'
 import { ImportDialog } from './ImportDialog'
 import { ChangeActions } from './LifecycleActions'
 import { PlanDifferences } from './PlanDifferences'
+import { ReviewLoopPanel } from './ReviewLoopPanel'
+import { SpecCoveragePanel } from './SpecCoveragePanel'
 import { WorktreePanel } from './WorktreePanel'
 import { ChangeDocuments } from './planning/ChangeDocuments'
 import { IssueNotice, Notice, ProgressBar, Section } from './parts'
+import { hasRetrospectiveArtifact } from '../../lib/openspec/communitySchemas'
+import type { ReviewUpdate } from '../../bindings'
 
 interface ChangeOverviewProps {
   project: string
@@ -37,9 +41,10 @@ interface ChangeOverviewProps {
   canWrite: boolean
   onReview: (requirement?: string) => void
   onArchive: () => void
+  onUpdateReview?: (update: ReviewUpdate) => Promise<unknown>
 }
 
-export function ChangeOverview({ project, slug, review, validation, canWrite, onReview, onArchive }: ChangeOverviewProps) {
+export function ChangeOverview({ project, slug, review, validation, canWrite, onReview, onArchive, onUpdateReview }: ChangeOverviewProps) {
   const { source, change, progress, questions } = review
   const setState = useSetAppState()
   const openDocTab = useWorkspaceStore(state => state.openDocTab)
@@ -147,6 +152,24 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
               }} />
             </Section>
           )}
+          {!isArchived && hasRetrospectiveArtifact(source?.documents ?? []) && (
+            <Notice tone="success">
+              Evidence-first <code className="font-mono">retrospective.md</code> is present for this change.
+            </Notice>
+          )}
+
+          {!isArchived && review.storedReview && onUpdateReview && (
+            <ReviewLoopPanel
+              change={name}
+              review={review.storedReview}
+              documents={source?.documents ?? []}
+              canWrite={canWrite}
+              onUpdate={onUpdateReview}
+            />
+          )}
+
+          {!isArchived && !isSample() && <SpecCoveragePanel project={project} changeSlug={slug} />}
+
           {!isArchived && !isSample() && <ChangeActions project={project} change={name} />}
 
           <RelatedSessions project={project} name={slug} what="plan" framed />

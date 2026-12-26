@@ -38,9 +38,11 @@ pub struct WebCompanionStatus {
     pub bind_addr: Option<String>,
     pub port: Option<u16>,
     pub url: Option<String>,
+    pub url_with_fragment: Option<String>,
     pub token: Option<String>,
     pub tailscale_command: Option<String>,
     pub ssh_tunnel_command: Option<String>,
+    pub ssh_config_snippet: Option<String>,
     pub cli_command: Option<String>,
     pub observed_projects: Vec<String>,
 }
@@ -53,9 +55,11 @@ impl WebCompanionStatus {
             bind_addr: None,
             port: None,
             url: None,
+            url_with_fragment: None,
             token: None,
             tailscale_command: None,
             ssh_tunnel_command: None,
+            ssh_config_snippet: None,
             cli_command,
             observed_projects,
         }
@@ -65,19 +69,53 @@ impl WebCompanionStatus {
         let port = addr.port();
         let bind_addr = addr.to_string();
         let base_url = format!("{}:{port}", "http://127.0.0.1");
+        let url_with_fragment = Some(format!("{base_url}/observer#token={token}"));
         let cli_command = Some(format_cli_command(Some(port), &observed_projects));
         Self {
             running: true,
             bind_addr: Some(bind_addr),
             port: Some(port),
             url: Some(base_url.clone()),
+            url_with_fragment,
             token: Some(token),
             tailscale_command: Some(format!("tailscale serve --bg {base_url}")),
-            ssh_tunnel_command: Some(format!("ssh -L {port}:127.0.0.1:{port} <host>")),
+            ssh_tunnel_command: Some(format!("ssh -N -L {port}:127.0.0.1:{port} <host>")),
+            ssh_config_snippet: Some(format!("LocalForward 127.0.0.1:{port} 127.0.0.1:{port}")),
             cli_command,
             observed_projects,
         }
     }
+}
+
+const MAX_PORT_FALLBACK_ATTEMPTS: u16 = 10;
+
+/// Bind on `127.0.0.1:<port>`. When `port != 0` and the preferred port is already in use,
+/// automatically try the next free port in `port..port+10` (inspired by SpecTater).
+async fn bind_loopback_with_fallback(addr: SocketAddr) -> Result<TcpListener, String> {
+    let start_port = addr.port();
+    let attempts = if start_port == 0 {
+        1
+    } else {
+        MAX_PORT_FALLBACK_ATTEMPTS
+    };
+    let mut last_err = String::new();
+    for offset in 0..attempts {
+        let Some(candidate_port) = start_port.checked_add(offset) else {
+            break;
+        };
+        let candidate = SocketAddr::new(addr.ip(), candidate_port);
+        match TcpListener::bind(candidate).await {
+            Ok(listener) => return Ok(listener),
+            Err(err) => {
+                last_err = err.to_string();
+            }
+        }
+    }
+    Err(format!(
+        "Could not bind companion server on {}..={}: {last_err}",
+        start_port,
+        start_port.saturating_add(attempts.saturating_sub(1))
+    ))
 }
 
 fn format_cli_command(port: Option<u16>, projects: &[String]) -> String {
@@ -243,9 +281,7 @@ impl WebCompanion {
             None => None,
         };
 
-        let listener = TcpListener::bind(addr)
-            .await
-            .map_err(|err| format!("Could not bind companion server on {addr}: {err}"))?;
+        let listener = bind_loopback_with_fallback(addr).await?;
         let bound_addr = listener
             .local_addr()
             .map_err(|err| format!("Could not read bound address: {err}"))?;
@@ -1649,6 +1685,13 @@ $('addProjectBtn').onclick = async () => {
   } catch (e) { $('actionError').textContent = e.message; }
 };
 
+if (!token && window.location.hash && window.location.hash.startsWith('#token=')) {
+  const hashToken = decodeURIComponent(window.location.hash.slice('#token='.length)).trim();
+  if (hashToken) {
+    token = hashToken;
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+}
 if (token) connectWithToken(token);
 </script>
 </body>

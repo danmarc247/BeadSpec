@@ -13,6 +13,7 @@ mod ledger;
 mod machine;
 mod names;
 mod plan;
+pub mod session_hooks;
 
 use std::path::Path;
 

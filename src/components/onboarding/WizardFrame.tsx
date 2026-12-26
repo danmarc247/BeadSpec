@@ -12,6 +12,9 @@ interface Props {
   /** Counted from 1. */
   current: number
   total: number
+  /** Optional step labels for clickable progress pills. */
+  stepLabels?: ReadonlyArray<string>
+  onSelectStep?: (index: number) => void
   closeLabel?: string
   onClose: () => void
   /** Escape does nothing, so that a key pressed by accident ends nothing. */
@@ -22,7 +25,7 @@ interface Props {
 }
 
 /** A guide over the whole window, with a bar for each page. */
-export function WizardFrame({ name, current, total, closeLabel = 'Close', onClose, keepOnEscape = false, 'data-tour': tour, children }: Props) {
+export function WizardFrame({ name, current, total, stepLabels, onSelectStep, closeLabel = 'Close', onClose, keepOnEscape = false, 'data-tour': tour, children }: Props) {
   const help = useHelpStore(state => state.open)
   return (
     <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
@@ -41,7 +44,7 @@ export function WizardFrame({ name, current, total, closeLabel = 'Close', onClos
           <div className="flex h-full min-w-0 flex-1 flex-col">
             <header className="grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-6">
               <span className="flex min-w-0 items-center gap-2 text-sm font-semibold"><Logo className="size-6 shrink-0" /><span className="truncate">{name}</span></span>
-              <Progress current={current} total={total} />
+              <Progress current={current} total={total} stepLabels={stepLabels} onSelectStep={onSelectStep} />
               <Button variant="ghost" className="-mr-3 justify-self-end" onClick={onClose}>{closeLabel}</Button>
             </header>
             {children}
@@ -53,16 +56,45 @@ export function WizardFrame({ name, current, total, closeLabel = 'Close', onClos
   )
 }
 
-function Progress({ current, total }: { current: number; total: number }) {
+function Progress({
+  current,
+  total,
+  stepLabels,
+  onSelectStep,
+}: {
+  current: number
+  total: number
+  stepLabels?: ReadonlyArray<string>
+  onSelectStep?: (index: number) => void
+}) {
   return (
     <div className="flex items-center gap-3">
       <div role="img" aria-label={`Step ${current} of ${total}`} className="flex gap-1.5">
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={cn('h-1 w-6 rounded-full transition-colors duration-(--dur-2) motion-reduce:transition-none', i < current ? 'bg-(--color-accent)' : 'bg-(--color-border-strong)')} />
-        ))}
+        {Array.from({ length: total }, (_, i) => {
+          const canJump = Boolean(onSelectStep) && i < current - 1
+          const title = stepLabels?.[i] ? `${i + 1}. ${stepLabels[i]}` : `Step ${i + 1}`
+          const barClass = cn(
+            'h-1.5 w-6 rounded-full transition-colors duration-(--dur-2) motion-reduce:transition-none',
+            i < current ? 'bg-(--color-accent)' : 'bg-(--color-border-strong)',
+            canJump && 'cursor-pointer hover:opacity-80',
+          )
+          return canJump ? (
+            <Button
+              key={i}
+              variant="ghost"
+              size="xs"
+              title={`Back to ${title}`}
+              aria-label={`Jump to ${title}`}
+              onClick={() => onSelectStep?.(i)}
+              className={cn('h-1.5 min-h-0 min-w-0 p-0', barClass)}
+            />
+          ) : (
+            <span key={i} title={title} className={barClass} />
+          )
+        })}
       </div>
       <span aria-hidden="true" className="hidden text-xs font-medium text-(--color-fg-subtle) tabular-nums @compact:inline">
-        Step {current} of {total}
+        Step {current} of {total}{stepLabels?.[current - 1] ? ` · ${stepLabels[current - 1]}` : ''}
       </span>
     </div>
   )

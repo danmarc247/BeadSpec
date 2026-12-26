@@ -427,6 +427,12 @@ export const commands = {
 	 * Refuses cleanly when `has_legacy_orphans` is true.
 	 */
 	syncMissingBeadsTasks: (projectPath: string, changeSlug: string, epicId: string, options?: InvokeOptions) => typedError<SyncMissingResult, string>(__TAURI_INVOKE("sync_missing_beads_tasks", { projectPath, changeSlug, epicId }, options)),
+	/** Deterministic OpenSpec scenario-to-test coverage report (`spec-guard` convention). */
+	checkSpecCoverage: (projectPath: string, changeSlug: string | null, options?: InvokeOptions) => typedError<SpecCoverageReport, string>(__TAURI_INVOKE("check_spec_coverage", { projectPath, changeSlug }, options)),
+	/** Build a budgeted, task-scoped context pack (`spec-ctx` convention) for one task. */
+	buildTaskContextPack: (projectPath: string, changeSlug: string, taskNum: string, budgetChars: number | null, options?: InvokeOptions) => typedError<TaskContextPack, string>(__TAURI_INVOKE("build_task_context_pack", { projectPath, changeSlug, taskNum, budgetChars }, options)),
+	/** Return opt-in non-blocking `SessionStart` hook configurations for coding agents. */
+	getSessionStartHookConfigs: (options?: InvokeOptions) => typedError<SessionStartHookConfig[], string>(__TAURI_INVOKE("get_session_start_hook_configs", undefined, options)),
 	/** Run OpenSpec directly and read its structured validation report. */
 	runOpenspecValidate: (projectPath: string, change: string, options?: InvokeOptions) => typedError<ValidationResult, string>(__TAURI_INVOKE("run_openspec_validate", { projectPath, change }, options)),
 	/** Show what an import of a change into Beads would create and what is there already. */
@@ -3009,6 +3015,8 @@ export type ConvoyRow = {
 	created_at: string | null,
 	updated_at: string | null,
 };
+
+export type CoverageVerdict = "pass_selector" | "pass_similarity" | "uncertain" | "fail" | "skip";
 
 export type CredentialSource = 
 /**  Entered in the app, and forgotten when it closes. */
@@ -6538,6 +6546,30 @@ export type RequirementEdit = {
 	text: string,
 };
 
+export type ReviewBatch_Deserialize = {
+	id: number,
+	submitted_at: number,
+	summary?: string | null,
+	comment_ids?: string[],
+	end_after?: boolean,
+	/**  `"pending"` | `"working"` | `"replied"` */
+	agent_status?: string,
+	agent_reply?: string | null,
+	replied_at?: number | null,
+};
+
+export type ReviewBatch = {
+	id: number,
+	submitted_at: number,
+	summary: string | null,
+	comment_ids: string[],
+	end_after: boolean,
+	/**  `"pending"` | `"working"` | `"replied"` */
+	agent_status: string,
+	agent_reply: string | null,
+	replied_at: number | null,
+};
+
 export type ReviewComment_Deserialize = {
 	id: string,
 	/**  Key of the requirement, chosen by the frontend. */
@@ -6547,6 +6579,10 @@ export type ReviewComment_Deserialize = {
 	body: string,
 	created_at: number,
 	resolved: boolean,
+	/**  Optional inline text selection anchor inside a Markdown artifact. */
+	anchor?: SelectionAnchor_Deserialize | null,
+	/**  Batch id this comment was submitted in (`None` while still editable/drafted). */
+	batch_id?: number | null,
 };
 
 export type ReviewComment = {
@@ -6558,6 +6594,10 @@ export type ReviewComment = {
 	body: string,
 	created_at: number,
 	resolved: boolean,
+	/**  Optional inline text selection anchor inside a Markdown artifact. */
+	anchor: SelectionAnchor | null,
+	/**  Batch id this comment was submitted in (`None` while still editable/drafted). */
+	batch_id: number | null,
 };
 
 export type ReviewEntry_Deserialize = {
@@ -6586,19 +6626,25 @@ export type ReviewEntry = {
 
 export type ReviewKind = "PrReview" | "CodeReview" | "SecurityReview" | "Unknown";
 
+export type ReviewLoopState = "open" | "approved" | "ended";
+
 export type ReviewScope = { scope: "Branch"; value: string } | { scope: "Pr"; value: string } | { scope: "TaskId"; value: string } | { scope: "All" };
 
 /**  One change to a review. */
 export type ReviewUpdate_Deserialize = 
 /**  Accept a requirement, restore an earlier acceptance, or withdraw it with `None`. */
-{ action: "set_acceptance"; requirement: string; acceptance?: Acceptance | null } | { action: "add_comment"; requirement: string; scenario?: string | null; body: string } | { action: "edit_comment"; id: string; body: string } | { action: "resolve_comment"; id: string; resolved: boolean } | { action: "delete_comment"; id: string } | 
+{ action: "set_acceptance"; requirement: string; acceptance?: Acceptance | null } | { action: "add_comment"; requirement: string; scenario?: string | null; body: string } | { action: "add_selection_comment"; requirement: string; anchor: SelectionAnchor_Deserialize; body: string } | { action: "reanchor_comment"; id: string; anchor: SelectionAnchor_Deserialize } | { action: "edit_comment"; id: string; body: string } | { action: "resolve_comment"; id: string; resolved: boolean } | { action: "delete_comment"; id: string } | 
+/**  Submit all unbatched comments (and optional general summary) to the agent loop. */
+{ action: "submit_review_batch"; summary?: string | null; end_after: boolean; snapshots: { [key in string]: string } } | { action: "set_review_state"; state: ReviewLoopState } | { action: "record_agent_reply"; batch_id: number; status: string; reply?: string | null } | 
 /**  A requirement got a new name in the app. Its review moves along. */
 { action: "rename_requirement"; from: string; to: string };
 
 /**  One change to a review. */
 export type ReviewUpdate = 
 /**  Accept a requirement, restore an earlier acceptance, or withdraw it with `None`. */
-{ action: "set_acceptance"; requirement: string; acceptance: Acceptance | null } | { action: "add_comment"; requirement: string; scenario: string | null; body: string } | { action: "edit_comment"; id: string; body: string } | { action: "resolve_comment"; id: string; resolved: boolean } | { action: "delete_comment"; id: string } | 
+{ action: "set_acceptance"; requirement: string; acceptance: Acceptance | null } | { action: "add_comment"; requirement: string; scenario: string | null; body: string } | { action: "add_selection_comment"; requirement: string; anchor: SelectionAnchor; body: string } | { action: "reanchor_comment"; id: string; anchor: SelectionAnchor } | { action: "edit_comment"; id: string; body: string } | { action: "resolve_comment"; id: string; resolved: boolean } | { action: "delete_comment"; id: string } | 
+/**  Submit all unbatched comments (and optional general summary) to the agent loop. */
+{ action: "submit_review_batch"; summary: string | null; end_after: boolean; snapshots: { [key in string]: string } } | { action: "set_review_state"; state: ReviewLoopState } | { action: "record_agent_reply"; batch_id: number; status: string; reply: string | null } | 
 /**  A requirement got a new name in the app. Its review moves along. */
 { action: "rename_requirement"; from: string; to: string };
 
@@ -6742,6 +6788,38 @@ export type ScannedFinding = {
 	issue: FindingIssue | null,
 };
 
+export type ScenarioCoverageRow_Deserialize = {
+	id: string,
+	spec_path: string,
+	requirement: string,
+	scenario: string,
+	verdict: CoverageVerdict,
+	selector?: string | null,
+	non_testable_reason?: string | null,
+	matched_test?: string | null,
+	matched_file?: string | null,
+	matched_line?: number | null,
+	score_pct: number,
+	baselined: boolean,
+	detail: string,
+};
+
+export type ScenarioCoverageRow = {
+	id: string,
+	spec_path: string,
+	requirement: string,
+	scenario: string,
+	verdict: CoverageVerdict,
+	selector: string | null,
+	non_testable_reason: string | null,
+	matched_test: string | null,
+	matched_file: string | null,
+	matched_line: number | null,
+	score_pct: number,
+	baselined: boolean,
+	detail: string,
+};
+
 export type SearchResult = {
 	id: string,
 	title: string,
@@ -6791,6 +6869,32 @@ export type SeenIssue = {
 	value: string | null,
 	/**  What else the choice was based on, if anything. */
 	shown: Shown | null,
+};
+
+/**
+ *  Exact text selection anchor inside an OpenSpec artifact, used for inline
+ *  comments and stale/re-anchor detection when an agent revises the file.
+ */
+export type SelectionAnchor_Deserialize = {
+	path: string,
+	quote: string,
+	prefix?: string,
+	suffix?: string,
+	line_start: number,
+	line_end: number,
+};
+
+/**
+ *  Exact text selection anchor inside an OpenSpec artifact, used for inline
+ *  comments and stale/re-anchor detection when an agent revises the file.
+ */
+export type SelectionAnchor = {
+	path: string,
+	quote: string,
+	prefix: string,
+	suffix: string,
+	line_start: number,
+	line_end: number,
 };
 
 export type SendOutcome = 
@@ -7055,6 +7159,15 @@ export type SessionSource =
 "agent" | 
 /**  A coding agent alone, without instructions of the city. */
 "provider";
+
+export type SessionStartHookConfig = {
+	agent_id: string,
+	agent_name: string,
+	config_path: string,
+	format: string,
+	snippet: string,
+	note: string,
+};
 
 /**  One entry of the conversation between an agent and whoever writes to it. */
 export type SessionTurn_Deserialize = {
@@ -7327,6 +7440,34 @@ export type SlotCount = {
 
 export type SnapshotSource = "BdCli" | "Http";
 
+export type SpecCoverageReport_Deserialize = {
+	total: number,
+	pass_selector: number,
+	pass_similarity: number,
+	uncertain: number,
+	fail: number,
+	skip: number,
+	baselined_failures: number,
+	scanned_test_files: number,
+	indexed_tests: number,
+	has_baseline: boolean,
+	rows: ScenarioCoverageRow_Deserialize[],
+};
+
+export type SpecCoverageReport = {
+	total: number,
+	pass_selector: number,
+	pass_similarity: number,
+	uncertain: number,
+	fail: number,
+	skip: number,
+	baselined_failures: number,
+	scanned_test_files: number,
+	indexed_tests: number,
+	has_baseline: boolean,
+	rows: ScenarioCoverageRow[],
+};
+
 /**  A main spec, or one that an active change is about to add. */
 export type SpecEntry_Deserialize = {
 	id: string,
@@ -7370,12 +7511,28 @@ export type SpecReview_Deserialize = {
 	/**  Accepted requirements by key. */
 	accepted?: { [key in string]: Acceptance },
 	comments?: ReviewComment_Deserialize[],
+	review_state?: ReviewLoopState,
+	next_batch_id?: number,
+	batches?: ReviewBatch_Deserialize[],
+	/**
+	 *  Artifact path -> text captured when the latest batch was submitted,
+	 *  powering "What changed" revision diffs after an agent revises the change.
+	 */
+	artifact_snapshots?: { [key in string]: string },
 };
 
 export type SpecReview = {
 	/**  Accepted requirements by key. */
 	accepted: { [key in string]: Acceptance },
 	comments: ReviewComment[],
+	review_state: ReviewLoopState,
+	next_batch_id: number,
+	batches: ReviewBatch[],
+	/**
+	 *  Artifact path -> text captured when the latest batch was submitted,
+	 *  powering "What changed" revision diffs after an agent revises the change.
+	 */
+	artifact_snapshots: { [key in string]: string },
 };
 
 /**  Request payload for `start_agent_run`. */
@@ -7641,6 +7798,23 @@ export type SymbolRef = {
 export type SyncMissingResult = {
 	created: string[],
 	errors: string[],
+};
+
+export type TaskContextPack = {
+	change_slug: string,
+	task_num: string,
+	budget_chars: number,
+	used_chars: number,
+	requirement_ids: string[],
+	sections: TaskContextSection[],
+	omitted: string[],
+	rendered: string,
+};
+
+export type TaskContextSection = {
+	source: string,
+	heading: string,
+	body: string,
 };
 
 export type TaskDetail_Deserialize = {
@@ -8562,9 +8736,11 @@ export type WebCompanionStatus_Deserialize = {
 	bind_addr?: string | null,
 	port?: number | null,
 	url?: string | null,
+	url_with_fragment?: string | null,
 	token?: string | null,
 	tailscale_command?: string | null,
 	ssh_tunnel_command?: string | null,
+	ssh_config_snippet?: string | null,
 	cli_command?: string | null,
 	observed_projects: string[],
 };
@@ -8574,9 +8750,11 @@ export type WebCompanionStatus = {
 	bind_addr: string | null,
 	port: number | null,
 	url: string | null,
+	url_with_fragment: string | null,
 	token: string | null,
 	tailscale_command: string | null,
 	ssh_tunnel_command: string | null,
+	ssh_config_snippet: string | null,
 	cli_command: string | null,
 	observed_projects: string[],
 };

@@ -42,6 +42,7 @@ pub mod self_update;
 pub mod server_cli;
 pub mod settings;
 mod similar;
+pub mod spec_guard;
 mod ssh;
 #[cfg(all(test, unix))]
 mod test_programs;
@@ -325,6 +326,9 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::openspec::get_change_beads_progress,
         commands::openspec::get_change_task_mapping,
         commands::openspec::sync_missing_beads_tasks,
+        commands::openspec::check_spec_coverage,
+        commands::openspec::build_task_context_pack,
+        commands::openspec::get_session_start_hook_configs,
         commands::openspec::run_openspec_validate,
         commands::openspec::import::preview_import,
         commands::openspec::import::run_import,

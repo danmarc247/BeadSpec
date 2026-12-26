@@ -17,6 +17,7 @@ pub struct ServerCliOptions {
     pub port: u16,
     pub dist_dir: Option<PathBuf>,
     pub projects: Vec<String>,
+    pub idle_timeout_secs: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,6 +42,7 @@ Options:\n\
   --project <PATH>     Observe a project directory (may be repeated for multiple projects)\n\
   -p <PATH>            Short alias for --project\n\
   --dist <DIR>         Optional static web UI directory (falls back to built-in multi-project observer)\n\
+  --idle-timeout <SEC> Auto-stop after SEC seconds of inactivity (default: 0 = disabled)\n\
   --help, -h           Show this help message\n\
 \n\
 Security:\n\
@@ -61,6 +63,7 @@ where
     let mut port = DEFAULT_SERVER_PORT;
     let mut dist_dir: Option<PathBuf> = None;
     let mut projects: Vec<String> = Vec::new();
+    let mut idle_timeout_secs: u64 = 0;
 
     let mut i = 0;
     while i < items.len() {
@@ -102,6 +105,15 @@ where
                     .ok_or_else(|| "Missing directory for --dist".to_string())?;
                 dist_dir = Some(PathBuf::from(value));
             }
+            "--idle-timeout" => {
+                i += 1;
+                let value = items
+                    .get(i)
+                    .ok_or_else(|| "Missing seconds for --idle-timeout".to_string())?;
+                idle_timeout_secs = value.parse::<u64>().map_err(|_| {
+                    format!("Invalid --idle-timeout '{value}': expected non-negative seconds")
+                })?;
+            }
             "--bind" => {
                 i += 1;
                 let value = items
@@ -129,6 +141,12 @@ where
             other if other.starts_with("--dist=") => {
                 dist_dir = Some(PathBuf::from(&other["--dist=".len()..]));
             }
+            other if other.starts_with("--idle-timeout=") => {
+                let value = &other["--idle-timeout=".len()..];
+                idle_timeout_secs = value.parse::<u64>().map_err(|_| {
+                    format!("Invalid --idle-timeout '{value}': expected non-negative seconds")
+                })?;
+            }
             other if server_mode => {
                 return Err(format!("Unknown --server option: '{other}'"));
             }
@@ -148,6 +166,7 @@ where
         port,
         dist_dir,
         projects,
+        idle_timeout_secs,
     }))
 }
 
@@ -238,6 +257,9 @@ async fn run_headless_server(options: ServerCliOptions) -> i32 {
     let token = status.token.as_deref().unwrap_or("");
     println!("BeadSpec+ Web Companion server listening on {url}");
     println!("Observer UI:       {url}/observer");
+    if let Some(frag) = &status.url_with_fragment {
+        println!("One-click URL:     {frag}");
+    }
     if let Some(dir) = &dist_dir {
         println!("Static UI root:    {}", dir.display());
     }
@@ -256,9 +278,30 @@ async fn run_headless_server(options: ServerCliOptions) -> i32 {
     if let Some(ssh) = &status.ssh_tunnel_command {
         println!("SSH local forward: {ssh}");
     }
+    if let Some(cfg) = &status.ssh_config_snippet {
+        println!("SSH config line:   {cfg}");
+    }
+    if options.idle_timeout_secs > 0 {
+        println!(
+            "Idle timeout:      {}s (auto-stops when idle)",
+            options.idle_timeout_secs
+        );
+    }
     println!("Press Ctrl+C to stop.");
 
-    if let Err(err) = tokio::signal::ctrl_c().await {
+    if options.idle_timeout_secs > 0 {
+        let idle = std::time::Duration::from_secs(options.idle_timeout_secs);
+        tokio::select! {
+            res = tokio::signal::ctrl_c() => {
+                if let Err(err) = res {
+                    eprintln!("warning: ctrl-c handler failed: {err}");
+                }
+            }
+            _ = tokio::time::sleep(idle) => {
+                println!("\nIdle timeout reached ({}s); shutting down BeadSpec+ server...", options.idle_timeout_secs);
+            }
+        }
+    } else if let Err(err) = tokio::signal::ctrl_c().await {
         eprintln!("warning: ctrl-c handler failed: {err}");
     }
 
@@ -296,6 +339,7 @@ mod tests {
             "/repo/b",
             "--project=/repo/c",
             "--dist=/tmp/dist",
+            "--idle-timeout=900",
         ])
         .unwrap();
         assert_eq!(
@@ -308,6 +352,7 @@ mod tests {
                     "/repo/b".to_string(),
                     "/repo/c".to_string()
                 ],
+                idle_timeout_secs: 900,
             })
         );
     }
@@ -321,6 +366,7 @@ mod tests {
                 port: DEFAULT_SERVER_PORT,
                 dist_dir: None,
                 projects: Vec::new(),
+                idle_timeout_secs: 0,
             })
         );
         assert_eq!(

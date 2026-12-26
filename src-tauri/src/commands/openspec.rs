@@ -956,6 +956,57 @@ pub async fn get_change_task_mapping(
     ))
 }
 
+/// Deterministic OpenSpec scenario-to-test coverage report (`spec-guard` convention).
+#[tauri::command]
+pub async fn check_spec_coverage(
+    project_path: String,
+    change_slug: Option<String>,
+) -> Result<crate::spec_guard::SpecCoverageReport, String> {
+    if project_path.starts_with("ssh://") {
+        return Err("Spec coverage scanning is available for local and WSL projects only.".into());
+    }
+    tokio::task::spawn_blocking(move || {
+        crate::spec_guard::analyze_spec_coverage(
+            std::path::Path::new(&project_path),
+            change_slug.as_deref(),
+        )
+    })
+    .await
+    .map_err(|e| format!("Spec coverage task failed: {e}"))?
+}
+
+/// Build a budgeted, task-scoped context pack (`spec-ctx` convention) for one task.
+#[tauri::command]
+pub async fn build_task_context_pack(
+    project_path: String,
+    change_slug: String,
+    task_num: String,
+    budget_chars: Option<u32>,
+) -> Result<crate::spec_guard::TaskContextPack, String> {
+    if project_path.starts_with("ssh://") {
+        return Err("Task context packs are available for local and WSL projects only.".into());
+    }
+    tokio::task::spawn_blocking(move || {
+        crate::spec_guard::build_task_context_pack(
+            std::path::Path::new(&project_path),
+            &change_slug,
+            &task_num,
+            budget_chars,
+        )
+    })
+    .await
+    .map_err(|e| format!("Task context pack task failed: {e}"))?
+}
+
+/// Return opt-in non-blocking `SessionStart` hook configurations for coding agents.
+#[tauri::command]
+pub async fn get_session_start_hook_configs(
+) -> Result<Vec<crate::agents::session_hooks::SessionStartHookConfig>, String> {
+    Ok(crate::agents::session_hooks::session_start_hook_configs(
+        "beadspec-mcp",
+    ))
+}
+
 /// Create Beads tasks for every unbound entry in `tasks.md` for `change_slug`, tagging each
 /// with `openspec:<change_slug>` and `task:<N.M>` and linking it to `epic_id`.
 /// Refuses cleanly when `has_legacy_orphans` is true.

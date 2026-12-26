@@ -132,7 +132,17 @@ export class DemoSpecs {
   }
 
   review(change: string): StoredReview {
-    return { review: this.reviews.get(change) ?? { accepted: {}, comments: [] }, damaged_copy: null }
+    return {
+      review: this.reviews.get(change) ?? {
+        accepted: {},
+        comments: [],
+        review_state: 'open',
+        next_batch_id: 1,
+        batches: [],
+        artifact_snapshots: {},
+      },
+      damaged_copy: null,
+    }
   }
 
   updateReview(change: string, update: ReviewUpdate_Deserialize): StoredReview {
@@ -348,9 +358,13 @@ export class DemoSpecs {
         accept('Cancel a reservation', text => text.replace('until the vessel has arrived', 'up to one hour before arrival').replace(' and stays visible in the history', '')),
       ]),
       comments: [
-        comment('c1', 'Reject overlapping reservations', 'Overlap', 'Show the phone number of the other skipper too. Clerks call them anyway.'),
-        comment('c2', 'Search reservations', null, 'Is 300 ms measured in the browser or on the server?'),
+        { ...comment('c1', 'Reject overlapping reservations', 'Overlap', 'Show the phone number of the other skipper too. Clerks call them anyway.'), anchor: null, batch_id: null },
+        { ...comment('c2', 'Search reservations', null, 'Is 300 ms measured in the browser or on the server?'), anchor: null, batch_id: null },
       ],
+      review_state: 'open',
+      next_batch_id: 1,
+      batches: [],
+      artifact_snapshots: {},
     }
   }
 }

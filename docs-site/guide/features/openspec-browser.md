@@ -203,7 +203,13 @@ The overview of a change runs `openspec validate` and lists what it found. **Che
 
 ## Task mapping and syncing missing tasks
 
-Each change card includes a **Task mapping** disclosure showing every numbered item in `tasks.md` alongside its linked Beads issue and status. BeadSpec+ resolves links first by explicit `task:<N.M>` label and then by `N.M ` title prefix. When tasks in `tasks.md` have no corresponding Beads issue yet, **Sync missing tasks** creates the missing Beads issues in one confirmed action (respecting view-only mode) and flags legacy unmapped orphans when present.
+Each change card includes a **Task mapping** disclosure showing every numbered item in `tasks.md` alongside its linked Beads issue and status. BeadSpec+ resolves links first by explicit `task:<N.M>` label and then by `N.M ` title prefix. When tasks in `tasks.md` have no corresponding Beads issue yet, **Sync missing tasks** creates the missing Beads issues in one confirmed action (respecting view-only mode) and flags legacy unmapped orphans when present. Each task row also includes a one-click **Context** button that copies a budgeted (~8,000-character) task-scoped context pack (`spec-ctx` convention) with explicit omission notes so coding agents read only the requirements and design relevant to that task.
+
+## Agent review loop, spec test coverage & community schemas
+
+- **Agent Review Loop:** Attach selection-anchored inline comments to OpenSpec artifacts (with **Stale** / **Re-anchor** and **Orphaned** detection when files change), inspect **"What changed"** diffs against the last submitted batch, use the adaptive **Send & End** / **Approve** / **Resume review** control, and copy the `openspec/config.yaml` auto-review snippet.
+- **Spec Test Coverage:** Deterministic local scanner (`spec-guard` convention, zero LLM calls, zero test execution) matching `#### Scenario:` headers against Vitest/Jest and Rust `#[test]` titles, supporting `<!-- openspec-guard:test="..." -->`, `<!-- openspec-guard:non-testable reason="..." -->`, and `.openspec-guard-baseline.json`.
+- **Community Schemas & `retrospective.md`:** Open **OpenSpec tools → Workflows and templates** to copy curated community schemas (such as `superpowers-bridge`) and the evidence-first `retrospective.md` template. Changes containing `retrospective.md` display an evidence badge in **Change Overview**.
 
 ## Projects without OpenSpec
 

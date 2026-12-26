@@ -17,6 +17,7 @@ import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
 import { Chip, Notice } from './parts'
+import { SpecCoveragePanel } from './SpecCoveragePanel'
 import { RequirementText } from './SpecText'
 import { VirtualList, type VirtualListHandle } from './VirtualList'
 import { HelpLink } from '../help/HelpLink'
@@ -55,6 +56,9 @@ export function SpecsBrowser({ project, selected, onNavigate }: {
   return (
     <div data-tour="openspec-specs-browser" className="@container flex h-full min-h-0 flex-col">
       <ViewFilterBar view={view} />
+      <div className="px-4 pt-2 @sm:px-5">
+        <SpecCoveragePanel project={project} />
+      </div>
       {found.length === 0 ? (
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           <NoMatches view={view} />

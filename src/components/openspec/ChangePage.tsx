@@ -116,6 +116,7 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
               <ChangeOverview
                 project={project} slug={slug} review={review} validation={validation} canWrite={canWrite}
                 onReview={key => open('requirements', key)} onArchive={() => setArchiving(true)}
+                onUpdateReview={actions.update}
               />
             </Tabs.Content>
             <Tabs.Content value="requirements" className="min-h-0 flex-1">

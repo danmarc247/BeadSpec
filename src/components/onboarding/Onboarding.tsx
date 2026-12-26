@@ -6,6 +6,15 @@ import { SetupContext, type SetupNavigation } from './setupContext'
 import { SETUP_STEPS } from './setupSteps'
 import { WizardFrame } from './WizardFrame'
 
+const STEP_LABELS: Record<string, string> = {
+  role: 'Role',
+  together: 'How it fits',
+  project: 'Project',
+  tools: 'Tools',
+  parts: 'Modules',
+  finish: 'Ready',
+}
+
 /** The first start: a few calm pages over the whole window. Every one can be skipped. */
 export function Onboarding() {
   const open = useOnboarding(state => state.open)
@@ -32,8 +41,20 @@ function Setup() {
     finish: finishSetup,
   }), [role, index, steps])
 
+  const stepLabels = useMemo(() => steps.map(s => STEP_LABELS[s.id] ?? s.id), [steps])
+
   return (
-    <WizardFrame name="BeadSpec+" data-tour="setup" current={index + 1} total={steps.length} closeLabel={first ? 'Skip setup' : 'Close'} onClose={leaveSetup} keepOnEscape={first}>
+    <WizardFrame
+      name="BeadSpec+"
+      data-tour="setup"
+      current={index + 1}
+      total={steps.length}
+      stepLabels={stepLabels}
+      onSelectStep={idx => { if (steps[idx]) goToStep(steps[idx].id) }}
+      closeLabel={first ? 'Skip setup' : 'Close'}
+      onClose={leaveSetup}
+      keepOnEscape={first}
+    >
       <SetupContext.Provider value={navigation}><Component key={id} /></SetupContext.Provider>
     </WizardFrame>
   )

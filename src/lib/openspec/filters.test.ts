@@ -108,8 +108,12 @@ describe('requirementFilters', () => {
       [second.key]: { hash: 'outdated', text: second.requirement.text, at: 90 },
     },
     comments: [
-      { id: 'c1', requirement: second.key, scenario: null, body: 'Check SLA', created_at: 110, resolved: false },
+      { id: 'c1', requirement: second.key, scenario: null, body: 'Check SLA', created_at: 110, resolved: false, anchor: null, batch_id: null },
     ],
+    review_state: 'open',
+    next_batch_id: 1,
+    batches: [],
+    artifact_snapshots: {},
   })
   const index = createRowIndex(items, requirementFilters)
 

@@ -23,7 +23,7 @@ function source(delta: string, mainText: string | null = null, extra: Partial<Ch
   }
 }
 const comment = (extra: Partial<ReviewComment>): ReviewComment =>
-  ({ id: 'c1', requirement: 'auth\nKeys', scenario: null, body: 'Why?', created_at: 0, resolved: false, ...extra })
+  ({ id: 'c1', requirement: 'auth\nKeys', scenario: null, body: 'Why?', created_at: 0, resolved: false, anchor: null, batch_id: null, ...extra })
 
 describe('readChange', () => {
   it('tells new capabilities from changed ones and finds what each requirement replaces', () => {
@@ -64,7 +64,7 @@ describe('reviewItems', () => {
   const read = (rule: string) => readChange(source(`## ADDED Requirements\n\n${requirement('Keys', rule)}${requirement('Audit')}`))
   const before = read('Keys SHALL expire.')
   const accepted = { hash: before.requirements[0].hash, text: before.requirements[0].requirement.text, at: 1 }
-  const review: SpecReview = { accepted: { 'auth\nKeys': accepted }, comments: [comment({}), comment({ id: 'c2', requirement: 'auth\nGone' })] }
+  const review: SpecReview = { accepted: { 'auth\nKeys': accepted }, comments: [comment({}), comment({ id: 'c2', requirement: 'auth\nGone' })], review_state: 'open', next_batch_id: 1, batches: [], artifact_snapshots: {} }
 
   it('notices edits after acceptance, but not blank lines', () => {
     expect(reviewItems(before, review).map(item => item.state)).toEqual(['accepted', 'open'])
@@ -125,6 +125,10 @@ describe('buildFeedbackPrompt', () => {
       comment({ id: 'c3', body: 'Already fixed', resolved: true }),
       comment({ id: 'c4', requirement: 'auth\nOld', body: 'Where did it go?' }),
     ],
+    review_state: 'open',
+    next_batch_id: 1,
+    batches: [],
+    artifact_snapshots: {},
   }
   const items = reviewItems(change, review)
   const orphans = orphanedComments(change, review)

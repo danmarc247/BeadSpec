@@ -157,26 +157,121 @@ export const reviewProgress = (items: ReviewItem[]): ReviewProgress => ({
 export function applyReviewUpdate(review: SpecReview, update: ReviewUpdate_Deserialize, newId = 'saving'): SpecReview {
   const accepted = { ...review.accepted }
   const comments = review.comments ?? []
+  const base = {
+    review_state: review.review_state ?? 'open',
+    next_batch_id: review.next_batch_id ?? 1,
+    batches: review.batches ?? [],
+    artifact_snapshots: review.artifact_snapshots ?? {},
+  }
   const edit = (id: string, patch: Partial<ReviewComment>) => comments.map(c => (c.id === id ? { ...c, ...patch } : c))
   switch (update.action) {
     case 'set_acceptance':
       if (update.acceptance) accepted[update.requirement] = update.acceptance
       else delete accepted[update.requirement]
-      return { accepted, comments }
+      return { ...base, accepted, comments }
     case 'add_comment': {
       const { requirement, scenario = null, body } = update
-      const comment = { id: newId, requirement, scenario, body, created_at: Math.floor(Date.now() / 1000), resolved: false }
-      return { accepted, comments: [...comments, comment] }
+      const comment: ReviewComment = { id: newId, requirement, scenario, body, created_at: Math.floor(Date.now() / 1000), resolved: false, anchor: null, batch_id: null }
+      return { ...base, accepted, comments: [...comments, comment] }
     }
-    case 'edit_comment': return { accepted, comments: edit(update.id, { body: update.body }) }
-    case 'resolve_comment': return { accepted, comments: edit(update.id, { resolved: update.resolved }) }
-    case 'delete_comment': return { accepted, comments: comments.filter(c => c.id !== update.id) }
+    case 'add_selection_comment': {
+      const comment: ReviewComment = {
+        id: newId,
+        requirement: update.requirement,
+        scenario: null,
+        body: update.body,
+        created_at: Math.floor(Date.now() / 1000),
+        resolved: false,
+        anchor: {
+          path: update.anchor.path,
+          quote: update.anchor.quote,
+          prefix: update.anchor.prefix ?? '',
+          suffix: update.anchor.suffix ?? '',
+          line_start: update.anchor.line_start,
+          line_end: update.anchor.line_end,
+        },
+        batch_id: null,
+      }
+      return { ...base, accepted, comments: [...comments, comment] }
+    }
+    case 'reanchor_comment':
+      return {
+        ...base,
+        accepted,
+        comments: edit(update.id, {
+          anchor: {
+            path: update.anchor.path,
+            quote: update.anchor.quote,
+            prefix: update.anchor.prefix ?? '',
+            suffix: update.anchor.suffix ?? '',
+            line_start: update.anchor.line_start,
+            line_end: update.anchor.line_end,
+          },
+        }),
+      }
+    case 'edit_comment': return { ...base, accepted, comments: edit(update.id, { body: update.body }) }
+    case 'resolve_comment': return { ...base, accepted, comments: edit(update.id, { resolved: update.resolved }) }
+    case 'delete_comment': return { ...base, accepted, comments: comments.filter(c => c.id !== update.id) }
+    case 'submit_review_batch': {
+      const batchId = Math.max(1, base.next_batch_id)
+      const ids: string[] = []
+      const nextComments = comments.map(c => {
+        if (c.batch_id == null && !c.resolved) {
+          ids.push(c.id)
+          return { ...c, batch_id: batchId }
+        }
+        return c
+      })
+      const snapshots: Record<string, string> = {}
+      for (const [k, v] of Object.entries(update.snapshots)) {
+        if (v !== undefined) snapshots[k] = v
+      }
+      return {
+        ...base,
+        accepted,
+        comments: nextComments,
+        next_batch_id: batchId + 1,
+        review_state: update.end_after ? 'ended' : base.review_state,
+        artifact_snapshots: Object.keys(snapshots).length > 0 ? snapshots : base.artifact_snapshots,
+        batches: [
+          ...base.batches,
+          {
+            id: batchId,
+            submitted_at: Math.floor(Date.now() / 1000),
+            summary: update.summary ?? null,
+            comment_ids: ids,
+            end_after: update.end_after,
+            agent_status: 'pending',
+            agent_reply: null,
+            replied_at: null,
+          },
+        ],
+      }
+    }
+    case 'set_review_state':
+      return { ...base, accepted, comments, review_state: update.state }
+    case 'record_agent_reply':
+      return {
+        ...base,
+        accepted,
+        comments,
+        batches: base.batches.map(b =>
+          b.id === update.batch_id
+            ? {
+                ...b,
+                agent_status: update.status,
+                agent_reply: update.reply ?? b.agent_reply,
+                replied_at: update.reply ? Math.floor(Date.now() / 1000) : b.replied_at,
+              }
+            : b,
+        ),
+      }
     case 'rename_requirement':
       if (accepted[update.from]) {
         accepted[update.to] = accepted[update.from]
         delete accepted[update.from]
       }
-      return { accepted, comments: comments.map(c => (c.requirement === update.from ? { ...c, requirement: update.to } : c)) }
+      return { ...base, accepted, comments: comments.map(c => (c.requirement === update.from ? { ...c, requirement: update.to } : c)) }
   }
 }
 

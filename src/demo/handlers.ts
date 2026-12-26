@@ -146,9 +146,11 @@ export function createHandlers(
     bind_addr: null,
     port: null,
     url: null,
+    url_with_fragment: null,
     token: null,
     tailscale_command: null,
     ssh_tunnel_command: null,
+    ssh_config_snippet: null,
     cli_command: formatDemoCli(null),
     observed_projects: [...observedProjects],
   }
@@ -448,6 +450,76 @@ export function createHandlers(
       needsBd()
       return { created: [], errors: [] }
     },
+    checkSpecCoverage: () => ({
+      total: 2,
+      pass_selector: 1,
+      pass_similarity: 1,
+      uncertain: 0,
+      fail: 0,
+      skip: 0,
+      baselined_failures: 0,
+      scanned_test_files: 4,
+      indexed_tests: 18,
+      has_baseline: false,
+      rows: [
+        {
+          id: 'openspec/specs/demo/spec.md::Core::Shows tasks',
+          spec_path: 'openspec/specs/demo/spec.md',
+          requirement: 'Core',
+          scenario: 'Shows tasks',
+          verdict: 'pass_selector',
+          selector: 'renders task list',
+          non_testable_reason: null,
+          matched_test: 'renders task list',
+          matched_file: 'src/components/task-list/TaskListPanel.test.tsx',
+          matched_line: 12,
+          score_pct: 100,
+          baselined: false,
+          detail: 'Linked by explicit openspec-guard selector',
+        },
+        {
+          id: 'openspec/specs/demo/spec.md::Core::Filters by status',
+          spec_path: 'openspec/specs/demo/spec.md',
+          requirement: 'Core',
+          scenario: 'Filters by status',
+          verdict: 'pass_similarity',
+          selector: null,
+          non_testable_reason: null,
+          matched_test: 'filters tasks by status',
+          matched_file: 'src/components/task-list/TaskListPanel.test.tsx',
+          matched_line: 45,
+          score_pct: 75,
+          baselined: false,
+          detail: 'Matched by title similarity (75%)',
+        },
+      ],
+    }),
+    buildTaskContextPack: (_path, changeSlug, taskNum, budgetChars) => ({
+      change_slug: changeSlug,
+      task_num: taskNum,
+      budget_chars: budgetChars ?? 8000,
+      used_chars: 180,
+      requirement_ids: [],
+      sections: [
+        {
+          source: `openspec/changes/${changeSlug}/tasks.md:1`,
+          heading: `${changeSlug}/${taskNum}`,
+          body: `- [ ] ${taskNum} Demo task`,
+        },
+      ],
+      omitted: [],
+      rendered: `-- ${changeSlug}/${taskNum} | openspec/changes/${changeSlug}/tasks.md:1\n- [ ] ${taskNum} Demo task\n`,
+    }),
+    getSessionStartHookConfigs: () => [
+      {
+        agent_id: 'claude',
+        agent_name: 'Claude Code',
+        config_path: '~/.claude/settings.json',
+        format: 'json',
+        snippet: '{\n  "hooks": {\n    "SessionStart": [{ "hooks": [{ "type": "command", "command": "beadspec-mcp --session-summary" }] }]\n  }\n}',
+        note: 'Prints open Needs you items and pending OpenSpec reviews when a Claude Code session starts.',
+      },
+    ],
     getProgressOverview: (_path, slotStarts, includePlans) => {
       if (scenario === 'loading') return never
       if (scenario === 'error') return fail('connection_failed: could not load project progress')
@@ -586,14 +658,17 @@ export function createHandlers(
       }
       const chosenPort = port && port > 0 ? port : 43173
       const url = `http://127.0.0.1:${chosenPort}`
+      const token = 'demo-companion-token-0123456789abcdef'
       companionState = {
         running: true,
         bind_addr: `127.0.0.1:${chosenPort}`,
         port: chosenPort,
         url,
-        token: 'demo-companion-token-0123456789abcdef',
+        url_with_fragment: `${url}/observer#token=${token}`,
+        token,
         tailscale_command: `tailscale serve --bg ${url}`,
-        ssh_tunnel_command: `ssh -L ${chosenPort}:127.0.0.1:${chosenPort} <host>`,
+        ssh_tunnel_command: `ssh -N -L ${chosenPort}:127.0.0.1:${chosenPort} <host>`,
+        ssh_config_snippet: `LocalForward 127.0.0.1:${chosenPort} 127.0.0.1:${chosenPort}`,
         cli_command: formatDemoCli(chosenPort),
         observed_projects: [...observedProjects],
       }
@@ -605,9 +680,11 @@ export function createHandlers(
         bind_addr: null,
         port: null,
         url: null,
+        url_with_fragment: null,
         token: null,
         tailscale_command: null,
         ssh_tunnel_command: null,
+        ssh_config_snippet: null,
         cli_command: formatDemoCli(null),
         observed_projects: [...observedProjects],
       }

@@ -28,11 +28,12 @@ beadspec --server --port 7788 --project /path/to/repo-a --project /path/to/repo-
 | Flag | Description |
 |---|---|
 | `--server` / `--serve` | Run the headless loopback companion server until `Ctrl+C` |
-| `--port <port>` | Loopback port on `127.0.0.1` (defaults to an ephemeral free port if omitted) |
+| `--port <port>` | Loopback port on `127.0.0.1` (defaults to `43173`; automatically tries `port..port+9` if busy, or `0` for an ephemeral port) |
 | `--project <path>` / `-p <path>` | Add a project folder to observe (repeatable for multi-project observation) |
 | `--dist <dir>` | Optional custom static frontend directory |
+| `--idle-timeout <sec>` | Optional auto-stop timeout in seconds for ad-hoc headless runs (`0` = disabled) |
 
-On startup, the CLI prints the loopback URL, the per-session bearer token, and ready-to-use Tailscale Serve and SSH tunnel commands.
+On startup, the CLI prints the loopback URL, a one-click `#token=` fragment URL (consumed client-side and stripped from `window.location.hash` immediately), the per-session bearer token, and ready-to-use Tailscale Serve, `ssh -N -L`, and `~/.ssh/config` `LocalForward` commands.
 
 ## Multi-project observation & performance
 

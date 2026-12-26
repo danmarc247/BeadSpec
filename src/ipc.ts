@@ -35,10 +35,13 @@ import type {
   ReviewEntry,
   ReviewScope,
   SessionSnapshot,
+  SessionStartHookConfig,
+  SpecCoverageReport,
   SyncMissingResult,
   StoreHealth,
   SymbolDetail,
   Task,
+  TaskContextPack,
   TaskSummariesResponse,
   AgentActionKind,
   AgentActionResult,
@@ -153,6 +156,23 @@ export function getChangeTaskMapping(projectPath: string, changeSlug: string): P
 
 export function syncMissingBeadsTasks(projectPath: string, changeSlug: string, epicId: string): Promise<SyncMissingResult> {
   return unwrap(commands.syncMissingBeadsTasks(projectPath, changeSlug, epicId))
+}
+
+export function checkSpecCoverage(projectPath: string, changeSlug: string | null = null): Promise<SpecCoverageReport> {
+  return unwrap(commands.checkSpecCoverage(projectPath, changeSlug))
+}
+
+export function buildTaskContextPack(
+  projectPath: string,
+  changeSlug: string,
+  taskNum: string,
+  budgetChars: number | null = null,
+): Promise<TaskContextPack> {
+  return unwrap(commands.buildTaskContextPack(projectPath, changeSlug, taskNum, budgetChars))
+}
+
+export function getSessionStartHookConfigs(): Promise<SessionStartHookConfig[]> {
+  return unwrap(commands.getSessionStartHookConfigs())
 }
 
 export function runOpenspecValidate(projectPath: string, change: string): Promise<ValidationResult> {

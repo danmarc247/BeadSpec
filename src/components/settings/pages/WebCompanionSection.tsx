@@ -20,9 +20,11 @@ const STOPPED: WebCompanionStatus = {
   bind_addr: null,
   port: null,
   url: null,
+  url_with_fragment: null,
   token: null,
   tailscale_command: null,
   ssh_tunnel_command: null,
+  ssh_config_snippet: null,
   cli_command: 'beadspec --server',
   observed_projects: [],
 }
@@ -190,6 +192,34 @@ export function WebCompanionSection() {
               <Button size="sm" variant="secondary" onClick={() => void copyText('ssh', status.ssh_tunnel_command!)}>
                 <Icon name={copied === 'ssh' ? 'Check' : 'Copy'} size="sm" />
                 {copied === 'ssh' ? 'Copied' : 'Copy SSH command'}
+              </Button>
+            </div>
+          )}
+
+          {status.ssh_config_snippet && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-(--color-border) pt-3">
+              <div className="min-w-0 flex-1">
+                <div className="text-(--color-fg-subtle)">Persistent ~/.ssh/config forward</div>
+                <code className="mt-0.5 block truncate font-mono text-(--color-fg)">{status.ssh_config_snippet}</code>
+              </div>
+              <Button size="sm" variant="secondary" onClick={() => void copyText('ssh-cfg', status.ssh_config_snippet!)}>
+                <Icon name={copied === 'ssh-cfg' ? 'Check' : 'Copy'} size="sm" />
+                {copied === 'ssh-cfg' ? 'Copied' : 'Copy LocalForward'}
+              </Button>
+            </div>
+          )}
+
+          {status.url_with_fragment && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-(--color-border) pt-3">
+              <div className="min-w-0 flex-1">
+                <div className="text-(--color-fg-subtle)">One-click Observer URL (fragment token stays client-side)</div>
+                <code className="mt-0.5 block truncate font-mono text-(--color-fg)">
+                  {showToken ? status.url_with_fragment : `${status.url}/observer#token=••••••••`}
+                </code>
+              </div>
+              <Button size="sm" variant="secondary" onClick={() => void copyText('frag-url', status.url_with_fragment!)}>
+                <Icon name={copied === 'frag-url' ? 'Check' : 'Copy'} size="sm" />
+                {copied === 'frag-url' ? 'Copied' : 'Copy one-click URL'}
               </Button>
             </div>
           )}

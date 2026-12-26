@@ -50,6 +50,20 @@ export function FinishStep() {
         </Summary>
         <Summary icon="LayoutGrid" name="Parts" onChange={() => goTo('parts')}>{parts.join(', ') || 'Only the work list'}</Summary>
       </dl>
+      <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-(--color-border) bg-(--color-surface) px-4 py-3 text-xs">
+        <div>
+          <kbd className="rounded border border-(--color-border-strong) bg-(--color-bg) px-1.5 py-0.5 font-mono text-2xs text-(--color-fg)">Ctrl+K</kbd>
+          <p className="mt-1 text-(--color-fg-subtle)">Jump to any view, issue or setting</p>
+        </div>
+        <div>
+          <kbd className="rounded border border-(--color-border-strong) bg-(--color-bg) px-1.5 py-0.5 font-mono text-2xs text-(--color-fg)">N</kbd>
+          <p className="mt-1 text-(--color-fg-subtle)">Create a new Beads issue</p>
+        </div>
+        <div>
+          <kbd className="rounded border border-(--color-border-strong) bg-(--color-bg) px-1.5 py-0.5 font-mono text-2xs text-(--color-fg)">?</kbd>
+          <p className="mt-1 text-(--color-fg-subtle)">Open shortcuts &amp; in-app help</p>
+        </div>
+      </div>
       <p className="mt-3 px-1 text-xs text-(--color-fg-subtle)">You can open this setup again in Settings, in the help and in the command palette.</p>
     </StepPage>
   )

@@ -2,6 +2,7 @@ import { useSettings } from '../../../contexts/SettingsContext'
 import { AgentsPage } from '../../agents/AgentsPage'
 import { SessionSearchSettings } from '../../past-sessions/SessionSearchSettings'
 import { SettingsGroup, SwitchRow } from '../parts'
+import { SessionStartHooksPanel } from './SessionStartHooksPanel'
 
 export function CodingAgentsPage() {
   const { settings, updateSettings } = useSettings()
@@ -22,6 +23,7 @@ export function CodingAgentsPage() {
           onChange={localAgentCosts => updateSettings({ localAgentCosts })}
         />
       </SettingsGroup>
+      <SessionStartHooksPanel />
       <SessionSearchSettings />
     </>
   )
