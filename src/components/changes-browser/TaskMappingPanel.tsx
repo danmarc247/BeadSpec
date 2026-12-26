@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ChangeTaskMapping } from '../../bindings'
+import { useSettings } from '../../contexts/SettingsContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useActiveProject } from '../../hooks/useProject'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
@@ -33,7 +34,9 @@ export function TaskMappingPanel({ changeSlug, epicId, isReadOnly = false }: Tas
   const [error, setError] = useState<string | null>(null)
   const { toast } = useToast()
   const { copiedKey, copy } = useCopyFeedback()
+  const { settings } = useSettings()
   const ssh = project ? isSshProject(project) : false
+  const showContextPack = settings.advancedMode && !ssh
 
   const handleCopyContext = async (taskNum: string) => {
     if (!project || ssh) return
@@ -126,7 +129,7 @@ export function TaskMappingPanel({ changeSlug, epicId, isReadOnly = false }: Tas
                 <th className="px-2 py-1 font-medium">Description</th>
                 <th className="px-2 py-1 font-medium">Status</th>
                 <th className="px-2 py-1 font-medium">Issue</th>
-                {!ssh && <th className="px-2 py-1 font-medium">Context</th>}
+                {showContextPack && <th className="px-2 py-1 font-medium">Context</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-(--color-border)">
@@ -165,7 +168,7 @@ export function TaskMappingPanel({ changeSlug, epicId, isReadOnly = false }: Tas
                         <span className="text-(--color-fg-subtle)">—</span>
                       )}
                     </td>
-                    {!ssh && (
+                    {showContextPack && (
                       <td className="whitespace-nowrap px-2 py-1">
                         <Button
                           variant="ghost"

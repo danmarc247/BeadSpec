@@ -24,7 +24,7 @@ export function OutsideIssueCard({ taskId }: { taskId: string }) {
         {issue?.assignee && <span className="text-xs text-(--color-fg-muted)">{visibleText(issue.assignee)}</span>}
         <span className="ml-auto flex flex-wrap items-center gap-1.5">
           {link.kind === 'issue' && !reading && <ReadButton facts={facts} connection={connection} variant="secondary" />}
-          <Button size="sm" variant="ghost" onClick={() => setState({ view: 'tracker', trackerRow: `bead:${taskId}` })}>Show in mapping</Button>
+          <Button variant="ghost" onClick={() => setState({ view: 'tracker', trackerRow: `bead:${taskId}` })}>Show in mapping</Button>
           {issue && <OpenInTracker issue={issue} facts={facts} />}
         </span>
       </div>

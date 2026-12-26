@@ -13,6 +13,7 @@ import { Notice } from './parts'
 import { ProjectSetup } from './ProjectSetup'
 import { ProjectConfiguration } from './planning/ProjectConfiguration'
 import { Workflows } from './planning/Workflows'
+import { useSettings } from '../../contexts/SettingsContext'
 import { CommunitySchemasPanel } from './CommunitySchemasPanel'
 import { Presets } from './Presets'
 import { UpdateInstructions } from './UpdateInstructions'
@@ -127,6 +128,7 @@ function TemplateReport({ project }: { project: string }) {
 }
 
 export function WorkspaceTools({ project, start = 'doctor', onClose }: { project: string; start?: OpenSpecTool; onClose: () => void }) {
+  const { settings } = useSettings()
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState<string>(start)
   const report = REPORTS.find(([id]) => id === selected)
@@ -158,7 +160,7 @@ export function WorkspaceTools({ project, start = 'doctor', onClose }: { project
               <p>{report[2]}</p>
               {report[0] === 'templates' ? <TemplateReport project={project} /> : <ReportPanel key={report[0]} project={project} report={report[0]} />}
             </>
-          ) : selected === 'commands' ? <CommandCatalogue program="openspec" place={{ projectPath: project }} /> : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'setup' ? <ProjectSetup key={project} project={project} /> : selected === 'settings' ? <GlobalSettings key={project} project={project} /> : selected === 'configuration' ? <ProjectConfiguration project={project} /> : selected === 'workflows' ? <div className="space-y-4"><Workflows project={project} /><CommunitySchemasPanel /></div> : selected === 'lifecycle' ? <Lifecycle project={project} onBusy={setBusy} /> : selected === 'presets' ? <Presets project={project} /> : selected === 'external' ? <StoreControls key={project} project={project} /> : <UpdateInstructions project={project} onBusy={setBusy} />}
+          ) : selected === 'commands' ? <CommandCatalogue program="openspec" place={{ projectPath: project }} /> : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'setup' ? <ProjectSetup key={project} project={project} /> : selected === 'settings' ? <GlobalSettings key={project} project={project} /> : selected === 'configuration' ? <ProjectConfiguration project={project} /> : selected === 'workflows' ? <div className="space-y-4"><Workflows project={project} />{settings.advancedMode && <CommunitySchemasPanel />}</div> : selected === 'lifecycle' ? <Lifecycle project={project} onBusy={setBusy} /> : selected === 'presets' ? <Presets project={project} /> : selected === 'external' ? <StoreControls key={project} project={project} /> : <UpdateInstructions project={project} onBusy={setBusy} />}
         </Dialog.Body>
         <Dialog.Footer><Button disabled={busy} onClick={onClose}>Close</Button></Dialog.Footer>
       </Dialog.Content>

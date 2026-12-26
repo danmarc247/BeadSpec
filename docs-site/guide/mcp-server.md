@@ -61,7 +61,7 @@ Tools appear only for what the project has. If you switch off OpenSpec, Gas City
 | `issue_update`, `issue_unlink` | Change status, priority, labels or assignee, and remove a dependency | Yes |
 | `decision_list` | List questions that wait for a person | No |
 | `decision_answer` | Record your answer. This closes the question | Yes |
-| `change_list`, `change_read`, `change_validate`, `change_issues` | Read and check OpenSpec changes | No |
+| `change_list`, `change_read`, `change_validate`, `change_issues`, `change_task_context` | Read, check, and build budgeted task context packs (with `// REQ-XXX-NNN` code/test lookups) for OpenSpec changes | No |
 | `change_link_issue` | Mark an issue as part of a change | Adds |
 | `city_overview` | Show the Gas City of the project | No |
 | `code_impact` | Show what a code change can affect, from the GitNexus index | No |

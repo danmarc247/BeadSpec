@@ -12,7 +12,6 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { ConnectingOverlay } from './components/ConnectingOverlay'
 import { SettingsProvider } from './contexts/SettingsContext'
 import { SettingsDialog } from './components/settings/SettingsDialog'
-import { UpdateWatcher } from './components/tools/UpdateWatcher'
 import { TestDataBadge } from './components/TestDataBadge'
 import { AppTooltipProvider } from './components/ui/Tooltip'
 import { usePalette } from './components/actions/uiState'
@@ -32,6 +31,7 @@ import { useSampleProject } from './stores/sampleProject'
 import { useSessionSearchStore } from './stores/sessionSearch'
 import { useToolActionDialog } from './stores/toolActionDialog'
 
+const UpdateWatcher = onDemand(async () => (await import('./components/tools/UpdateWatcher')).UpdateWatcher)
 const CommandPalette = onDemand(async () => (await import('./components/CommandPalette')).CommandPalette,
   { useWanted: () => usePalette(state => state.open) })
 const ChangeDialog = onDemand(async () => (await import('./components/actions/ChangeDialog')).ChangeDialog,

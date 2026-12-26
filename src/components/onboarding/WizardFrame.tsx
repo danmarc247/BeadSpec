@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { cn } from '../../lib/cn'
 import { stepOutOfHelp, useHelpStore } from '../../stores/help'
 import { HelpSheet } from '../help/HelpSheet'
@@ -29,7 +28,7 @@ export function WizardFrame({ name, current, total, stepLabels, onSelectStep, cl
   const help = useHelpStore(state => state.open)
   return (
     <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
-      <DialogPrimitive.Portal>
+      <Dialog.Portal>
         <Dialog.BareContent
           data-tour={tour}
           className="@container fixed inset-0 z-50 flex bg-(--color-bg) text-(--color-fg) outline-none"
@@ -51,7 +50,7 @@ export function WizardFrame({ name, current, total, stepLabels, onSelectStep, cl
           </div>
           {help && <HelpSheet />}
         </Dialog.BareContent>
-      </DialogPrimitive.Portal>
+      </Dialog.Portal>
     </Dialog.Root>
   )
 }

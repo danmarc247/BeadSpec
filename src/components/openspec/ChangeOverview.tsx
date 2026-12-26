@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSetAppState } from '../../contexts/HashStateContext'
+import { useSettings } from '../../contexts/SettingsContext'
 import { useChangePlan, useTaskFiles, type ChangeReview, type ChangeValidation } from '../../hooks/useSpecReview'
 import { useHasBeads } from '../../hooks/useProject'
 import { useTasksValue } from '../../hooks/useTasks'
@@ -46,6 +47,7 @@ interface ChangeOverviewProps {
 
 export function ChangeOverview({ project, slug, review, validation, canWrite, onReview, onArchive, onUpdateReview }: ChangeOverviewProps) {
   const { source, change, progress, questions } = review
+  const { settings } = useSettings()
   const setState = useSetAppState()
   const openDocTab = useWorkspaceStore(state => state.openDocTab)
   const openEpicTab = useWorkspaceStore(state => state.openEpicTab)
@@ -168,7 +170,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
             />
           )}
 
-          {!isArchived && !isSample() && <SpecCoveragePanel project={project} changeSlug={slug} />}
+          {!isArchived && !isSample() && settings.advancedMode && <SpecCoveragePanel project={project} changeSlug={slug} />}
 
           {!isArchived && !isSample() && <ChangeActions project={project} change={name} />}
 

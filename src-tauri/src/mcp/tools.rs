@@ -92,6 +92,8 @@ static TOOLS: &[Spec] = tools! {
         "List the documents of an OpenSpec change, or read one of them by its `path`.";
     "change_validate" OPENSPEC, Read, changes::ValidateArgs,
         "Check an OpenSpec change with the OpenSpec command.";
+    "change_task_context" OPENSPEC, Read, changes::TaskContextArgs,
+        "Build a budgeted (~8k chars) task-scoped context pack with linked requirements, design, and REQ-* code/test references.";
     "change_issues" BEADS, Read, changes::IssuesArgs,
         "List the issues that belong to an OpenSpec change.";
     "change_link_issue" BEADS, Add, changes::LinkArgs,
@@ -242,6 +244,7 @@ async fn answer(
         "change_list" => run!(changes::list),
         "change_read" => run!(changes::read),
         "change_validate" => run!(changes::validate),
+        "change_task_context" => run!(changes::task_context),
         "change_issues" => run!(changes::issues),
         "change_link_issue" => run!(changes::link_issue),
         "city_overview" => run!(insight::city),

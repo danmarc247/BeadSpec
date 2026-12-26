@@ -642,6 +642,63 @@ pub fn build_task_context_pack(
     }
     candidates.extend(req_blocks.into_values());
 
+    // Reverse-lookup source & test files referencing any REQ-* ID (spec-ctx convention)
+    if !req_ids.is_empty() {
+        let mut code_files = Vec::new();
+        for sub in ["src", "tests", "src-tauri/src", "src-tauri/tests"] {
+            collect_files(
+                &project_root.join(sub),
+                &|p| {
+                    let s = p.to_string_lossy();
+                    s.ends_with(".ts")
+                        || s.ends_with(".tsx")
+                        || s.ends_with(".js")
+                        || s.ends_with(".rs")
+                },
+                &mut code_files,
+            );
+        }
+        for path in code_files {
+            let Ok(meta) = fs::metadata(&path) else {
+                continue;
+            };
+            if meta.len() > MAX_TEST_FILE_BYTES {
+                continue;
+            }
+            let Ok(content) = fs::read_to_string(&path) else {
+                continue;
+            };
+            if !req_ids.iter().any(|id| content.contains(id.as_str())) {
+                continue;
+            }
+            let rel = path
+                .strip_prefix(project_root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            let is_test = rel.contains(".test.")
+                || rel.contains(".spec.")
+                || rel.starts_with("tests/")
+                || rel.starts_with("src-tauri/tests/");
+            for (idx, line) in content.lines().enumerate() {
+                for id in &req_ids {
+                    if line.contains(id.as_str()) {
+                        let role = if is_test || line.to_lowercase().contains("covers") {
+                            "covers"
+                        } else {
+                            "implements"
+                        };
+                        candidates.push(TaskContextSection {
+                            source: format!("{rel}:{}", idx + 1),
+                            heading: format!("{role} {id}"),
+                            body: line.trim().to_string(),
+                        });
+                    }
+                }
+            }
+        }
+    }
+
     // Include design.md excerpt if present
     let design_path = change_dir.join("design.md");
     if let Ok(design) = fs::read_to_string(&design_path) {
@@ -758,12 +815,25 @@ mod tests {
             "## ADDED Requirements\n\n### Requirement: REQ-ORD-002 Free delivery\nOrders >= $35 ship free.\n",
         )
         .unwrap();
+        fs::create_dir_all(tmp.path().join("src")).unwrap();
+        fs::write(
+            tmp.path().join("src/delivery.ts"),
+            "// REQ-ORD-002 free delivery threshold\nexport const FREE_DELIVERY = 35\n",
+        )
+        .unwrap();
+        fs::write(
+            tmp.path().join("src/delivery.test.ts"),
+            "// Covers: REQ-ORD-002\nit('delivers free at 35', () => {})\n",
+        )
+        .unwrap();
         fs::write(change.join("design.md"), "x".repeat(5_000)).unwrap();
 
         let pack =
-            build_task_context_pack(tmp.path(), "free-delivery", "1.1", Some(1_000)).unwrap();
+            build_task_context_pack(tmp.path(), "free-delivery", "1.1", Some(2_000)).unwrap();
         assert_eq!(pack.requirement_ids, vec!["REQ-ORD-002"]);
         assert!(pack.rendered.contains("REQ-ORD-002 Free delivery"));
+        assert!(pack.rendered.contains("implements REQ-ORD-002"));
+        assert!(pack.rendered.contains("covers REQ-ORD-002"));
         assert!(!pack.omitted.is_empty());
         assert!(pack.rendered.contains("Omitted (exceeded budget)"));
     }

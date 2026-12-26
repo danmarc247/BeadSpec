@@ -2,7 +2,7 @@ import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks'
-import * as TooltipPrimitive from '@radix-ui/react-tooltip'
+import { TooltipProvider } from '../components/ui/Tooltip'
 
 // Node has its own `localStorage`, which hides the one from jsdom.
 declare global { var jsdom: { window: Window } | undefined }
@@ -45,7 +45,7 @@ export async function renderApp(node: ReactNode, client = new QueryClient({ defa
   const root: Root = createRoot(host)
   const wrap = (child: ReactNode) => (
     <QueryClientProvider client={client}>
-      <TooltipPrimitive.Provider>{child}</TooltipPrimitive.Provider>
+      <TooltipProvider>{child}</TooltipProvider>
     </QueryClientProvider>
   )
   await act(async () => root.render(wrap(node)))

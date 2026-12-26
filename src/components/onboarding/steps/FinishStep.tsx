@@ -1,4 +1,5 @@
 import { useSetAppState } from '../../../contexts/HashStateContext'
+import { useSettings } from '../../../contexts/SettingsContext'
 import { useModules } from '../../../hooks/useModules'
 import { useActiveProject } from '../../../hooks/useProject'
 import { projectBaseName, projectOriginTag } from '../../../lib/projectPath'
@@ -19,6 +20,7 @@ const FIRST: Record<'manager' | 'developer', { view: TopLevelView; label: string
 
 export function FinishStep() {
   const { role, goTo, finish } = useSetup()
+  const { settings } = useSettings()
   const setState = useSetAppState()
   const project = useActiveProject()
   const { views, activeView } = useViews()
@@ -49,6 +51,11 @@ export function FinishStep() {
           {project ? [projectBaseName(project), projectOriginTag(project)].filter(Boolean).join(' · ') : 'None yet'}
         </Summary>
         <Summary icon="LayoutGrid" name="Parts" onChange={() => goTo('parts')}>{parts.join(', ') || 'Only the work list'}</Summary>
+        {!manager && (
+          <Summary icon="SlidersHorizontal" name="Advanced mode" onChange={() => goTo('parts')}>
+            {settings.advancedMode ? 'On — diagnostics and low-level settings shown' : 'Off — focused on everyday views'}
+          </Summary>
+        )}
       </dl>
       <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-(--color-border) bg-(--color-surface) px-4 py-3 text-xs">
         <div>

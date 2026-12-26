@@ -115,9 +115,14 @@ const WORK_AREA = '[data-measure]'
 /** Marks what is below the bar with the views. */
 const markWorkArea = (page: Page) => page.evaluate(() => {
   document.querySelector('[data-measure]')?.removeAttribute('data-measure')
-  let part: Element = document.querySelector('nav[aria-label="Main views"]')!
-  while (!part.nextElementSibling || part.nextElementSibling.getBoundingClientRect().height < innerHeight / 2) part = part.parentElement!
-  part.nextElementSibling.setAttribute('data-measure', '')
+  const main = document.querySelector('main')
+  if (main && main.getBoundingClientRect().height >= innerHeight / 2) {
+    main.setAttribute('data-measure', '')
+    return
+  }
+  let part: Element | null = document.querySelector('nav[aria-label="Main views"]')
+  while (part && (!part.nextElementSibling || part.nextElementSibling.getBoundingClientRect().height < innerHeight / 2)) part = part.parentElement
+  ;(part?.nextElementSibling ?? document.body).setAttribute('data-measure', '')
 })
 
 for (const width of [1280, 720]) {

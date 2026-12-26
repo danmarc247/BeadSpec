@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef } from 'react'
-import { useDroppable } from '@dnd-kit/core'
+import { useDroppable } from '../../lib/dnd'
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual'
 import type { BoardBy, BoardCard, BoardColumn } from '../../lib/board'
 import { cn } from '../../lib/cn'

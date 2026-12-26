@@ -3,10 +3,12 @@ import { useTaskView } from '../../hooks/useTasks'
 import { readyNote } from '../../lib/taskView'
 import { useSelectedIds, useSelection } from '../../stores/selection'
 import { areTabsAlone, useWorkspaceStore } from '../../stores/workspace'
+import { onDemand } from '../onDemand'
 import { useShortcut } from '../shortcuts/useShortcut'
-import { BulkActionToolbar } from './BulkActionToolbar'
 import { IssuesFrame } from './IssuesFrame'
 import { TaskList } from './TaskList'
+
+const BulkActionToolbar = onDemand(async () => (await import('./BulkActionToolbar')).BulkActionToolbar)
 
 export function TaskListPanel() {
   const view = useTaskView()
@@ -26,7 +28,7 @@ function SelectableTaskList({ view }: { view: ReturnType<typeof useTaskView> }) 
 
   return (
     <>
-      <BulkActionToolbar visible={visible} />
+      {selectedIds.size > 0 && <BulkActionToolbar visible={visible} />}
       <TaskList tasks={visible} runs={runs} isSearching={Boolean(filters.search) || view.changedOnly} readyNotes={readyNotes} />
       <ClearSelectionOnEscape enabled={selectedIds.size > 0 && !isHidden} onClear={useSelection.getState().clear} />
     </>

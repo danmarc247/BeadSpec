@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useSettings } from '../../contexts/SettingsContext'
 import type { OpenSpecState } from '../../hooks/useHashState'
 import { useViewFilters } from '../../hooks/useViewFilters'
 import { commands, unwrap } from '../../ipc'
@@ -27,6 +28,7 @@ const requirementCount = (n: number) => `${n} ${n === 1 ? 'requirement' : 'requi
 export function SpecsBrowser({ project, selected, onNavigate }: {
   project: string; selected: string | undefined; onNavigate: (state: OpenSpecState) => void
 }) {
+  const { settings } = useSettings()
   const { data, error, isPending, refetch } = useQuery({
     queryKey: ['spec-list', project],
     queryFn: () => unwrap(commands.readMainSpecs(project)),
@@ -56,9 +58,11 @@ export function SpecsBrowser({ project, selected, onNavigate }: {
   return (
     <div data-tour="openspec-specs-browser" className="@container flex h-full min-h-0 flex-col">
       <ViewFilterBar view={view} />
-      <div className="px-4 pt-2 @sm:px-5">
-        <SpecCoveragePanel project={project} />
-      </div>
+      {settings.advancedMode && (
+        <div className="px-4 pt-2 @sm:px-5">
+          <SpecCoveragePanel project={project} />
+        </div>
+      )}
       {found.length === 0 ? (
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           <NoMatches view={view} />

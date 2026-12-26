@@ -140,6 +140,7 @@ fn every_tool_is_described_and_marked_correctly() {
             "change_list",
             "change_read",
             "change_validate",
+            "change_task_context",
             "change_issues",
             "city_overview",
             "code_impact",

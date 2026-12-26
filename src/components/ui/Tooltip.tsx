@@ -20,6 +20,8 @@ import { TooltipConfigContext } from './tooltipConfig'
 /** Matches the exit animation duration so closed tooltips unmount their Radix fibers cleanly. */
 const UNMOUNT_AFTER_CLOSE_MS = 200
 
+export const TooltipProvider = TooltipPrimitive.Provider
+
 export function AppTooltipProvider({ children }: { children: ReactNode }) {
   const { settings } = useSettings()
   const { enabled, delayMs } = settings.tooltips

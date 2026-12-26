@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react'
-import { useDraggable } from '@dnd-kit/core'
+import { useDraggable } from '../../lib/dnd'
 import type { Task } from '../../bindings'
 import type { BoardBy, BoardCard } from '../../lib/board'
 import { cn } from '../../lib/cn'

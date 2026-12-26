@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject } from '../../hooks/useProject'
 import { isSample, type SampleProjectId } from '../../lib/learn/sample'
@@ -17,7 +16,7 @@ export function SampleProject() {
   if (!open || isSample()) return null
   return (
     <Dialog.Root open onOpenChange={next => { if (!next) closeSampleProject() }}>
-      <DialogPrimitive.Portal><SampleWindow /></DialogPrimitive.Portal>
+      <Dialog.Portal><SampleWindow /></Dialog.Portal>
     </Dialog.Root>
   )
 }
@@ -75,7 +74,7 @@ function SampleWindow() {
       className="fixed inset-0 z-50 flex flex-col bg-(--color-bg) text-(--color-fg) outline-none"
       onOpenAutoFocus={event => { event.preventDefault(); content.current?.focus() }}
     >
-      <DialogPrimitive.Title className="sr-only">Sample project</DialogPrimitive.Title>
+      <Dialog.Title className="sr-only">Sample project</Dialog.Title>
       <SampleFrame
         frame={frame} frameKey={`${sample}-${starts}`} address={address} status={status}
         sample={sample}

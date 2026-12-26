@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   DndContext, DragOverlay, PointerSensor, pointerWithin, useSensor, useSensors, type Active, type Announcements, type DragEndEvent, type DragStartEvent,
-} from '@dnd-kit/core'
+} from '../../lib/dnd'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { Task } from '../../bindings'
 import { useDensity, type Density } from '../../contexts/DensityContext'

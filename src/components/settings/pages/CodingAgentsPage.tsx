@@ -23,7 +23,7 @@ export function CodingAgentsPage() {
           onChange={localAgentCosts => updateSettings({ localAgentCosts })}
         />
       </SettingsGroup>
-      <SessionStartHooksPanel />
+      {settings.advancedMode && <SessionStartHooksPanel />}
       <SessionSearchSettings />
     </>
   )

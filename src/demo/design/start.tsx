@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/inter'
+import '../../lib/fonts'
 import '../../index.css'
 import { resolveTheme } from '../../lib/theme'
 import type { DemoOptions } from '../options'

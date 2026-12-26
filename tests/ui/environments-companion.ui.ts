@@ -11,7 +11,8 @@ for (const theme of THEMES) {
     const settings = page.locator('[data-tour="settings"]')
     await expect(settings).toBeVisible()
 
-    await settings.getByRole('button', { name: 'Environments & Web View' }).click()
+    await settings.getByRole('button', { name: /Show advanced/ }).click()
+  await settings.getByRole('button', { name: 'Environments & Web View' }).click()
     await expect(settings.getByRole('heading', { name: 'Environments & Web View' })).toBeVisible()
 
     // Unified environments are listed: Local, Remote SSH, Demo.
@@ -37,7 +38,9 @@ for (const theme of THEMES) {
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
     await expect(settings).toContainText('http://127.0.0.1:43173')
     await expect(settings).toContainText('tailscale serve --bg http://127.0.0.1:43173')
-    await expect(settings).toContainText('ssh -L 43173:127.0.0.1:43173 <host>')
+    await expect(settings).toContainText('ssh -N -L 43173:127.0.0.1:43173 <host>')
+    await expect(settings).toContainText('beadspec --server --port 43173')
+    await expect(settings).toContainText('Observed projects (1)')
     await expect(settings).not.toContainText('?token=')
 
     // Toggling OFF stops it cleanly.
@@ -52,6 +55,7 @@ test('Environments & Web View settings layout fits at 720px width', async ({ pag
 
   await page.getByRole('button', { name: 'Settings' }).click()
   const settings = page.locator('[data-tour="settings"]')
+  await settings.getByRole('button', { name: /Show advanced/ }).click()
   await settings.getByRole('button', { name: 'Environments & Web View' }).click()
   await expect(settings.locator('[data-environment-id="local"]')).toBeVisible()
 

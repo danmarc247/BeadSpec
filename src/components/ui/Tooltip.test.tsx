@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import { cleanUp, render } from '../../test/render'
-import { Tooltip } from './Tooltip'
+import { Tooltip, TooltipProvider } from './Tooltip'
 import { TooltipConfigContext } from './tooltipConfig'
 
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true) })
@@ -12,9 +11,9 @@ afterEach(cleanUp)
 function Wrapper({ delayMs = 0, children }: { delayMs?: number; children: React.ReactNode }) {
   return (
     <TooltipConfigContext.Provider value={{ enabled: true, delayMs }}>
-      <TooltipPrimitive.Provider delayDuration={delayMs}>
+      <TooltipProvider delayDuration={delayMs}>
         {children}
-      </TooltipPrimitive.Provider>
+      </TooltipProvider>
     </TooltipConfigContext.Provider>
   )
 }

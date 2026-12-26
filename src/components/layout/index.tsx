@@ -11,13 +11,11 @@ import { KpiBar } from '../filters/KpiBar'
 import { usePersistedGroupBy } from '../../hooks/usePersistedGroupBy'
 import { TaskListPanel } from '../task-list/TaskListPanel'
 import { NotificationBell } from '../notifications/NotificationBell'
-import { OutdatedToolsIndicator } from './OutdatedToolsIndicator'
 import { RefreshButton } from './RefreshButton'
 import { LiveModeToggle } from './LiveModeToggle'
 import { onDemand } from '../onDemand'
 import { useViews } from './useViews'
 import { activeTabId, areTabsAlone, hasDocumentTab, isMobileWidth, isNarrowWidth, useWorkspaceStore } from '../../stores/workspace'
-import { MobileNavBar } from './MobileNavBar'
 import { HiddenTabNote } from './useTabMenu'
 import { tabKey } from '../../lib/tabs'
 import type { TopLevelView } from './viewSelection'
@@ -36,6 +34,9 @@ import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { Logo } from '../ui/Logo'
 import { Tooltip } from '../ui/Tooltip'
+
+const MobileNavBar = onDemand(async () => (await import('./MobileNavBar')).MobileNavBar)
+const OutdatedToolsIndicator = onDemand(async () => (await import('./OutdatedToolsIndicator')).OutdatedToolsIndicator)
 
 /** Views that fill the window. Their code is not in the first load. The others show the issue list next to the tabs. */
 const PAGES: Partial<Record<TopLevelView, ComponentType>> = {

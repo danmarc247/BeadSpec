@@ -1,5 +1,5 @@
 import { forwardRef, type ReactNode } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Icon } from './Icon'
 import { cn } from '../../lib/cn'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'link'
@@ -83,7 +83,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         )}
         {...props}
       >
-        {loading ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" strokeWidth={1.5} /> : leadingIcon}
+        {loading ? <Icon name="Loader2" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" /> : leadingIcon}
         {children}
         {!loading && trailingIcon}
       </button>

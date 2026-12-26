@@ -13,6 +13,9 @@ const SIZE_CLASSES: Record<DialogSize, string> = {
 
 const Root = DialogPrimitive.Root
 const Trigger = DialogPrimitive.Trigger
+const Portal = DialogPrimitive.Portal
+const Title = DialogPrimitive.Title
+const Description = DialogPrimitive.Description
 const Close = DialogPrimitive.Close
 
 interface DialogContentProps extends ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
@@ -112,6 +115,9 @@ function Footer({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 export const Dialog = {
   Root,
   Trigger,
+  Portal,
+  Title,
+  Description,
   Content,
   /** Without the frame, for a dialog that brings its own. */
   BareContent: FocusReturningContent,

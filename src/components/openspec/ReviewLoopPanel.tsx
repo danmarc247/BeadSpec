@@ -33,7 +33,10 @@ export function ReviewLoopPanel({
   canWrite,
   onUpdate,
 }: ReviewLoopPanelProps) {
-  const [selectedDocPath, setSelectedDocPath] = useState(documents[0]?.path ?? 'proposal.md')
+  const [selectedDocPath, setSelectedDocPath] = useState(documents[0]?.path ?? '')
+  const activeDocPath = documents.some(d => d.path === selectedDocPath)
+    ? selectedDocPath
+    : (documents[0]?.path ?? '')
   const [quote, setQuote] = useState('')
   const [lineStart, setLineStart] = useState(1)
   const [commentBody, setCommentBody] = useState('')
@@ -77,14 +80,14 @@ export function ReviewLoopPanel({
   const handleAddInlineComment = async (submitImmediately = false) => {
     const cleanQuote = quote.trim()
     const cleanBody = commentBody.trim()
-    if (!cleanQuote || !cleanBody || !canWrite) return
+    if (!cleanQuote || !cleanBody || !canWrite || !activeDocPath) return
     setBusy(true)
     try {
       await onUpdate({
         action: 'add_selection_comment',
-        requirement: selectedDocPath,
+        requirement: activeDocPath,
         anchor: {
-          path: selectedDocPath,
+          path: activeDocPath,
           quote: cleanQuote,
           prefix: '',
           suffix: '',
@@ -259,66 +262,76 @@ export function ReviewLoopPanel({
 
       {canWrite && review.review_state === 'open' && (
         <div className="grid gap-2 rounded-md border border-(--color-border) bg-(--color-bg) p-3 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Artifact file"
-              value={selectedDocPath}
-              onChange={e => setSelectedDocPath(e.target.value)}
-              className="h-(--control-h-sm) rounded-sm border border-(--color-border-control) bg-(--color-surface) px-2 text-xs text-(--color-fg)"
-            >
-              {documents.map(doc => (
-                <option key={doc.path} value={doc.path}>
-                  {doc.path}
-                </option>
-              ))}
-            </select>
-            <input
-              type="number"
-              min={1}
-              aria-label="Line number"
-              value={lineStart}
-              onChange={e => setLineStart(Math.max(1, Number(e.target.value) || 1))}
-              className="h-(--control-h-sm) w-20 rounded-sm border border-(--color-border-control) bg-(--color-surface) px-2 text-xs text-(--color-fg)"
-            />
-            <input
-              type="text"
-              aria-label="Selected text quote"
-              placeholder="Paste or type selected line / quote from artifact…"
-              value={quote}
-              onChange={e => setQuote(e.target.value)}
-              className="h-(--control-h-sm) min-w-[12rem] flex-1 rounded-sm border border-(--color-border-control) bg-(--color-surface) px-2 text-xs text-(--color-fg)"
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              aria-label="Inline comment"
-              placeholder="Add inline comment (Enter saves, Ctrl/Cmd+Enter saves & sends batch)…"
-              value={commentBody}
-              onChange={e => setCommentBody(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  void handleAddInlineComment(e.metaKey || e.ctrlKey)
-                }
-              }}
-              className="h-(--control-h-sm) min-w-[14rem] flex-1 rounded-sm border border-(--color-border-control) bg-(--color-surface) px-2 text-xs text-(--color-fg)"
-            />
-            <Button
-              size="xs"
-              variant="secondary"
-              disabled={busy || !quote.trim() || !commentBody.trim()}
-              onClick={() => void handleAddInlineComment(false)}
-            >
-              Add comment
-            </Button>
-          </div>
+          {documents.length > 0 && (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Artifact file"
+                  value={activeDocPath}
+                  onChange={e => setSelectedDocPath(e.target.value)}
+                  className="h-(--control-h-sm) rounded-sm border border-(--color-border-control) bg-(--color-surface) px-2 text-xs text-(--color-fg)"
+                >
+                  {documents.map(doc => (
+                    <option key={doc.path} value={doc.path}>
+                      {doc.path}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min={1}
+                  aria-label="Line number"
+                  value={lineStart}
+                  onChange={e => setLineStart(Math.max(1, Number(e.target.value) || 1))}
+                  className="h-(--control-h-sm) w-20 rounded-sm border border-(--color-border-control) bg-(--color-surface) px-2 text-xs text-(--color-fg)"
+                />
+                <input
+                  type="text"
+                  aria-label="Selected text quote"
+                  placeholder="Paste or type selected line / quote from artifact…"
+                  value={quote}
+                  onChange={e => setQuote(e.target.value)}
+                  className="h-(--control-h-sm) min-w-[12rem] flex-1 rounded-sm border border-(--color-border-control) bg-(--color-surface) px-2 text-xs text-(--color-fg)"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  aria-label="Inline comment"
+                  placeholder="Add inline comment (Enter saves, Ctrl/Cmd+Enter saves & sends batch)…"
+                  value={commentBody}
+                  onChange={e => setCommentBody(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      void handleAddInlineComment(e.metaKey || e.ctrlKey)
+                    }
+                  }}
+                  className="h-(--control-h-sm) min-w-[14rem] flex-1 rounded-sm border border-(--color-border-control) bg-(--color-surface) px-2 text-xs text-(--color-fg)"
+                />
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  disabled={busy || !quote.trim() || !commentBody.trim()}
+                  onClick={() => void handleAddInlineComment(false)}
+                >
+                  Add comment
+                </Button>
+              </div>
+            </>
+          )}
           <input
             type="text"
             aria-label="General message to agent"
-            placeholder="Optional general message for the agent (not tied to a selection)…"
+            placeholder="Optional general message for the agent (Ctrl/Cmd+Enter sends batch)…"
             value={summary}
             onChange={e => setSummary(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault()
+                void handleSubmitBatchOnly()
+              }
+            }}
             className="h-(--control-h-sm) w-full rounded-sm border border-(--color-border-control) bg-(--color-surface) px-2 text-xs text-(--color-fg)"
           />
         </div>

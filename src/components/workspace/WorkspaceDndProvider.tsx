@@ -10,7 +10,7 @@ import {
   type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
-} from '@dnd-kit/core'
+} from '../../lib/dnd'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { findLeaf } from '../../utils/paneTree'
 import type { PaneNode } from '../../utils/paneTree'

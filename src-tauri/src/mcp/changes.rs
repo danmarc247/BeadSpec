@@ -285,3 +285,47 @@ pub async fn link_issue(
     let label = format!("openspec:{}", change.slug);
     beads::add_label(server, project, args.id, label, args.expected_revision).await
 }
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct TaskContextArgs {
+    /// Name of an active change from change_list.
+    change: String,
+    /// Task number from tasks.md (for example `1.1`).
+    task: String,
+    /// Optional character budget (1000..=64000, default 8000).
+    budget: Option<u32>,
+}
+
+pub async fn task_context(
+    server: &Server,
+    project: &Project,
+    args: TaskContextArgs,
+) -> Result<Reply, Problem> {
+    let change = active(server, project, &args.change).await?;
+    if project.path.starts_with("ssh://") {
+        return Err(Problem::new(
+            "unsupported",
+            "Task context packs are available for local and WSL projects only.",
+        ));
+    }
+    let root = project.path.clone();
+    let slug = change.slug.clone();
+    let task = args.task.trim().to_string();
+    let budget = args.budget;
+    let pack = tokio::task::spawn_blocking(move || {
+        crate::spec_guard::build_task_context_pack(Path::new(&root), &slug, &task, budget)
+    })
+    .await
+    .map_err(|e| failed(e.to_string()))?
+    .map_err(|e| Problem::new("not_found", e))?;
+
+    Ok(Reply::data(json!({ "context": pack.rendered }))
+        .fact("change", pack.change_slug)
+        .fact("task", pack.task_num)
+        .fact("budget_chars", pack.budget_chars)
+        .fact("used_chars", pack.used_chars)
+        .fact("requirement_ids", pack.requirement_ids)
+        .fact("omitted", pack.omitted))
+}

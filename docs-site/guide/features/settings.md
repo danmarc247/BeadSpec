@@ -26,6 +26,16 @@ The choice only sets the switches below and the wording of the app. You can chan
 
 Switching a part off only hides it. If a program that a part needs is not found, its tab explains what the program does and how to install it; see [Integrations](../integrations.md).
 
+### Advanced mode
+
+**Advanced mode** is off by default so the sidebar and Settings stay focused on everyday work. Turning it on shows:
+
+- **Sidebar & top bar:** Health, Activity, Memory, Code flows, Past sessions, and the Dolt sync indicator.
+- **Settings pages:** Integrations, Environments, Remote, and Binary Paths.
+- **Power-user panels:** Spec coverage (`REQ-XXX-NNN` traceability), task context packs (`~8k`), community OpenSpec schemas, and session-start hooks.
+
+Nothing is deleted when Advanced mode is off, and hidden views and settings still open from the command palette (`Ctrl+K` / `⌘K`) or direct links.
+
 ### Tabs
 
 Every tab has a switch of its own:

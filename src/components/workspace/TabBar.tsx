@@ -2,12 +2,12 @@
 // DndContext lives in WorkspaceDndProvider (parent); SortableContext is per-pane.
 import { Fragment, useState } from 'react'
 import {
+  DndCss,
   SortableContext,
   horizontalListSortingStrategy,
+  useDroppable,
   useSortable,
-} from '@dnd-kit/sortable'
-import { useDroppable } from '@dnd-kit/core'
-import { CSS } from '@dnd-kit/utilities'
+} from '../../lib/dnd'
 import { Tab } from './Tab'
 import { TabContextMenu } from './TabContextMenu'
 import { useWorkspaceStore } from '../../stores/workspace'
@@ -129,7 +129,7 @@ function SortableTab({ onContextMenu, ...props }: React.ComponentProps<typeof Ta
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
+      style={{ transform: DndCss.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
       role="listitem"
       onContextMenu={onContextMenu}
       {...listeners}

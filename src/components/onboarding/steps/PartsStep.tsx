@@ -46,6 +46,9 @@ export function PartsStep() {
                 text="Commits, pull requests and the code behind each issue." />
               <Part icon="NotebookText" topic="beadspec.memory" name="Memory (Ruflo)" checked={ruflo} onChange={setRuflo}
                 text="Optional agent notes via ruvnet/ruflo (formerly Claude Flow). Independent of Gas City." />
+              <Part icon="SlidersHorizontal" name="Advanced mode" checked={settings.advancedMode}
+                onChange={advancedMode => updateSettings({ advancedMode })}
+                text="Show diagnostics, activity log, code flows, past sessions, and low-level settings. Hidden views still open from the command palette." />
             </>
           )}
         </ul>

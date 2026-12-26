@@ -235,22 +235,21 @@
     },
     {
       "name": "@fontsource-variable/inter",
-      "version": "5.3.2",
+      "version": "6.0.0",
       "license": "OFL-1.1",
       "url": "https://github.com/fontsource/font-files",
-      "author": "Google Inc.",
       "direct": true,
       "note": "Inter font under SIL Open Font License 1.1; must not be sold alone."
     },
     {
       "name": "@radix-ui/react-arrow",
-      "version": "1.1.21",
+      "version": "1.1.22",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-collection",
-      "version": "1.2.4",
+      "version": "1.2.5",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
@@ -268,7 +267,7 @@
     },
     {
       "name": "@radix-ui/react-dialog",
-      "version": "1.3.6",
+      "version": "1.3.7",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives",
       "direct": true
@@ -281,100 +280,100 @@
     },
     {
       "name": "@radix-ui/react-dismissable-layer",
-      "version": "1.2.5",
+      "version": "1.3.0",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-focus-guards",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-focus-scope",
-      "version": "1.3.5",
+      "version": "1.4.0",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-id",
-      "version": "1.1.7",
+      "version": "1.1.8",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-popover",
-      "version": "1.4.1",
+      "version": "1.5.0",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives",
       "direct": true
     },
     {
       "name": "@radix-ui/react-popper",
-      "version": "1.5.1",
+      "version": "1.5.2",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-portal",
-      "version": "1.3.1",
+      "version": "1.3.2",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-presence",
-      "version": "1.1.15",
+      "version": "1.1.16",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-primitive",
-      "version": "2.2.4",
+      "version": "2.2.5",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-roving-focus",
-      "version": "1.2.6",
+      "version": "1.3.0",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-slot",
-      "version": "1.5.4",
+      "version": "1.5.5",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-tabs",
-      "version": "1.2.6",
+      "version": "1.2.7",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives",
       "direct": true
     },
     {
       "name": "@radix-ui/react-tooltip",
-      "version": "1.5.1",
+      "version": "1.5.2",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives",
       "direct": true
     },
     {
       "name": "@radix-ui/react-use-callback-ref",
-      "version": "1.1.7",
+      "version": "1.1.8",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-use-controllable-state",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-use-effect-event",
-      "version": "0.0.7",
+      "version": "0.0.8",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
@@ -386,25 +385,25 @@
     },
     {
       "name": "@radix-ui/react-use-layout-effect",
-      "version": "1.1.6",
+      "version": "1.1.7",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-use-size",
-      "version": "1.1.8",
+      "version": "1.1.9",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/react-visually-hidden",
-      "version": "1.2.17",
+      "version": "1.2.18",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
     {
       "name": "@radix-ui/utils",
-      "version": "0.0.6",
+      "version": "0.0.7",
       "license": "MIT",
       "url": "https://github.com/radix-ui/primitives"
     },
@@ -1674,7 +1673,7 @@
     },
     {
       "name": "cargo-platform",
-      "version": "0.3.3",
+      "version": "0.3.5",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/rust-lang/cargo"
     },
@@ -3001,7 +3000,7 @@
     },
     {
       "name": "proc-macro2",
-      "version": "1.0.107",
+      "version": "1.0.109",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/dtolnay/proc-macro2",
       "author": "David Tolnay, Alex Crichton"
@@ -3131,7 +3130,7 @@
     },
     {
       "name": "rustix",
-      "version": "1.1.6",
+      "version": "1.1.7",
       "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
       "url": "https://github.com/bytecodealliance/rustix",
       "author": "Dan Gohman, Jakub Konka"
@@ -3346,7 +3345,7 @@
     },
     {
       "name": "siphasher",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/jedisct1/rust-siphash",
       "author": "Frank Denis"
@@ -3630,7 +3629,7 @@
     },
     {
       "name": "thiserror",
-      "version": "2.0.21",
+      "version": "2.0.24",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/dtolnay/thiserror",
       "author": "David Tolnay",
@@ -3872,7 +3871,7 @@
     },
     {
       "name": "uuid",
-      "version": "1.29.3",
+      "version": "1.30.0",
       "license": "Apache-2.0 OR MIT",
       "url": "https://github.com/uuid-rs/uuid",
       "direct": true
