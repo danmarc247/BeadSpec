@@ -35,7 +35,23 @@ const archive = version => {
 /** A systemd that only notes what it is asked, and a server that answers like the real one. */
 const withSystemd = async () => {
   calls = join(home, 'calls')
-  program(join(home, 'bin/systemctl'), `echo "$*" >> '${calls}'; mkdir -p "$HOME/.config/beadspec-server"; echo ${TOKEN} > "$HOME/.config/beadspec-server/token"`)
+  program(join(home, 'bin/systemctl'), `
+    echo "$*" >> "$HOME/calls"
+    case "$2" in
+      is-active) test -f "$HOME/active" ;;
+      is-enabled) test -f "$HOME/enabled" ;;
+      stop) rm -f "$HOME/active" ;;
+      disable) rm -f "$HOME/enabled" ;;
+      enable) touch "$HOME/enabled" ;;
+      restart)
+        if [ -f "$HOME/fail-restart" ]; then rm "$HOME/fail-restart"; exit 1; fi
+        touch "$HOME/active"
+        file="$HOME/.config/beadspec-server/token"
+        if [ ! -f "$file" ]; then echo ${TOKEN} > "$file"; fi
+        if [ -f "$HOME/fail-health" ]; then rm "$HOME/fail-health"; echo invalid > "$file"; fi
+        ;;
+    esac`)
+  program(join(home, 'bin/sleep'), 'exit 0')
   server = createServer((request, response) => {
     response.statusCode = request.headers.authorization === `Bearer ${TOKEN}` ? 200 : 401
     response.end()
@@ -84,6 +100,51 @@ describe.runIf(process.platform === 'linux')('the script that installs BeadSpec+
       expect(existsSync(join(home, path)), path).toBe(false)
     }
     expect(existsSync(join(home, 'projects/app'))).toBe(true)
+  }, 30_000)
+
+  it.each([
+    ['health', '1.0.1'],
+    ['restart', '1.0.0'],
+  ])('restores a working service after a failed %s check', async (failure, version) => {
+    const port = await withSystemd()
+    const original = join(home, 'original')
+    const replacement = join(home, 'replacement')
+    mkdirSync(original)
+    mkdirSync(replacement)
+    expect(await run('install', '--project', original, '--port', port, '--archive', archive('1.0.0'))).toMatchObject({ code: 0 })
+    const previousUnit = unit()
+    const files = join(home, '.local/share/beadspec-server/current')
+    writeFileSync(join(files, 'dist/index.html'), 'original')
+    writeFileSync(join(home, `fail-${failure}`), '')
+    // A restart failure tests a changed port without contacting anything on that port.
+    const options = failure === 'restart' ? ['--port', port === '43174' ? '43175' : '43174'] : []
+    const result = await run('update', '--projects-in', replacement, ...options, '--archive', archive(version))
+    expect(result.code).not.toBe(0)
+    expect(result.stderr).toContain('Restored the previous state')
+    expect(result.stdout + result.stderr).not.toContain(TOKEN)
+    expect(unit()).toBe(previousUnit)
+    expect(readFileSync(join(files, 'dist/index.html'), 'utf8')).toBe('original')
+    expect(readFileSync(join(home, '.config/beadspec-server/token'), 'utf8')).toBe(`${TOKEN}\n`)
+    expect(readFileSync(calls, 'utf8').match(/--user restart beadspec-server/g)).toHaveLength(3)
+    expect(existsSync(join(home, 'active'))).toBe(true)
+    expect(existsSync(join(home, 'enabled'))).toBe(true)
+    const status = await run('status')
+    expect(status.code).toBe(0)
+    expect(status.stdout).toContain(`It answers on http://localhost:${port}`)
+    expect(status.stdout).toContain(`--project ${original}`)
+    expect(status.stdout).not.toContain(replacement)
+  }, 30_000)
+
+  it('removes the failed service after a first install', async () => {
+    const port = await withSystemd()
+    writeFileSync(join(home, 'fail-health'), '')
+    const result = await run('install', '--port', port, '--archive', archive('1.0.0'))
+    expect(result.code).not.toBe(0)
+    expect(result.stderr).toContain('does not answer')
+    for (const path of ['active', 'enabled', '.local/share/beadspec-server/current', '.local/share/beadspec-server/1.0.0',
+      '.config/beadspec-server', '.config/systemd/user/beadspec-server.service']) {
+      expect(existsSync(join(home, path)), path).toBe(false)
+    }
   }, 30_000)
 
   it('writes names with special characters so that systemd reads them back', async () => {

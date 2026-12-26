@@ -19,7 +19,8 @@ it('uses only actions that are pinned to a commit', () => {
   for (const text of [workflow, auditWorkflow]) {
     const actions = actionsOf(text)
     expect(actions.length).toBeGreaterThan(0)
-    expect(actions.filter(action => !/^[\w./-]+@[0-9a-f]{40} # \S+$/.test(action))).toEqual([])
+    // A local reusable workflow always runs from the caller's commit.
+    expect(actions.filter(action => action !== './.github/workflows/security-audit.yml' && !/^[\w./-]+@[0-9a-f]{40} # \S+$/.test(action))).toEqual([])
   }
 })
 
@@ -27,17 +28,24 @@ it('uses only actions that are pinned to a commit', () => {
 it('gives the signing key only to a job that installs nothing', () => {
   const [outside] = workflow.split('\njobs:\n')
   expect(outside).not.toContain('secrets.')
-  expect(Object.keys(jobs)).toEqual(['verify-checks', 'draft', 'build', 'sign', 'upload'])
+  expect(Object.keys(jobs)).toEqual(['verify-checks', 'audit', 'draft', 'build', 'sign', 'upload'])
   expect(Object.keys(jobs).filter(name => jobs[name].includes('TAURI_SIGNING_PRIVATE_KEY'))).toEqual(['sign'])
   expect(actionsOf(jobs.sign).filter(action => !action.startsWith('actions/'))).toEqual([])
   expect(jobs.sign).not.toMatch(/\b(bun|npm|npx|bunx|cargo|pip|apt-get|curl|wget)\b/)
 })
 
-it('gates draft and build behind CI and Integration check verification', () => {
+it('requires CI, Integration and fresh audits on the release revision before creating a draft', () => {
   expect(jobs['verify-checks']).toContain('ci.yml:CI')
   expect(jobs['verify-checks']).toContain('integration.yml:Integration')
   expect(jobs['verify-checks']).not.toContain('secrets.')
-  expect(jobs.draft).toMatch(/^\s+needs: verify-checks$/m)
+  expect(auditWorkflow).toMatch(/^  workflow_call:$/m)
+  expect(actionsOf(jobs.audit)).toEqual(['./.github/workflows/security-audit.yml'])
+  expect(jobs.audit + jobs.draft + auditWorkflow).not.toMatch(/^\s*(?:if|continue-on-error|secrets|ref):/m)
+  expect(auditJobs['js-audit']).toContain('$(bun audit 2>&1)')
+  expect(auditJobs['js-audit']).toContain('$(bun audit --cwd docs-site 2>&1)')
+  expect(auditJobs['rust-audit']).toContain('$(cargo audit --file src-tauri/Cargo.lock 2>&1)')
+  expect(auditWorkflow.match(/exit "\$status"/g)).toHaveLength(3)
+  expect(jobs.draft).toMatch(/^\s+needs: \[verify-checks, audit\]$/m)
   expect(jobs.build).toMatch(/^\s+needs: draft$/m)
 })
 
@@ -45,6 +53,7 @@ it('lets only the jobs without foreign code change the release', () => {
   const rights = Object.fromEntries(Object.entries(jobs).map(([name, job]) => [name, permissionsOf(job)]))
   expect(rights).toEqual({
     'verify-checks': 'actions: read, checks: read',
+    audit: 'contents: read',
     draft: 'contents: write',
     build: 'contents: read',
     sign: 'contents: read',

@@ -94,6 +94,69 @@ is_answering() {
   return $result
 }
 
+wait_for_server() {
+  for _ in $(seq 40); do
+    if is_answering; then return 0; fi
+    sleep 0.5
+  done
+  return 1
+}
+
+# Keep the old symlink, unit and settings (including token permissions) private
+# until the replacement answers. A reinstall may replace the same version.
+save_installation() {
+  MANAGED=false
+  WAS_ACTIVE=false
+  WAS_ENABLED=false
+  if has_systemd; then
+    MANAGED=true
+    if systemctl --user is-active --quiet "$NAME"; then WAS_ACTIVE=true; fi
+    if systemctl --user is-enabled --quiet "$NAME"; then WAS_ENABLED=true; fi
+  elif [ -f "$UNIT" ]; then
+    fail "cannot update the managed service while user systemd is unavailable"
+  fi
+  if [ -L "$PROGRAM_DIR/current" ]; then cp -a "$PROGRAM_DIR/current" "$WORK/current"; fi
+  if [ -d "$CONFIG_DIR" ]; then cp -a "$CONFIG_DIR" "$WORK/config"; fi
+  if [ -f "$UNIT" ]; then cp -a "$UNIT" "$WORK/unit"; fi
+  trap 'restore_installation' EXIT
+}
+
+restore_installation() {
+  local result=$? failed=false
+  set +e
+  if "$MANAGED" && [ -f "$UNIT" ]; then
+    systemctl --user stop "$NAME" 2>/dev/null || failed=true
+    if ! "$WAS_ENABLED"; then systemctl --user disable --quiet "$NAME" 2>/dev/null || failed=true; fi
+  fi
+  # The staged directory disappears only once its move into place succeeds.
+  if [ ! -d "$WORK/files" ]; then rm -rf "${PROGRAM_DIR:?}/${INSTALLED:?}" || failed=true; fi
+  if [ -d "$WORK/replaced" ]; then mv "$WORK/replaced" "$PROGRAM_DIR/$INSTALLED" || failed=true; fi
+  rm -f "$PROGRAM_DIR/current" || failed=true
+  if [ -L "$WORK/current" ]; then cp -a "$WORK/current" "$PROGRAM_DIR/current" || failed=true; fi
+  rm -f "$CONFIG_DIR"/{port,projects,projects-in,token} || failed=true
+  if [ -d "$WORK/config" ]; then
+    cp -a "$WORK/config/." "$CONFIG_DIR/" || failed=true
+  else
+    rmdir "$CONFIG_DIR" 2>/dev/null
+  fi
+  if "$MANAGED"; then
+    if [ -f "$WORK/unit" ]; then cp -a "$WORK/unit" "$UNIT" || failed=true
+    else rm -f "$UNIT" || failed=true; fi
+    systemctl --user daemon-reload || failed=true
+    if "$WAS_ACTIVE"; then
+      systemctl --user reset-failed "$NAME" 2>/dev/null
+      if ! systemctl --user restart "$NAME" || ! wait_for_server; then failed=true; fi
+    fi
+  fi
+  if "$failed"; then
+    echo "error: automatic recovery failed. Check the user service and backups in $WORK" >&2
+  else
+    rm -rf "$WORK"
+    echo "Installation failed. Restored the previous state." >&2
+  fi
+  exit "$result"
+}
+
 put_in_place() {
   local archive=$1 version=$2 work new
   mkdir -p "$PROGRAM_DIR"
@@ -106,16 +169,16 @@ put_in_place() {
   [ -f "$work/files/dist/index.html" ] || fail "the archive has no web files"
   new=$("$work/files/$NAME" --version) || fail "the program does not start on this system"
   new=${new##* }
-  # The running program keeps its files until it is started again.
-  rm -rf "${PROGRAM_DIR:?}/$new.old"
-  [ ! -e "$PROGRAM_DIR/$new" ] || mv "$PROGRAM_DIR/$new" "$PROGRAM_DIR/$new.old"
+  [[ $new =~ ^[0-9]+[.][0-9]+[.][0-9]+([-+][a-zA-Z0-9.+-]+)?$ ]] || fail "invalid server version"
+  INSTALLED=$new
+  save_installation
+  if [ -e "$PROGRAM_DIR/$new" ]; then mv "$PROGRAM_DIR/$new" "$WORK/replaced"; fi
   mv "$work/files" "$PROGRAM_DIR/$new"
   ln -sfn "$new" "$PROGRAM_DIR/current"
-  INSTALLED=$new
 }
 
 start() {
-  if ! has_systemd; then
+  if ! "$MANAGED"; then
     echo "This system has no systemd for users, so nothing starts the server by itself. Start it with:"
     printf '  %q --port %s --token-file %q' "$PROGRAM" "$(port)" "$TOKEN"
     project_options for_shell
@@ -126,20 +189,16 @@ start() {
   systemctl --user daemon-reload
   systemctl --user enable --quiet "$NAME"
   systemctl --user restart "$NAME"
-  for _ in $(seq 40); do
-    if is_answering; then
-      # Without this, the service stops when the last session of the user ends.
-      loginctl enable-linger "$(id -un)" 2>/dev/null ||
-        echo "note: to keep it running after you sign out, run: sudo loginctl enable-linger $(id -un)"
-      echo "BeadSpec+ $INSTALLED is running. Open this link, and keep it to yourself:"
-      link
-      echo "Later: $PROGRAM_DIR/current/headless.sh link | status | update | uninstall"
-      return
-    fi
-    sleep 0.5
-  done
-  journalctl --user -u "$NAME" -n 15 --no-pager >&2 || true
-  fail "the server does not answer on port $(port)"
+  if ! wait_for_server; then
+    journalctl --user -u "$NAME" -n 15 --no-pager >&2 || true
+    fail "the server does not answer on port $(port)"
+  fi
+  # Without this, the service stops when the last session of the user ends.
+  loginctl enable-linger "$(id -un)" 2>/dev/null ||
+    echo "note: to keep it running after you sign out, run: sudo loginctl enable-linger $(id -un)"
+  echo "BeadSpec+ $INSTALLED is running. Open this link, and keep it to yourself:"
+  link
+  echo "Later: $PROGRAM_DIR/current/headless.sh link | status | update | uninstall"
 }
 
 install_command() {
@@ -177,6 +236,7 @@ install_command() {
     printf '%s\n' "${projects[@]}" > "$CONFIG_DIR/projects"
   fi
   start
+  trap - EXIT
   # Older programs are not needed any more.
   find "$PROGRAM_DIR" -mindepth 1 -maxdepth 1 ! -name current ! -name "$INSTALLED" -exec rm -rf {} +
 }

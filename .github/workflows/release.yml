@@ -67,11 +67,17 @@ jobs:
             exit 1
           fi
 
+  # Run on the release revision even for manual retries and dry runs.
+  audit:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security-audit.yml
+
   # Stops a wrong tag before anything is built, and makes one draft for all systems.
   # If the builds made it themselves, they could create several drafts at once.
   draft:
     name: Draft release
-    needs: verify-checks
+    needs: [verify-checks, audit]
     runs-on: ubuntu-latest
     permissions:
       contents: write

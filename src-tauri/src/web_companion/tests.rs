@@ -169,13 +169,27 @@ async fn enforces_auth_csrf_sse_and_clean_shutdown() {
     assert!(sse_text.starts_with("HTTP/1.1 200 OK"), "{sse_text}");
     assert!(sse_text.contains("text/event-stream"), "{sse_text}");
     assert!(sse_text.contains("event: ready"), "{sse_text}");
-    drop(sse_stream);
-
-    // Clean shutdown
+    // Keep the stream open while stopping. A new process may immediately
+    // reuse the port, so check the original task and connection directly.
+    let listener = companion
+        .inner
+        .lock()
+        .await
+        .as_ref()
+        .unwrap()
+        .task
+        .abort_handle();
     let stopped = companion.stop().await;
     assert!(!stopped.running);
     assert!(!companion.status().await.running);
-    assert!(TcpStream::connect(addr).await.is_err());
+    assert!(listener.is_finished());
+    tokio::time::timeout(
+        Duration::from_secs(2),
+        sse_stream.read_to_end(&mut Vec::new()),
+    )
+    .await
+    .expect("event stream remained open after shutdown")
+    .unwrap();
 }
 
 #[tokio::test]

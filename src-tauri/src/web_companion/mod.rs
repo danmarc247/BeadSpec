@@ -473,6 +473,8 @@ impl WebCompanion {
             {
                 // Also ends the connections, which belong to the task.
                 server.task.abort();
+                // Until then the port is still open.
+                let _ = (&mut server.task).await;
             }
         }
         let observed = self.observed_projects.read().await.clone();
