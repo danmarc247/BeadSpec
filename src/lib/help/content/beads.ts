@@ -1,4 +1,4 @@
-// Own words, checked against `bd` 1.4.1. Beads is under the MIT licence; nothing is copied from it.
+// Own words, checked against `bd` 1.4.2. Beads is under the MIT licence; nothing is copied from it.
 import { aboutTool, toolFacts } from '../../toolFacts'
 import type { ProductHelp } from '../types'
 
@@ -9,7 +9,7 @@ export const BEADS_HELP = {
   name: 'Beads',
   summary: toolFacts('beads').summary,
   module: null,
-  checked: { version: '1.4.1', date: '2026-12-23' },
+  checked: { version: '1.4.2', date: '2026-12-26' },
   licence: 'MIT',
   source: { label: 'Beads documentation', url: `${DOCS}/` },
   topics: [

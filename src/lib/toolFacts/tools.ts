@@ -4,8 +4,8 @@
 import type { ToolFacts } from './types'
 
 export const TOOLS_CHECKED = {
-  manager: 'Checked on 23 December 2026 with Beads 1.4.1, OpenSpec 2.4.2 and Gas City 1.5.3. The texts about Ruflo and the agent environments are based on their documentation; those tools were not tried.',
-  developer: 'Checked on 23 December 2026 with `bd` 1.4.1, `openspec` 2.4.2, `gc` 1.5.3 and `gitnexus` 1.6.12. The texts about Ruflo 3.88.1 and the agent environments are based on their source and documentation; those tools were not run.',
+  manager: 'Checked on 26 December 2026 with Beads 1.4.2, OpenSpec 2.4.2 and Gas City 1.5.3. The texts about Ruflo and the agent environments are based on their documentation; those tools were not tried.',
+  developer: 'Checked on 26 December 2026 with `bd` 1.4.2, `openspec` 2.4.2, `gc` 1.5.3 and `gitnexus` 1.6.12. The texts about Ruflo 3.88.1 and the agent environments are based on their source and documentation; those tools were not run.',
 } as const
 
 /** The makers' own pages. */

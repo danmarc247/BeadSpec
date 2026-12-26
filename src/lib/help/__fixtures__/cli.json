@@ -1,6 +1,6 @@
 {
   "bd": {
-    "version": "1.4.1",
+    "version": "1.4.2",
     "options": {
       "blocked": [
         "--actor",
@@ -979,7 +979,8 @@
         "--help",
         "--json",
         "--preset",
-        "--schema"
+        "--schema",
+        "--store"
       ],
       "lifecycle actions": [
         "--at",

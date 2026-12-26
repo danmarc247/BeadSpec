@@ -517,7 +517,7 @@ Copies one bead to GitHub. Without `--issues`, all beads are copied. **Changes d
 bd github sync --push-only --issues <bead>
 ```
 
-- Do not copy to this GitHub with bd 1.4.1. It recognizes its own issues only on `github.com`, so each copy creates the same issue again. Copying from GitHub works.
+- Do not copy to this GitHub with bd 1.4.2 or older. It recognizes its own issues only on `github.com`, so each copy creates the same issue again. Copying from GitHub works.
 - Copying from the tracker replaces the metadata of a linked bead, including its Gas City route, and removes labels that the tracker does not have.
 - Without a direction, `sync` copies both ways. If both sides changed, the newer version wins and the other edit is lost.
 
@@ -621,7 +621,7 @@ Copies one bead to GitHub. Without `--issues`, all beads are copied. **Changes d
 bd github sync --push-only --issues <bead>
 ```
 
-- Do not copy to this GitHub with bd 1.4.1. It recognizes its own issues only on `github.com`, so each copy creates the same issue again. Copying from GitHub works.
+- Do not copy to this GitHub with bd 1.4.2 or older. It recognizes its own issues only on `github.com`, so each copy creates the same issue again. Copying from GitHub works.
 - Copying from the tracker replaces the metadata of a linked bead, including its Gas City route, and removes labels that the tracker does not have.
 - Without a direction, `sync` copies both ways. If both sides changed, the newer version wins and the other edit is lost.
 

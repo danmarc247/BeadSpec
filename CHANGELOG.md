@@ -13,6 +13,8 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 
 ### Changed
 - Verified all frontend (`181`), docs-site, and Rust (`413`) dependencies are at highest compatible versions with zero security advisories, and refreshed `THIRD-PARTY-NOTICES` and licence manifests
+- The weekly security audit now fails when a dependency has a known vulnerability, and also runs when dependencies change. All 181 frontend and 413 Rust packages were checked: none is known
+- Checked against Beads 1.4.2, OpenSpec 2.4.2, Gas City 1.5.3 and GitNexus 1.6.12
 
 ### Fixed
 - **Web View Companion security hardening (`src-tauri/src/web_companion/http.rs`):** reject cross-origin `Origin` headers across all `/api/*` endpoints (including `GET /api/projects`, `GET /api/health`, and `GET /api/events`), reject malformed `Origin` values containing paths, queries, fragments, or userinfo, reject percent-encoded traversal/NUL sequences (`%2e`, `%00`) up front in static file serving, and serve `.webp` assets with `image/webp`

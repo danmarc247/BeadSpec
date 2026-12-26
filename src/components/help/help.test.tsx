@@ -84,7 +84,7 @@ describe('reading', () => {
   it('names the version, the date and the official page', async () => {
     const app = await renderApp({ hash: { view: 'ready' }, handlers: { 'plugin:opener|open_url': () => null } })
     await press(F1)
-    expect(sheet()!.textContent).toContain('Checked with Beads 1.4.1')
+    expect(sheet()!.textContent).toContain('Checked with Beads 1.4.2')
     await click(sheet()!.querySelector('[data-source] button')!)
     expect(app.calls.find(call => call.command === 'plugin:opener|open_url')).toBeTruthy()
   })

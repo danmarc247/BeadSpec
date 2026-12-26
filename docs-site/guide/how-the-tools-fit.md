@@ -197,4 +197,4 @@ When several agents should take issues without a person starting each one. An is
 
 **Agents can cost money while they are not watched.** Gas City can start work by a schedule (an order). An agent that waits for an answer makes no progress. Look at **Needs you** in the Gas City view, and use `gc suspend` to pause a city.
 
-Checked on 23 December 2026 with `bd` 1.4.1, `openspec` 2.4.2, `gc` 1.5.3 and `gitnexus` 1.6.12. The texts about Ruflo 3.88.1 and the agent environments are based on their source and documentation; those tools were not run.
+Checked on 26 December 2026 with `bd` 1.4.2, `openspec` 2.4.2, `gc` 1.5.3 and `gitnexus` 1.6.12. The texts about Ruflo 3.88.1 and the agent environments are based on their source and documentation; those tools were not run.

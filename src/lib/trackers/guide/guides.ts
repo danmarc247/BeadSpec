@@ -56,7 +56,7 @@ const githubCopy = (api: string | null, project: string) => ({
     ...syncCommands('github', 'GitHub'),
   ],
   cautions: [
-    ...(api ? ['Do not copy to this GitHub with bd 1.4.1. It recognizes its own issues only on `github.com`, so each copy creates the same issue again. Copying from GitHub works.'] : []),
+    ...(api ? ['Do not copy to this GitHub with bd 1.4.2 or older. It recognizes its own issues only on `github.com`, so each copy creates the same issue again. Copying from GitHub works.'] : []),
     ...COPY_CAUTIONS,
   ],
 })
