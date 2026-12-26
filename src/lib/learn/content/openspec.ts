@@ -9,21 +9,21 @@ export const openspec: Introduction = {
   tool: 'openspec',
   title: 'OpenSpec: the written plan',
   about: {
-    manager: 'Read a plan, check what it promises, comment on it, and see what is left before it can be closed.',
-    developer: 'Read a change, review its requirements, follow it into Beads, and see what archiving does.',
+    manager: 'Review a plan, leave a comment and check what’s left to finish.',
+    developer: 'Review requirements, find linked Beads issues and preview what archiving changes.',
   },
   steps: [
     {
       id: 'change',
       title: { manager: 'A plan comes before the work', developer: 'A change is a folder with a plan' },
       text: {
-        manager: 'OpenSpec calls a written plan a **change**. This one is meant to end double bookings of berths. The card counts two things: **spec** is the task list of the plan, **beads** are its issues.',
-        developer: 'This card is the folder `openspec/changes/add-berth-reservations/`. It counts two things: **spec** are the ticked lines in `tasks.md`, **beads** are the closed issues in Beads.',
+        manager: 'OpenSpec calls a plan a **change**. This one aims to prevent double bookings. The **spec** count shows completed tasks in the plan. The **beads** count shows closed issues.',
+        developer: 'This card represents `openspec/changes/add-berth-reservations/`. The **spec** count tracks checked tasks in `tasks.md`. The **beads** count tracks closed issues.',
       },
       task: 'Select **proposal** on this card.',
       done: {
-        manager: 'The proposal says why: about twice a week in summer, two boats get the same berth. Below that it lists what will change. Anything that is not listed there is not part of this plan.',
-        developer: 'This is the file `proposal.md`, as it is in the project. It says why, and what will change. You review it like any other file, for example in a pull request.',
+        manager: 'In summer, about twice a week, two boats get the same berth. The proposal describes that problem and lists the changes the team plans to make.',
+        developer: 'The project’s `proposal.md` explains the problem and the proposed fix. You can review it in a pull request like any other file.',
       },
       place: { state: { view: 'changes' }, mark: { tour: 'openspec-change', item: BERTHS } },
       goal: { type: 'document', change: BERTHS, file: 'proposal.md' },

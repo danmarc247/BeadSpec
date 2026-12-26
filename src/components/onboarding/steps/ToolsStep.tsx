@@ -72,13 +72,13 @@ export function ToolsStep() {
       )}
       lead={lead}
       context={role === 'manager'
-        ? 'This check verifies whether the required helper program is ready on this computer. Optional parts can be added later.'
-        : 'This check inspects which CLIs are installed where the project lives. Missing optional tools only disable their views.'}
+        ? 'You can add optional tools later in Settings.'
+        : 'The list shows which tools are installed and which ones this project uses.'}
     >
       {error && !open
         ? (
           <Notice title="Could not look for the tools" details={errorMessage(error, 'Unknown error')} actions={<Button size="sm" onClick={() => void refetch()}>Try again</Button>}>
-            You can go on. Settings shows the tools later.
+            Continue setup and check again later in Settings.
           </Notice>
         )
         : !report
@@ -118,19 +118,19 @@ function managerText(known: boolean, missing: boolean, here: boolean) {
   if (missing) {
     return {
       title: 'Beads is not installed',
-      lead: 'BeadSpec+ needs a small program called Beads to read your team’s work. You can add it here, or continue and ask a developer to do it.',
+      lead: 'BeadSpec+ needs Beads to read your team’s work list. Install it here or continue and ask a developer to install it later.',
     }
   }
   return {
     title: !known ? 'What BeadSpec+ needs' : here ? 'This computer has what you need' : 'The tools you need are installed',
-    lead: 'BeadSpec+ reads the work and the plans that your team already keeps in the project. You do not have to set up anything else.',
+    lead: 'BeadSpec+ reads your team’s work list and plans from the project folder.',
   }
 }
 
 function developerText(project: boolean, here: boolean) {
   return {
     title: project ? 'Tools for this project' : 'Tools on this computer',
-    lead: `Only Beads is needed. The others each add a part of the app, and you can add them later.${here ? '' : ' They have to be installed where the project is.'}`,
+    lead: `You need Beads to track issues. All other tools are optional.${here ? '' : ' Install tools on the machine that hosts the project.'}`,
   }
 }
 

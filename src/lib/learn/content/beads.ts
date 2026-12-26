@@ -10,19 +10,19 @@ export const beads: Introduction = {
   tool: 'beads',
   title: 'Beads: the list of work',
   about: {
-    manager: 'Read an issue, see what holds it up, and find out what can start next.',
-    developer: 'Read an issue, see what blocks it, claim it, close it, and see which issues can start then.',
+    manager: 'Find out what’s blocking an issue and which work can start next.',
+    developer: 'Check dependencies, claim an issue and see what closing it unblocks.',
   },
   steps: [
     {
       id: 'issue',
       title: 'An issue is one piece of work',
       text: {
-        manager: 'Beads is the list of work. It calls an issue a **bead**. Read the line under the title. This issue is **in progress**. Its priority is **P0**, the highest of P0 to P4. It is assigned to Maya.',
-        developer: 'An issue, or **bead**, is one record in the Beads database. The line under the title holds its status, its priority from P0 (highest) to P4, who has it, and its type. It is part of `harbor-9k2`, an **epic**: a larger issue that holds others together.',
+        manager: 'Beads calls each issue a **bead**. Look just below the title. Maya has this issue **in progress**. Its priority is **P0**, the highest on a scale from P0 to P4.',
+        developer: 'Beads calls each issue a **bead**. Below the title you’ll find its status, priority, assignee and type. P0 is the highest priority and P4 the lowest. This issue belongs to `harbor-9k2`, an **epic** that groups related issues.',
       },
       task: 'In the list on the left, open **Tide table import drops the last row of each file**.',
-      done: 'This issue is P0 as well. The line under its title has no name, because it has not been taken yet.',
+      done: 'This issue is also P0. The blank assignee means nobody has taken it yet.',
       place: { state: { view: 'all' }, issue: { id: OVERLAPS }, mark: { tour: 'issue-row', item: 'harbor-4fd' } },
       goal: { type: 'open', issue: 'harbor-4fd' },
       commands: [{ command: 'bd show harbor-9k2.2', does: 'Prints the issue.', changes: null }],

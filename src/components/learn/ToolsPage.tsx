@@ -22,16 +22,16 @@ const SECTIONS = [
 ] as const
 
 const SOFTWARE_FACTORY: Wording = {
-  manager: `A **software factory** is a repeatable way of building software where written plans, an ordered work list, AI workers, and human decisions connect step by step instead of living in separate chat threads.
+  manager: `A **software factory** is a routine a team follows to plan, build and check a change. Take Harbor, the sample project. Two boats can book the same berth. How will the team know the fix works?
 
-**Why teams need one.** Ad-hoc chats work for one quick change, but they break down when several tasks run in parallel: decisions get buried, requirements drift, and nobody can tell what is ready or what is stuck. Keeping plans, work items, and checkpoints together makes delivery predictable.
+The team writes down what should happen when a second booking arrives, then creates work items for the fix and the test. A person or a coding agent can take each item.
 
-**How BeadSpec+ supports it.** BeadSpec+ gives you one place to read plans, follow **Progress**, answer blockers in **Needs you**, supervise **Agent teams**, and track **Costs** — while every underlying file stays owned by your project.`,
-  developer: `A **software factory** is a repeatable engineering pipeline where written specs, a durable dependency graph, coding agents, and verification checks operate on plain repository files instead of disposable chat transcripts.
+Open **Progress** to see how much is done. Look in **Needs you** for questions that need a decision. If agents are involved, **Agent teams** shows their work and **Costs** shows spending.`,
+  developer: `A **software factory** is a repeatable way to take a change from a written requirement to a tested result. In Harbor, two boats can book the same berth. The requirement is that only one booking succeeds, even when both requests arrive at once.
 
-**Why you need one.** Once coding agents generate changes across several tasks in parallel, pure chat workflows lose context across restarts, forget what blocks what, and hide stalled work or runaway token burn. A factory model keeps specifications, issue state, agent handoffs, and checks inspectable and resumable.
+Write the requirement in [OpenSpec](https://openspec.dev). Track the fix and its test as separate issues in [Beads](https://github.com/gastownhall/beads). Link the issues to the plan so a reviewer can check the result against the requirement.
 
-**How BeadSpec+ supports it.** BeadSpec+ acts as the desktop and web control window over independent open tools — [OpenSpec](https://openspec.dev) for plans and requirements, [Beads](https://github.com/gastownhall/beads) for durable issues and dependencies, [Gas City](https://gascity.com) for multi-agent orchestration, and [GitNexus](https://www.npmjs.com/package/gitnexus) for code impact — adding **Needs you**, **Progress**, **Costs**, and review loops without locking in your data.`,
+If several agents share the work, [Gas City](https://gascity.com) can assign their issues. [GitNexus](https://www.npmjs.com/package/gitnexus) can help you find callers of the booking function before you change it.`,
 }
 
 /** What each tool does, how they work together on one piece of work, and where that breaks. */
@@ -44,8 +44,8 @@ export function ToolsPage({ audience }: { audience: HelpAudience }) {
         <Text className="mt-2 max-w-3xl">{read(INTRO)}</Text>
         <p className="mt-2 max-w-3xl text-xs leading-5 text-(--color-fg-subtle)">
           {audience === 'manager'
-            ? 'New to BeadSpec+? Start with Work items first, then read Plans. Expand any row below for examples and limits, or open Introductions to try a guided walkthrough in the sample project.'
-            : 'New to BeadSpec+? Start with Beads, which is the only required tool. Expand any row below for usage and limits, or open Introductions for guided walkthroughs in the sample project.'}
+            ? 'Start with Work items, then Plans. Expand a row for examples or open Introductions to practice in Harbor.'
+            : 'Start with Beads for issue tracking. Expand a row for examples and limits, or open Introductions to practice in Harbor.'}
         </p>
         <nav aria-label="On this page" className="mt-4 flex flex-wrap gap-2">
           {SECTIONS.map(({ id, title }) => <Button key={id} size="sm" onClick={() => jumpTo(id)}>{title}</Button>)}

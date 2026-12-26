@@ -11,20 +11,20 @@ interface Stage { icon: IconName; title: string; tool: string; text: string }
 /** One piece of work from left to right, twice three stages. The long version is in lib/toolFacts. */
 const STAGES: Record<WorkspaceRole, readonly Stage[]> = {
   manager: [
-    { icon: 'FileText', title: 'Plan', tool: 'Plans', text: 'Your team writes down why something changes and what the result must do.' },
-    { icon: 'ListTodo', title: 'Split up', tool: 'Work items', text: 'Each task of the plan becomes a work item. What waits for what is added by hand.' },
-    { icon: 'UserRound', title: 'Take', tool: 'Agent teams, or anyone', text: 'A person or an AI worker takes an item that nothing holds up.' },
-    { icon: 'Hammer', title: 'Do', tool: 'Your team', text: 'The work is done and checked against the plan.' },
-    { icon: 'CircleCheck', title: 'Close', tool: 'Work items', text: 'The item is closed, and work that waited for it can start.' },
-    { icon: 'Eye', title: 'Follow', tool: 'BeadSpec+', text: 'You see how far it is, and step in where a decision is needed.' },
+    { icon: 'FileText', title: 'Plan', tool: 'Plans', text: 'Describe the problem and how you’ll know it’s fixed.' },
+    { icon: 'ListTodo', title: 'Split up', tool: 'Work items', text: 'Turn tasks into work items. Link any that must happen in order.' },
+    { icon: 'UserRound', title: 'Take', tool: 'Agent teams, or anyone', text: 'A person or an agent picks up a work item that’s ready.' },
+    { icon: 'Hammer', title: 'Do', tool: 'Your team', text: 'Check the result against the plan.' },
+    { icon: 'CircleCheck', title: 'Close', tool: 'Work items', text: 'Close the item so the next task can start.' },
+    { icon: 'Eye', title: 'Follow', tool: 'BeadSpec+', text: 'Check Progress and answer questions in Needs you.' },
   ],
   developer: [
-    { icon: 'FileText', title: 'Plan', tool: 'OpenSpec', text: 'You write a change: why, what the result must do, and a task list.' },
-    { icon: 'ListTodo', title: 'Import', tool: 'Beads', text: 'Each task becomes an issue. You or an agent add what blocks what.' },
-    { icon: 'Bot', title: 'Take', tool: 'Coding agent, Gas City', text: 'An agent takes an issue that nothing blocks. You start it, or Gas City does.' },
-    { icon: 'CodeXml', title: 'Write', tool: 'GitNexus', text: 'The agent can ask what its change may affect, and then writes the code.' },
-    { icon: 'CircleCheck', title: 'Close', tool: 'Beads', text: 'The agent closes the issue, which can unblock the next one.' },
-    { icon: 'Eye', title: 'Follow', tool: 'BeadSpec+', text: 'You see all of it, and step in where a decision is needed.' },
+    { icon: 'FileText', title: 'Plan', tool: 'OpenSpec', text: 'Describe the change, list its requirements and break it into tasks.' },
+    { icon: 'ListTodo', title: 'Import', tool: 'Beads', text: 'Import tasks as issues. Add dependencies by hand or ask an agent.' },
+    { icon: 'Bot', title: 'Take', tool: 'Coding agent, Gas City', text: 'Start an agent yourself or let Gas City assign the work.' },
+    { icon: 'CodeXml', title: 'Write', tool: 'GitNexus', text: 'Use GitNexus to check which callers a code change could affect.' },
+    { icon: 'CircleCheck', title: 'Close', tool: 'Beads', text: 'Closing the issue can unblock the next one.' },
+    { icon: 'Eye', title: 'Follow', tool: 'BeadSpec+', text: 'Review progress and answer questions in Needs you.' },
   ],
 }
 
@@ -35,18 +35,18 @@ export function TogetherStep() {
     <StepPage
       title={manager ? 'How the work moves' : 'How the tools fit together'}
       lead={manager
-        ? 'BeadSpec+ shows one piece of work from the plan to the result. You need only the work list; the rest is optional.'
-        : 'Each tool does one part and keeps its own data. Beads alone is enough to track work; add the others when you want them.'}
+        ? 'Start with the work list. Add plans or agent teams when you need them.'
+        : 'Beads tracks issues. Add OpenSpec for plans, Gas City for agent teams or GitNexus to explore code.'}
       context={manager
-        ? 'Start with the work list alone and turn on plans or agent teams later when your team uses them.'
-        : 'Beads is the only required tool. OpenSpec, Gas City, and GitNexus are independent add-ons enabled per project.'}
+        ? 'Here’s how your team might handle a change from start to finish.'
+        : 'This example uses all four tools. You can choose which ones to use for each project.'}
     >
       <div className="mb-4 rounded-xl border border-(--color-border) bg-(--color-surface) px-4 py-3 text-sm">
-        <p className="font-medium text-(--color-fg)">Why a software factory?</p>
+        <p className="font-medium text-(--color-fg)">What happens when work changes hands?</p>
         <p className="mt-1 text-pretty text-(--color-fg-muted)">
           {manager
-            ? 'When people and AI helpers work in parallel, scattered chat threads lose context and hide what waits for a decision. A software factory turns ideas into written plans, ordered work items, and clear checkpoints so delivery stays steady and inspectable.'
-            : 'When coding agents work across multiple tasks, ad-hoc chat prompts lose state between sessions and hide what is blocked. A software factory keeps plans, task dependencies, agent handoffs, and checks in plain project files so delivery stays repeatable and inspectable.'}
+            ? 'Suppose two customers book the same berth. The plan describes how bookings should work. The work list shows who’s fixing the problem and who will check the result.'
+            : 'Suppose two customers book the same berth. One agent can fix the booking check while another writes a test. Link both issues to the plan so the next person can verify the fix.'}
         </p>
       </div>
       <Flow>

@@ -9,6 +9,9 @@ describe('help search', () => {
   it.each([
     ['blocked', 'beads.blocked'],
     ['what is a rig?', 'gas-city.rigs'],
+    ['Send to Gas City', 'gas-city.sling'],
+    ['Send reply', 'gas-city.mail'],
+    ['--write-project', 'beadspec.web-companion'],
     ['How do I archive a change', 'openspec.archive'],
     ['commercial', 'gitnexus.licence'],
     ['EACCES', 'beadspec.install-denied'],

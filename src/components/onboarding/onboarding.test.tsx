@@ -68,7 +68,7 @@ describe('the way through the setup', () => {
     await start()
     await next()
     expect(heading()).toBe('How will you use BeadSpec+?')
-    expect(find('[role=alert]', /Choose one to go on/)).toBeTruthy()
+    expect(find('[role=alert]', /Choose a role to continue/)).toBeTruthy()
   })
 
   it('takes a manager from the choice to Progress, without a word about code', async () => {

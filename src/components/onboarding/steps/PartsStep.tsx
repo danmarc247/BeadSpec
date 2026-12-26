@@ -29,23 +29,23 @@ export function PartsStep() {
   return (
     <StepPage
       title={manager ? 'What do you want to see?' : 'What do you want to use?'}
-      lead="Each part has its own page. Switching one off only hides it: no data is lost, and you can switch it on again in Settings."
+      lead="Choose which pages appear in the sidebar. Hiding a page keeps its data intact."
       context={manager
-        ? 'Turn off sections your team does not use yet to keep the navigation focused.'
-        : 'Choose which optional views appear in the sidebar and connect external trackers or coding agents if needed.'}
+        ? 'You can bring a page back in Settings.'
+        : 'You can change these choices or connect more tools later in Settings.'}
     >
       <div className="flex flex-col gap-6">
         <ul className="divide-y divide-(--color-border) rounded-xl bg-(--color-surface) px-5 py-1">
           <Part icon="FileText" topic="openspec.what" name={manager ? 'Plans' : 'OpenSpec'} checked={openspec} onChange={setOpenSpec}
-            text={manager ? 'What was agreed on, and how far each plan is.' : 'Written plans and requirements, next to the work.'} />
+            text={manager ? 'Review what the team agreed to and track progress.' : 'Read plans and requirements alongside their issues.'} />
           <Part icon="Building2" topic="gas-city.what" name={manager ? 'Agent teams' : 'Gas City'} checked={enableGasCity} onChange={setEnableGasCity}
-            text={manager ? 'What AI workers are doing, and which of them need an answer.' : 'Teams of coding agents: who works on what, and who is stuck.'} />
+            text={manager ? 'See what agents are working on and who needs an answer.' : 'See which agents are working and which need help.'} />
           {!manager && (
             <>
               <Part icon="GitBranch" name="Git and code" checked={enableGitCodeViews} onChange={setEnableGitCodeViews}
                 text="Commits, pull requests and the code behind each issue." />
               <Part icon="NotebookText" topic="beadspec.memory" name="Memory (Ruflo)" checked={ruflo} onChange={setRuflo}
-                text="Optional agent notes via ruvnet/ruflo (formerly Claude Flow). Independent of Gas City." />
+                text="Read agent notes stored by Ruflo, with or without Gas City." />
               <Part icon="SlidersHorizontal" name="Advanced mode" checked={settings.advancedMode}
                 onChange={advancedMode => updateSettings({ advancedMode })}
                 text="Show diagnostics, activity log, code flows, past sessions, and low-level settings. Hidden views still open from the command palette." />
@@ -66,7 +66,7 @@ export function PartsStep() {
                 <Row icon="Bot" name="Coding agents" topic="beadspec.coding-agents" text="Let Claude Code, Codex and others use your issues.">
                   <Button aria-label="Set up coding agents" onClick={() => openSettingsPage('agents')}>Set up</Button>
                 </Row>
-                <Row icon="AppWindow" name="Agent environments" topic="beadspec.agent-environments" text="Optional. What works with Herdr, OpenChamber and others.">
+                <Row icon="AppWindow" name="Agent environments" topic="beadspec.agent-environments" text="Check compatibility with Herdr, OpenChamber and other tools.">
                   <Button aria-label="Look at the agent environments" onClick={() => openSettingsPage('environments')}>Look</Button>
                 </Row>
               </>

@@ -11,11 +11,11 @@ import { useSetup } from '../setupContext'
 const ROLES: ReadonlyArray<{ role: WorkspaceRole; title: string; text: string; who: string; picture: ReactNode }> = [
   {
     role: 'manager', title: 'I plan and follow progress', who: 'For project managers',
-    text: 'See how far plans are, what is stuck and which decisions wait for you.', picture: <PlansPicture />,
+    text: 'Track progress, spot delays and see which decisions need your input.', picture: <PlansPicture />,
   },
   {
     role: 'developer', title: 'I write code', who: 'For developers',
-    text: 'Pick up ready work, read the plan behind it and see the code it touches.', picture: <WorkPicture />,
+    text: 'Find an issue you can start, read the plan and inspect the related code.', picture: <WorkPicture />,
   },
 ]
 
@@ -35,10 +35,10 @@ export function RoleStep() {
   return (
     <StepPage
       title="How will you use BeadSpec+?"
-      lead="This sets your first page and the wording of the app. You can change it in Settings at any time."
-      context="Your choice adjusts default views and labels for your role. All views remain available and can be switched later."
+      lead="Choose the view that fits your work. This sets your start page and the terms you see in the app."
+      context="You can switch roles in Settings."
       note={missing
-        ? <span role="alert" className="text-sm text-(--color-fg)">Choose one to go on. You can change it later.</span>
+        ? <span role="alert" className="text-sm text-(--color-fg)">Choose a role to continue.</span>
         : 'No account needed. Your projects stay where they are.'}
       primary={{ label: 'Continue', onClick: () => { if (role) next(); else setMissing(true) } }}
     >

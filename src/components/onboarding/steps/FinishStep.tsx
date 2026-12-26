@@ -14,8 +14,8 @@ import { useSetup } from '../setupContext'
 
 /** The first page for each role, and what it is good for. */
 const FIRST: Record<'manager' | 'developer', { view: TopLevelView; label: string; lead: string }> = {
-  manager: { view: 'progress', label: 'Open Progress', lead: 'Progress shows how far each plan is. “Needs you” lists what waits for your answer.' },
-  developer: { view: 'ready', label: 'Show ready work', lead: 'Ready lists the work that nothing is blocking. Pick one, read the plan behind it and start.' },
+  manager: { view: 'progress', label: 'Open Progress', lead: 'Open Progress to review each plan. Check “Needs you” for questions waiting for an answer.' },
+  developer: { view: 'ready', label: 'Show ready work', lead: 'Open Ready to find an unblocked issue. Select it to see the details.' },
 }
 
 export function FinishStep() {
@@ -40,8 +40,8 @@ export function FinishStep() {
   return (
     <StepPage
       title="Setup finished"
-      lead={!project ? 'Add a project when you have one. Until then, the views are empty.' : first?.lead ?? 'Your project is open. Everything you chose here can be changed in Settings.'}
-      context="Review your choices below, or use Change on any row to adjust a step before opening BeadSpec+."
+      lead={!project ? 'Add a project to see its work, or explore the app first.' : first?.lead ?? 'Your project is open. Everything you chose here can be changed in Settings.'}
+      context="Select Change to revisit a step."
       primary={primary}
       secondary={!project && <Button size="lg" onClick={finish}>Look around first</Button>}
     >
@@ -71,7 +71,7 @@ export function FinishStep() {
           <p className="mt-1 text-(--color-fg-subtle)">Open shortcuts &amp; in-app help</p>
         </div>
       </div>
-      <p className="mt-3 px-1 text-xs text-(--color-fg-subtle)">You can open this setup again in Settings, in the help and in the command palette.</p>
+      <p className="mt-3 px-1 text-xs text-(--color-fg-subtle)">Reopen setup from Settings, Help or the command palette.</p>
     </StepPage>
   )
 }

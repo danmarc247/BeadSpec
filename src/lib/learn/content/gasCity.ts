@@ -6,20 +6,20 @@ export const gasCity: Introduction = {
   tool: 'gas-city',
   title: 'Gas City: several agents at once',
   about: {
-    manager: 'See which agents work on what, who waits for you, what it costs, and who can stop it.',
-    developer: 'See what city, rig, agent, session, convoy, order and mail mean, what a city costs, and how to stop it.',
+    manager: 'Check assignments, find agents waiting for a decision and review costs.',
+    developer: 'Follow an issue through an agent session, check costs and learn how to stop a city.',
   },
-  sample: 'The city port-city is made up. No agent is running, and nothing costs money.',
+  sample: 'This exercise simulates port-city. No agents run or incur charges.',
   steps: [
     {
       id: 'city',
       title: 'A city is one team of agents',
       text: {
-        manager: 'Gas City starts coding agents, gives them issues, and starts them again when they fail. This team is called **port-city**. It works on two projects, harbor and tidepool; Gas City calls a project a **rig**. For a single agent that a developer starts, you do not need Gas City.',
-        developer: 'Gas City starts coding agents, gives them issues, and starts them again when they fail. A **city** is a folder with the setup for one team. A **rig** is a project that the team works on; this city has two. For one agent that you start yourself, you do not need it.',
+        manager: 'Gas City assigns issues to coding agents and restarts them if they fail. A **city** is one team of agents. This team, **port-city**, works on two projects, harbor and tidepool. Gas City calls each project a **rig**.',
+        developer: 'Gas City starts coding agents, assigns issues and restarts agents if they fail. A **city** is the folder that configures a team. Each project it manages is a **rig**. The sample city, **port-city**, manages two rigs, harbor and tidepool.',
       },
       task: 'Select the tab **Agents**.',
-      done: 'An **agent** is a setup: a name, a job, and the tool it uses. Each time it runs, that is a **session**. Here, coder-1 has a session, and coder-3 is set up but not running.',
+      done: 'An **agent** has a name, a job and a coding tool. Each run is a **session**. Here, coder-1 has an active session. The team has configured coder-3 but hasn’t started it.',
       place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-tab', item: 'agents' } },
       goal: { type: 'view', state: { view: 'gascity', gasCityTab: 'agents' } },
       commands: [

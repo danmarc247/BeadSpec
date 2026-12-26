@@ -22,14 +22,14 @@ export const TOOLS = [
     id: 'beads',
     name: 'Beads',
     needed: true,
-    summary: 'Tracks issues, also called beads. Each is one piece of work: what to do, who has it, what blocks it.',
+    summary: 'Tracks issues, also called beads. Each issue records the work, its owner and what blocks it.',
     stores: {
-      manager: 'A database in the project folder. It is the reference for the state of the work.',
-      developer: 'A Dolt database (Dolt keeps versions of data, as Git does of files), normally in the project’s `.beads` folder. It is the reference for the state of the work. Git ignores the database; `bd dolt push` sends it to others, once a Dolt remote is set up.',
+      manager: 'Beads keeps the work list in a database in the project folder.',
+      developer: 'Beads stores issues in a Dolt database, usually in `.beads`. Git ignores the database. If you have a Dolt remote, use `bd dolt push` to share changes.',
     },
     changes: {
       manager: 'On the computer: one program. In the project: a folder with the work list. Setting it up can add an entry to the history of the project.',
-      developer: 'On the computer: the program `bd`. In the project: the folder `.beads` and entries in `.gitignore`. `bd init` can make a commit, and it starts a Git repository if there is none.',
+      developer: 'Installing Beads adds the `bd` command. Running `bd init` creates `.beads` and updates `.gitignore`. It can also create a Git repository and make a commit.',
     },
     site: TOOL_SITES.beads,
     details: {
@@ -57,16 +57,16 @@ export const TOOLS = [
     name: 'OpenSpec',
     needed: false,
     summary: {
-      manager: 'Holds written plans: why something changes, what the result must do, and a list of tasks.',
-      developer: 'Holds written plans, called changes: why something changes, what the result must do, and a task list.',
+      manager: 'Records why a change is needed, what it should do and how to get there.',
+      developer: 'Keeps each proposal, its requirements and a task list together in Markdown.',
     },
     stores: {
-      manager: 'Text files in the project folder. They are the reference for what should be built.',
-      developer: 'Markdown files in the project’s `openspec` folder, which you commit. Plans are in `openspec/changes/`. The specs in `openspec/specs/` say what the software must do today. They are the reference for what should be built.',
+      manager: 'The project’s text files describe what the software should do.',
+      developer: 'Commit the `openspec` folder with your code. Proposed changes live in `openspec/changes/`. Current requirements live in `openspec/specs/`.',
     },
     changes: {
       manager: 'On the computer: one program. Outside BeadSpec+, it sends anonymous usage numbers to its makers unless that is switched off. In the project: a folder for the plans. It can also add instructions for the coding agents that you choose.',
-      developer: 'On the computer: the program `openspec`. It sends anonymous usage numbers unless `OPENSPEC_TELEMETRY=0` is set. BeadSpec+ switches them off for every run that it starts. In the project: the folder `openspec`. `openspec init` also adds instruction files for the agents that you choose, which can be in your home folder.',
+      developer: 'BeadSpec+ sets `OPENSPEC_TELEMETRY=0` when it runs `openspec`. Other invocations may send anonymous usage data. Running `openspec init` creates the `openspec` folder and can add agent instructions to your project or home folder.',
     },
     site: TOOL_SITES.openspec,
     details: {
@@ -98,7 +98,7 @@ export const TOOLS = [
     needed: false,
     summary: {
       manager: 'Write the software. An AI model reads and changes the files of the project and runs programs.',
-      developer: 'Write the code. An AI model reads and edits your files and runs commands.',
+      developer: 'Read and edit project files and run commands with the permissions you grant.',
     },
     stores: {
       manager: 'What they write is in the project folder. Their settings and past conversations are on the computer where they run.',
@@ -129,12 +129,12 @@ export const TOOLS = [
     name: 'Gas City',
     needed: false,
     summary: {
-      manager: 'Starts several AI workers, gives them issues, and starts them again when they fail.',
-      developer: 'Starts several coding agents, gives them beads, and starts them again when they fail.',
+      manager: 'Assigns issues to coding agents and can restart an agent that stops unexpectedly.',
+      developer: 'Assigns Beads issues to coding agents and can restart failed sessions.',
     },
     stores: {
-      manager: 'Its own settings, in a folder called a city. Its messages are kept in Beads. The issues stay in the list of each project.',
-      developer: 'Its configuration, in a folder of its own called a city. Messages, sessions and groups of issues (convoys) are entries in Beads. Each project in the city, called a rig, keeps its own list of issues.',
+      manager: 'A city is a folder that holds the team’s settings. Each project keeps its own issues. Beads also stores team messages.',
+      developer: 'A city folder holds the configuration. Each project, called a rig, has its own issues. Beads also records messages, sessions and groups of issues called convoys.',
     },
     changes: {
       manager: 'On the computer: some programs, a folder for the city, and a background service that starts with the computer. In the project: a work list if there is none, and changed project files.',
@@ -169,8 +169,8 @@ export const TOOLS = [
     name: 'GitNexus',
     developerOnly: true,
     needed: false,
-    summary: 'Reads the code and maps what calls what, so that you can see what a change may affect.',
-    stores: 'An index, the map of your code, in the project’s `.gitnexus` folder. It also holds copies of your source text, and Git ignores it. It describes one commit and is out of date after new ones, until you update it.',
+    summary: 'Maps function calls so you can check what a code change might affect.',
+    stores: 'The `.gitnexus` folder contains an index of one commit, including copies of source code. Git ignores it. Update the index after new commits.',
     changes: 'On the computer: the program `gitnexus`, about 1.9 GB. In the project: the folder `.gitnexus`, which Git ignores. Your own files are not changed.',
     site: TOOL_SITES.gitnexus,
     details: {
@@ -185,10 +185,10 @@ export const TOOLS = [
     id: 'ruflo',
     name: 'Ruflo',
     needed: false,
-    summary: 'Keeps notes that agents save for later sessions (ruvnet/ruflo, formerly Claude Flow).',
+    summary: 'Saves notes that agents can look up in later sessions.',
     stores: {
       manager: 'A database of its own on the computer where the agent works.',
-      developer: 'A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec+’s Memory view shows the notes of the open project.',
+      developer: 'Ruflo stores notes in `.swarm/memory.db` by default. The Memory view shows notes for the open project.',
     },
     changes: {
       manager: 'On the computer: one program. In the project: a small database, once an agent has saved a note.',
@@ -222,10 +222,10 @@ export const TOOLS = [
     id: 'cass',
     name: 'CASS',
     needed: false,
-    summary: 'A search in the past sessions of all coding agents on a computer.',
+    summary: 'Searches previous coding sessions on this computer.',
     stores: {
       manager: 'An index of the sessions, on the same computer. The sessions themselves stay with the agents.',
-      developer: 'An index of the sessions, in its own folder on the same computer. The sessions themselves stay with the agents.',
+      developer: 'CASS keeps a local search index. The original sessions stay with each agent.',
     },
     changes: 'It reads the sessions of all supported agents, from every project, and builds an index that can become large. Sessions can contain private texts and secrets. It does not change projects or sessions.',
     site: { label: 'cass-tool.com', url: 'https://cass-tool.com/' },

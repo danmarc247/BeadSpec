@@ -6,16 +6,16 @@ export const trackers: Introduction = {
   tool: 'trackers',
   title: 'Jira and other trackers: issues from outside',
   about: {
-    manager: 'See which issue in Jira belongs to which issue here, where the two disagree, and what is missing.',
-    developer: 'See which Jira issue belongs to which bead, where the two disagree, and how issues are copied.',
+    manager: 'Compare Jira issues with your team’s work list and spot missing or conflicting details.',
+    developer: 'Match Jira issues to beads, compare their fields and see how to copy an issue.',
   },
   tracker: 'jira',
-  sample: 'The Jira project is made up too. Nothing is sent over the internet.',
+  sample: 'This exercise uses sample data and never contacts Jira.',
   steps: [
     {
       id: 'read',
       title: 'One piece of work, two lists',
-      text: 'A **tracker** is where other people in your company write issues, here Jira. Beads can hold a copy, and the copy names its original. This page shows both next to each other: Jira on the left, this project on the right. Linear, GitHub and GitLab work the same way. **Settings > Task source** has a guide to connect each one.',
+      text: 'A **tracker** such as Jira is where a team records issues. Beads can store a copy with a link to the original. Compare Jira on the left with this project on the right. You can also connect Linear, GitHub or GitLab in **Settings > Task source**.',
       task: 'Select **Read from Jira**.',
       done: 'The left side now shows the issues as they are in Jira. BeadSpec+ contacts Jira only when this button is selected, and changes nothing on either side.',
       place: { state: { view: 'tracker' }, mark: { tour: 'tracker-read-button' } },

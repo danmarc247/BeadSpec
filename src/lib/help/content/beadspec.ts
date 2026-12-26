@@ -1,9 +1,9 @@
 import { guideLink } from '../../guideLink'
-import { aboutTool, GAPS, toolFacts } from '../../toolFacts'
+import { GAPS, toolFacts } from '../../toolFacts'
 import { wordingFor, type HelpAudience, type ProductHelp } from '../types'
 
 const together = (audience: HelpAudience) => [
-  'Each tool keeps its own data and has few links to the others.',
+  'Beads stores issues and OpenSpec stores plans. When one changes, check whether you need to update the other.',
   ...GAPS.filter(({ id }) => ['one-way', 'plan-edit', 'merge'].includes(id))
     .map(({ title, text }) => `**${wordingFor(title, audience)}.** ${wordingFor(text, audience)}`),
 ].join('\n\n')
@@ -21,7 +21,18 @@ export const BEADSPEC_HELP = {
       id: 'beadspec.what',
       kind: 'explain',
       title: 'What does BeadSpec+ do?',
-      text: aboutTool('beadspec'),
+      text: {
+        manager: `Use BeadSpec+ to see what your team plans to do, who is working on it and where a decision is holding things up.
+
+Open **Progress** to check a plan. Select an issue to see who owns it and what it blocks. **Needs you** collects questions and decisions. **Ready** lists work that can start now.
+
+Your team can use Beads on its own. OpenSpec adds written plans, and Gas City lets you follow work assigned to coding agents.`,
+        developer: `BeadSpec+ lets you read and edit Beads issues alongside their plans, dependencies and commit history.
+
+Start in **Ready** to pick an unblocked issue. Open it to see the work it blocks. If the project uses OpenSpec, follow the link to the original task. **Needs you** collects questions and decisions from the project.
+
+Beads stores the issues. OpenSpec keeps plans in the repository. BeadSpec+ keeps settings, drafts and review notes on your computer. Gas City and GitNexus are optional.`,
+      },
       keywords: ['start', 'overview', 'introduction', 'about'],
       related: ['beadspec.software-factory', 'beads.what', 'openspec.what', 'gas-city.what', 'gitnexus.what', 'beadspec.modules'],
     },
@@ -30,16 +41,16 @@ export const BEADSPEC_HELP = {
       kind: 'explain',
       title: 'What is a software factory, and why use one?',
       text: {
-        manager: `A **software factory** is a repeatable way of building software where written plans, a shared list of work items, AI workers, and human checks work in order instead of in scattered chat threads.
+        manager: `A **software factory** is a routine a team follows to take a request from a written plan through implementation and review.
 
-**Why teams need one.** Once several people or AI workers change the same product at once, ad-hoc prompts lose context between sessions, repeat mistakes, and hide what waits for a decision. Putting plans, dependencies, and status in shared project files keeps work steady, inspectable, and resumable.
+Suppose a customer asks for a receipt by email. The team writes down what the receipt should include, creates issues for the work and agrees on how to check the result. A person or a coding agent can then pick up each issue.
 
-**How BeadSpec+ supports it.** BeadSpec+ puts the whole line in one window: agreed plans in **Plans**, ordered work in **All** and **Ready**, human checkpoints in **Needs you**, delivery speed in **Progress**, AI worker teams in **Agent teams**, and token spend in **Costs**.`,
-        developer: `A **software factory** is a repeatable engineering pipeline where written specs, a durable task graph, autonomous coding agents, and verification checks work together in plain repository files instead of ephemeral chat threads.
+Open **Progress** to see how much is done. Check **Needs you** for unanswered questions. A closed issue still needs whatever review your team agreed on.`,
+        developer: `A **software factory** is a repeatable process for planning, implementing and checking a change.
 
-**Why you need one.** Once coding agents produce more changes than one person can hold in memory, ad-hoc chats drop context across sessions, drift from requirements, and obscure what blocks what. Keeping specs, issues, agent handoffs, and checks versioned in the repository makes multi-agent delivery inspectable and resumable.
+For example, write the requirements for an email receipt in OpenSpec. Import its tasks into Beads and record which tasks depend on others. Pick an issue in **Ready** or send it to a Gas City agent. Review the code and run the tests before accepting the change.
 
-**How BeadSpec+ supports it.** BeadSpec+ is the control plane over open, independent tools: **OpenSpec** for plans and requirements, **Beads** for the dependency graph, **Gas City** for agent teams, and **GitNexus** for code impact — plus **Needs you**, **Progress**, and **Costs** so you steer the factory without juggling terminals.`,
+The plan and issues give the next person or agent the context to continue. Your team chooses which steps to automate.`,
       },
       keywords: ['software factory', 'factory', 'pipeline', 'why', 'agents', 'workflow', 'spec-driven', 'autonomous'],
       related: ['beadspec.what', 'beadspec.together', 'openspec.what', 'beads.what', 'gas-city.what', 'gitnexus.what'],
@@ -58,12 +69,12 @@ export const BEADSPEC_HELP = {
       kind: 'explain',
       title: 'The issue list',
       text: {
-        manager: `**All** lists the work of the project. Choose an issue to read it on the right. Use the filters above the list to see less, for example only what is blocked.
+        manager: `Open **All** and choose an issue to read its details. If the sidebar groups your views under **Work**, open that first.
 
-At first the list shows open work and work in progress. To see closed issues too, change the status filter.`,
-        developer: `**All** lists the issues of the project. One click opens a preview tab, and Enter keeps it. You can search, filter, group and split the work area.
+The list initially shows open issues and work in progress. To find a closed issue, include **Closed** in the status filter and clear any other filters.`,
+        developer: `Open **All** to search, filter or group issues. If the sidebar shows **Work**, look for **All** there. Select an issue to preview it and press Enter to keep its tab open.
 
-At first the list shows the statuses open and in progress. If an issue seems to be missing, look at the filters.`,
+The initial status filter includes open and in-progress issues. Check the filters if a search misses an issue.`,
       },
       keywords: ['all', 'list', 'filter', 'search', 'missing issue', 'closed issues', 'tabs', 'preview', 'group'],
       related: ['beadspec.find-ready', 'beads.blocked', 'beadspec.focus'],
@@ -75,12 +86,12 @@ At first the list shows the statuses open and in progress. If an issue seems to 
       kind: 'explain',
       title: 'The dots: what changed since you last looked',
       text: {
-        manager: `A dot at an item or a plan means that others changed it since you last opened it. The words next to the dot say what: the status it had, new comments, or changed text. Your own changes in BeadSpec+ have no dot.
+        manager: `A dot marks an issue or plan that changed since you last opened it. The text beside the dot explains the change. Edits you make in BeadSpec+ get no dot.
 
-Open the item, and the dot goes away. **Mark all as seen** removes all dots, and can be undone. **Progress** has a line with everything that was finished, started and added since your last visit.`,
-        developer: `A dot at an issue or a change means that its status, its comments or its text changed since you last opened it. Priority, labels and assignee are not marked. Changes made in this app are not marked, those by \`bd\` and by agents are.
+Open the item to clear its dot. **Mark all as seen** clears every dot, and you can undo it. **Progress** summarizes work added, started or finished since your last visit.`,
+        developer: `A dot marks a status change, new comment or text edit since you last opened an issue or plan. Edits from \`bd\` and agents count. Your own edits in BeadSpec+ and changes to priority, labels or assignee do not.
 
-Worktrees of a repository share the marks. They are kept in the data folder of BeadSpec+ and not in the project. **Mark all as seen** removes all of them, and can be undone.`,
+BeadSpec+ stores these marks locally and shares them across worktrees. Open an item to clear its dot, or choose **Mark all as seen**. You can undo that action.`,
       },
       keywords: ['dot', 'new', 'unread', 'unseen', 'changed', 'mark all as seen', 'last visit', 'away'],
       related: ['beadspec.progress', 'beadspec.needs-you'],
@@ -113,7 +124,7 @@ Closing, reopening and putting off can be undone like every other change. A sent
       id: 'beadspec.focus',
       kind: 'explain',
       title: 'Focus: your own issues',
-      text: 'Focus shows the issues that are assigned to you. “You” is **Your name** in Settings > Your view, and it has to be spelled as in the issues. If the list is empty although you have work, check that name.',
+      text: `**Focus** lists issues assigned to you. If an issue is missing, compare its assignee with **Settings > Your view > Your name**. The spelling must match.`,
       keywords: ['mine', 'my work', 'assigned to me', 'actor', 'identity', 'empty', 'your name is not set'],
       related: ['beadspec.issues', 'beads.claim'],
       shortcuts: ['settings'],
@@ -144,14 +155,16 @@ By plan, a move replaces the label \`openspec:…\` of the issue.`,
       kind: 'explain',
       title: 'Progress: how far is the work?',
       text: {
-        manager: `Progress counts finished work for each plan. It counts pieces, not hours, so 50% does not mean that half of the time is over. Choose a period from 1 hour to 30 days to see what was finished in it.
+        manager: `**Progress** counts completed items in each plan. A plan at 50% has half its items done. The remaining items may take more or less time.
 
-**Waiting for its turn** means that earlier work is not finished yet. This is normal. **Stuck** means that a person has to decide or solve something. Look at “stuck” first.
+Check **Stuck** first. Those items need a decision or a fix. **Waiting for its turn** means an earlier task still needs to finish.
 
-“How this is counted” on the page has all the rules.`,
-        developer: `Progress counts issues and ticked tasks for each change, not effort. If \`tasks.md\` and Beads disagree, the lower figure counts, and percentages are rounded down. The period goes from 1 hour to 30 days, and the estimate is in active hours: hours in which something was finished.
+Choose a period from one hour to 30 days to see recent work. Open **How this is counted** for the calculation.`,
+        developer: `**Progress** compares closed Beads issues with checked tasks in \`tasks.md\`. When the two disagree, it uses the lower figure and rounds percentages down.
 
-“Waiting for its turn” is an ordinary dependency. “Stuck” needs a person. “How this is counted” on the page has all the rules.`,
+Choose a period from one hour to 30 days. Estimates count active hours, meaning hours in which at least one item finished.
+
+**Waiting for its turn** means an unfinished dependency. **Stuck** needs attention. Open **How this is counted** for details.`,
       },
       keywords: ['percent', 'percentage', 'dashboard', 'report', 'forecast', 'estimate', 'pace', 'active hour', 'complete', 'stuck', 'waiting for its turn'],
       related: ['openspec.change', 'beads.blocked', 'beads.decision'],
@@ -241,8 +254,10 @@ Sessions can contain private texts and secrets. BeadSpec+ does not store them, d
       kind: 'explain',
       title: 'Cost analysis: spend and token efficiency',
       text: {
-        manager: 'Cost analysis combines recorded AI spend across plans and work items so you can spot expensive stalled plans, quick wins that cost very little, and open work with spend already invested.',
-        developer: 'Cost analysis combines Gas City run costs (`gc costs`) and optional local coding-agent token logs (`~/.claude`, `~/.codex`, OpenCode — off by default, never reading prompt text). Use the question lenses to find pricey abandoned or stalled OpenSpec changes, token-efficient closed quick wins, open or blocked items with high burn, and prompt cache reuse.',
+        manager: `Open **Costs** to see how much agents have spent on each plan or issue. Look for work that has stopped progressing but still incurs charges. Compare the estimates with your provider’s bill.`,
+        developer: `**Costs** combines Gas City estimates from \`gc costs\` with optional usage data from Claude, Codex and OpenCode. Local logs in \`~/.claude\`, \`~/.codex\` and OpenCode are off by default. The usage reader skips prompt text.
+
+Compare cost per completed issue, spending on blocked work and prompt cache reuse. Check your provider’s bill for actual charges.`,
       },
       keywords: ['cost', 'tokens', 'spend', 'budget', 'efficiency', 'cache', 'quick wins', 'abandoned', 'local logs', 'claude', 'codex', 'opencode'],
       related: ['beadspec.modules', 'gas-city.what', 'beadspec.privacy'],
@@ -253,10 +268,14 @@ Sessions can contain private texts and secrets. BeadSpec+ does not store them, d
       kind: 'explain',
       title: 'Web View companion & headless --server mode',
       text: {
-        manager: 'Lets you observe one or more projects in a browser on this computer, or privately over Tailscale Serve or SSH. Reader links show work without changing it. An editor link can also let you answer questions and update issue text for projects selected by the host.',
-        developer: 'Start the strictly loopback (`127.0.0.1`) HTTP/SSE companion server from **Settings > Environments & Web View**, or run headless with `beadspec --server --port 7788 --project /path/to/repo`. Reader links cannot write. The headless server can grant a separate editor token for specific projects. Editors can create, edit and triage individual issues, comment, and answer questions in Needs you. Agent approvals require the city root itself.',
+        manager: `Open the private link from the person running BeadSpec+ to view projects in your browser. A reader link is read-only. Keep the link private because it contains your access key.
+
+With an editor link you can create issues, change their status, priority, assignee or labels, edit text, comment and answer questions in **Needs you**. The host chooses which projects you can edit.`,
+        developer: `Start **Web View** in **Settings > Environments & Web View** or run \`beadspec --server --port 7788 --project /path/to/repo\`. Use \`--projects-in\` to discover projects in a directory. The server listens on \`127.0.0.1\`. For remote access, use SSH port forwarding or Tailscale Serve.
+
+Reader links are read-only. Pair \`--write-project\` with \`--write-token-file\` for a separate editor link. Editors can create and update individual issues, comment and answer questions in **Needs you**. Agent approvals require access to the city root. Keep both links private.`,
       },
-      keywords: ['web', 'companion', 'server', 'cli', 'headless', 'tailscale', 'ssh', 'tunnel', 'multi-project', 'loopback', 'browser'],
+      keywords: ['web', 'companion', 'server', 'cli', 'headless', '--write-project', '--write-token-file', '--projects-in', 'editor link', 'reader link', 'tailscale', 'ssh', 'tunnel', 'multi-project', 'loopback', 'browser'],
       related: ['beadspec.projects', 'beadspec.privacy'],
       source: { label: 'Web View & CLI Server', url: guideLink('features/web-companion') },
     },
@@ -336,12 +355,14 @@ For an issue, Orca creates a worktree without an agent. Paradev cannot be opened
       kind: 'task',
       title: 'Show or hide parts and tabs',
       text: {
-        manager: `Open Settings > Your view. **For project managers** hides everything about code. The switches below it turn single parts and tabs on or off. You can also right-click a tab and choose **Hide this tab**.
+        manager: `In **Settings > Your view**, choose **For project managers** to hide code views. Use the switches to show only the parts you need. You can also right-click a tab and choose **Hide this tab**.
 
-Switching something off only hides it. No data is lost, and you can switch it on again there at any time. The command palette still opens a hidden view or a hidden tab of Health. If you hide **Needs you**, the bell at the top shows how many items wait.`,
-        developer: `Open Settings > Your view. **For developers** shows everything, **For project managers** hides the views about Git and code. The switches turn single modules and tabs on or off, also the tabs in an issue and in Health. You can also hide a tab where it is: right-click it, or press Shift+F10 on it.
+Hiding a tab leaves your data intact. Restore it in **Your view** or use the command palette to open a hidden view. If you hide **Needs you**, the bell still shows how many items need attention.`,
+        developer: `Choose a preset in **Settings > Your view**, then adjust individual tools and tabs. **For project managers** hides Git and code views. Help follows your last preset.
 
-Switching a module off only hides it, with its tabs. The command palette still opens a view or a tab of Health that you hid alone. Hidden tabs of an issue are switched on again in Settings > Your view. If you hide **Needs you**, the bell at the top shows how many items wait. Its tool stays installed and its files stay as they are. This help follows the role you chose last: a project manager reads plain wording, also after you switch single modules.`,
+Right-click a tab or press Shift+F10 to hide it. The command palette can reopen individual views and Health tabs. Restore hidden issue tabs or entire modules in **Your view**. Installed tools and files stay in place.
+
+If you hide **Needs you**, the bell still shows the waiting count.`,
       },
       keywords: ['settings', 'pm mode', 'developer mode', 'preset', 'switch off', 'hide', 'missing view', 'module', 'tab', 'tabs', 'navigation'],
       related: ['beadspec.tools', 'beadspec.what'],
@@ -365,14 +386,10 @@ To decide later, choose **Put off until**. To ask something back, open the issue
       kind: 'task',
       title: 'Find out what can start next',
       text: {
-        manager: `1. Open **Ready**. It lists the issues that wait for nothing.
-2. Look at the priority first: P0 is the most urgent.
-3. Choose an issue without an owner, or talk to its owner.
+        manager: `Open **Ready** to see which issues can start. P0 is the highest priority. Check the assignee before picking an issue so two people do not start the same work.
 
-If the list is empty, everything is taken or blocked. Then **Progress** shows what is stuck.`,
-        developer: `1. Open **Ready**. It lists the issues without an open blocker.
-2. Pick by priority, P0 first.
-3. Open the issue and set its status to “in progress”, or claim it with \`bd\`.`,
+If the list is empty, check the filters and look in **Progress** for blocked work.`,
+        developer: `Open **Ready** to find issues with no open blockers. Start with P0, check the assignee and claim an available issue with \`bd\`. You can also set its status to **In progress** in the issue panel.`,
       },
       keywords: ['next', 'ready', 'start', 'pick work', 'plan the week'],
       related: ['beads.ready', 'beads.claim'],
@@ -400,14 +417,9 @@ If the list is empty, everything is taken or blocked. Then **Progress** shows wh
       id: 'beadspec.setup',
       kind: 'task',
       title: 'Go through the setup again',
-      text: {
-        manager: `The setup asks a few things, one page each: how you work, how the work moves, which project you follow, whether anything is missing, and what you want to see.
+      text: `Setup helps you choose a view, open a project, check installed tools and select optional features. You can skip a step and resume later.
 
-You can skip it at any time. It continues where you stopped. You can also open it in Settings > Your view, and in the command palette as **Set up BeadSpec+**.`,
-        developer: `The setup goes through your view, how the tools fit together, project, tools and optional parts, one page each. Nothing is installed or changed before you have seen the command.
-
-You can skip it at any time. It continues where you stopped. You can also open it in Settings > Your view, and in the command palette as **Set up BeadSpec+**.`,
-      },
+Open **Settings > Your view** or search for **Set up BeadSpec+** in the command palette to pick up where you left off. Review each installation command before you run it.`,
       keywords: ['onboarding', 'first start', 'wizard', 'welcome', 'role', 'begin'],
       related: ['beadspec.projects', 'beadspec.modules', 'beadspec.tools'],
       opens: 'setup',
@@ -474,25 +486,16 @@ For BeadSpec+ itself the page shows what is new. **Download** gets the new versi
       kind: 'explain',
       title: 'Privacy: what BeadSpec+ sends',
       text: {
-        manager: `BeadSpec+ sends no usage statistics and no crash reports. In its default state it opens no connection to the internet.
+        manager: `BeadSpec+ sends no usage statistics or crash reports. You can work on a local project offline.
 
-These parts use a connection after you choose them:
+Checking for updates, installing tools, connecting an issue tracker or opening a remote project uses the network. Gas City also connects to services you choose, such as chat channels and pack registries. Coding agents use their own connections.
 
-- checking for new versions, downloading a BeadSpec+ update and installing a tool
-- an issue tracker that you connect
-- Gas City packs, remote cities and chat connections
-- projects on another computer
+Remote images open in your browser only when you click them.`,
+        developer: `BeadSpec+ sends no usage statistics or crash reports. For commands it launches, it sets variables such as \`DO_NOT_TRACK=1\` to disable supported telemetry. Your terminal settings stay unchanged.
 
-Remote pictures are not loaded. A click opens them in your browser.
+Network activity depends on the features you use. These include updates, tool installation, trackers, SSH, pull requests via \`gh\`, Gas City registries, remote cities and chat services. Coding agents and third-party tools control their own connections.
 
-Coding agents have connections of their own.`,
-        developer: `BeadSpec+ sends no usage statistics and no crash reports. In its default state it opens no connection to the internet.
-
-These parts use a connection after you choose them: version checks, downloading a BeadSpec+ update, tool installs, an issue tracker, Gas City pack registries, remote cities and Slack/Discord/GitHub services, pull requests in **Code changes** (through \`gh\`), and SSH projects.
-
-Beads, Dolt, OpenSpec, Gas City and other tools send usage statistics by default. BeadSpec+ switches this off for each command it starts, with variables such as \`DO_NOT_TRACK=1\`. Your own settings stay unchanged, so commands in your own terminal still send them.
-
-Remote pictures are not loaded. A click opens them in your browser.`,
+Remote images open in your browser only when you click them.`,
       },
       keywords: ['telemetry', 'tracking', 'analytics', 'statistics', 'metrics', 'data', 'internet', 'network', 'offline', 'connection', 'crash report', 'do_not_track'],
       related: ['beadspec.new-versions', 'beadspec.tracker', 'beadspec.coding-agents'],
@@ -519,14 +522,14 @@ Remote pictures are not loaded. A click opens them in your browser.`,
       kind: 'error',
       title: 'The project does not open',
       text: {
-        manager: 'Open Health: it shows the reason. Try to choose the project again at the top left. If that does not help, show the message to a developer. Your data is not lost.',
-        developer: `Open Health and read the connection reason. Then check in this order:
+        manager: `Open **Health** and check the connection message. Select the project again in the top left. If it still fails, share the message with the person who manages the project.`,
+        developer: `Check the connection message in **Health**.
 
-1. Is \`bd\` 1.3 or newer installed where the project is?
-2. Does \`bd list\` work in the project folder? If not, the message there says more.
-3. Was \`bd\` updated lately? Then the database may need a migration.
+1. Confirm that \`bd\` 1.3 or later is installed where the project lives.
+2. Run \`bd list\` in the project folder and read any error.
+3. If you recently updated \`bd\`, check whether the database needs a migration.
 
-Choose the project again when it is fixed.`,
+After fixing the problem, select the project again.`,
       },
       keywords: ['connection failed', 'cannot connect', 'project not connected', 'dolt'],
       related: ['beadspec.bd-missing', 'beads.old-database', 'beadspec.health'],

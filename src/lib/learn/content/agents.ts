@@ -9,17 +9,17 @@ export const agents: Introduction = {
   tool: 'agents',
   title: 'Coding agents: give them work and check it',
   about: {
-    manager: 'See what an agent needs from you, what “done” means, and how to report that something is still wrong.',
-    developer: 'Write an issue an agent can work with, connect the agent to BeadSpec+, and check the work that it reports as done.',
+    manager: 'Decide what to give an agent, check its work and report anything it missed.',
+    developer: 'Write a clear issue, connect a coding agent and verify its work.',
   },
-  sample: 'No agent is running, and nothing costs money.',
+  sample: 'This exercise runs no agents and incurs no charges.',
   steps: [
     {
       id: 'task',
       title: 'An agent works from the text of the issue',
-      text: 'A **coding agent**, such as Claude Code or Codex, is a program in which an AI model writes software. You give it an issue. This one has a title and no description, so the agent has to guess what you want.',
+      text: 'A **coding agent** like Claude Code or Codex uses AI to write software. This issue has only a title. How would the agent know which behavior to change or how to check the result?',
       task: 'In the list, open **Reject overlapping reservations at write time**.',
-      done: 'This issue says what is wrong, how to repair it, and how to see that it works. An agent needs this information, as a new colleague would. Add it before you hand over an issue.',
+      done: 'This issue describes the problem, suggests a fix and explains how to test it. Include those details when you assign work to an agent.',
       place: { state: { view: 'all' }, issue: { id: SEARCH }, mark: { tour: 'issue-row', item: OVERLAPS } },
       goal: { type: 'open', issue: OVERLAPS },
       topic: 'beadspec.coding-agents',

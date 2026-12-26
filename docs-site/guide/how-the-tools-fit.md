@@ -2,7 +2,7 @@
 
 # What each tool does and how they work together
 
-BeadSpec+ shows the data of separate tools in one window and runs their commands for you. Each tool keeps its own data and works without BeadSpec+. You don’t need all of them: Beads, the list of work, is enough to start. Add OpenSpec for written plans, and Gas City to have several coding agents running at once.
+Start with Beads for issues. Add OpenSpec for requirements or Gas City to coordinate agents. BeadSpec+ runs their commands for you. You can also use each tool directly from your terminal.
 
 The same page is in BeadSpec+ under **Learn**, where project managers get their own wording.
 
@@ -10,13 +10,13 @@ The same page is in BeadSpec+ under **Learn**, where project managers get their 
 
 | Tool | What it does | What it stores, and where |
 |---|---|---|
-| Beads | Tracks issues, also called beads. Each is one piece of work: what to do, who has it, what blocks it. | A Dolt database (Dolt keeps versions of data, as Git does of files), normally in the project’s `.beads` folder. It is the reference for the state of the work. Git ignores the database; `bd dolt push` sends it to others, once a Dolt remote is set up. |
-| OpenSpec | Holds written plans, called changes: why something changes, what the result must do, and a task list. | Markdown files in the project’s `openspec` folder, which you commit. Plans are in `openspec/changes/`. The specs in `openspec/specs/` say what the software must do today. They are the reference for what should be built. |
-| Coding agents (Claude Code, Codex and others) | Write the code. An AI model reads and edits your files and runs commands. | Code in your repository, plus their own settings and session history, usually in your home folder, such as `~/.claude` or `~/.codex`. |
-| Gas City | Starts several coding agents, gives them beads, and starts them again when they fail. | Its configuration, in a folder of its own called a city. Messages, sessions and groups of issues (convoys) are entries in Beads. Each project in the city, called a rig, keeps its own list of issues. |
-| GitNexus | Reads the code and maps what calls what, so that you can see what a change may affect. | An index, the map of your code, in the project’s `.gitnexus` folder. It also holds copies of your source text, and Git ignores it. It describes one commit and is out of date after new ones, until you update it. |
-| Ruflo | Keeps notes that agents save for later sessions (ruvnet/ruflo, formerly Claude Flow). | A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec+’s Memory view shows the notes of the open project. |
-| CASS | A search in the past sessions of all coding agents on a computer. | An index of the sessions, in its own folder on the same computer. The sessions themselves stay with the agents. |
+| Beads | Tracks issues, also called beads. Each issue records the work, its owner and what blocks it. | Beads stores issues in a Dolt database, usually in `.beads`. Git ignores the database. If you have a Dolt remote, use `bd dolt push` to share changes. |
+| OpenSpec | Keeps each proposal, its requirements and a task list together in Markdown. | Commit the `openspec` folder with your code. Proposed changes live in `openspec/changes/`. Current requirements live in `openspec/specs/`. |
+| Coding agents (Claude Code, Codex and others) | Read and edit project files and run commands with the permissions you grant. | Code in your repository, plus their own settings and session history, usually in your home folder, such as `~/.claude` or `~/.codex`. |
+| Gas City | Assigns Beads issues to coding agents and can restart failed sessions. | A city folder holds the configuration. Each project, called a rig, has its own issues. Beads also records messages, sessions and groups of issues called convoys. |
+| GitNexus | Maps function calls so you can check what a code change might affect. | The `.gitnexus` folder contains an index of one commit, including copies of source code. Git ignores it. Update the index after new commits. |
+| Ruflo | Saves notes that agents can look up in later sessions. | Ruflo stores notes in `.swarm/memory.db` by default. The Memory view shows notes for the open project. |
+| CASS | Searches previous coding sessions on this computer. | CASS keeps a local search index. The original sessions stay with each agent. |
 | Linear, Jira, GitHub and GitLab | The team tracks its issues there, outside Beads. | Their own servers. `bd` can copy issues in both directions. Each copy in Beads names its original in the field `external_ref`. |
 | T3 Code, Paseo, Herdr, Rex, Paradev, OpenChamber and Orca | A place to run and watch coding agents. | Their own sessions. Issues and plans stay in the project. |
 | BeadSpec+ | This app. It shows the data of all these tools in one window, and lets you edit issues. | Mainly its settings, unsaved text, and the marks and comments you make when you review a change. They stay on your computer. The work itself stays in the other tools. |
@@ -28,7 +28,7 @@ You look for an issue that nothing blocks (`bd ready`), claim it, comment on it 
 
 - **Example:** `harbor-9k2.4`, the calendar, waits for `harbor-9k2.2` and `harbor-9k2.3`. When both are closed, `bd ready` lists it. Its status does not have to be changed for that.
 - **What it does not do:** It does not detect a commit or a merge: the issue has to be closed by a person or an agent. “Closed” means that the work was reported as finished. It may not have been reviewed.
-- **What it changes:** On the computer: the program `bd`. In the project: the folder `.beads` and entries in `.gitignore`. `bd init` can make a commit, and it starts a Git repository if there is none.
+- **What it changes:** Installing Beads adds the `bd` command. Running `bd init` creates `.beads` and updates `.gitignore`. It can also create a Git repository and make a commit.
 - **Do you need it?** Yes, for everything about issues. Beads alone is enough to track work.
 - **If it is missing:** Install it in Settings > Tools & Updates. Then run `bd init` in the project folder. That makes a Git commit; `bd init --stealth --skip-agents` does not.
 - **Website:** [Beads on GitHub](https://github.com/gastownhall/beads)
@@ -39,7 +39,7 @@ You write a change before the code and review it like code. After the work you a
 
 - **Example:** The change `add-berth-reservations` has the requirement “Reject overlapping reservations”. Its scenario says: berth 4 is reserved from 11:00 to 13:00, so a request for 10:00 to 12:00 fails with status 409.
 - **What it does not do:** It does not record who agreed, and `openspec validate` checks the form of the files, not your code. It has no link to Beads; BeadSpec+ connects the tasks to the issues.
-- **What it changes:** On the computer: the program `openspec`. It sends anonymous usage numbers unless `OPENSPEC_TELEMETRY=0` is set. BeadSpec+ switches them off for every run that it starts. In the project: the folder `openspec`. `openspec init` also adds instruction files for the agents that you choose, which can be in your home folder.
+- **What it changes:** BeadSpec+ sets `OPENSPEC_TELEMETRY=0` when it runs `openspec`. Other invocations may send anonymous usage data. Running `openspec init` creates the `openspec` folder and can add agent instructions to your project or home folder.
 - **Do you need it?** No. It helps when people or agents have to agree on behaviour first. A typo does not need a change.
 - **If it is missing:** The OpenSpec view shows the steps: install it, then run `openspec init` in the project folder. It asks for which agents it should add instruction files.
 - **Website:** [OpenSpec on GitHub](https://github.com/Fission-AI/OpenSpec)

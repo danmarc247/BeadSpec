@@ -11,13 +11,13 @@ export function IntroductionsPage({ audience }: { audience: HelpAudience }) {
     <div className="@container mx-auto w-full max-w-5xl px-5 py-6">
       <h2 className="text-xl font-semibold text-balance">Introductions to the tools</h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-(--color-fg-muted)">
-        Each introduction opens BeadSpec+ with Harbor, a made-up project, and has one task per step.
-        Your own projects are not changed, and none of the tools has to be installed. You can stop at any time and continue later.
+        Practice in Harbor, a sample project. You can pause and resume at any step.
+        The exercises leave your projects untouched and require no extra tools.
       </p>
       <p className="mt-2 max-w-3xl text-xs leading-5 text-(--color-fg-subtle)">
         {audience === 'manager'
-          ? 'Start with the first introduction if you are new. Each step highlights the control to use and marks itself done when you finish the task.'
-          : 'Start with Beads if you are new, then try OpenSpec or GitNexus. Each step highlights the control to use and marks itself done when you finish the task.'}
+          ? 'Start with Beads to see how the team tracks work. Each step highlights where to click and records your progress.'
+          : 'Start with Beads, then try OpenSpec for plans or GitNexus for code. Each step highlights where to click and records your progress.'}
       </p>
       <ul className="mt-6 divide-y divide-(--color-border) border-y border-(--color-border)">
         {introductionsFor(audience).map(intro => <Row key={intro.id} intro={intro} audience={audience} />)}

@@ -8,14 +8,14 @@ export const gitnexus: Introduction = {
   id: 'gitnexus',
   tool: 'gitnexus',
   title: 'GitNexus: the map of the code',
-  about: 'Follow a path through the code, look up what depends on a function, and see when the map can be wrong.',
+  about: 'Trace a call chain, find callers of a function and learn when to update the index.',
   developerOnly: true,
-  sample: 'The code of Harbor is made up. GitNexus is not running, and does not have to be installed.',
+  sample: 'This exercise uses sample code. You can try it without installing GitNexus.',
   steps: [
     {
       id: 'flow',
       title: 'A flow is one path through the code',
-      text: 'GitNexus reads your code and stores which function calls which. This store is the **index**. From it come the **flows**: chains of calls, from a first function to a last one. This list is for Harbor.',
+      text: 'GitNexus records which functions call each other in an **index**. A **flow** follows those calls from one function to the next. These flows come from Harbor.',
       task: 'Open **CreateReservation → FormatRange**.',
       done: 'The flow has seven functions, in the order in which they call each other, each with file and line. If the code is new to you, these are the files to read first.',
       place: { state: { view: 'processes' }, mark: { tour: 'gitnexus-flow', item: FLOW } },

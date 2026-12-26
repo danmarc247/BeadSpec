@@ -2,8 +2,8 @@
 import type { Picture, Setup, StoryStep } from './togetherTypes'
 
 export const INTRO = {
-  manager: 'BeadSpec+ shows the data of separate tools in one window. Each tool keeps its own data and has few links to the others. You don’t need all of them: Beads, the list of work, is enough to start. Add OpenSpec for written plans, and Gas City to have several coding agents running at once.',
-  developer: 'BeadSpec+ shows the data of separate tools in one window and runs their commands for you. Each tool keeps its own data and works without BeadSpec+. You don’t need all of them: Beads, the list of work, is enough to start. Add OpenSpec for written plans, and Gas City to have several coding agents running at once.',
+  manager: 'Start with Beads to track work. Add OpenSpec when you need a written plan, or Gas City when several agents share the work. Each tool keeps its own data.',
+  developer: 'Start with Beads for issues. Add OpenSpec for requirements or Gas City to coordinate agents. BeadSpec+ runs their commands for you. You can also use each tool directly from your terminal.',
 } as const
 
 export const SETUPS: readonly Setup[] = [

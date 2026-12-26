@@ -1,7 +1,7 @@
 // Own words, checked against `gc` 1.5.3. Gas City is under the MIT licence; nothing is copied from it.
 import { GLOSSARY } from '../gasCityGlossary'
 import { guideLink } from '../../guideLink'
-import { aboutTool, toolFacts } from '../../toolFacts'
+import { toolFacts } from '../../toolFacts'
 import type { HelpTerm, ProductHelp } from '../types'
 
 const DOCS = 'https://docs.gascity.com'
@@ -22,7 +22,18 @@ export const GAS_CITY_HELP = {
       id: 'gas-city.what',
       kind: 'explain',
       title: 'What is Gas City?',
-      text: aboutTool('gas-city'),
+      text: {
+        manager: `Gas City assigns issues to coding agents and tracks their work. A **city** is a team of agents and the projects they work on. Each project keeps its own issue list.
+
+Start in **Overview** to see who is working. If an issue stalls, check **Mail** for questions and **Agents** for the last activity.
+
+Agents can keep working after you close BeadSpec+. Agree on spending limits and who will review the results before sending work.`,
+        developer: `Gas City runs coding agents against Beads issues. A **city** is a folder with the team’s configuration. Each project you add is a **rig** with its own Beads database.
+
+Choose **Send to Gas City** on an issue. Follow the run in **Agents**, check **Mail** for questions and use **Convoys** to track a group of issues. Gas City records sessions, mail and convoys in Beads.
+
+A background service can keep agents running after you close BeadSpec+. Set spending limits with your model provider and include a review step in your workflow.`,
+      },
       keywords: ['gc', 'agents', 'ai', 'orchestration', 'city', 'crew'],
       related: ['gas-city.agents', 'gas-city.cost', 'gas-city.closed', 'gas-city.start'],
       source: { label: 'How Gas City works', url: `${DOCS}/getting-started/how-gas-city-works` },
@@ -32,16 +43,14 @@ export const GAS_CITY_HELP = {
       kind: 'explain',
       title: 'Agents and sessions',
       text: {
-        manager: `An agent is an AI worker with a name and instructions. A session is one run of that worker. When a session ends, the issue stays in the list. If a session breaks off, another one can take over.
+        manager: `An **agent** is an AI worker with a name and instructions. A **session** is one run of that agent. If the run stops, the issue stays in the project so another session can continue.
 
-An idle agent has nothing to do at the moment. This is normal.
+An idle agent may simply be waiting for work. Check **Mail** for questions before starting another session in **Agents**. Each run can incur charges on your model account.`,
+        developer: `An **agent** defines instructions and a coding tool. A **session** runs those instructions in a terminal. A **pool** can run several sessions at once.
 
-In Agents, you can start a session yourself. It uses your account at the model provider and can cost money.`,
-        developer: `An agent is a description: a name, instructions and the coding tool it uses. A session is that agent running in its own terminal. A pool is an agent that may have several sessions.
+In **Agents**, start a session from an agent or a provider. **Open its terminal** attaches to the running session. **Start over** begins a fresh conversation. The issue stays in Beads if a session ends.
 
-If a session dies, its issue stays open and another session can take it.
-
-Start a session in Agents, from an agent or from a provider alone. In a session, Open its terminal attaches your terminal, and Start over in the menu gives it an empty conversation. An agent that you create paused takes no work until you resume it, so you can read its finished instructions first.`,
+Create an agent paused to review its instructions before it accepts work.`,
       },
       keywords: ['worker', 'idle', 'pool', 'terminal', 'tmux', 'provider', 'claude', 'codex'],
       related: ['gas-city.sling', 'gas-city.cost', 'gas-city.mail'],
@@ -56,12 +65,12 @@ Start a session in Agents, from an agent or from a provider alone. In a session,
       kind: 'explain',
       title: 'What is a rig?',
       text: {
-        manager: 'A rig is a project that the crew works on. One city can look after several. Every rig keeps its own work list, so you can open it in BeadSpec+ like any other project.',
-        developer: `A rig is a project folder that was added to a city. It keeps its own Beads database.
+        manager: `Gas City calls each project in a city a **rig**. One city can manage several projects. Open a rig in BeadSpec+ to see its own issue list.`,
+        developer: `A **rig** is a project folder registered with a city. It keeps its own Beads database.
 
-Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\` and may make a commit. Removing the rig leaves those files.
+Adding a rig sets up Beads if needed, edits \`.gitignore\` and may create a commit. Removing the rig leaves those files in place.
 
-Change this rig sets another main branch, prefix, folder or database, and can restart all its agents.`,
+**Change this rig** lets you edit the main branch, issue prefix, folder or database. A change can restart the rig’s agents.`,
       },
       keywords: ['project', 'repository', 'hq'],
       related: ['gas-city.what', 'beadspec.projects'],
@@ -76,10 +85,9 @@ Change this rig sets another main branch, prefix, folder or database, and can re
       id: 'gas-city.convoys',
       kind: 'explain',
       title: 'What is a convoy?',
-      text: {
-        manager: 'A convoy is a group of issues that is followed together, such as “1 of 3 done”. Gas City makes one whenever work is handed to an agent. It usually closes when all its issues are closed. Create convoy makes one without starting an agent.',
-        developer: 'A convoy is a group of issues whose progress is followed together. `gc sling` makes one for you. It usually closes when all its issues are closed. Create convoy makes one without starting an agent.',
-      },
+      text: `A **convoy** tracks a group of issues together. For example, a convoy for a new sign-in page might show one of three issues complete.
+
+Gas City creates a convoy when you send work to an agent. To track existing issues without starting an agent, choose **Create convoy**. A convoy usually closes when all its issues close.`,
       keywords: ['batch', 'group', 'progress'],
       related: ['gas-city.sling', 'gas-city.closed'],
       commands: [
@@ -91,21 +99,30 @@ Change this rig sets another main branch, prefix, folder or database, and can re
       id: 'gas-city.formulas',
       kind: 'task',
       title: 'How is a formula started?',
-      text: 'A formula is a set of steps an agent follows. In the issue menu, choose Send to Gas City, select an agent and choose the formula. To start one without an issue, choose Preview and start in Formulas: the steps are shown before an agent gets them. Agents that work can cost money.',
+      text: `A **formula** lists the steps an agent should follow. Choose **Send to Gas City** on an issue, select an agent and choose a formula.
+
+To run a formula on its own, open **Formulas** and choose **Preview and start**. Review the steps before starting the run. Your model provider may charge for it.`,
       related: ['gas-city.sling', 'gas-city.cost'],
     },
     {
       id: 'gas-city.waits',
       kind: 'explain',
       title: 'Why is a session waiting?',
-      text: 'A session can wait for another issue or a reminder. Session waits shows what it waits for. Continue now ends the wait early, Cancel wait removes it. A loop repeats a formula until a check passes. If the check needs your approval, you can accept the result or request another iteration. An ended loop shows why it ended and can be retried.',
+      text: `Open **Waits & loops** to see whether a session is waiting on an issue or a timer. **Continue now** ends the wait early. **Cancel wait** removes it.
+
+A loop repeats a formula until a check passes. If it needs your approval, accept the result or request another attempt. When a loop stops, check the reason before retrying.`,
       related: ['gas-city.formulas'],
     },
     {
       id: 'gas-city.health',
       kind: 'task',
       title: 'Check the city and its services',
-      text: 'Start with City health, then check Readiness for individual problems. Providers shows which coding tools are installed and signed in. Sign in opens the sign-in of a tool in your terminal, and Change defaults sets the model and the permission mode for new sessions. Services shows background processes with their address, and lets you check or restart one. Doctor also works while a city is off. It lists each problem with its advice and can repair some of them, after a question. Trace shows what the city decided about its agents and why, and can record more about one agent for a set time.',
+      text: `Open **Health** and start with **Readiness**. Then choose the check that fits the problem.
+
+- **Providers** shows installed coding tools and sign-in status. **Sign in** opens your terminal. **Change defaults** sets the model and permissions for new sessions.
+- **Services** lists background processes and their addresses. Check or restart a service here.
+- **Doctor** works even when the city is stopped. Review its advice before confirming a repair.
+- **Trace** explains scheduling decisions. You can record more detail for one agent for a limited time.`,
       keywords: ['doctor', 'repair', 'trace', 'log', 'storage', 'diagnose', 'service'],
       related: ['gas-city.agents', 'gas-city.sandbox'],
     },
@@ -113,7 +130,9 @@ Change this rig sets another main branch, prefix, folder or database, and can re
       id: 'gas-city.commands',
       kind: 'task',
       title: 'Run any command of Gas City',
-      text: 'All commands lists everything that gc can do, with a form for each command. Search for a word, choose a command and fill in what it needs. A command that only reads runs at once. For every other one you first see the exact command and what it can change. Commands that ask questions open in your terminal, and any other command can be opened there too. Packs can add commands of their own, such as gc dolt sync. They are read from your city.',
+      text: `Open **All commands**, search for a command and fill in its options. Read-only commands run immediately. For commands that can change something, review the command and its effects before confirming.
+
+Interactive commands open in your terminal. You can also open other commands there. Installed packs can add commands to the list.`,
       keywords: ['terminal', 'cli', 'flag', 'option', 'command line'],
       related: ['gas-city.health', 'gas-city.contexts'],
     },
@@ -130,8 +149,8 @@ Change this rig sets another main branch, prefix, folder or database, and can re
       kind: 'explain',
       title: 'What is an order?',
       text: {
-        manager: 'An order starts work without a person: every few minutes, at a set time or when something happens. That is useful for routine checks. It also means that agents can work, and cost money, while they are not watched.',
-        developer: 'An order is a rule that starts work on a schedule or after an event. It either runs a formula, which agents carry out, or a plain script. An order with a formula can spend tokens while they are not watched. Run now asks for the arguments that the order declares.',
+        manager: `An **order** starts work on a schedule or when an event occurs. For example, an order could ask an agent to check for overdue issues each morning. Scheduled agents can incur charges even when nobody is watching.`,
+        developer: `An **order** runs a script or starts a formula on a schedule or after an event. Formulas can use paid model calls while unattended. Choose **Run now** to supply the order’s arguments and start it manually.`,
       },
       keywords: ['schedule', 'cron', 'automation', 'trigger', 'timer', 'event'],
       related: ['gas-city.cost', 'beads.formulas'],
@@ -146,8 +165,12 @@ Change this rig sets another main branch, prefix, folder or database, and can re
       kind: 'explain',
       title: 'What is a pack?',
       text: {
-        manager: 'A pack is a ready-made addition to a city, for example a team of agents with a fixed way of working, or a connection to Slack. The Packs tab lists what there is, what each one adds and whether it starts something automatically. Agents of a pack use the same paid account as the others.',
-        developer: 'A pack is a folder with a pack.toml: agents, formulas, orders, commands, skills and background services. The city imports it from a Git repository at a fixed commit. Its scripts run with your rights, without a sandbox. The Packs tab reads the files at that commit and lists every command that can run, before you add it. Changes are tried in a copy of the city first and can be undone. For the GitHub pack, its page also has the steps after that: services, GitHub App and repositories. Packs from your own registries, from any repository address and from a folder can be added too. For a private repository, add an access entry first.',
+        manager: `A **pack** adds features to a city, such as a team of agents or a Slack connection. Open **Packs** to see what each pack adds and what starts automatically. Agents in a pack use your existing model account.`,
+        developer: `A **pack** defines agents, formulas, orders, commands, skills or services in \`pack.toml\`. Add one from a registry, Git repository or local folder. For a private repository, add an access entry first.
+
+Review the commands in **Packs** before installing. Git imports use a fixed commit. Scripts run with your permissions and no sandbox. BeadSpec+ tests changes in a copy of the city and lets you undo them.
+
+For the GitHub pack, follow the remaining steps on its page to configure services, the GitHub App and repositories.`,
       },
       keywords: ['pack', 'plugin', 'extension', 'registry', 'import', 'add', 'install', 'slack', 'discord', 'github', 'private', 'token', 'publish'],
       related: ['gas-city.orders', 'gas-city.agents', 'gas-city.sandbox', 'gas-city.cost'],
@@ -179,10 +202,14 @@ Change this rig sets another main branch, prefix, folder or database, and can re
       kind: 'explain',
       title: 'Mail from agents',
       text: {
-        manager: 'Agents and people write to each other inside Gas City. This is separate from email. Mail to “human” is for you. An agent that asked you something usually cannot go on until you answer, so check the mail when no work is being finished.',
-        developer: 'Mail is a message inside Gas City. Your address is `human`. An agent that waits for an answer makes no progress, so check for unread mail. BeadSpec+ shows mail; to send some, use the command.',
+        manager: `**Mail** contains messages between people and agents in this city. Messages addressed to **human** are for you. If an agent stops making progress, check whether it needs your answer.
+
+Open a message and choose **Send reply** after typing your answer. Use **Write a message** to start a conversation if your access allows it.`,
+        developer: `Gas City delivers messages for you to the \`human\` inbox. Open **Mail** to read them. If you have write access, type an answer and choose **Send reply**, or choose **Write a message** to contact an agent.
+
+In a terminal, use \`gc mail inbox\` to check unread messages and \`gc mail send\` to start a conversation.`,
       },
-      keywords: ['message', 'inbox', 'human', 'question', 'waiting', 'quiet'],
+      keywords: ['Send reply', 'Write a message', 'message', 'inbox', 'human', 'question', 'waiting', 'quiet'],
       related: ['beads.decision', 'gas-city.agents'],
       commands: [
         { command: 'gc mail inbox', does: 'Lists your unread mail.', changes: null },
@@ -219,12 +246,12 @@ If the city is started from a terminal, the service can lose the tokens. The tab
       kind: 'explain',
       title: 'What agents cost, and what they may do',
       text: {
-        manager: `Your own accounts with the AI companies pay for the agents. The amount that BeadSpec+ shows is an estimate, not a bill: calls without a known price are left out.
+        manager: `Agents use your model provider’s account. The cost estimate omits calls with unknown prices. Check the provider’s bill for the actual charges.
 
-Ask the person who set up the city for two things: a spending limit with the AI company, and a decision on what agents may do. Without that decision they run commands on that computer without asking.`,
-        developer: `Your own model accounts pay. The figure in Gas City is an estimate from list prices and leaves out calls without a known price. Set a limit with your model provider before the first run. \`max_active_sessions\` limits sessions, not money.
+Before starting agents, set a spending limit with the provider and decide what commands agents may run. The optional daily cap in BeadSpec+ can pause new work, but running sessions can still cost money.`,
+        developer: `Gas City estimates costs from list prices and omits calls with unknown prices. Set a spending limit with your provider. \`max_active_sessions\` limits concurrency. The optional daily cap can pause new work while BeadSpec+ is monitoring the city.
 
-The built-in setting for Claude and Codex is \`permission_mode = "unrestricted"\`: the agent runs commands without asking, and Codex also without its sandbox. Git can bring back your project, but not the rest of your computer.`,
+Check permissions before starting an agent. The built-in Claude and Codex setting \`permission_mode = "unrestricted"\` allows commands without approval. For Codex it also disables the sandbox. Agents may change files outside your repository.`,
       },
       keywords: ['money', 'price', 'budget', 'tokens', 'permissions', 'safety', 'limit', 'bill'],
       related: ['gas-city.sandbox', 'gas-city.orders', 'gas-city.stop'],
@@ -256,8 +283,8 @@ Seen with Codex 0.180 on Linux.`,
       kind: 'explain',
       title: 'An agent closed an issue. Is it done?',
       text: {
-        manager: 'Not necessarily. “Closed” means that the agent reported the work as finished. Unless your team set up a review step, it has not been checked. Ask who checks the work of agents before you report it as done.',
-        developer: 'Not necessarily. “Closed” means that the agent reported the work as finished. In the simplest workflow the same agent reads the task, does it and closes the issue. Read the diff and run the tests, as for a colleague. A formula can contain a review step, but you have to choose such a formula.',
+        manager: `A closed issue means the agent reported that it finished. Check whether the agreed review took place and whether the result meets the requirements before you report the work as complete.`,
+        developer: `An agent can implement a change and close the issue itself. Read the diff and run the tests before accepting the result. To include a separate review on every run, choose a formula with a review step.`,
       },
       keywords: ['review', 'approved', 'quality', 'finished', 'done'],
       related: ['beads.claim', 'gas-city.convoys'],
@@ -267,14 +294,16 @@ Seen with Codex 0.180 on Linux.`,
       kind: 'task',
       title: 'Set up a first city',
       text: {
-        manager: 'Setting up a city is a job for a developer, because agents get access to the code. The Gas City view shows the steps. Agree on a budget first, and tell people that a background service stays on that computer.',
-        developer: `1. Install \`gc\` in Settings > Tools & Updates.
-2. Choose **Create a city** in the Gas City view. It asks for a new folder, a template and the coding tool. The city lives in that folder, not in your project.
-3. Add your project in the tab Rigs of the city.
-4. Set a model that your account can use. An agent with another one starts, but does nothing.
-5. Start with one agent, one small issue and a dry run.
+        manager: `Before creating a city, agree on a budget, what files agents may change and who will review their work. Starting the city installs a background service, so agents can keep working after you close BeadSpec+.
 
-Starting a city also installs a background service that starts with your computer. **Add an existing city** is for the folder of a city that is not on the list. A new city can take a few minutes until everything answers.`,
+Open **Gas City** for setup instructions. Try one small issue first.`,
+        developer: `1. Install \`gc\` in **Settings > Tools & Updates**.
+2. Open **Gas City** and choose **Create a city**. Select a new folder for the city, a template and a coding tool. Use **Add an existing city** if you already have a city folder.
+3. Add your project under **Rigs**.
+4. Choose a model your account can access. Check permissions and spending limits.
+5. Preview one small issue with a dry run before sending it to an agent.
+
+Starting the city installs a background service. The first start can take a few minutes.`,
       },
       keywords: ['install', 'init', 'begin', 'setup', 'new city'],
       related: ['gas-city.service', 'gas-city.cost', 'gas-city.sandbox', 'gas-city.sling', 'gas-city.rigs'],
@@ -289,10 +318,14 @@ Starting a city also installs a background service that starts with your compute
       kind: 'task',
       title: 'Hand an issue to an agent',
       text: {
-        manager: 'Gas City calls this “sling”. BeadSpec+ shows the result, but the hand-over itself is a command that a developer runs. Choose issues that are ready and clearly described: an agent does what the text says.',
-        developer: 'Look at the dry run first. Then run the same command without `--dry-run`. The agent gets the issue, and a convoy appears that follows it. Write down what “done” means in the issue: the agent has only that text.',
+        manager: `Choose a ready issue and describe how to check the result. In its menu, select **Send to Gas City**. Choose an agent, review the selected issues and any costs, then send the work.
+
+Open **Convoys** to follow progress. Gas City calls this handoff a “sling”.`,
+        developer: `Choose **Send to Gas City** from an issue menu or an OpenSpec change. Select an agent or pool, optionally choose a formula and check the issues. Expand **Commands** to see the equivalent terminal commands before sending.
+
+In a terminal, preview with \`gc sling\` and \`--dry-run\`. Remove the flag to send the issue. Track the result in **Convoys**.`,
       },
-      keywords: ['assign', 'dispatch', 'delegate', 'give work'],
+      keywords: ['Send to Gas City', 'assign', 'dispatch', 'delegate', 'give work'],
       related: ['gas-city.convoys', 'gas-city.closed', 'beads.ready'],
       commands: [
         { command: 'gc sling <agent> <id> --dry-run', does: 'Shows what would happen.', changes: null },
@@ -304,8 +337,8 @@ Starting a city also installs a background service that starts with your compute
       kind: 'task',
       title: 'Pause or stop the agents',
       text: {
-        manager: 'A developer can pause a city or stop it. Pausing prevents new work, stopping also ends what is running. The issues stay in the list, so nothing you planned is lost.',
-        developer: '`gc suspend` pauses a city: no new sessions until you resume it. `gc stop` ends the sessions and also unregisters the city, so it disappears from the list until you start it again. Beads and its data stay.',
+        manager: `Pause a city to prevent new sessions. Current sessions can keep working. Stop the city to end those sessions too. Both actions preserve the project’s issues.`,
+        developer: `\`gc suspend\` prevents new sessions until you run \`gc resume\`. Active sessions can continue. \`gc stop\` ends sessions and unregisters the city. Run \`gc start\` in the city folder to register it again. The Beads database stays in place.`,
       },
       keywords: ['halt', 'emergency', 'kill', 'suspend', 'resume', 'off'],
       related: ['gas-city.cost', 'gas-city.city-gone'],
@@ -368,14 +401,12 @@ A developer has to look at it. Until then the agent may cost money without getti
       kind: 'error',
       title: 'A city is off or missing from the list',
       text: {
-        manager: 'A city that was stopped disappears from the list until it is started. Its work list is still there. Ask the developer who runs the city to start it.',
-        developer: `Check these in order:
+        manager: `A stopped city disappears from the list. Its issues stay in Beads. Check **Computer** to see whether the background service is running, or ask the person who manages the city to restart it.`,
+        developer: `1. If someone ran \`gc stop\`, the city is no longer registered. Choose **Add an existing city** in **Computer** or run \`gc start\` in the city folder.
+2. Check the supervisor status and log in **Computer**. Start the supervisor if it stopped.
+3. Allow a few minutes for a new city to start.
 
-1. **It was stopped.** \`gc stop\` unregisters a city. Choose **Add an existing city** in the tab Computer, or run \`gc start\` in its folder.
-2. **The supervisor is not running.** It is the background program that runs all cities. The tab Computer shows its state and its log, and can start it.
-3. **It is still starting.** A new city can need a few minutes.
-
-If it stays that way, open **Health → Doctor**. It takes about 20 seconds.`,
+If the problem persists, run **Health > Doctor**.`,
       },
       keywords: ['offline', 'not running', 'supervisor', 'no city', 'stopped', 'unreachable'],
       related: ['gas-city.stop', 'gas-city.dolt-identity'],
