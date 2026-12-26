@@ -268,19 +268,13 @@ onBeforeUnmount(() => {
               <span /><span /><span />
             </div>
             <span>BeadSpec+ · harbor · Progress</span>
-            <span class="ds-window-hint">Click to zoom</span>
+            <span>Harbor sample project</span>
           </div>
-          <button
-            type="button"
-            class="ds-zoom-btn"
-            aria-label="Inspect Progress dashboard screenshot full size"
-            @click="openLightbox('/screenshots/progress.webp', 'BeadSpec+ Progress dashboard showing active items, plan completion, and cost summary')"
-          >
-            <img
-              :src="withBase('/screenshots/progress.webp')"
-              alt="BeadSpec+ Progress dashboard showing active items, plan completion, and cost summary"
-            />
-          </button>
+          <img
+            :src="withBase('/screenshots/progress.webp')"
+            alt="BeadSpec+ Progress dashboard showing active items, plan completion, and cost summary"
+            style="display:block;width:100%;height:auto;"
+          />
         </div>
 
         <div class="ds-hero-facts">
