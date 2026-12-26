@@ -3,11 +3,11 @@ layout: home
 
 hero:
   name: BeadSpec+
-  text: The control plane for your AI software factory
-  tagline: True OLED black by default (toggleable to Light). Plan with OpenSpec, track dependencies with Beads, supervise Gas City agent teams, map code with GitNexus, and analyze token spend — locally, in WSL, over SSH, or via Web View.
+  text: Plan, track, and steer AI-assisted software delivery
+  tagline: BeadSpec+ turns written specifications, task dependencies, and autonomous coding agents into one inspectable workflow. See what is ready, what is blocked, what waits for a human decision, and what it costs — by reading and running the open tools directly in your own repository.
   image:
     src: /screenshots/progress.webp
-    alt: BeadSpec+ Progress dashboard in OLED black showing active work, plan completion, and cost summary
+    alt: BeadSpec+ Progress dashboard showing active items, plan completion, and cost summary
   actions:
     - theme: brand
       text: Download & Build v0.6.0
@@ -21,23 +21,23 @@ hero:
 
 features:
   - icon: 🏭
-    title: Spec-Driven Software Factory
-    details: Connect written OpenSpec plans, Beads dependency graphs, coding agents, and human verification checks in plain repository files — never trapped in chat threads.
-  - icon: 💸
-    title: Cost & Token Efficiency
-    details: Track spend, input/output/cache tokens, pricey stalled specs, and token-efficient quick wins across Gas City, agent runs, and opt-in local agent logs.
+    title: From Written Specs to Shipped Work
+    details: Turn Markdown proposals and requirements into ordered tasks with explicit blockers, so people and coding agents always know what to build next instead of guessing from old chat threads.
+  - icon: 🚦
+    title: Human Decisions Without Terminal Hunting
+    details: Collect every question, stuck agent, review turn, and finished plan in one Needs You inbox sorted by downstream impact, so you step in only where judgment is required.
   - icon: 🧭
-    title: Unified Work & Kanban Board
-    details: Switch inline between All, Focus, Ready, and Board views with instant filtering, workspace scoping, split tabs, and an interactive React Flow dependency graph.
-  - icon: 🤖
-    title: Multi-Agent Supervision
-    details: Follow Gas City agent streets, inspect agent sessions, answer human checkpoints in Needs you, enforce daily spend guardrails, and review OpenSpec changes turn by turn.
+    title: One Workspace for Lists, Boards & Graphs
+    details: Switch inline between All, Focus, Ready, and Kanban Board views, open issues and specs in split tabs, and trace upstream blockers in an interactive dependency graph.
+  - icon: 💸
+    title: Clear Progress & Token Economics
+    details: Follow completion per plan in real time and attribute token usage and USD spend to specs and issues — exposing pricey stalled work alongside token-efficient quick wins.
   - icon: 🌐
-    title: Local, WSL, SSH & Web View
-    details: Open repositories on this machine, inside WSL, or over SSH, and optionally run the loopback Web View companion or headless `beadspec --server` over Tailscale or SSH tunnels.
+    title: Works Where Your Code Lives
+    details: Open repositories locally, inside WSL, or over SSH without moving your files. Need browser access? Run the opt-in loopback Web View companion or headless `beadspec --server`.
   - icon: 🔒
-    title: Private & Repository-Owned
-    details: Zero telemetry, zero cloud lock-in, and usage statistics disabled on spawned CLIs. Every file stays inside your repo and keeps working from the CLI even when BeadSpec+ is closed.
+    title: Repository-Owned, Zero Lock-In
+    details: BeadSpec+ is a native desktop control plane over open CLI tools (Beads, OpenSpec, Gas City, GitNexus, Ruflo). Every file stays in your repo, telemetry is off, and everything still works from the terminal.
 ---
 
 <script setup>

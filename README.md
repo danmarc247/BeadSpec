@@ -5,8 +5,8 @@
 <h1 align="center">BeadSpec+</h1>
 
 <p align="center">
-  <strong>The desktop &amp; web control plane for your AI software factory.</strong><br>
-  OLED black by default · macOS, Windows &amp; Linux · Local, WSL, SSH &amp; Loopback Web View
+  <strong>Plan, track, and steer AI-assisted software delivery in one desktop &amp; web control plane.</strong><br>
+  Connects written specs, task dependencies, coding agents, code impact, and token spend directly inside your own repository — locally, in WSL, over SSH, or via loopback Web View.
 </p>
 
 <p align="center">
