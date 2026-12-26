@@ -1,5 +1,7 @@
 ---
 layout: page
+sidebar: false
+aside: false
 navbar: false
 footer: false
 title: Try the Simulation — BeadSpec+

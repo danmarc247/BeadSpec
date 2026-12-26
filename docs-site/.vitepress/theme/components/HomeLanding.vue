@@ -382,6 +382,10 @@ onBeforeUnmount(() => {
 
         <!-- Live Stage Preview Frame -->
         <div class="exp-hero-stage">
+          <span class="exp-corner exp-corner-tl" aria-hidden="true" />
+          <span class="exp-corner exp-corner-tr" aria-hidden="true" />
+          <span class="exp-corner exp-corner-bl" aria-hidden="true" />
+          <span class="exp-corner exp-corner-br" aria-hidden="true" />
           <div class="exp-stage-chrome">
             <div class="exp-stage-dots" aria-hidden="true">
               <span /><span /><span />
@@ -643,6 +647,10 @@ onBeforeUnmount(() => {
     <section class="exp-closing">
       <div class="exp-container">
         <div class="exp-closing-card exp-reveal">
+          <span class="exp-corner exp-corner-tl" aria-hidden="true" />
+          <span class="exp-corner exp-corner-tr" aria-hidden="true" />
+          <span class="exp-corner exp-corner-bl" aria-hidden="true" />
+          <span class="exp-corner exp-corner-br" aria-hidden="true" />
           <div class="exp-closing-copy">
             <span class="exp-tag"><span class="exp-tag-dot" />OPEN SOURCE · v0.6.0</span>
             <h2>Build directly from source — or try the browser simulation first</h2>

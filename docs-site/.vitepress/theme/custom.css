@@ -98,9 +98,46 @@
 }
 
 .exp-container {
-  max-width: 1320px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 0 32px;
+  padding: 0 48px;
+}
+
+/* Precision engineering corner registration ticks (Intrepid Automation–inspired) */
+.exp-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.exp-corner-tl {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid var(--bs-accent);
+  border-left: 2px solid var(--bs-accent);
+}
+
+.exp-corner-tr {
+  top: -1px;
+  right: -1px;
+  border-top: 2px solid var(--bs-accent);
+  border-right: 2px solid var(--bs-accent);
+}
+
+.exp-corner-bl {
+  bottom: -1px;
+  left: -1px;
+  border-bottom: 2px solid var(--bs-accent);
+  border-left: 2px solid var(--bs-accent);
+}
+
+.exp-corner-br {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid var(--bs-accent);
+  border-right: 2px solid var(--bs-accent);
 }
 
 /* Reveal on scroll */
@@ -150,7 +187,7 @@
   display: flex;
   align-items: stretch;
   border-bottom: 1px solid var(--bs-hairline);
-  padding: 28px 0 36px;
+  padding: 40px 0 88px;
 }
 
 .exp-canvas {
@@ -181,7 +218,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 28px;
+  gap: 64px;
   width: 100%;
 }
 
@@ -190,32 +227,32 @@
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  padding-bottom: 14px;
+  gap: 16px;
+  padding-bottom: 20px;
   border-bottom: 1px solid var(--bs-hairline);
 }
 
 .exp-index {
   font-size: 11px;
   font-family: var(--vp-font-family-mono);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   color: var(--vp-c-text-3);
 }
 
 .exp-hero-body {
-  max-width: 900px;
-  margin: 8px auto 0;
+  max-width: 960px;
+  margin: 24px auto 0;
   text-align: center;
 }
 
 .exp-hero-title {
-  margin: 0 0 18px !important;
+  margin: 0 0 28px !important;
   padding: 0 !important;
   border: none !important;
-  font-size: clamp(36px, 5.4vw, 68px) !important;
+  font-size: clamp(40px, 5.8vw, 76px) !important;
   font-weight: 500 !important;
-  line-height: 1.04 !important;
-  letter-spacing: -0.035em;
+  line-height: 1.03 !important;
+  letter-spacing: -0.04em;
   color: var(--vp-c-text-1);
 }
 
@@ -227,10 +264,10 @@
 }
 
 .exp-hero-lead {
-  margin: 0 auto 28px;
-  max-width: 680px;
-  font-size: clamp(16px, 1.5vw, 19px);
-  line-height: 1.55;
+  margin: 0 auto 40px;
+  max-width: 700px;
+  font-size: clamp(17px, 1.55vw, 20px);
+  line-height: 1.65;
   color: var(--vp-c-text-2);
 }
 
@@ -239,7 +276,7 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 
 .exp-cta {
@@ -299,13 +336,13 @@
 
 /* Framed Hero Stage */
 .exp-hero-stage {
-  max-width: 1080px;
-  margin: 0 auto;
+  position: relative;
+  max-width: 1140px;
+  margin: 8px auto 0;
   width: 100%;
   border: 1px solid var(--bs-hairline);
   background: var(--bs-surface-1);
   box-shadow: var(--bs-shot-shadow);
-  overflow: hidden;
 }
 
 .exp-stage-chrome {
@@ -393,30 +430,30 @@
 
 /* 2. SCROLLYTELLING 6-CHAPTER EXPERIENCE */
 .exp-story {
-  padding: 88px 0;
+  padding: 136px 0;
   border-bottom: 1px solid var(--bs-hairline);
 }
 
 .exp-story-header {
-  max-width: 760px;
-  margin-bottom: 36px;
+  max-width: 800px;
+  margin-bottom: 56px;
 }
 
 .exp-section-heading {
-  margin: 12px 0 12px !important;
+  margin: 16px 0 18px !important;
   padding: 0 !important;
   border: none !important;
-  font-size: clamp(28px, 3.4vw, 44px) !important;
+  font-size: clamp(30px, 3.8vw, 50px) !important;
   font-weight: 500 !important;
-  line-height: 1.12 !important;
-  letter-spacing: -0.03em;
+  line-height: 1.1 !important;
+  letter-spacing: -0.032em;
   color: var(--vp-c-text-1);
 }
 
 .exp-section-sub {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: 17px;
+  line-height: 1.68;
   color: var(--vp-c-text-2);
 }
 
@@ -424,7 +461,7 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   border: 1px solid var(--bs-hairline);
-  margin-bottom: 40px;
+  margin-bottom: 56px;
   background: var(--bs-surface-1);
 }
 
@@ -489,18 +526,18 @@
 .exp-story-grid {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 44px;
+  gap: 64px;
   align-items: start;
 }
 
 .exp-chapters {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 40px;
 }
 
 .exp-chapter {
-  padding: 28px 26px;
+  padding: 40px 36px;
   border: 1px solid var(--bs-hairline);
   border-left: 2px solid transparent;
   background: var(--bs-surface-1);
@@ -714,7 +751,7 @@
 .exp-fit-band,
 .exp-ecosystem,
 .exp-closing {
-  padding: 80px 0;
+  padding: 132px 0;
   border-bottom: 1px solid var(--bs-hairline);
 }
 
@@ -724,8 +761,8 @@
 
 .exp-spotlight-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px;
 }
 
 .exp-spot-card,
@@ -783,10 +820,10 @@
 .exp-spot-body {
   position: relative;
   z-index: 1;
-  padding: 18px 20px 20px;
+  padding: 28px 30px 32px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   flex: 1;
 }
 
@@ -829,12 +866,12 @@
 .exp-eco-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 28px;
 }
 
 .exp-eco-card {
-  padding: 22px;
-  gap: 10px;
+  padding: 32px;
+  gap: 14px;
 }
 
 .exp-eco-links {
@@ -865,13 +902,14 @@
 }
 
 .exp-closing-card {
+  position: relative;
   border: 1px solid var(--bs-hairline);
   border-top: 2px solid var(--bs-accent);
   background: var(--bs-surface-1);
-  padding: 36px;
+  padding: 56px;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 32px;
+  gap: 48px;
   align-items: center;
 }
 
