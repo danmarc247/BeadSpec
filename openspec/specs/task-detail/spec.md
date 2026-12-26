@@ -106,12 +106,29 @@ The system SHALL allow all task fields — title, status, priority, assignee, la
 
 ### Requirement: Rich Markdown Editor with Slash Commands
 
-The system SHALL provide a TipTap editor for task descriptions and comments with Markdown rendering, live preview and slash commands. It SHALL prompt for unsaved edits when leaving a task, closing a workspace tab or exiting the app. Symbol mentions SHALL use render-only decorations. The output of `editor.storage.markdown.getMarkdown()` SHALL be byte-identical with and without the extension.
+The system SHALL provide a rich text editor (TipTap) for task descriptions and comments, supporting markdown round-trip (parse on load, serialize on save), live preview, and slash commands. The editor SHALL accept and save descriptions as markdown. Closing a workspace tab or exiting the app with unsaved edits SHALL prompt the user to save, discard, or cancel.
 
 #### Scenario: User opens the description editor
 - **WHEN** the user clicks the task description area
 - **THEN** the area SHALL switch from rendered markdown to an editable rich-text view
-- **AND** the editor SHALL preserve markdown formatting
+- **AND** the editor SHALL correctly render the markdown content (headings, bold, italic, lists, code fences, task items)
+- **AND** the editor SHALL preserve all markdown formatting when the user returns to view mode without editing
+
+#### Scenario: Description created via CLI renders correctly
+- **WHEN** a description was created or edited via the `bd` CLI (stored as plain markdown)
+- **AND** the user opens the task detail panel
+- **THEN** the description SHALL render with correct formatting (no literal asterisks, no collapsed line breaks)
+- **AND** line breaks, lists, code blocks, and inline formatting SHALL all display as intended
+
+#### Scenario: User edits and saves a description
+- **WHEN** the user edits the description in the rich-text editor and saves
+- **THEN** the description SHALL be persisted as markdown (not HTML)
+- **AND** running `bd show <id>` SHALL display human-readable markdown for the description field
+
+#### Scenario: Legacy HTML description loads without corruption
+- **WHEN** a description in storage begins with a `<` character (legacy HTML saved by the UI)
+- **THEN** the editor SHALL load and render it without stripping or corrupting its content
+- **AND** if the user saves without editing, the description SHALL remain unchanged in storage
 
 #### Scenario: User types a slash command
 - **WHEN** the user types `/` in the editor
@@ -129,6 +146,11 @@ The system SHALL provide a TipTap editor for task descriptions and comments with
 - **THEN** a code block SHALL be inserted with syntax highlighting
 - **AND** a language selector SHALL appear to choose the language
 
+#### Scenario: Unsaved changes to description
+- **WHEN** the user has edited the description without saving
+- **AND** attempts to navigate away from the task
+- **THEN** a confirmation SHALL prompt: "You have unsaved changes. Save or discard?"
+
 #### Scenario: Unsaved changes when closing a workspace tab
 - **WHEN** the user closes a workspace tab (via ×, middle-click, Close/Close Others/Close to the Right/Close All, or Cmd/Ctrl+W) while its description has unpersisted edits
 - **THEN** a confirmation SHALL prompt: "You have unsaved changes. Save or discard?"
@@ -145,8 +167,6 @@ The system SHALL provide a TipTap editor for task descriptions and comments with
 - **WHEN** a description is loaded into the editor and immediately serialized via `editor.storage.markdown.getMarkdown()`
 - **THEN** the output SHALL equal the input byte-for-byte
 - **AND** the symbol-mention extension SHALL NOT have added any nodes or marks to the document JSON
-
----
 
 ### Requirement: Task Reference Autocomplete
 

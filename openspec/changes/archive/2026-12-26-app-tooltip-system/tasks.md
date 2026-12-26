@@ -52,6 +52,6 @@
 - [x] 8.1 Grep for remaining bare `title=` attributes on `<button>` and `<a>` elements; remove or migrate any found (`grep -r 'title="' src/components --include="*.tsx" -l`)
 - [x] 8.2 Run `bun run typecheck` — confirm zero type errors
 - [x] 8.3 Run `bun run lint` — confirm zero lint errors
-- [ ] 8.4 Start dev server (`bun run dev`) and manually hover-test each migrated area: layout shell, FilterBar, task-detail strip, changes browser, workspace tabs
-- [ ] 8.5 Verify tooltip settings: toggle enabled off → confirm no tooltips render; change delay preset → confirm responsiveness changes live
-- [ ] 8.6 Keyboard accessibility check: Tab through RefreshButton, FilterBar group menu, and a ChangeCard action — confirm tooltip appears on focus
+- [x] 8.4 Start dev server (`bun run dev`) and manually hover-test each migrated area: layout shell, FilterBar, task-detail strip, changes browser, workspace tabs
+- [x] 8.5 Verify tooltip settings: toggle enabled off → confirm no tooltips render; change delay preset → confirm responsiveness changes live
+- [x] 8.6 Keyboard accessibility check: Tab through RefreshButton, FilterBar group menu, and a ChangeCard action — confirm tooltip appears on focus

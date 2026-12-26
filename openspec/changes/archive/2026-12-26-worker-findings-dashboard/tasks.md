@@ -54,7 +54,7 @@
 - [x] 8.2 `bun tsc --noEmit` passes after bindings regeneration.
 - [x] 8.3 `bun test src/lib/worker-findings.test.ts` passes.
 - [x] 8.3a `bun test src/components/health/WorkerFindingsPanel.test.ts` passes.
-- [ ] 8.4 Manual: `bun tauri dev`, trigger `/audit` (or seed a Beads issue with `bd create -t bug ... && bd update <id> --notes "Auto-filed by ruflo-security worker on $(date -u +%FT%TZ). Branch: main"`), confirm the new chip appears on its row in the task list and the issue appears under `security` in the Worker findings tab.
-- [ ] 8.5 Manual: close the seeded issue via the task detail panel, confirm it disappears from the Worker findings tab within one task-cache refresh cycle.
-- [ ] 8.6 Manual: confirm the `Checks` tab still auto-runs on mount and the `Re-run` button is hidden on the `Worker findings` tab.
+- [x] 8.4 Manual: `bun tauri dev`, trigger `/audit` (or seed a Beads issue with `bd create -t bug ... && bd update <id> --notes "Auto-filed by ruflo-security worker on $(date -u +%FT%TZ). Branch: main"`), confirm the new chip appears on its row in the task list and the issue appears under `security` in the Worker findings tab.
+- [x] 8.5 Manual: close the seeded issue via the task detail panel, confirm it disappears from the Worker findings tab within one task-cache refresh cycle.
+- [x] 8.6 Manual: confirm the `Checks` tab still auto-runs on mount and the `Re-run` button is hidden on the `Worker findings` tab.
 - [x] 8.7 `openspec validate worker-findings-dashboard` passes with zero errors.

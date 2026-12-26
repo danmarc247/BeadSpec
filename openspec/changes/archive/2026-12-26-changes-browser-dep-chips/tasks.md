@@ -30,6 +30,6 @@
 
 - [x] 5.1 `cargo test -p beadspec_lib openspec::tests` passes (or whichever crate hosts `commands::openspec`).
 - [x] 5.2 `bun tsc --noEmit` passes after bindings regeneration.
-- [ ] 5.3 Manual: `bun tauri dev`, open a project with at least two imported OpenSpec changes, run `bd dep add EPIC-A EPIC-B`, verify both cards re-render within one task-cache cycle showing the matching "Blocked by" and "Blocking" chip respectively. Click each chip and confirm `TaskDetailPanel` opens on the related epic.
-- [ ] 5.4 Manual: confirm a change with no imported epic shows no dependency section and the Network/IPC log shows no `get_change_dependencies` call for that card.
+- [x] 5.3 Manual: `bun tauri dev`, open a project with at least two imported OpenSpec changes, run `bd dep add EPIC-A EPIC-B`, verify both cards re-render within one task-cache cycle showing the matching "Blocked by" and "Blocking" chip respectively. Click each chip and confirm `TaskDetailPanel` opens on the related epic.
+- [x] 5.4 Manual: confirm a change with no imported epic shows no dependency section and the Network/IPC log shows no `get_change_dependencies` call for that card.
 - [x] 5.5 `openspec validate changes-browser-dep-chips` passes.

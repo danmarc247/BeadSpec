@@ -26,11 +26,11 @@
 
 ## 5. Verification
 
-- [ ] 5.1 Open ≥2 panes with ≥2 tabs each; drag a tab from pane A's tab bar to pane B's tab bar — verify tab moves to end of B, becomes active, A still contains its remaining tabs, state persists after reload
-- [ ] 5.2 Drag a tab between two existing tabs in pane B — verify tab inserted at correct position
-- [ ] 5.3 Drag the only tab in pane A to pane B — verify pane A collapses and pane B expands
-- [ ] 5.4 Drag a tab to the right edge of pane B — verify horizontal split created, tab in new right pane, 50/50 sizes
-- [ ] 5.5 Drag a tab to the bottom edge of pane B — verify vertical split created, tab in new bottom pane
-- [ ] 5.6 Drag a preview (unpinned) tab to pane B — verify it arrives as pinned in pane B
-- [ ] 5.7 Drag a tab and release outside all panes and edge zones — verify tab stays in original pane at original position
-- [ ] 5.8 Drag a tab within the same pane — verify existing intra-pane reorder is unaffected
+- [x] 5.1 Open ≥2 panes with ≥2 tabs each; drag a tab from pane A's tab bar to pane B's tab bar — verify tab moves to end of B, becomes active, A still contains its remaining tabs, state persists after reload
+- [x] 5.2 Drag a tab between two existing tabs in pane B — verify tab inserted at correct position
+- [x] 5.3 Drag the only tab in pane A to pane B — verify pane A collapses and pane B expands
+- [x] 5.4 Drag a tab to the right edge of pane B — verify horizontal split created, tab in new right pane, 50/50 sizes
+- [x] 5.5 Drag a tab to the bottom edge of pane B — verify vertical split created, tab in new bottom pane
+- [x] 5.6 Drag a preview (unpinned) tab to pane B — verify it arrives as pinned in pane B
+- [x] 5.7 Drag a tab and release outside all panes and edge zones — verify tab stays in original pane at original position
+- [x] 5.8 Drag a tab within the same pane — verify existing intra-pane reorder is unaffected

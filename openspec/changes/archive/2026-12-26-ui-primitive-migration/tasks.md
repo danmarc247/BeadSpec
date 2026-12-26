@@ -61,8 +61,8 @@
 - [x] 6.1 Run `bun run typecheck` — zero errors across all migrations
 - [x] 6.2 Run `bun test` — all existing tests pass
 - [x] 6.3 Run `bun run lint` — zero errors
-- [ ] 6.4 Manual smoke: open each migrated modal (Cmd+K palette, ⚙ settings, ?/shortcuts, recovery, task picker, memory store, import, pour confirm, blocker confirm, snapshot) — verify Esc closes, backdrop click closes, Tab stays inside
-- [ ] 6.5 Manual smoke: walk every view and confirm button/icon visual consistency (no raw `<button>` or inline SVG remaining)
-- [ ] 6.6 Manual smoke: verify all three tab bars (TaskDetail, BdHealth, Health) use arrow-key navigation
-- [ ] 6.7 Manual smoke: verify all four popovers (FilterBar, StatusFilterPill, IssueMatchesPopover, TabContextMenu) close on Esc and outside-click
+- [x] 6.4 Manual smoke: open each migrated modal (Cmd+K palette, ⚙ settings, ?/shortcuts, recovery, task picker, memory store, import, pour confirm, blocker confirm, snapshot) — verify Esc closes, backdrop click closes, Tab stays inside
+- [x] 6.5 Manual smoke: walk every view and confirm button/icon visual consistency (no raw `<button>` or inline SVG remaining)
+- [x] 6.6 Manual smoke: verify all three tab bars (TaskDetail, BdHealth, Health) use arrow-key navigation
+- [x] 6.7 Manual smoke: verify all four popovers (FilterBar, StatusFilterPill, IssueMatchesPopover, TabContextMenu) close on Esc and outside-click
 - [x] 6.8 Run `openspec validate ui-primitive-migration` — passes

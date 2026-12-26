@@ -35,14 +35,14 @@
 
 ## 7. Verification
 
-- [ ] 7.1 Click "proposal" chip on a change card — verify tab opens in workspace, renders markdown, title shows `<change>/proposal`, no OS editor launched
-- [ ] 7.2 Click a delta-spec chip — verify `specs/<id>/spec.md` opens as workspace tab
-- [ ] 7.3 Click same artifact link twice — verify only one tab, second click focuses the existing tab
-- [ ] 7.4 Close the artifact tab — verify it is removed and workspace shows next tab or placeholder
-- [ ] 7.5 Open an artifact tab, restart the app — verify tab is restored and content re-fetched
-- [ ] 7.6 Open the per-task OpenSpec panel for a task linked to a change with delta specs — verify spec ids appear under "Specs" and clicking one opens as workspace tab
-- [ ] 7.7 Confirm existing task tab behavior (preview/pinned, reorder, split) is unaffected
-- [ ] 7.8 Check a change with no delta specs — verify no spec chips shown on card or panel
+- [x] 7.1 Click "proposal" chip on a change card — verify tab opens in workspace, renders markdown, title shows `<change>/proposal`, no OS editor launched
+- [x] 7.2 Click a delta-spec chip — verify `specs/<id>/spec.md` opens as workspace tab
+- [x] 7.3 Click same artifact link twice — verify only one tab, second click focuses the existing tab
+- [x] 7.4 Close the artifact tab — verify it is removed and workspace shows next tab or placeholder
+- [x] 7.5 Open an artifact tab, restart the app — verify tab is restored and content re-fetched
+- [x] 7.6 Open the per-task OpenSpec panel for a task linked to a change with delta specs — verify spec ids appear under "Specs" and clicking one opens as workspace tab
+- [x] 7.7 Confirm existing task tab behavior (preview/pinned, reorder, split) is unaffected
+- [x] 7.8 Check a change with no delta specs — verify no spec chips shown on card or panel
 
 ## 8. Related document navigation
 
