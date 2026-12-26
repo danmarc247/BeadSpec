@@ -17,7 +17,7 @@ BeadSpec+ is licensed under MIT or Apache 2.0, does not bundle GitNexus, and ins
 - **Disk space:** about 1.9 GB for the `gitnexus` package, plus the project index (5 MB for 12 files and 61 MB for 601 files in testing).
 - **Local projects:** supported in any Git repository. Each linked Git worktree requires its own index.
 - **WSL projects:** supported when GitNexus is installed inside WSL. A Windows installation is not used.
-- **SSH projects:** unsupported. BeadSpec+ reads the index on the local machine only. Open a local clone to inspect its flows and impact.
+- **SSH projects:** supported when GitNexus is installed on the remote SSH host. BeadSpec+ runs `gitnexus` over SSH in the remote repository; no source files are uploaded to any third-party service.
 
 ## Installing and indexing
 
@@ -49,7 +49,7 @@ Run `gitnexus clean` in the repository to list what will be removed, and `gitnex
 
 An index describes the repository at one Git commit. Uncommitted edits are excluded, and new commits make the index out of date until it is updated.
 
-When GitNexus is installed for a local or WSL repository, the **GitNexus** button in the top bar shows the current state:
+When GitNexus is installed for a local, WSL, or SSH repository, the **GitNexus** button in the top bar shows the current state:
 
 | State | Meaning | Action |
 |---|---|---|

@@ -80,6 +80,37 @@ async fn enforces_auth_csrf_sse_and_clean_shutdown() {
     .await;
     assert!(csrf.starts_with("HTTP/1.1 403 Forbidden"), "{csrf}");
 
+    // Cross-origin GET /api/projects -> 403
+    let csrf_get = raw_http(
+        addr,
+        &format!(
+            "GET /api/projects HTTP/1.1\r\n\
+             Host: 127.0.0.1\r\n\
+             Origin: https://evil.example\r\n\
+             Authorization: Bearer {token}\r\n\
+             Connection: close\r\n\r\n"
+        ),
+    )
+    .await;
+    assert!(csrf_get.starts_with("HTTP/1.1 403 Forbidden"), "{csrf_get}");
+
+    // Malformed Origin with path/userinfo -> 403
+    let bad_origin = raw_http(
+        addr,
+        &format!(
+            "GET /api/health HTTP/1.1\r\n\
+             Host: 127.0.0.1\r\n\
+             Origin: http://127.0.0.1/path\r\n\
+             Authorization: Bearer {token}\r\n\
+             Connection: close\r\n\r\n"
+        ),
+    )
+    .await;
+    assert!(
+        bad_origin.starts_with("HTTP/1.1 403 Forbidden"),
+        "{bad_origin}"
+    );
+
     // Valid token on /api/health -> 200
     let health = raw_http(
         addr,

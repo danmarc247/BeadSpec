@@ -6,8 +6,8 @@
 //! BeadSpec+, such as an agent environment, do not get them.
 
 /// Every switch is in the documentation or the source of its tool.
-pub(crate) const OPT_OUT: [(&str, &str); 17] = [
-    // The shared convention: bd, gc, gh, openspec, and the install script in GitNexus.
+pub(crate) const OPT_OUT: [(&str, &str); 21] = [
+    // The shared convention: bd, gc, gh, openspec, bun, and the install script in GitNexus.
     ("DO_NOT_TRACK", "1"),
     // bd sends the names of its commands to gastownhall-eventsapi.com.
     ("BD_DISABLE_METRICS", "1"),
@@ -30,6 +30,11 @@ pub(crate) const OPT_OUT: [(&str, &str); 17] = [
     ("GH_NO_UPDATE_NOTIFIER", "1"),
     ("HOMEBREW_NO_ANALYTICS", "1"),
     ("NPM_CONFIG_UPDATE_NOTIFIER", "false"),
+    // Coding agents spawned by BeadSpec+ (Claude Code, OpenCode, etc.).
+    ("DISABLE_TELEMETRY", "1"),
+    ("DISABLE_ERROR_REPORTING", "1"),
+    ("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1"),
+    ("OPENCODE_DISABLE_AUTOUPDATE", "1"),
 ];
 
 /// Variables that `gc metrics` inspects to report the user's own usage-report setting.

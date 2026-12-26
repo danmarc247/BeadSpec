@@ -21,7 +21,7 @@
   <a href="https://danmarc247.github.io/BeadSpecPlus/fit-check"><strong>Do I need a software factory?</strong></a> ·
   <a href="https://danmarc247.github.io/BeadSpecPlus/">Website &amp; Full Guide</a> ·
   <a href="#why-a-software-factory">Why a Software Factory</a> ·
-  <a href="#visual-tour-v060">Visual Tour</a> ·
+  <a href="#visual-tour-v061">Visual Tour</a> ·
   <a href="#install-or-build-from-source">Install &amp; Build</a> ·
   <a href="#supported-tools">Supported Tools</a> ·
   <a href="#architecture">Architecture</a> ·
@@ -49,7 +49,7 @@ A **software factory** replaces scattered prompts with a repeatable, inspectable
 
 ---
 
-## Visual Tour (v0.6.0)
+## Visual Tour (v0.6.1)
 
 ### Cost Analysis & Token Efficiency
 Answer *"Which spec was pricey and stalled?"* and *"Which quick wins were token-efficient?"* by aggregating Gas City usage, BeadSpec+ agent runs, and opt-in local coding-agent logs (`~/.claude`, `~/.codex`, OpenCode).

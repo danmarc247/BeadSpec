@@ -42,7 +42,7 @@ base = "builtin:codex"
 model = "a-model-of-your-account"
 ```
 
-**Agents cost money while they work.** We found no spending limit in Gas City, so set one with your model provider.
+**Agents cost money while they work.** Gas City has no built-in spending limit; use BeadSpec+’s [Spend guardrails](#spend-guardrails) for a daily auto-suspend cap while open, and set a hard budget limit with your model provider.
 
 ## Find out what is running
 

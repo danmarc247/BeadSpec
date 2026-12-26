@@ -8,7 +8,7 @@ This guide gets you from opening BeadSpec+ to tracking your first real project â
 - `bd` installed and on your `PATH` when working on your own repositories (not needed to try the bundled Harbor sample project)
 
 ::: tip Want to look around first?
-You can explore the [browser simulation](/demo) without installing anything, or open the bundled **Harbor** sample project inside BeadSpec+ without touching your own repositories.
+You can explore the [browser simulation](../demo.md) without installing anything, or open the bundled **Harbor** sample project inside BeadSpec+ without touching your own repositories.
 :::
 
 ::: tip Optional tools

@@ -58,7 +58,7 @@ You start one in the project folder and give it an issue, for example “Do harb
 You hand an issue to an agent with `gc sling`, watch the agents in the Gas City view, and answer their mail.
 
 - **Example:** In the sample, the agent `harbor/coder-1` has the issue `harbor-t1a`. Another agent, `mayor`, has sent you mail: “Email or text message for skippers?”. `gc mail inbox` lists that mail.
-- **What it does not do:** It has no link to OpenSpec. It reviews work only if you choose a workflow (formula) with a review step. We found no spending limit in it, so set one with your model provider.
+- **What it does not do:** It has no link to OpenSpec. It reviews work only if you choose a workflow (formula) with a review step. Gas City has no built-in spending limit; BeadSpec+ adds an optional daily spend cap with auto-suspend while open, and you should still set a hard limit with your model provider.
 - **What it changes:** On the computer: the program `gc` and the programs it needs, a folder for the city, and a background service that starts with the computer. The tab Computer of the Gas City view removes the service. In the project: `gc rig add` sets up Beads, edits `.gitignore` and may make a commit.
 - **Do you need it?** No. It is not needed for one agent that you start yourself. It needs Beads.
 - **If it is missing:** Install it in Settings > Tools & Updates. Then follow the steps in the Gas City view: a form creates a city, and the tab Rigs of the city adds your project.
@@ -102,7 +102,7 @@ You search for an error message, a file or an issue ID, and read the part of the
 Colleagues who do not use Beads continue to work there. You copy issues with `bd linear sync`, `bd jira sync`, `bd github sync` or `bd gitlab sync`.
 
 - **Example:** The harbour office reports a problem in Jira. You run `bd jira sync --pull`, and the issue is in Beads. After the work is closed, `bd jira sync --push` updates Jira.
-- **What it does not do:** Issues are copied only when one of these commands is run. If both sides changed, `bd` keeps the newer version by default. BeadSpec+ does not run them. Its tracker view only reads, and compares title, status and priority of both sides.
+- **What it does not do:** Issues are copied only when synced. If both sides changed, `bd` keeps the newer version by default. BeadSpec+ reads by default to compare title, status and priority, and runs a tracker sync (pull, push, or two-way) only after showing a `--dry-run` preview and asking you to confirm.
 - **What it changes:** Nothing is installed, and nothing changes in the project or in the tracker. BeadSpec+ keeps the address and the token on this computer.
 - **Do you need it?** No. If you use both, agree on one place where changes are made.
 - **If it is missing:** BeadSpec+ works without them. To copy issues, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first. To compare both sides, switch on **Issue tracker** in Settings > Task source.

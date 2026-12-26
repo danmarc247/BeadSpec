@@ -10,7 +10,7 @@ Some functions need a connection. Each one is listed here, with what is sent and
 |---|---|---|
 | `registry.npmjs.org`, `formulae.brew.sh`, `api.github.com`, `raw.githubusercontent.com` | **Check for updates** in [Tools & Updates](./features/tools-and-updates.md#check-for-new-versions), or once a day if **Check for new versions automatically** is on (off at first) | The name of the tool and the version of BeadSpec+ |
 | `github.com` (and the GitHub download host it redirects to) | When you click **Download** for a new version of BeadSpec+ in [Tools & Updates](./features/tools-and-updates.md#beadspec-itself). Nothing is downloaded automatically | A request for the signed release manifest and the installer file for this computer |
-| Linear, Jira, GitHub or GitLab, at `api.linear.app`, `api.github.com`, `gitlab.com` or the address you enter | When you read from a connected [issue tracker](./features/issue-trackers.md), or test the connection. Off at first | Your token, for Jira Cloud also your email address, and the name of the team or project. Nothing is written there |
+| Linear, Jira, GitHub or GitLab, at `api.linear.app`, `api.github.com`, `gitlab.com` or the address you enter | When you read from a connected [issue tracker](./features/issue-trackers.md), test the connection, or confirm **Sync…**. Off at first | Your token, for Jira Cloud also your email address, and the name of the team or project. Read-only by default; writes occur only when you explicitly confirm Push or Two-way sync after reviewing the `--dry-run` preview |
 | `registry.gascity.com`, or an HTTPS pack registry configured in Gas City (`registries.toml`) | When you open the tab [Packs](./features/packs.md) of Gas City, at most once an hour, or when you refresh it | A request for the registry file (`registry.toml`), with the version of BeadSpec+ |
 | The HTTPS address saved in a remote Gas City context (`contexts.toml`) | When you inspect or pause a remote city in [Gas City](./features/gas-city.md). A saved credential or write-grant helper runs only after confirmation | Requests for the city's status or pause state, and any authorization or write-grant header returned by the helper |
 
@@ -18,7 +18,9 @@ As with every request on the internet, the other side also sees your IP address.
 
 The servers of Beads and Gas City that BeadSpec+ contacts run on your computer. If a different address is configured for the Gas City supervisor, BeadSpec+ uses that address.
 
-The **Web View companion server** in Settings is off by default. When started, it binds to `127.0.0.1` only, requires a per-session bearer token in the `Authorization` header (never in URL query parameters), rejects cross-origin requests, and stops when BeadSpec+ exits. The companion web client (`webTransport.ts`) talks only to that loopback server or a user-configured tunnel (such as Tailscale Serve or `ssh -L`).
+The **Web View companion server** in Settings is off by default. When started, it binds to `127.0.0.1` only, requires a per-session bearer token in the `Authorization` header (never in URL query parameters), rejects cross-origin requests, and stops when BeadSpec+ exits. The companion web clients (`webTransport.ts` and `ipcTransport.ts`) talk only to that loopback server or a user-configured tunnel (such as Tailscale Serve or `ssh -L`).
+
+The optional **Local coding-agent token logs** scanner in **Costs** / **Settings → Coding agents** is off by default. When enabled, it reads token counts and model names locally from `~/.claude`, `~/.codex`, and OpenCode files with bounded size/file caps, zero network calls, zero child processes, and never reads, returns, or stores prompt text or secrets.
 
 ## Connections of programs that BeadSpec+ starts
 
@@ -52,6 +54,7 @@ Several tools send anonymous usage statistics to their makers unless this is swi
 | Ruflo | `RUFLO_FUNNEL=0`, `CLAUDE_FLOW_AUTO_UPDATE=false` |
 | GitHub CLI | `GH_TELEMETRY=false`, `GH_NO_UPDATE_NOTIFIER=1` |
 | Homebrew, npm | `HOMEBREW_NO_ANALYTICS=1`, `NPM_CONFIG_UPDATE_NOTIFIER=false` |
+| Coding agents (Claude Code, OpenCode) | `DISABLE_TELEMETRY=1`, `DISABLE_ERROR_REPORTING=1`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, `OPENCODE_DISABLE_AUTOUPDATE=1` |
 
 Limits:
 

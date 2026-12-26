@@ -67,7 +67,7 @@ See [Contributing & Build Guide](../contributing/index.md) for platform-specific
 
 ## Option B: Pre-built Releases (GitHub)
 
-Download the latest release from the [BeadSpec+ Releases page](https://github.com/danmarc247/BeadSpecPlus/releases/latest). In the filenames below, `*` is the release version (for example `0.6.0`). Note that installers currently use the filename `BeadSpec`.
+Download the latest release from the [BeadSpec+ Releases page](https://github.com/danmarc247/BeadSpecPlus/releases/latest). In the filenames below, `*` is the release version (for example `0.6.1`). Note that installers currently use the filename `BeadSpec`.
 
 ### macOS (Apple Silicon)
 

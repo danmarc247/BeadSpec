@@ -151,8 +151,8 @@ export const TOOLS = [
         developer: 'In the sample, the agent `harbor/coder-1` has the issue `harbor-t1a`. Another agent, `mayor`, has sent you mail: “Email or text message for skippers?”. `gc mail inbox` lists that mail.',
       },
       limits: {
-        manager: 'It does not check the result unless your team sets up a review step. We found no spending limit in it, so set one with the provider of the AI model.',
-        developer: 'It has no link to OpenSpec. It reviews work only if you choose a workflow (formula) with a review step. We found no spending limit in it, so set one with your model provider.',
+        manager: 'It does not check the result unless your team sets up a review step. Gas City has no built-in spending limit; BeadSpec+ adds an optional daily spend cap with auto-suspend while open, and you should still set a hard limit with the provider of the AI model.',
+        developer: 'It has no link to OpenSpec. It reviews work only if you choose a workflow (formula) with a review step. Gas City has no built-in spending limit; BeadSpec+ adds an optional daily spend cap with auto-suspend while open, and you should still set a hard limit with your model provider.',
       },
       need: {
         manager: 'No. It is not needed for one agent that is started by hand. It needs Beads.',
@@ -263,8 +263,8 @@ export const TOOLS = [
         developer: 'The harbour office reports a problem in Jira. You run `bd jira sync --pull`, and the issue is in Beads. After the work is closed, `bd jira sync --push` updates Jira.',
       },
       limits: {
-        manager: 'Nothing is copied automatically. If both sides were changed, Beads normally keeps the newer version. BeadSpec+ can show which issues belong together and where they differ, but it never changes the outside issue.',
-        developer: 'Issues are copied only when one of these commands is run. If both sides changed, `bd` keeps the newer version by default. BeadSpec+ does not run them. Its tracker view only reads, and compares title, status and priority of both sides.',
+        manager: 'Nothing is copied automatically. If both sides were changed, Beads normally keeps the newer version. BeadSpec+ reads by default and syncs changes only after showing a preview and asking you to confirm.',
+        developer: 'Issues are copied only when synced. If both sides changed, `bd` keeps the newer version by default. BeadSpec+ reads by default to compare title, status and priority, and runs a tracker sync (pull, push, or two-way) only after showing a `--dry-run` preview and asking you to confirm.',
       },
       need: 'No. If you use both, agree on one place where changes are made.',
       missing: {

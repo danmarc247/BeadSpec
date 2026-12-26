@@ -163,12 +163,17 @@ fn is_cross_origin(headers: &HashMap<String, String>) -> bool {
     let Some(host) = headers.get("host") else {
         return true;
     };
-    let origin_host = origin
+    let origin = origin.trim();
+    let Some(rest) = origin
         .strip_prefix("http://")
         .or_else(|| origin.strip_prefix("https://"))
-        .unwrap_or("");
-    let origin_host = origin_host.split('/').next().unwrap_or("");
-    !origin_host.eq_ignore_ascii_case(host)
+    else {
+        return true;
+    };
+    if rest.contains('/') || rest.contains('?') || rest.contains('#') || rest.contains('@') {
+        return true;
+    }
+    !rest.eq_ignore_ascii_case(host.trim())
 }
 
 pub(crate) async fn handle_connection(mut stream: TcpStream, ctx: ServerContext) {
@@ -229,15 +234,15 @@ pub(crate) async fn handle_connection(mut stream: TcpStream, ctx: ServerContext)
             continue;
         }
 
-        // All /api/* routes require a valid session bearer token in header (never query string).
+        // All /api/* routes reject cross-origin browser requests and require a valid session
+        // bearer token in a request header (never in URL query strings).
         if path.starts_with("/api/") {
-            let provided = extract_bearer_token(&req.headers).unwrap_or("");
-            if !constant_time_eq(provided.as_bytes(), ctx.token.as_bytes()) {
+            if is_cross_origin(&req.headers) {
                 let _ = write_json_response(
                     &mut stream,
-                    401,
-                    "Unauthorized",
-                    &serde_json::json!({ "error": "Missing or invalid session token." }),
+                    403,
+                    "Forbidden",
+                    &serde_json::json!({ "error": "Cross-origin requests are not allowed." }),
                     keep_alive,
                 )
                 .await;
@@ -246,14 +251,13 @@ pub(crate) async fn handle_connection(mut stream: TcpStream, ctx: ServerContext)
                 }
                 continue;
             }
-            if is_cross_origin(&req.headers)
-                && (path.starts_with("/api/invoke/") || req.method != "GET")
-            {
+            let provided = extract_bearer_token(&req.headers).unwrap_or("");
+            if !constant_time_eq(provided.as_bytes(), ctx.token.as_bytes()) {
                 let _ = write_json_response(
                     &mut stream,
-                    403,
-                    "Forbidden",
-                    &serde_json::json!({ "error": "Cross-origin requests are not allowed." }),
+                    401,
+                    "Unauthorized",
+                    &serde_json::json!({ "error": "Missing or invalid session token." }),
                     keep_alive,
                 )
                 .await;
@@ -405,7 +409,13 @@ async fn serve_static(
 
     let rel = path.trim_start_matches('/');
     let rel = if rel.is_empty() { "index.html" } else { rel };
-    if rel.contains("..") || rel.contains('\\') {
+    let rel_lower = rel.to_ascii_lowercase();
+    if rel.contains("..")
+        || rel.contains('\\')
+        || rel.contains('\0')
+        || rel_lower.contains("%2e")
+        || rel_lower.contains("%00")
+    {
         return write_json_response(
             stream,
             403,
@@ -509,6 +519,7 @@ fn content_type_for(path: &Path) -> &'static str {
         "json" | "webmanifest" => "application/json; charset=utf-8",
         "svg" => "image/svg+xml",
         "png" => "image/png",
+        "webp" => "image/webp",
         "ico" => "image/x-icon",
         "woff2" => "font/woff2",
         _ => "application/octet-stream",

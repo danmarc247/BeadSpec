@@ -4,6 +4,22 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-26
+
+### Added
+- **Unified promotional & documentation website design system:** calibrated surfaces, borders, radii, and slate-blue accents directly to the OLED app screenshots across the landing page, standalone browser simulation (`/demo`), honest *"Do I need a software factory?"* questionnaire (`/fit-check`), and inner documentation guides
+- **Simulated mobile phone Web View screenshots** (`Needs you`, `Progress`, `Work`) and copy-ready **"Tell this to your agent"** local-build prompt (Claude Code, Codex, OpenCode) across the website, installation guide, and `README.md`
+- **Real-UI Playwright E2E use-case suite** (`tests/ui/use-cases.ui.ts`) covering all 9 core workflows including Cost Analysis and Gas City Cost Control
+
+### Changed
+- Verified all frontend (`181`), docs-site, and Rust (`413`) dependencies are at highest compatible versions with zero security advisories, and refreshed `THIRD-PARTY-NOTICES` and licence manifests
+
+### Fixed
+- **Web View Companion security hardening (`src-tauri/src/web_companion/http.rs`):** reject cross-origin `Origin` headers across all `/api/*` endpoints (including `GET /api/projects`, `GET /api/health`, and `GET /api/events`), reject malformed `Origin` values containing paths, queries, fragments, or userinfo, reject percent-encoded traversal/NUL sequences (`%2e`, `%00`) up front in static file serving, and serve `.webp` assets with `image/webp`
+- **Spawned coding-agent telemetry opt-out (`src-tauri/src/tool_privacy.rs`):** added `DISABLE_TELEMETRY=1`, `DISABLE_ERROR_REPORTING=1`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, and `OPENCODE_DISABLE_AUTOUPDATE=1` to `OPT_OUT` so every spawned tool and coding agent runs with telemetry and update pings disabled (documented in `docs-site/guide/privacy.md`)
+- Fixed root-relative doc links in `docs-site/guide/quick-start.md` and `docs-site/guide/software-factories.md` so links resolve cleanly both on GitHub and in VitePress (`src/docsLinks.test.ts`)
+- Updated stale statements in the in-app **Learn** tool facts (`src/lib/toolFacts/tools.ts`) and generated `docs-site/guide/how-the-tools-fit.md`, plus `gitnexus.md`, `integrations.md`, `gas-city.md`, and `privacy.md`, to accurately reflect confirmed two-way issue tracker sync, GitNexus over SSH, Gas City WSL & daily spend guardrails, full Web View SPA transport, and opt-in local agent cost log scanning
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

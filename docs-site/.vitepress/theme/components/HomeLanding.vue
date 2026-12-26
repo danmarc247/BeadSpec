@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
       <div class="ds-container ds-hero-inner">
         <div class="ds-hero-copy">
           <div class="ds-hero-pill">
-            <strong>v0.6.0</strong>
+            <strong>v0.6.1</strong>
             <span>·</span>
             <span>Open Source · macOS, Windows, Linux, WSL, SSH &amp; Web</span>
           </div>
@@ -257,7 +257,7 @@ onBeforeUnmount(() => {
               <span>Do I need a software factory?</span>
             </a>
             <a class="ds-btn ds-btn--ghost" :href="withBase('/guide/installation')">
-              Install or build v0.6.0 →
+              Install or build v0.6.1 →
             </a>
           </div>
         </div>
@@ -626,7 +626,7 @@ onBeforeUnmount(() => {
       <div class="ds-container">
         <div class="ds-build-panel">
           <div class="ds-build-copy">
-            <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />Install or build · v0.6.0</span>
+            <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />Install or build · v0.6.1</span>
             <h2 class="ds-h2">Build from source, or hand the build to your coding agent</h2>
             <p class="ds-lead">
               Pre-built installers for macOS, Windows, and Linux are on GitHub Releases, but they are
