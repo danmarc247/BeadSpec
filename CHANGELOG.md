@@ -5,14 +5,15 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 ## [Unreleased]
 
 ### Added
-- Headless operators can issue a separate editor link for selected projects. The standard link stays read-only.
+- Headless operators can issue a separate editor link for selected projects. Editors can create, assign, label, prioritize, close and reopen individual issues. The standard link stays read-only.
 - Developers and managers can open Ready or Progress from the Tools page and finish setup later.
 - The Linux container bundles Beads for embedded projects. Release builds check access and project discovery before publishing the image.
-- Release drafts require current dependency audits. Automated checks watch for unexpected connections from the browser and the Linux server.
+- Release drafts require current dependency audits. A lockfile check flags known telemetry SDKs. Automated checks watch for unexpected connections from the browser and the Linux server.
 
 ### Changed
 - Issue filters sort matching references before copying results. The web server writes the task response directly to JSON.
-- Managed Linux upgrades restore the previous program, settings and service if the new version fails to start.
+- Browser navigation hides unsupported views and offers project discovery help.
+- Managed Linux upgrades prevent concurrent changes, verify the web bundle and restore the previous program, settings and service if the new version fails to start.
 
 ### Fixed
 - Web View shutdown waits for the listener task to finish.

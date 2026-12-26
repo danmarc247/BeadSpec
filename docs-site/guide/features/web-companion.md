@@ -10,10 +10,17 @@ BeadSpec+ includes an optional, strictly loopback (`127.0.0.1`) HTTP + Server-Se
 |---|---|
 | Needs you (without commits and Gas City), All, Focus, Ready and Board | Code changes and impact of an issue |
 | An issue with its details, dependencies and activity | What you put off until later: the Web View shows it as open |
-| Progress and OpenSpec | Costs, Health, Activity, Code flows, Memory and Gas City |
+| Progress, OpenSpec and costs from saved BeadSpec+ runs | Health, Activity, Code flows, Memory and personal agent log scanning |
+| Gas City configuration overview | Live Gas City management and session controls |
 | The overview of several projects at `/observer` | Plan authoring, tool installation and command execution |
 
-The table describes a reader link. A view without data says so.
+The table describes a reader link. Choose **No project** at the top to pick a workspace. Expand **Missing a project?** for Linux discovery instructions. Browser navigation omits desktop-only views. An old link to one of them opens an available view instead.
+
+### Project details
+
+On a Linux host, the project start page can show a Git branch and short commit ID for a regular checkout. Linked worktrees are skipped. **Gas City** shows the agents, rigs and provider names configured in the project’s own `city.toml`. **Costs** uses saved BeadSpec+ runs on that host. Enable advanced views to see Costs. These reads require a project added by the host. Adding a folder to the browser’s observer list cannot grant them.
+
+![Browser view of Harbor with two rigs, two agents and one provider](../../public/screenshots/web-city.webp)
 
 ## Security model
 
@@ -59,7 +66,11 @@ installer="$HOME/.local/share/beadspec-server/current/headless.sh"
 "$installer" editor-link
 ```
 
-Use the editor link to change an issue title or description, add comments and answer supported questions. Gas City session approvals require an explicit grant on the city root. The server checks desktop project permissions on each request. For worktrees that redirect Beads, grant access to the actual workspace. A project found by discovery alone stays read-only. Use the desktop for actions the server does not offer.
+Check for the **Editor** badge beside the project name. Open **All** and choose **New issue**. You can set priority, assignee and labels as you create it, then choose **Open it** to continue. You can also edit the title or description, close and reopen an issue, add comments and answer supported questions. Bulk edits and forced closes stay in the desktop app.
+
+![Creating a Beads issue in the browser](../../public/screenshots/web-create.webp)
+
+Gas City session approvals require an explicit grant on the city root. The server checks desktop project permissions on each request. For worktrees that redirect Beads, grant access to the actual workspace. A project found by discovery alone stays read-only. Use the desktop for actions the server does not offer.
 
 ![Editor access in Needs you with an issue question and a Gas City decision](../../public/screenshots/web-editor.webp)
 

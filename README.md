@@ -78,7 +78,7 @@ Surface questions, agent permissions, and stuck work sorted by downstream impact
 | ![Needs You decision inbox](docs-site/public/screenshots/needs-you.webp) | ![Gas City overview](docs-site/public/screenshots/gas-city.webp) |
 
 ### Dependency-Ordered Tool Setup & Remote Web View (Desktop + Phone)
-Install, update, and align project-pinned CLI versions locally, in WSL, or over SSH — and follow your projects in a browser through the Web View on `127.0.0.1`. With `tailscale serve` or an SSH tunnel you can also read along on your phone. Reader links stay read-only. The 0.7 headless server adds a [separate editor link](./docs-site/guide/features/web-companion.md#editor-access) for specific local projects.
+Install, update, and align project-pinned CLI versions locally, in WSL, or over SSH — and follow your projects in a browser through the Web View on `127.0.0.1`. With `tailscale serve` or an SSH tunnel you can also read along on your phone. Reader links stay read-only. The 0.7 headless server adds a [separate editor link](./docs-site/guide/features/web-companion.md#editor-access) for specific local projects. Create an issue, assign it, change priority or labels, and close or reopen it from your browser. The project badge shows your access. The browser also shows [Git checkout details, Gas City configuration and saved run costs](./docs-site/guide/features/web-companion.md#project-details) for host-approved projects.
 
 | Tools & Updates | Environments & Web View |
 |---|---|

@@ -127,7 +127,7 @@ curl -fsSL https://raw.githubusercontent.com/danmarc247/BeadSpecPlus/main/script
 
 Without `--projects-in` or `--project`, it looks in `~/projects`, `~/Projects`, `~/code`, `~/dev` and `~/workspaces`. It shows each folder directly inside that uses Beads, OpenSpec, Gas City or GitNexus, and looks for new ones once a minute. The page `/observer` lists all projects and the tools installed on that computer.
 
-On systems with user systemd, the installer checks that the new service answers before removing the old version. If startup fails, it restores the previous program, settings and service state. If recovery also fails, the error names the folder with the backups. Keep this folder private because it may contain your token.
+Run the same installer with `update` to keep your projects and links. The installer uses `flock` (from util-linux) to prevent overlapping updates. It checks the systemd user service, server identity and web bundle before removing the old version. If startup fails, it restores the previous program, settings and service state. If recovery also fails, the error names the folder with the backups. Keep this folder private because it may contain your token.
 
 The link contains the token, so keep it to yourself. It stays the same after a restart or an update.
 
