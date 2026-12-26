@@ -973,7 +973,7 @@ export type AgentCounts = {
  *  the other names stay readable in the logs of runs from older versions.
  */
 export type AgentDriverKind = 
-/**  The built-in practice agent. It follows a script and calls no model. */
+/**  The built-in test driver. It follows a script and calls no model. */
 "fake" | "claude" | "codex" | "acp" | "custom";
 
 export type AgentId = "claude_code" | "codex" | "opencode" | "antigravity" | "pi";
@@ -7554,7 +7554,7 @@ export type StartAgentRunRequest_Deserialize = {
 	permission_mode: PermissionMode,
 	limits?: RunLimits | null,
 	prompt: string,
-	/**  The user agreed to start a coding agent outside BeadSpec+. The practice agent needs no consent. */
+	/**  The user agreed to start a coding agent outside BeadSpec+. The test driver needs no consent. */
 	external_confirmed: boolean,
 	/**  Optional scenario name for the local Fake driver. */
 	scenario?: string | null,
@@ -7572,7 +7572,7 @@ export type StartAgentRunRequest = {
 	permission_mode: PermissionMode,
 	limits: RunLimits | null,
 	prompt: string,
-	/**  The user agreed to start a coding agent outside BeadSpec+. The practice agent needs no consent. */
+	/**  The user agreed to start a coding agent outside BeadSpec+. The test driver needs no consent. */
 	external_confirmed: boolean,
 	/**  Optional scenario name for the local Fake driver. */
 	scenario: string | null,

@@ -169,7 +169,7 @@ impl AgentRunManager {
     ) -> Result<AgentRunSummary, String> {
         if !AgentDriverKind::WORKING.contains(&req.driver) {
             return Err(format!(
-                "BeadSpec+ cannot run {} yet. Use the practice agent here, or copy the prompt of this change into your coding agent.",
+                "BeadSpec+ cannot run {} yet. Use the test driver here, or copy the prompt of this change into your coding agent.",
                 req.driver.name()
             ));
         }

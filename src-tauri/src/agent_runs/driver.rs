@@ -1,5 +1,5 @@
 //! Driver abstraction for BeadSpec+ agent runs, and the JSON-lines protocol of the
-//! built-in practice agent. A driver for a real coding agent translates the protocol
+//! built-in test driver. A driver for a real coding agent translates the protocol
 //! of that agent into [`DriverSignal`].
 
 use std::path::{Path, PathBuf};

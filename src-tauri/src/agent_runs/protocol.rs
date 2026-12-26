@@ -40,7 +40,7 @@ pub enum PermissionMode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum AgentDriverKind {
-    /// The built-in practice agent. It follows a script and calls no model.
+    /// The built-in test driver. It follows a script and calls no model.
     Fake,
     Claude,
     Codex,
@@ -54,7 +54,7 @@ impl AgentDriverKind {
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::Fake => "the practice agent",
+            Self::Fake => "the test driver",
             Self::Claude => "Claude Code",
             Self::Codex => "Codex",
             Self::Acp => "ACP agents",
@@ -308,7 +308,7 @@ pub struct StartAgentRunRequest {
     pub permission_mode: PermissionMode,
     pub limits: Option<RunLimits>,
     pub prompt: String,
-    /// The user agreed to start a coding agent outside BeadSpec+. The practice agent needs no consent.
+    /// The user agreed to start a coding agent outside BeadSpec+. The test driver needs no consent.
     pub external_confirmed: bool,
     /// Optional scenario name for the local Fake driver.
     pub scenario: Option<String>,

@@ -148,7 +148,7 @@ export function createAgentRunHandlers(repoName: string): Pick<
 
     startAgentRun: async (request) => {
       if (!(WORKING_AGENT_DRIVERS as readonly AgentDriverKind[]).includes(request.driver)) {
-        return fail('BeadSpec+ cannot run this coding agent yet. Use the practice agent here, or copy the prompt of this change into your coding agent.')
+        return fail('BeadSpec+ cannot run this coding agent yet. Use the test driver here, or copy the prompt of this change into your coding agent.')
       }
       const now = Date.now()
       const runId = `demo-run-${runCounter++}`
