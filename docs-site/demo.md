@@ -4,8 +4,8 @@ sidebar: false
 aside: false
 navbar: false
 footer: false
-title: Try the Simulation — BeadSpec+
-description: Standalone conceptual simulation of BeadSpec+ with guided overlays across Progress, Needs You, Unified Work, Board, OpenSpec, Cost Analysis, Gas City, and Web View.
+title: Explore the Harbor sample project
+description: Try the BeadSpec+ interface with sample issues, plans and agent sessions in your browser.
 ---
 
 <InteractiveDemo />

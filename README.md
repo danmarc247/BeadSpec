@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs-site/public/logo.png" alt="BS+, the sign of BeadSpec+" width="144" height="144">
+  <img src="docs-site/public/logo.png" alt="BeadSpec+ logo" width="144" height="144">
 </p>
 
 <h1 align="center">BeadSpec+</h1>
 
 <p align="center">
-  <strong>Plan, track, and steer AI-assisted software delivery in one desktop &amp; web control plane.</strong><br>
-  Connects written specs, task dependencies, coding agents, code impact, and token spend directly inside your own repository — locally, in WSL, over SSH, or via loopback Web View.
+  <strong>See which Beads issues are ready, what blocks them and who needs an answer.</strong><br>
+  Open a project on your desktop, or run BeadSpec+ in WSL or Linux and use your browser.
 </p>
 
 <p align="center">
@@ -17,14 +17,11 @@
 </p>
 
 <p align="center">
-  <a href="https://danmarc247.github.io/BeadSpecPlus/demo"><strong>Try the simulation</strong></a> ·
-  <a href="https://danmarc247.github.io/BeadSpecPlus/fit-check"><strong>Do I need a software factory?</strong></a> ·
-  <a href="https://danmarc247.github.io/BeadSpecPlus/">Website &amp; Full Guide</a> ·
-  <a href="#why-a-software-factory">Why a Software Factory</a> ·
-  <a href="#visual-tour-v061">Visual Tour</a> ·
-  <a href="#install-or-build-from-source">Install &amp; Build</a> ·
-  <a href="#supported-tools">Supported Tools</a> ·
-  <a href="#architecture">Architecture</a> ·
+  <a href="#install-or-build-from-source">Install</a> ·
+  <a href="https://danmarc247.github.io/BeadSpecPlus/demo">Try the demo</a> ·
+  <a href="#visual-tour">Screenshots</a> ·
+  <a href="#supported-tools">Tools</a> ·
+  <a href="https://danmarc247.github.io/BeadSpecPlus/">Documentation</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
@@ -32,37 +29,35 @@
 
 ---
 
-## Why a Software Factory?
+## Where to start
 
-Ad-hoc AI chat prompts work for a single quick edit, but they break down once several tasks or coding agents run in parallel: chat threads lose state across sessions, decisions get buried, requirements drift, and token spend goes unmeasured.
+Open a repository that uses [Beads](https://github.com/gastownhall/beads), or try the **Harbor** sample project. You only need the `bd` command for issue tracking. Add other tools as you need them.
 
-A **software factory** replaces scattered prompts with a repeatable, inspectable pipeline stored in plain repository files:
+- **Ready** lists issues you can start. Open an issue to see its dependencies, history and comments.
+- **Needs you** collects questions and approval requests from coding agents.
+- **OpenSpec** shows proposed changes beside the current requirements. Import a plan’s tasks into Beads to track them.
+- **Gas City** coordinates agents across repositories. A *rig* represents a project. A *session* is one agent working on it.
+- **Progress** shows how much of a plan is complete. **Costs** shows the recorded usage for that work.
 
-1. **Plan** ([OpenSpec](https://openspec.dev)) — Write specs, scenarios, and task checklists in Markdown.
-2. **Order** ([Beads](https://github.com/gastownhall/beads)) — Turn tasks into durable issues with explicit blockers so **Ready** work is always known.
-3. **Execute** ([Gas City](https://gascity.com) or your coding agent) — Claim unblocked work atomically in isolated worktrees.
-4. **Analyze** ([GitNexus](https://www.npmjs.com/package/gitnexus)) — Inspect call graphs, execution flows, and blast radius before changing shared code.
-5. **Review & Verify** — Run the turn-based **Agent Review Loop**, check `REQ-XXX-NNN` spec coverage, and close issues to unblock downstream tasks.
-6. **Steer** (**BeadSpec+**) — Follow **Progress**, answer human checkpoints in **Needs you**, track **Costs**, and manage tools locally, in WSL or over SSH. Use **Web View** to follow issues and plans from a browser.
+[Try the demo](https://danmarc247.github.io/BeadSpecPlus/demo) or [see how these tools work together](https://danmarc247.github.io/BeadSpecPlus/guide/software-factories).
 
-> Read more in **[Software Factories](https://danmarc247.github.io/BeadSpecPlus/guide/software-factories)** or open **Learn** inside BeadSpec+.
+## Visual tour
 
----
+### Where did the tokens go?
 
-## Visual Tour (v0.6.1)
-
-### Cost Analysis & Token Efficiency
-Answer *"Which spec was pricey and stalled?"* and *"Which quick wins were token-efficient?"* by adding up Gas City usage and, if you switch it on, the local logs of your coding agents (`~/.claude`, `~/.codex`, OpenCode).
+Compare estimated spend and token counts for completed and stalled changes. On desktop, you can include local Claude Code, Codex and OpenCode usage logs. That option is off by default.
 
 ![BeadSpec+ Cost Analysis view showing total spend, token breakdown, stalled specs, and quick wins](docs-site/public/screenshots/costs.webp)
 
-### OpenSpec Browser, Worktrees & Agent Review Loop
-Inspect change proposals, delta specs, checks, isolated `change/<slug>` worktrees, `REQ-XXX-NNN` spec coverage, budgeted task context packs, and selection-anchored review batches.
+### Review a proposed change
+
+Compare the proposal with the current spec. Select a passage to leave a comment, then review the agent’s reply. Use a separate Git worktree to try the change without disturbing your checkout.
 
 ![BeadSpec+ OpenSpec change overview with documents, path, checks, and Agent Review Loop](docs-site/public/screenshots/openspec-review.webp)
 
-### Unified Work View, Issue Detail & Dependency Graph
-Switch inline between **All**, **Focus**, **Ready**, and **Board** (or collapse all four under a single **Work** sidebar entry in Settings), split panes with drag-and-drop tabs, and inspect interactive React Flow dependency graphs.
+### Find the next issue
+
+Switch between **All**, **Focus**, **Ready** and **Board**. Drag a tab into a second pane to keep the spec beside the issue. The dependency graph shows what has to happen first.
 
 ![BeadSpec+ Work view with inline Work mode bar, issue list, and full issue detail panel](docs-site/public/screenshots/task-detail.webp)
 
@@ -70,8 +65,9 @@ Switch inline between **All**, **Focus**, **Ready**, and **Board** (or collapse 
 |---|---|
 | ![Kanban Board view](docs-site/public/screenshots/board.webp) | ![Interactive Dependency Graph](docs-site/public/screenshots/dependency-graph.webp) |
 
-### Needs You Inbox & Gas City Agent Teams
-Surface questions, agent permissions, and stuck work sorted by downstream impact, and supervise Gas City streets, sessions, mail, packs, and daily spend guardrails.
+### Respond to an agent
+
+**Needs you** puts decisions that unblock more work first. Open **Gas City** to see the agent’s session, read its mail or check the daily budget.
 
 | Needs You Decision Inbox | Gas City Agent Teams |
 |---|---|
@@ -93,9 +89,9 @@ The browser can also show [Git checkout details and saved run costs](./docs-site
 |---|---|
 | ![Tools & Updates with pinned versions](docs-site/public/screenshots/tools-updates.webp) | ![Environments & Web View companion server](docs-site/public/screenshots/environments-web.webp) |
 
-#### Simulated Mobile Phone Access (Loopback Web View)
+#### Web View on a simulated phone
 
-| Needs You | Live Progress Dashboard | Unified Work (Mobile Nav) |
+| Needs you | Progress | Work |
 |---|---|---|
 | <img src="docs-site/public/screenshots/mobile-needs-you.webp" alt="Needs You inbox on a phone" width="240" /> | <img src="docs-site/public/screenshots/mobile-progress.webp" alt="Progress dashboard on a phone" width="240" /> | <img src="docs-site/public/screenshots/mobile-work.webp" alt="Unified Work list on a phone" width="240" /> |
 
@@ -103,30 +99,28 @@ The browser can also show [Git checkout details and saved run costs](./docs-site
 
 ## Supported Tools
 
-Only **Beads (`bd`)** is required for issue tracking. Every other tool is optional, stores its own files in your project, and keeps working from the CLI even when BeadSpec+ is closed.
+BeadSpec+ uses the same issues as the `bd` command. You can switch between the app and your terminal.
 
-| Tool | Role in the Software Factory | Upstream Link | BeadSpec+ Guide |
-|---|---|---|---|
-| **Beads (`bd`)** | Durable issues, dependency graph, Dolt sync, formulas & orphans | [github.com/gastownhall/beads](https://github.com/gastownhall/beads) | [Relationship with bd](docs-site/guide/relationship-with-bd.md) |
-| **OpenSpec** | Markdown change proposals, delta specs, validation & tasks | [openspec.dev](https://openspec.dev) · [GitHub](https://github.com/Fission-AI/OpenSpec) | [OpenSpec Browser](docs-site/guide/features/openspec-browser.md) |
-| **Gas City (`gc`)** | Multi-agent teams, packs, formulas, mail & spend metrics | [gascity.com](https://gascity.com) · [Docs](https://docs.gascity.com) | [Gas City](docs-site/guide/features/gas-city.md) |
-| **GitNexus** | Call graphs, execution flows, symbols & blast-radius impact | [npmjs.com/package/gitnexus](https://www.npmjs.com/package/gitnexus) | [GitNexus](docs-site/guide/features/gitnexus.md) |
-| **Ruflo** *(optional)* | Cross-session agent memory (formerly Claude Flow; pluggable CLI) | [github.com/ruvnet/ruflo](https://github.com/ruvnet/ruflo) | [Ruflo Memory](docs-site/guide/features/ruflo-memory.md) |
-| **CASS** *(opt-in)* | Search past coding-agent sessions (off by default, not bundled) | [Past Sessions Guide](docs-site/guide/features/past-sessions.md) | [Past Sessions](docs-site/guide/features/past-sessions.md) |
-| **Issue Trackers** | Confirmed two-way sync & mapping for Linear, Jira, GitHub & GitLab | — | [Issue Trackers](docs-site/guide/features/issue-trackers.md) |
-| **MCP Server** | Stdio `beadspec-mcp` for Claude Code, Codex, OpenCode & more | [Model Context Protocol](https://modelcontextprotocol.io) | [MCP Server](docs-site/guide/mcp-server.md) |
+| Tool | What it does | Guide |
+|---|---|---|
+| [Beads](https://github.com/gastownhall/beads) | Tracks issues, blockers and dependencies | [How BeadSpec+ uses bd](docs-site/guide/relationship-with-bd.md) |
+| [OpenSpec](https://openspec.dev) | Stores proposals, requirements and tasks in Markdown | [Review changes](docs-site/guide/features/openspec-browser.md) |
+| [Gas City](https://gascity.com) | Assigns work to agents and tracks sessions and costs | [Manage agents](docs-site/guide/features/gas-city.md) |
+| [GitNexus](https://www.npmjs.com/package/gitnexus) | Shows what calls a function and what a change might affect | [Explore code](docs-site/guide/features/gitnexus.md) |
+| [Ruflo](https://github.com/ruvnet/ruflo) | Keeps notes between agent sessions | [Browse memory](docs-site/guide/features/ruflo-memory.md) |
+| CASS | Searches past coding sessions when enabled | [Past sessions](docs-site/guide/features/past-sessions.md) |
+| Issue trackers | Syncs with Linear, Jira, GitHub and GitLab after confirmation | [Set up sync](docs-site/guide/features/issue-trackers.md) |
+| [MCP](https://modelcontextprotocol.io) | Connects Claude Code, Codex and OpenCode through `beadspec-mcp` | [Configure the server](docs-site/guide/mcp-server.md) |
 
 ---
 
 ## Install or Build from Source
 
-**Start working during setup.** After opening a project with Beads installed, choose **Show ready work** (developer) or **Open Progress** (manager) on the Tools page. Resume setup in **Settings → Your view** when you want to configure optional tools.
+Choose the [desktop installer](https://github.com/danmarc247/BeadSpecPlus/releases/latest), [build from source](#build-the-desktop-app) or [run the web service](#in-the-browser-on-wsl-or-a-linux-server). The macOS build is not notarized and Windows installers are unsigned.
 
-> **Not yet notarized or code-signed:** Pre-built GitHub Releases binaries are not yet notarized by Apple or signed for Windows SmartScreen. **We recommend building directly from source** whenever you have Rust and Bun installed.
+### Build the desktop app
 
-### Option A (Recommended): Build from Source
-
-**Fastest way — Tell this to your agent (Claude Code, Codex, OpenCode…):**
+Give your coding agent these instructions or run the commands below.
 
 ```text
 Clone https://github.com/danmarc247/BeadSpecPlus.git and build BeadSpec+ locally for my OS.
@@ -135,7 +129,7 @@ Clone https://github.com/danmarc247/BeadSpecPlus.git and build BeadSpec+ locally
 3. When the build finishes, tell me the exact path to the built app bundle or installer, and how to launch it (or run `beadspec --server` for loopback Web View).
 ```
 
-**Or build manually:** Prerequisites are [Git](https://git-scm.com), stable [Rust (`rustup`)](https://rustup.rs), [Bun `1.2+`](https://bun.sh), and [`bd` `1.3+`](https://github.com/gastownhall/beads/releases) (on Ubuntu/Debian also install `libwebkit2gtk-4.1-dev build-essential libssl-dev libayatana-appindicator3-dev librsvg2-dev pkg-config libxdo-dev`).
+For a manual build, install [Git](https://git-scm.com), [Rust](https://rustup.rs), [Bun](https://bun.sh) 1.2 or newer and [Beads](https://github.com/gastownhall/beads/releases) 1.3 or newer. On Linux, install the [desktop build dependencies](docs-site/guide/installation.md) first.
 
 ```bash
 git clone https://github.com/danmarc247/BeadSpecPlus.git
@@ -144,9 +138,9 @@ bun install
 bun run tauri build
 ```
 
-#### In the browser, on WSL or a Linux server
+### In the browser, on WSL or a Linux server
 
-`beadspec-server` needs no desktop, finds your projects by itself and runs as a service. Tell this to your agent inside WSL or on the server:
+`beadspec-server` runs as a service and discovers projects in the folder you choose. Give these instructions to an agent running inside WSL or on the Linux host.
 
 ```text
 Install headless BeadSpec+ here, so that I can open it in my web browser.
@@ -155,36 +149,30 @@ Install headless BeadSpec+ here, so that I can open it in my web browser.
 3. Check it with `bash headless.sh status`, then give me the link that `bash headless.sh link` prints.
 ```
 
-On Linux with user systemd, the new installer restores the previous service and settings if an upgrade fails its health check. Access defaults to read-only. The 0.7 preview container bundles the Beads CLI for embedded projects. See [Installation](./docs-site/guide/installation.md#option-c-in-the-browser-for-wsl-and-linux-servers).
+If you use systemd, the installer restores the previous service and settings if an upgrade fails its health check. Access defaults to read-only. The 0.7 preview container bundles the Beads CLI for embedded projects. See [Installation](./docs-site/guide/installation.md#option-c-in-the-browser-for-wsl-and-linux-servers).
 
-Run headless loopback Web View server (serving the built UI at `127.0.0.1:43173`):
+To run the desktop build in server mode, replace `/path/to/repo` with your project folder.
+
 ```bash
 bun run build:no-bindings
 ./src-tauri/target/release/beadspec --server --port 43173 --project /path/to/repo
 ```
 
-### Option B: Pre-built Releases (GitHub)
+### Desktop installers
 
-Download installers from **[GitHub Releases](https://github.com/danmarc247/BeadSpecPlus/releases/latest)** (currently named `BeadSpec`):
+Download a [release](https://github.com/danmarc247/BeadSpecPlus/releases/latest) for your platform. The installed app is named `BeadSpec`.
 
-- **macOS (Apple Silicon):** Drag `BeadSpec.app` to `/Applications`, then clear the Gatekeeper quarantine flag once:
-  ```bash
-  xattr -dr com.apple.quarantine /Applications/BeadSpec.app
-  ```
-- **Windows (x64):** Run `.msi` or `-setup.exe`; if SmartScreen warns, click **More info → Run anyway**.
-- **Linux (x86_64):** Run the `.AppImage`, install the `.deb` (`libwebkit2gtk-4.1-0` required), or install the `.rpm`.
+| Platform | Package |
+|---|---|
+| macOS on Apple Silicon | Move `BeadSpec.app` to Applications. |
+| Windows x64 | Run the `.msi` or `-setup.exe` installer. |
+| Linux x86_64 | Run the AppImage or install the `.deb` or `.rpm` package. |
 
-Full platform notes live in **[Installation & Building from Source](https://danmarc247.github.io/BeadSpecPlus/guide/installation)**.
+See the [installation guide](https://danmarc247.github.io/BeadSpecPlus/guide/installation) for platform requirements and troubleshooting.
 
----
+## About this project
 
-## Why BeadSpec+
-
-BeadSpec+ is based on **[BeadSpec](https://github.com/boardthatpowder/BeadSpec)** by **Dean Hart** ([original site](https://boardthatpowder.github.io/BeadSpec/)). Thank you, Dean Hart, for creating BeadSpec and publishing it under an open license.
-
-The **+** represents everything added in this separate project: OLED-first design system, Software Factory onboarding & Learn, Gas City agent supervision & spend guardrails, Progress & Cost Analysis dashboards, Needs You decision inbox, OpenSpec Review Loop / worktrees / coverage / context packs, confirmed two-way tracker sync, loopback Web View & headless `--server`, unified Local/WSL/SSH environments, `beadspec-mcp`, and strict privacy/connection audit tests.
-
----
+BeadSpec+ builds on [BeadSpec](https://github.com/boardthatpowder/BeadSpec) by [Dean Hart](https://boardthatpowder.github.io/BeadSpec/). This fork adds the browser service, OpenSpec reviews, Gas City supervision and cost reporting.
 
 ## Architecture
 
@@ -192,9 +180,8 @@ The **+** represents everything added in this separate project: OLED-first desig
 |---|---|
 | Desktop & CLI Server | [Tauri 2.0](https://v2.tauri.app) + Rust (`tokio`, `reqwest`/`rustls`, `specta`, `tauri-specta`, `rmcp`) |
 | Frontend | React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Query, TanStack Virtual, Zustand, React Flow |
-| Adapter Boundaries | Isolated internal adapters for Radix UI, Lucide icons, `@dnd-kit`, fonts, and IPC (`src/lib/ipc/*` + `src/lib/ipcTransport.ts`) enforced by unit tests |
-| Privacy & Security | Zero telemetry; `src/connections.test.ts` audits every outbound host, socket bind, network crate, and spawned CLI; usage statistics disabled on spawned tools |
-| Documentation Site | VitePress (`docs-site/`) in OLED-default + Light mode, automatically deployed to GitHub Pages |
+| Privacy checks | Tests check declared connections, common telemetry packages and unexpected traffic during browser use and Linux discovery. |
+| Documentation | VitePress builds `docs-site/` for GitHub Pages. |
 
 ---
 

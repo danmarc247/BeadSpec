@@ -20,10 +20,10 @@ const STAGES: Stage[] = [
   {
     num: '01',
     code: 'Specs',
-    title: 'Write specs in Markdown and turn them into tasks',
-    subtitle: 'OpenSpec Browser & Review Loop',
-    body: 'Keep proposals and delta requirements in plain repository files. Review inline diffs against main specs, leave comments anchored to exact quotes, and import tasks straight into Beads.',
-    metric: 'Turn-based human ↔ agent review',
+    title: 'Turn a proposal into issues',
+    subtitle: 'OpenSpec review',
+    body: 'Compare the proposed requirements with the current spec. Select a passage to leave a comment, then import the agreed tasks into Beads.',
+    metric: 'Comments stay with the text',
     shot: '/screenshots/openspec-review.webp',
     alt: 'OpenSpec Change detail with documents, path progress, checks, and Agent Review Loop',
     link: '/guide/features/openspec-browser',
@@ -32,10 +32,10 @@ const STAGES: Stage[] = [
   {
     num: '02',
     code: 'Decisions',
-    title: 'Answer blocking questions without hunting through terminals',
-    subtitle: 'Needs You Inbox',
-    body: 'Instead of checking five terminal tabs to see which agent got stuck, Needs You gathers every question, permission prompt, stalled task, and finished plan ordered by how much work it unblocks.',
-    metric: 'Sorted by downstream impact',
+    title: 'Find the decisions holding up work',
+    subtitle: 'Needs you',
+    body: 'Review an agent’s question, check the affected issues and send an answer. Decisions that unblock more work appear first.',
+    metric: 'Questions and approvals',
     shot: '/screenshots/needs-you.webp',
     alt: 'Needs you inbox collecting questions, stuck agents, and decisions sorted by downstream impact',
     link: '/guide/features/needs-you',
@@ -44,9 +44,9 @@ const STAGES: Stage[] = [
   {
     num: '03',
     code: 'Work',
-    title: 'Move between lists, Ready work, and a Kanban board',
-    subtitle: 'Unified Work & Split Panes',
-    body: 'Switch inline between All, Focus, Ready, and Board without losing your selection. Open issues and specs side by side in split tabs, and sync two-way with Linear, Jira, GitHub, or GitLab.',
+    title: 'Choose an issue you can start',
+    subtitle: 'Work',
+    body: 'Ready filters out blocked issues. Switch to Board to see who is working on what, or open a spec beside an issue for reference.',
     metric: 'All · Focus · Ready · Board',
     shot: '/screenshots/task-detail.webp',
     alt: 'Unified Work view with inline All/Focus/Ready/Board bar, issue list, and full issue detail panel',
@@ -56,10 +56,10 @@ const STAGES: Stage[] = [
   {
     num: '04',
     code: 'Costs',
-    title: 'See which specs burned tokens, and cap daily spend',
-    subtitle: 'Cost Analysis & Spend Guardrails',
-    body: 'Attribute token usage and USD spend back to specs and issues. Spot expensive stalled changes next to cheap quick wins, and set a daily Gas City budget cap that suspends the city when reached.',
-    metric: 'Per-spec spend + daily auto-suspend',
+    title: 'Check the cost of a change',
+    subtitle: 'Costs',
+    body: 'Compare token counts and estimated spend across issues and plans. You can set a daily limit that pauses a Gas City when it reaches the budget.',
+    metric: 'Daily limits are optional',
     shot: '/screenshots/costs.webp',
     alt: 'Cost Analysis view highlighting spend, cache reuse, pricey stalled specs, and quick wins',
     link: '/guide/features/cost-analysis',
@@ -68,10 +68,10 @@ const STAGES: Stage[] = [
   {
     num: '05',
     code: 'Impact',
-    title: 'Trace task blockers and code blast radius before merging',
-    subtitle: 'Dependency Graph & GitNexus',
-    body: 'Inspect upstream blockers and downstream tasks in an interactive dependency graph, and check function call flows and symbol impact with GitNexus locally or over SSH.',
-    metric: 'Issue graph + static call map',
+    title: 'Check what a change could affect',
+    subtitle: 'Dependencies and GitNexus',
+    body: 'The issue graph shows which tasks depend on this one. GitNexus shows which functions call the code you plan to change.',
+    metric: 'Issue dependencies and code references',
     shot: '/screenshots/dependency-graph.webp',
     alt: 'Interactive React Flow dependency graph showing upstream blockers and downstream work',
     link: '/guide/features/dependency-graph',
@@ -80,9 +80,9 @@ const STAGES: Stage[] = [
   {
     num: '06',
     code: 'Remote',
-    title: 'Work locally, in WSL, over SSH, or from a browser',
-    subtitle: 'Environments & Loopback Web View',
-    body: 'Keep your repositories in WSL or on a Linux server. Open the private reader link to follow work from any browser. The 0.7 preview adds a separate editor link for projects you choose.',
+    title: 'Open a project from another machine',
+    subtitle: 'WSL, SSH and Web View',
+    body: 'Keep your repositories on the Linux host and follow work through a private browser link. The 0.7 preview adds a separate editor link for selected projects.',
     metric: 'Read-only by default',
     shot: '/screenshots/environments-web.webp',
     alt: 'Environments & Web View settings showing Local, WSL, SSH hosts, and loopback companion server',
@@ -262,22 +262,21 @@ onBeforeUnmount(() => {
           <div class="ds-hero-pill">
             <strong>v0.6.1</strong>
             <span>·</span>
-            <span>Open Source · macOS, Windows, Linux, WSL, SSH &amp; Web</span>
+            <span>Open source · macOS, Windows and Linux</span>
           </div>
 
           <h1 class="ds-hero-title">
             <span class="ds-hero-brand">BeadSpec+</span>
-            <span class="ds-hero-tagline">One control plane for specs, tasks, and coding agents</span>
+            <span class="ds-hero-tagline">Find the next issue. See what’s blocking it.</span>
           </h1>
 
           <p class="ds-hero-lead">
-            A desktop and web workspace over OpenSpec, Beads, Gas City, GitNexus, and Ruflo.
-            See what is ready, what is blocked, what waits for your decision, and what it costs — reading the open files already in your repo.
+            Open your Beads project to see what’s ready, review a proposed change or answer a coding agent’s question. Work on your desktop or connect to a Linux host from your browser.
           </p>
 
           <div class="ds-hero-actions">
             <a class="ds-btn ds-btn--primary" :href="withBase('/demo')">
-              <span>Try the simulation</span>
+              <span>Try the demo</span>
               <span aria-hidden="true">→</span>
             </a>
             <a class="ds-btn ds-btn--secondary" :href="withBase('/fit-check')">
@@ -306,16 +305,16 @@ onBeforeUnmount(() => {
 
         <div class="ds-hero-facts">
           <div class="ds-fact">
-            <strong>100% repository-owned</strong>
-            <span>Plain Markdown specs and Beads issues stay in your repo. No cloud account, no telemetry.</span>
+            <strong>Your project stays with you</strong>
+            <span>Read your OpenSpec files and Beads issues without a BeadSpec+ account.</span>
           </div>
           <div class="ds-fact">
-            <strong>Only Beads (bd) required</strong>
-            <span>Add OpenSpec, Gas City, GitNexus, Ruflo, or external trackers only when they earn their keep.</span>
+            <strong>Start with Beads</strong>
+            <span>Use bd for issues. Add OpenSpec for plans or Gas City to coordinate agents.</span>
           </div>
           <div class="ds-fact">
-            <strong>Local, WSL, SSH &amp; Web View</strong>
-            <span>Open a WSL or Linux workspace in your browser.</span>
+            <strong>Keep using the terminal</strong>
+            <span>Changes made with bd appear in the app. You can close the app and continue from the command line.</span>
           </div>
         </div>
       </div>
@@ -326,9 +325,9 @@ onBeforeUnmount(() => {
       <div class="ds-container">
         <div class="ds-section-head">
           <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />How it works</span>
-          <h2 class="ds-h2">From written spec to shipped code, without glue scripts</h2>
+          <h2 class="ds-h2">Follow a change through the project</h2>
           <p class="ds-lead">
-            Scroll through the six stages or pick any step below. Every tool keeps working from the terminal if you close BeadSpec+.
+            Choose a view to see how it works in the Harbor sample project.
           </p>
         </div>
 
@@ -521,9 +520,9 @@ onBeforeUnmount(() => {
       <div class="ds-container">
         <div class="ds-section-head">
           <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />More views</span>
-          <h2 class="ds-h2">More views from the same project</h2>
+          <h2 class="ds-h2">Inside the Harbor project</h2>
           <p class="ds-lead">
-            Supervise agent teams, arrange split tabs side by side, align CLI tool versions, or explore safely inside the bundled Harbor sample project.
+            Select a screenshot to enlarge it. Each guide explains how to open the same view in your project.
           </p>
         </div>
 
@@ -558,12 +557,12 @@ onBeforeUnmount(() => {
       <div class="ds-container">
         <div class="ds-split-4-8">
           <div class="ds-split-sticky">
-            <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />Honest fit check</span>
-            <h2 class="ds-h2" style="margin:0 !important;">Do you actually need a software factory?</h2>
+            <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />Five questions</span>
+            <h2 class="ds-h2" style="margin:0 !important;">Would BeadSpec+ help your team?</h2>
             <p class="ds-lead">
-              BeadSpec+ is an option, not a requirement. If a single coding agent and plain Git already work smoothly for you, this is overkill. Answer 5 quick questions for an honest assessment.
+              Think about your last project. Where did work slow down? Your answers point to the views most likely to help.
             </p>
-            <a class="ds-link" :href="withBase('/fit-check')">Open standalone page →</a>
+            <a class="ds-link" :href="withBase('/fit-check')">Open the questionnaire →</a>
           </div>
 
           <FactoryFitQuiz embedded />
@@ -580,7 +579,7 @@ onBeforeUnmount(() => {
           <p class="ds-lead">
             BeadSpec+ builds on
             <a class="ds-link" href="https://github.com/boardthatpowder/BeadSpec" target="_blank" rel="noreferrer">BeadSpec ↗</a>
-            by Dean Hart. Only <strong>Beads</strong> is required; every other tool is optional and stays usable from the CLI.
+            by Dean Hart. You need <strong>Beads</strong> for issue tracking. The other tools are optional.
           </p>
         </div>
 
@@ -588,7 +587,7 @@ onBeforeUnmount(() => {
           <div class="ds-matrix-cell">
             <span class="ds-eyebrow">Required</span>
             <h3>Beads (<code>bd</code>)</h3>
-            <p>Git-friendly, Dolt-backed issue tracker and dependency graph.</p>
+            <p>Records issues, owners and dependencies in a Dolt database.</p>
             <div class="ds-link-row">
               <a :href="withBase('/guide/relationship-with-bd')">Guide →</a>
               <a href="https://github.com/gastownhall/beads" target="_blank" rel="noreferrer">GitHub ↗</a>
@@ -598,7 +597,7 @@ onBeforeUnmount(() => {
           <div class="ds-matrix-cell">
             <span class="ds-eyebrow">Optional · Specs</span>
             <h3>OpenSpec</h3>
-            <p>Markdown specifications, delta requirements, validation, and structured tasks.</p>
+            <p>Keeps proposals, requirements and task lists in Markdown.</p>
             <div class="ds-link-row">
               <a :href="withBase('/guide/features/openspec-browser')">Guide →</a>
               <a href="https://openspec.dev" target="_blank" rel="noreferrer">openspec.dev ↗</a>
@@ -609,7 +608,7 @@ onBeforeUnmount(() => {
           <div class="ds-matrix-cell">
             <span class="ds-eyebrow">Optional · Agents</span>
             <h3>Gas City (<code>gc</code>)</h3>
-            <p>Multi-agent orchestration with streets, houses, mail, and per-session token metrics.</p>
+            <p>Coordinates agents across repositories. Each rig represents a project, and each session records an agent’s work.</p>
             <div class="ds-link-row">
               <a :href="withBase('/guide/features/gas-city')">Guide →</a>
               <a href="https://gascity.com" target="_blank" rel="noreferrer">gascity.com ↗</a>
@@ -620,7 +619,7 @@ onBeforeUnmount(() => {
           <div class="ds-matrix-cell">
             <span class="ds-eyebrow">Optional · Code maps</span>
             <h3>GitNexus</h3>
-            <p>Static call graph, execution flows, symbol inspection, and blast-radius analysis locally or over SSH.</p>
+            <p>Find callers and follow a function through the code, locally or over SSH.</p>
             <div class="ds-link-row">
               <a :href="withBase('/guide/features/gitnexus')">Guide →</a>
               <a href="https://www.npmjs.com/package/gitnexus" target="_blank" rel="noreferrer">npm ↗</a>
@@ -630,7 +629,7 @@ onBeforeUnmount(() => {
           <div class="ds-matrix-cell">
             <span class="ds-eyebrow">Optional · Memory</span>
             <h3>Ruflo &amp; Shared Memory</h3>
-            <p>Cross-session agent notes via <code>ruvnet/ruflo</code> or any compatible CLI adapter.</p>
+            <p>Lets an agent save a note and retrieve it in a later session.</p>
             <div class="ds-link-row">
               <a :href="withBase('/guide/features/ruflo-memory')">Guide →</a>
               <a href="https://github.com/ruvnet/ruflo" target="_blank" rel="noreferrer">GitHub ↗</a>
@@ -640,7 +639,7 @@ onBeforeUnmount(() => {
           <div class="ds-matrix-cell">
             <span class="ds-eyebrow">Optional · Sync &amp; MCP</span>
             <h3>MCP, Agents &amp; Trackers</h3>
-            <p>Stdio MCP server, Claude Code / Codex / OpenCode, CASS, and confirmed Linear, Jira, GitHub &amp; GitLab sync.</p>
+            <p>Connect a coding agent through MCP or sync issues with Linear, Jira, GitHub or GitLab.</p>
             <div class="ds-link-row">
               <a :href="withBase('/guide/mcp-server')">MCP →</a>
               <a :href="withBase('/guide/coding-agents')">Agents →</a>
@@ -657,11 +656,9 @@ onBeforeUnmount(() => {
         <div class="ds-build-panel">
           <div class="ds-build-copy">
             <span class="ds-eyebrow"><span class="ds-eyebrow-dot" />Install or build · v0.6.1</span>
-            <h2 class="ds-h2">Build from source, or hand the build to your coding agent</h2>
+            <h2 class="ds-h2">Install BeadSpec+</h2>
             <p class="ds-lead">
-              Pre-built installers for macOS, Windows, and Linux are on GitHub Releases, but they are
-              <strong>not yet Apple-notarized or Authenticode-signed</strong>.
-              Building locally with Rust and Bun is straightforward and recommended.
+              Download a release or build the app with Rust and Bun. The macOS build is not notarized and Windows installers are unsigned.
             </p>
             <div class="ds-build-actions">
               <a class="ds-btn ds-btn--primary" :href="withBase('/guide/installation')">
@@ -669,7 +666,7 @@ onBeforeUnmount(() => {
                 <span aria-hidden="true">→</span>
               </a>
               <a class="ds-btn ds-btn--secondary" :href="withBase('/demo')">
-                <span>Try the simulation</span>
+                <span>Try the demo</span>
               </a>
             </div>
             <div class="ds-link-row">

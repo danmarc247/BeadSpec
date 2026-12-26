@@ -1,24 +1,29 @@
 # Installation & Building from Source
 
-BeadSpec+ runs natively on **macOS, Windows, and Linux**, and works with projects stored locally, inside **WSL**, or on remote **SSH** hosts. It also ships a headless loopback **Web View** server (`beadspec --server`) for browser access over Tailscale Serve or SSH port forwarding.
+Choose where you want to run BeadSpec+.
 
-::: warning Not Yet Notarized or Code-Signed
-Pre-built installers on GitHub Releases are **not yet notarized by Apple or signed for Windows SmartScreen**. Because BeadSpec+ is open source and runs locally over your own tools, **we recommend building directly from source** whenever you have Rust and Bun installed. If you prefer a pre-built release binary, follow the one-time OS verification steps below.
+- **Desktop on macOS, Windows or Linux** — [download an installer](#option-b-pre-built-releases-github) or [build from source](#option-a-recommended-build-from-source). The app can open local projects, WSL folders and remote projects over SSH.
+- **Browser on Windows with projects in WSL** — [install the Linux server inside WSL](#option-c-in-the-browser-for-wsl-and-linux-servers). The same installer works on a remote Linux host.
+
+**Version 0.6.1** includes a read-only browser interface. Browser editing and the Linux container are in development for 0.7.
+
+::: warning Unsigned desktop installers
+Apple has not notarized the macOS app and the Windows installers are unsigned. Check that you trust the release before you bypass an operating system warning. You can also build from source.
 :::
 
 ## Option A (Recommended): Build from Source
 
-Building locally takes a few minutes on the first compile, verifies every dependency on your own machine, and avoids OS Gatekeeper / SmartScreen warnings completely.
+The steps below build the current development branch. To build the published version, run `git checkout v0.6.1` after cloning and before installing dependencies.
 
 ### Fastest way — Tell this to your agent
 
-If you already use **Claude Code**, **Codex**, **OpenCode**, or another coding agent, paste this prompt and let it handle the prerequisites and build for your OS:
+Paste this into your coding agent for a desktop build.
 
 ```text
 Clone https://github.com/danmarc247/BeadSpecPlus.git and build BeadSpec+ locally for my OS.
-1. Check prerequisites first (git, rustc/cargo via rustup, bun >= 1.2, bd >= 1.3, and on Linux the WebKitGTK/Tauri system dev packages). Ask before running sudo or installing system packages.
+1. Check for Git, stable Rust via rustup, Bun 1.2 or newer and Beads (bd) 1.3 or newer. On Linux, also check the WebKitGTK and Tauri development packages. Ask before running sudo or installing system packages.
 2. Run `bun install` and `bun run tauri build`.
-3. When the build finishes, tell me the exact path to the built app bundle or installer, and how to launch it (or run `beadspec --server` for loopback Web View).
+3. Tell me where to find the app or installer and how to launch it. Include the command to run `beadspec --server` for browser access.
 ```
 
 ### Manual prerequisites & commands
@@ -27,10 +32,10 @@ Clone https://github.com/danmarc247/BeadSpecPlus.git and build BeadSpec+ locally
 |---|---|---|
 | **Git** | Any recent | [git-scm.com](https://git-scm.com) |
 | **Rust toolchain** | Stable (`rustup`) | [rustup.rs](https://rustup.rs) |
-| **Bun** | `1.2+` (or Node `20+`) | [bun.sh](https://bun.sh) |
+| **Bun** | `1.2+` | [bun.sh](https://bun.sh) |
 | **Beads (`bd`)** | `1.3+` (recommended `1.4+`) | [gastownhall/beads](https://github.com/gastownhall/beads) |
 
-**Linux system packages (Debian/Ubuntu 22.04+):**
+**Linux system packages for Debian or Ubuntu 22.04 and later**
 ```bash
 sudo apt-get update
 sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
@@ -48,14 +53,14 @@ bun install
 bun run tauri build
 ```
 
-Your native installer and binary will appear under `src-tauri/target/release/bundle/`.
+Find the app binary in `src-tauri/target/release/` and the installers in `src-tauri/target/release/bundle/`.
 
-To launch in development mode instead:
+For development, run the app with live reloading.
 ```bash
 bun run tauri dev
 ```
 
-To run the headless loopback Web View server (serving the built frontend at `127.0.0.1:43173`):
+To open the built app in a browser, replace `/path/to/your/repo` with your project folder. Use the private link the server prints.
 ```bash
 bun run build:no-bindings
 ./src-tauri/target/release/beadspec --server --port 43173 --project /path/to/your/repo
@@ -67,13 +72,13 @@ See [Contributing & Build Guide](../contributing/index.md) for platform-specific
 
 ## Option B: Pre-built Releases (GitHub)
 
-Download the latest release from the [BeadSpec+ Releases page](https://github.com/danmarc247/BeadSpecPlus/releases/latest). In the filenames below, `*` is the release version (for example `0.6.1`). Note that installers currently use the filename `BeadSpec`.
+Choose a file for your operating system from [GitHub Releases](https://github.com/danmarc247/BeadSpecPlus/releases/latest). The filenames use `BeadSpec`. The `*` below stands for the version number, such as `0.6.1`.
 
 ### macOS (Apple Silicon)
 
 Download `BeadSpec_*_aarch64.dmg`, open it, and drag `BeadSpec` to `/Applications`. (On Intel Macs, use [Option A: Build from Source](#option-a-recommended-build-from-source).)
 
-Because the `.app` is not yet Apple-notarized, macOS Gatekeeper will block the first launch. Remove the quarantine attribute once in Terminal, then open the app normally:
+If Gatekeeper blocks the first launch and you trust the download, this Terminal command removes the quarantine flag from the installed app. Then open it again.
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/BeadSpec.app
@@ -83,23 +88,23 @@ xattr -dr com.apple.quarantine /Applications/BeadSpec.app
 
 Download `BeadSpec_*_x64_en-US.msi` or `BeadSpec_*_x64-setup.exe` and run it.
 
-Because the installer is not yet Authenticode-signed, Windows Defender SmartScreen may show *"Windows protected your PC"*. Click **More info** → **Run anyway**.
+If SmartScreen shows **Windows protected your PC**, choose **More info**. Only choose **Run anyway** if you trust the installer.
 
 ### Linux (x86_64)
 
-**AppImage** (works on most distributions):
+**AppImage**
 ```bash
 chmod +x BeadSpec_*_amd64.AppImage
 ./BeadSpec_*_amd64.AppImage
 ```
 
-**Debian / Ubuntu (`.deb`):**
+**Debian / Ubuntu (`.deb`)**
 ```bash
 sudo apt-get install -y libwebkit2gtk-4.1-0
 sudo dpkg -i BeadSpec_*_amd64.deb
 ```
 
-**Fedora / RHEL (`.rpm`):**
+**Fedora / RHEL (`.rpm`)**
 ```bash
 sudo rpm -U BeadSpec-*.x86_64.rpm
 ```
@@ -108,9 +113,11 @@ sudo rpm -U BeadSpec-*.x86_64.rpm
 
 ## Option C: In the Browser, for WSL and Linux Servers
 
-`beadspec-server` is BeadSpec+ without a window. It runs as a service in WSL or on a Linux server, finds your projects by itself, and you open it in a web browser. It is for x86_64 with systemd, and needs no administrator rights and no desktop libraries.
+Run these steps **inside the Linux environment that holds your projects**. The prebuilt server runs on x86_64 Linux without a desktop or administrator access. Install `bd` there to read Beads issues.
 
-**Tell this to your agent**, inside WSL or on the server:
+With a working systemd user session, the installer starts a service for your account. Otherwise it prints a command to start the server manually. Keep that terminal open while you use the browser.
+
+**Agent installation**
 
 ```text
 Install headless BeadSpec+ here, so that I can open it in my web browser.
@@ -119,24 +126,22 @@ Install headless BeadSpec+ here, so that I can open it in my web browser.
 3. Check it with `bash headless.sh status`, then give me the link that `bash headless.sh link` prints.
 ```
 
-Or run it yourself:
+**Manual installation**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/danmarc247/BeadSpecPlus/main/scripts/headless.sh | bash -s -- install
 ```
 
-Without `--projects-in` or `--project`, it looks in `~/projects`, `~/Projects`, `~/code`, `~/dev` and `~/workspaces`. It shows each folder directly inside that uses Beads, OpenSpec, Gas City or GitNexus, and looks for new ones once a minute. The page `/observer` lists all projects and the tools installed on that computer.
+Open the link the installer prints. If you started the server manually, use the `link` command below from another terminal. It contains a private token and stays valid across restarts and ordinary updates.
 
-Run the same installer with `update` to keep your projects and links. The installer uses `flock` (from util-linux) to prevent overlapping updates. It checks the systemd user service, server identity and web bundle before removing the old version. If startup fails, it restores the previous program, settings and service state. If recovery also fails, the error names the folder with the backups. Keep this folder private because it may contain your token.
+- **WSL** — open the link in your Windows browser. If WSL has shut down, start the distribution again. The managed service starts with your user session.
+- **Remote Linux host** — run `ssh -N -L 43173:127.0.0.1:43173 you@server` on your computer. Leave the tunnel open and use the link in your local browser. For phone access, see [Web View](./features/web-companion.md).
 
-The link contains the token, so keep it to yourself. It stays the same after a restart or an update.
+The installer checks `~/projects`, `~/Projects`, `~/code`, `~/dev` and `~/workspaces` for existing folders. Every minute, the server looks one level below those folders for projects using Beads, OpenSpec, Gas City or GitNexus. Open `/observer` to see the projects and installed tools.
 
-- **WSL:** open the link in a browser on Windows. Windows stops WSL when nothing in it is in use, and the server stops with it. It starts again with WSL.
-- **A remote server:** forward the port with `ssh -N -L 43173:127.0.0.1:43173 you@server`, then open the link on your computer. The server listens on `127.0.0.1` only. For a phone, see [Web View](./features/web-companion.md).
+For another location, add `--projects-in "$HOME/work"` to the install command. Use `--project "$HOME/work/my-project"` for a single project. Explicit paths replace the defaults.
 
-The default link opens a read-only view. With 0.7 you can [grant editor access](./features/web-companion.md#editor-access) for individual projects.
-
-Later commands:
+**Manage the installation**
 
 ```bash
 ~/.local/share/beadspec-server/current/headless.sh link       # the address, with its token
@@ -145,11 +150,19 @@ Later commands:
 ~/.local/share/beadspec-server/current/headless.sh uninstall  # keeps your projects
 ```
 
+The installer on `main` uses `flock` from util-linux to prevent simultaneous updates. For a managed service, it checks that the new server responds and can serve the web interface. If startup fails, it tries to restore the previous program, settings and service. If recovery fails, the error gives the backup location. Keep it private because it may contain your token.
+
+The installer bundled with 0.6.1 predates those checks. The `update` command downloads the latest published release. It does not install the 0.7 development build or enable [browser editing](./features/web-companion.md#editor-access).
+
 ### Linux container (0.7)
 
-The x86_64 image includes the web server and Beads CLI. It needs no desktop. Use the native installer if you also need Git, the OpenSpec CLI, or a separate Dolt server. This example uses the 0.7.0 image once published.
+::: warning Unreleased
+The following example is for the planned `0.7.0` image. The tag is unavailable in 0.6.1.
+:::
 
-Run as a regular Linux user. Replace `my-project` with a trusted project that already has an embedded Beads database. The source folder mounts read-only. Beads needs write access to its database directory and the adjacent lock file. Host networking lets your browser reach the loopback listener without publishing a port.
+The x86_64 image includes the server, web interface and Beads CLI. For a separate Dolt server or additional tools such as Git and the OpenSpec CLI, use the native installation.
+
+Run Docker as a regular Linux user. Replace `my-project` with a trusted project that already has an embedded Beads database. The source files mount read-only. Beads needs write access to `.beads` and its adjacent lock file, even for a reader link. Host networking lets your browser reach the server on `127.0.0.1`.
 
 ```bash
 mkdir -p -m 700 "$HOME/.config/beadspec-container"
@@ -171,21 +184,23 @@ If port 43173 is already in use, append `--port 43174` to both commands. For upg
 
 ## Install the Underlying Tools (`bd` + Optional Stack)
 
-Only **Beads (`bd`)** is required for issue tracking. OpenSpec, Gas City, GitNexus, Ruflo, and CASS are optional and can be installed at any time from inside BeadSpec+ via **Settings → Tools & Updates → Set up all…** (locally, in WSL, or over SSH).
+Install **Beads (`bd`)** where your projects live. Add other tools as you need them. In the desktop app, open **Settings → Tools & Updates → Set up all…** to check tools locally, in WSL or over SSH.
 
 | Tool | Purpose | Install / Official Link |
 |---|---|---|
-| **[Beads (`bd`)](https://github.com/gastownhall/beads)** | Durable issue & dependency graph (required) | `brew install beads` or [GitHub Releases](https://github.com/gastownhall/beads/releases) |
-| **[OpenSpec](https://openspec.dev)** | Spec-driven Markdown plans & validation | `npm i -g @fission-ai/openspec` · [GitHub](https://github.com/Fission-AI/OpenSpec) |
-| **[Gas City (`gc`)](https://gascity.com)** | Multi-agent orchestration & spend metrics | [docs.gascity.com](https://docs.gascity.com) |
-| **[GitNexus](https://www.npmjs.com/package/gitnexus)** | Call graph, execution flows & blast-radius impact | `npm i -g gitnexus` |
+| **[Beads (`bd`)](https://github.com/gastownhall/beads)** | Track issues and dependencies | `brew install beads` or [GitHub Releases](https://github.com/gastownhall/beads/releases) |
+| **[OpenSpec](https://openspec.dev)** | Write and validate plans in Markdown | `npm i -g @fission-ai/openspec` · [GitHub](https://github.com/Fission-AI/OpenSpec) |
+| **[Gas City (`gc`)](https://gascity.com)** | Coordinate agents and track spending | [docs.gascity.com](https://docs.gascity.com) |
+| **[GitNexus](https://www.npmjs.com/package/gitnexus)** | Trace calls and see which code a change affects | `npm i -g gitnexus` |
 | **[Ruflo](https://github.com/ruvnet/ruflo)** | Optional shared agent memory (formerly Claude Flow) | [github.com/ruvnet/ruflo](https://github.com/ruvnet/ruflo) |
 
-Check your Beads installation with:
+Check that your shell can find Beads.
 ```bash
 bd --version
 ```
 
 ## First Launch
 
-Open BeadSpec+ (it launches in **OLED black** by default; switch to Dark, Light, Cream, or System anytime under **Settings → Appearance**). The [First Setup wizard](./features/projects.md#the-first-start) lets you choose **Project Manager** or **Developer** wording, explains how the software factory stages connect, picks a project, and checks required tools.
+On the desktop, [First Setup](./features/projects.md#the-first-start) helps you pick a project and check its tools. Choose **Project Manager** or **Developer** to adjust the wording and views. The default theme is OLED black. Change it in **Settings → Appearance**.
+
+In a browser, open your private link and select a project. The server manages the project folders and installed tools.

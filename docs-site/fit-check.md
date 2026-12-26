@@ -2,8 +2,8 @@
 layout: page
 sidebar: false
 aside: false
-title: Do I need a software factory?
-description: An honest 5-question check to see whether BeadSpec+ fits your AI-assisted engineering workflow or is currently overkill.
+title: Would BeadSpec+ help my team?
+description: Answer five questions about issues, decisions and coding agents to find useful views for your project.
 ---
 
 <div class="bs-fit-page">

@@ -2,7 +2,7 @@ import { defineConfig } from 'vitepress'
 
 export default defineConfig({
   title: 'BeadSpec+',
-  description: 'Desktop and web control plane for OpenSpec plans, Beads task graphs, coding agents, code maps, and token spend.',
+  description: 'Track Beads issues, review OpenSpec changes and answer coding agents on desktop or in a browser.',
   base: '/BeadSpecPlus/',
   // Default to true OLED black; visitors can toggle to crisp Light mode from the top nav bar.
   appearance: 'dark',
@@ -31,7 +31,7 @@ export default defineConfig({
       {
         text: 'Getting Started',
         items: [
-          { text: 'Do I Need a Software Factory?', link: '/fit-check' },
+          { text: 'Would BeadSpec+ help my team?', link: '/fit-check' },
           { text: 'Try the Simulation', link: '/demo' },
           { text: 'Software Factories', link: '/guide/software-factories' },
           { text: 'Installation & Build from Source', link: '/guide/installation' },

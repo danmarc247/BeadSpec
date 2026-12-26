@@ -1,64 +1,73 @@
 # Web View Companion & Headless Server
 
-BeadSpec+ includes an optional, strictly loopback (`127.0.0.1`) HTTP + Server-Sent Events (SSE) companion server so you can look at your projects from any browser or phone over Tailscale Serve or an SSH local port forward. Desktop and standard headless links are read-only. The 0.7 headless server can also issue a separate editor link.
+Open your projects in a browser while BeadSpec+ runs on the computer that stores them. **Version 0.6.1 is read-only in the browser.** You can track work from your phone or use a Windows browser to view projects in WSL.
+
+[Start Web View from the desktop app](#start-from-the-desktop-app) or [install the Linux service](#as-a-service-on-wsl-or-a-linux-server). Both give you a private link. Anyone with the link can read project data, so keep it out of tickets, logs and screenshots.
 
 ![Environments & Web View companion server settings](../../public/screenshots/environments-web.webp)
 
 ## What it shows
 
-| In the Web View | Only in the app |
-|---|---|
-| Needs you (without commits and Gas City), All, Focus, Ready and Board | Code changes and impact of an issue |
-| An issue with its details, dependencies and activity | What you put off until later: the Web View shows it as open |
-| Progress, OpenSpec and costs from saved BeadSpec+ runs | Health, Activity, Code flows, Memory and personal agent log scanning |
-| Gas City configuration overview | Live Gas City management and session controls |
-| The overview of several projects at `/observer` | Plan authoring, tool installation and command execution |
+In 0.6.1, pick a project from the top of the page. Open **All**, **Focus**, **Ready** or **Board** to find issues and inspect their details, dependencies and activity. **Progress** shows how work is moving. **OpenSpec** shows plans and specifications.
 
-The table describes a reader link. Choose **No project** at the top to pick a workspace. Expand **Missing a project?** for Linux discovery instructions. Browser navigation omits desktop-only views. An old link to one of them opens an available view instead.
+**Needs you** omits commits and Gas City decisions. Items you put off in the desktop app may still appear open in the browser. Use the desktop for edits, code changes, agent controls, tool installation and local agent logs.
+
+Open `/observer` to compare projects and see which tools and versions the host has installed.
 
 ### Project details
 
-On a Linux host, the project start page can show a Git branch and short commit ID for a regular checkout. Linked worktrees are skipped. **Gas City** shows the agents, rigs and provider names configured in the project’s own `city.toml`. **Costs** uses saved BeadSpec+ runs on that host. Enable advanced views to see Costs. These reads require a project added by the host. Adding a folder to the browser’s observer list cannot grant them.
+**0.7 preview** — The development build hides desktop-only views. Choose **No project** at the top to select a workspace. If your folder is missing, expand **Missing a project?** on the start page for setup help.
+
+On a Linux host, the preview adds three ways to check a project.
+
+- **Git** shows the branch and short commit ID on the project start page for a regular checkout. Linked worktrees are skipped.
+- **Gas City** lists the agents, rigs and provider names from the project’s own `city.toml`.
+- **Costs** shows saved BeadSpec+ runs on the host. Turn on advanced views to see it.
+
+These details are available for projects the host has authorized. Adding a folder to the browser’s observer list cannot grant access to them.
 
 ![Browser view of Harbor with two rigs, two agents and one provider](../../public/screenshots/web-city.webp)
 
 ## Security model
 
-- **Read-only by default.** Adding a project to the observer never grants edit rights.
-- **Off by default** and stopped automatically when BeadSpec+ exits.
-- **Loopback only:** refuses any non-`127.0.0.1` bind address.
-- **Per-session bearer token:** every API request requires the randomly generated session token in the `Authorization: Bearer …` header (`401` on missing or wrong token).
-- **Same-origin enforcement:** rejects cross-origin `Origin` headers with `403`.
-- **No external exposure by default:** to reach it from your phone or another laptop, wrap it with Tailscale Serve (`tailscale serve`) or an SSH local port forward (`ssh -L`). Copy-ready commands for both are shown in **Settings → Environments & Web View**.
+The desktop server starts only when you switch it on and stops when the app exits. The Linux service runs independently. Both listen on `127.0.0.1`. Use an SSH tunnel or Tailscale Serve to connect from another device.
+
+Every API request needs a valid token. The browser sends it in the `Authorization: Bearer …` header. The server returns `401` for a missing or incorrect token and `403` for a cross-origin request. The desktop creates a session token. The Linux installer saves a token so your link survives restarts.
+
+**Read-only links can still reveal project data.** The observer list controls what appears in the overview. It does not isolate files on the host. To restrict what the service can read, run it under an account that can access only the intended projects.
 
 ## Using BeadSpec+ from your phone
 
-When opened on a phone browser, BeadSpec+ automatically adapts to a single-column layout with a bottom navigation bar so you can check progress and read issues away from your desk:
+On a phone, the page uses a single column with navigation at the bottom.
 
 | Needs you | Progress | Work |
 |---|---|---|
 | ![Needs you on a phone](../../public/screenshots/mobile-needs-you.webp) | ![Progress dashboard on a phone](../../public/screenshots/mobile-progress.webp) | ![Unified Work list on a phone](../../public/screenshots/mobile-work.webp) |
 
-1. Start the companion server from **Settings → Environments & Web View** (or via `beadspec --server`).
-2. Expose `http://127.0.0.1:43173` privately to your own devices with `tailscale serve --bg http://127.0.0.1:43173` (or `ssh -N -L 43173:127.0.0.1:43173 <host>`).
-3. Open the printed URL on your phone and enter (or use the one-click `#token=` fragment for) the session bearer token.
+1. Start the server from **Settings → Environments & Web View** or run `beadspec --server`. Check the port it prints.
+2. On the host, run `tailscale serve --bg http://127.0.0.1:43173`. Substitute your actual port if it differs.
+3. On a phone connected to your tailnet, open the HTTPS address Tailscale prints and enter the session token.
+
+If you use an SSH client with local port forwarding, run `ssh -N -L 43173:127.0.0.1:43173 <host>` on the viewing device and open the local link there.
 
 ## Start from the desktop app
 
 1. Open **Settings → Environments & Web View**.
 2. Switch on **Web View companion server**.
-3. Copy the local URL and session token, or copy the Tailscale Serve / SSH tunnel command.
-4. Add additional project folders under **Observed projects** (or click **Add current project**) to monitor multiple repositories from one browser window.
+3. Open the local link in your browser. If you connect from another device, copy the Tailscale Serve or SSH command from Settings.
+4. Under **Observed projects**, choose **Add current project** or add more folders to the overview.
 
 ## As a service, on WSL or a Linux server
 
-The small program `beadspec-server` needs no desktop. [Install it with one command, or let your agent do it](../installation.md#option-c-in-the-browser-for-wsl-and-linux-servers). It takes the same options as below, without `--server`.
-
-The page `/observer` shows all projects, which tools each one uses, and which versions are installed on that computer.
+[Install the standalone Linux server](../installation.md#option-c-in-the-browser-for-wsl-and-linux-servers) in the environment where your projects live. It runs without a desktop. The `beadspec-server` binary takes the options below without the `--server` flag.
 
 ## Editor access
 
-With the 0.7 Linux installer, grant access to one local project at a time. Repeat `--write-project` in the same command for every project you want to edit. The private link grants access to the whole set. Keep it out of tickets, logs and screenshots.
+::: warning 0.7 preview
+Editor links require both the new Linux installer and a 0.7 server. Use these commands after 0.7 ships. Until then, `update` downloads 0.6.1.
+:::
+
+Keep using the standard link for read-only access. To create a separate editor link, replace `my-project` with your local project folder. Repeat `--write-project` in the same command for every folder you want to edit. One editor link covers the whole set.
 
 ```bash
 installer="$HOME/.local/share/beadspec-server/current/headless.sh"
@@ -66,19 +75,21 @@ installer="$HOME/.local/share/beadspec-server/current/headless.sh"
 "$installer" editor-link
 ```
 
-Check for the **Editor** badge beside the project name. Open **All** and choose **New issue**. You can set priority, assignee and labels as you create it, then choose **Open it** to continue. You can also edit the title or description, close and reopen an issue, add comments and answer supported questions. Bulk edits and forced closes stay in the desktop app.
+Open the editor link and check for the **Editor** badge beside the project name. In **All**, select **New issue**. Set the priority, assignee and labels, then choose **Open it** to continue.
+
+You can also change the title or description, close and reopen an issue, add comments and answer supported questions. Use the desktop for bulk edits and forced closes.
 
 ![Creating a Beads issue in the browser](../../public/screenshots/web-create.webp)
 
-Gas City session approvals require an explicit grant on the city root. The server checks desktop project permissions on each request. For worktrees that redirect Beads, grant access to the actual workspace. A project found by discovery alone stays read-only. Use the desktop for actions the server does not offer.
+To approve Gas City sessions, grant access to the city root. If a worktree redirects Beads to another workspace, grant access to that workspace. The server checks desktop project permissions on each request. Discovery alone never enables editing.
 
 ![Editor access in Needs you with an issue question and a Gas City decision](../../public/screenshots/web-editor.webp)
 
-A plain update keeps both links. Specifying a new set of projects invalidates the previous editor link. To revoke editor access entirely, run `"$installer" update --read-only`. The usual `link` command still prints the reader link.
+An ordinary update keeps both links. Replacing the list of writable projects invalidates the previous editor link. Run `"$installer" update --read-only` to revoke all editor access. The `link` command continues to print the reader link.
 
 ## Headless CLI server (`--server`)
 
-You can run the companion server without opening the desktop window:
+Run the server without opening the desktop window. Replace each example path with a project folder.
 
 ```bash
 beadspec --server --port 43173 --project /path/to/repo-a --project /path/to/repo-b
@@ -91,16 +102,16 @@ beadspec --server --port 43173 --project /path/to/repo-a --project /path/to/repo
 | `--project <path>` / `-p <path>` | Add a project folder to observe (repeatable for multi-project observation) |
 | `--projects-in <dir>` | Find the projects directly inside a folder that use Beads, OpenSpec, Gas City or GitNexus. Looks again once a minute (repeatable) |
 | `--token-file <file>` | Keep the token in this file, so that the link stays the same. Needs a free port, and does not print the token |
-| `--write-project <path>` | Allow supported edits for this local project only. Repeat for each grant. |
-| `--write-token-file <file>` | Private editor token file, required with write grants. Print its link with `--link --token-file <file>`. |
+| `--write-project <path>` | **0.7 preview** — Allow supported edits for this local project only. Repeat for each grant. |
+| `--write-token-file <file>` | **0.7 preview** — Private editor token file, required with write grants. Print its link with `--link --token-file <file>`. |
 | `--link` | Print the link for `--token-file` and `--port`, and exit |
 | `--dist <dir>` | Optional custom static frontend directory |
 | `--idle-timeout <sec>` | Stop after this many seconds without use (`0` = never). An open page counts as use |
 
-Without a token file, the CLI prints the loopback URL, a one-click `#token=` fragment URL (consumed client-side and stripped from `window.location.hash` immediately), the per-session bearer token, and ready-to-use Tailscale Serve, `ssh -N -L`, and `~/.ssh/config` `LocalForward` commands.
+Without a token file, the server prints the local address, a session token and a link that includes `#token=`. The browser saves the token for that tab and removes it from the address bar. The terminal also shows commands for Tailscale Serve, `ssh -N -L` and a `LocalForward` entry for `~/.ssh/config`.
 
 ## How it works
 
-- The companion server serves the BeadSpec+ web app, which reads over `/api/invoke/<command>` and `/api/events` (SSE), alongside a dedicated Multi-Project Observer view and `/api/health`.
-- Multi-project overviews load projects concurrently, and SSE change polling runs only while at least one browser subscriber is connected.
+- The browser requests data from `/api/invoke/<command>` and receives server-sent events (SSE) from `/api/events`. The health check uses `/api/health`.
+- The overview loads projects in parallel. The server checks for changes while at least one browser is listening for events.
 - Static assets use HTTP/1.1 Keep-Alive, `TCP_NODELAY`, `ETag` / `304 Not Modified`, and immutable caching for `/assets/*`.

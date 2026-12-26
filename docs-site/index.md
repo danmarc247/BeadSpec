@@ -2,8 +2,8 @@
 layout: page
 sidebar: false
 aside: false
-title: BeadSpec+ — Plan, track, and steer AI-assisted software delivery
-description: Desktop and web control plane for AI-assisted software delivery — Beads, OpenSpec, Gas City, GitNexus, Ruflo, and Cost Analysis in true OLED black.
+title: BeadSpec+ — Issues, specs and coding agents
+description: Track Beads issues, review OpenSpec changes and answer coding agents on desktop or in a browser.
 ---
 
 <HomeLanding />

@@ -148,8 +148,8 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
       <div class="sim-banner-left">
         <a class="sim-back-link" :href="withBase('/')">← BeadSpec+</a>
         <span class="sim-divider" aria-hidden="true">|</span>
-        <strong>Conceptual Simulation</strong>
-        <span class="sim-muted"> — Lightweight browser preview with fixed Harbor sample data (simplified from the native desktop app).</span>
+        <strong>Harbor demo</strong>
+        <span class="sim-muted"> · Explore sample data without changing your projects.</span>
       </div>
       <div class="sim-banner-actions">
         <button type="button" class="sim-btn sim-btn-ghost" @click="isDark = !isDark">
