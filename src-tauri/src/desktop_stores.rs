@@ -22,6 +22,8 @@ fn parent_dir(path: &Path) -> io::Result<&Path> {
 }
 
 fn read(path: &Path) -> io::Result<(Entries, Option<PathBuf>)> {
+    // Windows calls a bare root "not found", which would pass for a first start.
+    let dir = parent_dir(path)?;
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Default::default()),
@@ -43,7 +45,7 @@ fn read(path: &Path) -> io::Result<(Entries, Option<PathBuf>)> {
     // backup on every launch if no settings change during this session.
     let backup = tempfile::Builder::new()
         .prefix(&format!("{name}.damaged-"))
-        .tempfile_in(parent_dir(path)?)?
+        .tempfile_in(dir)?
         .into_temp_path()
         .keep()
         .map_err(|e| e.error)?;
