@@ -7,7 +7,7 @@ import { useTextDraft } from '../../stores/textDrafts'
 import { MarkdownView } from '../markdown/MarkdownView'
 import { Button } from '../ui/Button'
 import { Conversation } from './Conversation'
-import { ActionError, DetailLayout, OpenIssueButton, type DetailProps } from './NeedDetail'
+import { ActionError, DetailLayout, OpenIssueButton, ViewOnlyNote, type DetailProps } from './NeedDetail'
 import { PutOffMenu } from './PutOffMenu'
 import { TextBox } from './TextBox'
 import { choiceKey, draftKey } from './useNeedActions'
@@ -53,7 +53,7 @@ export function QuestionDetail({ item, project, actions }: DetailProps<NeedItem 
   )
 
   return (
-    <DetailLayout footer={isClosing ? (
+    <DetailLayout footer={actions.isViewOnly ? <ViewOnlyNote /> : isClosing ? (
       <div role="group" aria-label="Close without an answer" className="space-y-3">
         <p className="text-sm">Close {issue.id} without an answer? The person or agent who asked will not get one.{text && ' The text you started will be deleted.'}</p>
         <ActionError actions={actions} itemKey={item.key} />
@@ -83,17 +83,17 @@ export function QuestionDetail({ item, project, actions }: DetailProps<NeedItem 
       {issue.text ? <MarkdownView source={options ? textWithoutOptions(issue.text) : issue.text} project={project} /> : <p className="text-(--color-fg-muted)">The issue has no description.</p>}
       {/* With the question, so that a long list never pushes the buttons away. */}
       {options && (
-        <fieldset disabled={isBusy}>
-          <legend className="mb-1.5 text-xs font-medium text-(--color-fg)">Your choice</legend>
+        <fieldset disabled={isBusy || actions.isViewOnly}>
+          <legend className="mb-1.5 text-xs font-medium text-(--color-fg)">{actions.isViewOnly ? 'Choices' : 'Your choice'}</legend>
           <div className="space-y-1">
             {options.map(option => (
               <Choice key={option.label} name={item.key} label={option.label} detail={option.detail} checked={choice === optionValue(option.label)} onChoose={() => setChoice(optionValue(option.label))} />
             ))}
-            <Choice name={item.key} label="Other" detail="Write your own answer" checked={choice === OTHER} onChoose={() => setChoice(OTHER)} />
+            {!actions.isViewOnly && <Choice name={item.key} label="Other" detail="Write your own answer" checked={choice === OTHER} onChoose={() => setChoice(OTHER)} />}
           </div>
         </fieldset>
       )}
-      {options && choice !== '' && textBox}
+      {options && choice !== '' && !actions.isViewOnly && textBox}
       {options && issue.text && (
         <details className="text-xs text-(--color-fg-muted)">
           <summary className="min-h-6 cursor-pointer content-center">Show the original text</summary>

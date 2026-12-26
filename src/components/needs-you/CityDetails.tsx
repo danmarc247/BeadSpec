@@ -18,7 +18,7 @@ import { MarkdownView } from '../markdown/MarkdownView'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
-import { ActionError, DetailLayout, OpenIssueButton, type DetailProps } from './NeedDetail'
+import { ActionError, DetailLayout, OpenIssueButton, ViewOnlyNote, type DetailProps } from './NeedDetail'
 import { TextBox } from './TextBox'
 import { draftKey } from './useNeedActions'
 
@@ -61,9 +61,10 @@ export function SessionDetail({ item, actions }: DetailProps<NeedItem & { kind: 
   return (
     <DetailLayout footer={
       <>
+        {actions.isViewOnly && <ViewOnlyNote />}
         <ActionError actions={actions} itemKey={item.key} />
         <div className="flex flex-wrap items-center gap-2">
-          {canAnswer && (
+          {canAnswer && !actions.isViewOnly && (
             <>
               {question?.is_complete && <Button variant="primary" disabled={isBusy} loading={name === 'allow'} onClick={() => answer(true)}>Allow once</Button>}
               <Button disabled={isBusy} loading={name === 'refuse'} onClick={() => answer(false)}>Do not allow</Button>
@@ -71,7 +72,7 @@ export function SessionDetail({ item, actions }: DetailProps<NeedItem & { kind: 
           )}
           <OpenCityButton path={city.path} tab="agents">Show the agent</OpenCityButton>
         </div>
-        {canAnswer && <p className="text-xs text-(--color-fg-muted)">Your answer goes to Gas City at once and cannot be taken back. It counts for this one request only.</p>}
+        {canAnswer && !actions.isViewOnly && <p className="text-xs text-(--color-fg-muted)">Your answer goes to Gas City at once and cannot be taken back. It counts for this one request only.</p>}
       </>
     }>
       {isLoading ? <p role="status" className="text-(--color-fg-muted)">Reading the question…</p>
@@ -122,14 +123,14 @@ export function CityMessageDetail({ item, project, actions }: DetailProps<NeedIt
   return (
     <DetailLayout footer={
       <>
-        <TextBox label={`Reply to ${item.message.from}`} value={text} readOnly={isBusy} onChange={setText} onSend={send} sends="send the reply" />
+        {actions.isViewOnly ? <ViewOnlyNote /> : <TextBox label={`Reply to ${item.message.from}`} value={text} readOnly={isBusy} onChange={setText} onSend={send} sends="send the reply" />}
         <ActionError actions={actions} itemKey={item.key} />
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" disabled={!text.trim() || isBusy} loading={name === 'reply'} onClick={send}>Send reply</Button>
-          <Button disabled={isBusy} loading={name === 'read'} onClick={() => void actions.markMailRead(item)}>{item.earlier.length > 0 ? `Mark all ${item.earlier.length + 1} as read` : 'Mark as read'}</Button>
+          {!actions.isViewOnly && <Button variant="primary" disabled={!text.trim() || isBusy} loading={name === 'reply'} onClick={send}>Send reply</Button>}
+          {!actions.isViewOnly && <Button disabled={isBusy} loading={name === 'read'} onClick={() => void actions.markMailRead(item)}>{item.earlier.length > 0 ? `Mark all ${item.earlier.length + 1} as read` : 'Mark as read'}</Button>}
           <OpenCityButton path={item.city.path} tab="mail">Open mail</OpenCityButton>
         </div>
-        <p className="text-xs text-(--color-fg-muted)">A sent reply cannot be taken back.</p>
+        {!actions.isViewOnly && <p className="text-xs text-(--color-fg-muted)">A sent reply cannot be taken back.</p>}
       </>
     }>
       <MessageText message={item.message} project={project} />

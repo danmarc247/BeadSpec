@@ -239,10 +239,10 @@ function useUnsent(project: string, needs: NeedsYouList, selected: NeedItem | nu
 
 /** One line for each source that failed or answered only in part. The others stay usable. */
 function Sources({ needs }: { needs: NeedsYouList }) {
-  const { sources, elsewhere, uncheckedReplies } = needs
+  const { sources, elsewhere, uncheckedReplies, onlyInApp } = needs
   const failed = sources.filter(source => source.error !== null)
   const partial = sources.filter(source => source.error === null && source.problems.length > 0)
-  if (failed.length + partial.length + elsewhere + uncheckedReplies === 0) return null
+  if (failed.length + partial.length + elsewhere + uncheckedReplies + onlyInApp.length === 0) return null
   return (
     <div className="flex shrink-0 flex-col gap-(--space-stack-tight) border-b border-(--color-border) px-(--space-page-x) py-2 text-xs text-(--color-fg-muted)">
       {failed.map(source => (
@@ -262,6 +262,7 @@ function Sources({ needs }: { needs: NeedsYouList }) {
       ))}
       {elsewhere > 0 && <p>{elsewhere === 1 ? '1 item' : `${elsewhere} items`} of other projects in this city {elsewhere === 1 ? 'is' : 'are'} only in the Gas City view.</p>}
       {uncheckedReplies > 0 && <p>{uncheckedReplies} older issues with comments were not checked for replies.</p>}
+      {onlyInApp.length > 0 && <p>Not checked in the browser: {onlyInApp.join(' and ')}. The BeadSpec+ app checks {onlyInApp.length === 1 ? 'this' : 'both'}.</p>}
     </div>
   )
 }

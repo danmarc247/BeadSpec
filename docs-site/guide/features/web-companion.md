@@ -8,7 +8,7 @@ BeadSpec+ includes an optional, strictly loopback (`127.0.0.1`) HTTP + Server-Se
 
 | In the Web View | Only in the app |
 |---|---|
-| Needs you, All, Focus, Ready and Board | Code changes and impact of an issue |
+| Needs you (without commits and Gas City), All, Focus, Ready and Board | Code changes and impact of an issue |
 | An issue with its details, dependencies and activity | What you put off until later: the Web View shows it as open |
 | Progress and OpenSpec | Costs, Health, Activity, Code flows, Memory and Gas City |
 | The overview of several projects at `/observer` | Every change: issues, answers to agents, plans, commands |

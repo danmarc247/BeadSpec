@@ -4,6 +4,7 @@ import type { CityNeeds, NeedsYou, PutOffItem, Replies } from '../bindings'
 import { GAS_CITY_KEY, useProjectCity } from '../components/gas-city/useGasCity'
 import { commands, unwrap } from '../ipc'
 import { errorMessage } from '../lib/errorMessage'
+import { isWebCompanionBrowser } from '../lib/ipcTransport'
 import { isUnsupported } from '../lib/health/checks'
 import {
   fromCity, fromIssue, fromMentioned, fromPlans, fromReply, mergeNeeds, parseMentioned, type MentionedIssue, type NeedItem,
@@ -42,6 +43,8 @@ export interface NeedsYouList {
   elsewhere: number
   /** Commented issues that were not checked for replies. */
   uncheckedReplies: number
+  /** Sources of this project that only the app can read, as they are called in a sentence. */
+  onlyInApp: string[]
 }
 
 const NO_ITEMS: PutOffItem[] = []
@@ -61,8 +64,12 @@ export function useNeedsYou(): NeedsYouList {
 
   const hasBeads = project !== null && (capabilities?.has_beads ?? true)
   const hasPlans = project !== null && openspecOn && (capabilities?.has_openspec ?? true)
-  const hasCommits = hasBeads && gitOn && (capabilities?.has_git ?? true)
-  const mayHaveCity = project !== null && gasCityOn && (hasBeads || (capabilities?.has_gas_city ?? true))
+  const mentionsIssues = hasBeads && gitOn && (capabilities?.has_git ?? true)
+  const usesCity = project !== null && gasCityOn && (hasBeads || (capabilities?.has_gas_city ?? true))
+  // The server of the Web View has no commands for these two.
+  const isBrowser = isWebCompanionBrowser()
+  const hasCommits = mentionsIssues && !isBrowser
+  const mayHaveCity = usesCity && !isBrowser
 
   const issues = useQuery({
     queryKey: ['needs-you', project],
@@ -147,6 +154,7 @@ export function useNeedsYou(): NeedsYouList {
     waitingTotal: hasBeads ? issues.data?.waiting_total ?? 0 : 0,
     elsewhere: found.elsewhere,
     uncheckedReplies: hasBeads ? replies.data?.unchecked ?? 0 : 0,
+    onlyInApp: isBrowser ? [...(mentionsIssues ? ['issues mentioned in commits'] : []), ...(usesCity ? ['Gas City'] : [])] : [],
   }
 }
 

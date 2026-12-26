@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react'
 import { useSetAppState } from '../../contexts/HashStateContext'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useIssueCosts } from '../../hooks/useWorkCosts'
 import { formatWorkCostBadge, formatWorkCostDetail } from '../../lib/workCosts'
@@ -101,6 +102,11 @@ export function ActionError({ actions, itemKey }: { actions: NeedActions; itemKe
       <span className="min-w-0 [overflow-wrap:anywhere]">{error}</span>
     </p>
   )
+}
+
+/** In place of the text box and the buttons that write. */
+export function ViewOnlyNote() {
+  return <p className="text-xs text-(--color-fg-muted)">{viewOnlyExplanation()}</p>
 }
 
 export function OpenIssueButton({ id }: { id: string }) {

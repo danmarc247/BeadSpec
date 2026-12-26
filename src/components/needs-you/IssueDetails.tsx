@@ -12,7 +12,7 @@ import { DayChoices } from '../shared/DayChoices'
 import { Button } from '../ui/Button'
 import { Popover } from '../ui/Popover'
 import { Conversation } from './Conversation'
-import { ActionError, DetailLayout, OpenIssueButton, type DetailProps } from './NeedDetail'
+import { ActionError, DetailLayout, OpenIssueButton, ViewOnlyNote, type DetailProps } from './NeedDetail'
 import { PutOffMenu } from './PutOffMenu'
 import { TextBox } from './TextBox'
 import { draftKey } from './useNeedActions'
@@ -36,7 +36,8 @@ export function IssueDetail({ item, project, actions }: DetailProps<IssueItem>) 
   const [text, setText] = useTextDraft(draftKey(project, id))
   const isBusy = actions.running !== null
   const name = actions.running?.key === item.key ? actions.running.name : null
-  const canWrite = item.kind === 'reply' || item.kind === 'quiet' || item.kind === 'blocked'
+  const { isViewOnly } = actions
+  const canWrite = !isViewOnly && (item.kind === 'reply' || item.kind === 'quiet' || item.kind === 'blocked')
   const send = () => { if (text.trim() && !isBusy) void actions.comment(item, id, text.trim()) }
 
   const change = (what: IssueChange) => () => void actions.change(item, id, what)
@@ -64,11 +65,13 @@ export function IssueDetail({ item, project, actions }: DetailProps<IssueItem>) 
             onSend={send} sends={item.kind === 'reply' ? 'send the reply' : 'add the comment'}
           />
         )}
+        {isViewOnly && <ViewOnlyNote />}
         <ActionError actions={actions} itemKey={item.key} />
         <div className="flex flex-wrap items-center gap-2">
           {canWrite && <Button variant="primary" disabled={!text.trim() || isBusy} loading={name === 'comment'} onClick={send}>{item.kind === 'reply' ? 'Send reply' : 'Add comment'}</Button>}
-          {own[item.kind]}
-          {item.kind !== 'reply' && item.kind !== 'circle' && item.kind !== 'mentioned' && (
+          {/* Marking a reply as read only changes this list. */}
+          {(!isViewOnly || item.kind === 'reply') && own[item.kind]}
+          {!isViewOnly && item.kind !== 'reply' && item.kind !== 'circle' && item.kind !== 'mentioned' && (
             <PutOffMenu disabled={isBusy} loading={name === 'put_off'} onChoose={until => change({ kind: 'put_off', until })()} />
           )}
           {(item.kind === 'finished' || item.kind === 'mentioned' || item.kind === 'circle') && (

@@ -37,6 +37,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **View only** now also stops commands, formulas, Gas City, chat, worktrees and agent runs from changing a project. The buttons are disabled and say why
 - The **Web View** opens in a browser again. It shows when the connection is lost, connects again by itself and then loads the current data
 - The Web View now says that it only shows projects: buttons for changes are disabled there, and views without data say so instead of showing an error or an empty page
+- **Needs you** no longer offers a comment box, choices and buttons that a View only project refuses, and the Web View no longer reports errors there for commits and Gas City, which it cannot read
 - Stopping the Web View ends all open connections. Commands that fail there now report the error
 - `beadspec --server` no longer serves a `dist` folder it finds in the current directory; use `--dist`. `--idle-timeout` counts from the last use instead of from the start
 - The session token of the Web View always comes from the random source of the system, also on Windows

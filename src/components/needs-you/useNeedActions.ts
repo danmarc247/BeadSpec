@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { AnswerThen, CityMessage, IssueChange, PutOffItem, SessionQuestion, Task, TaskDetail } from '../../bindings'
 import { invalidateProjectData, refreshMentioned } from '../../hooks/projectInvalidation'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { dropIssue, dropSession, useRefreshCity } from '../../hooks/useNeedsYou'
 import { commands, unwrap } from '../../ipc'
 import { inTurn } from '../../lib/changeRunner'
@@ -43,6 +44,8 @@ function shownIn(item: NeedItem): Partial<IssueInfo> & Pick<IssueInfo, 'status'>
 
 export interface NeedActions {
   running: RunningWrite | null
+  /** Nothing can be written to the project. Items can still be hidden from the list. */
+  isViewOnly: boolean
   errorOf: (key: string) => string | null
   answer: (item: NeedItem, id: string, text: string, then: AnswerThen) => Promise<void>
   closeUnanswered: (item: NeedItem, id: string) => Promise<void>
@@ -70,6 +73,7 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
   const refreshCity = useRefreshCity()
   const { toast } = useToast()
   const { apply } = useIssueChanges()
+  const isViewOnly = useIsViewOnly(project)
   const { hide: hideItem, unhide } = useNeedsYouMemory.getState()
   const { setDraft } = useTextDrafts.getState()
   const running = useNeedWrites(s => s.running[project]) ?? null
@@ -98,7 +102,7 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
    * what to say, or, where the user was told already, to whether it was done.
    */
   const run = async (key: string, name: string, write: () => Promise<Report | boolean>, done: () => void) => {
-    if (useNeedWrites.getState().running[project]) return
+    if (isViewOnly || useNeedWrites.getState().running[project]) return
     const focused = document.activeElement
     setRunningWrite(project, { key, name })
     setErrors(all => ({ ...all, [key]: undefined }))
@@ -160,6 +164,7 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
 
   return {
     running,
+    isViewOnly,
     errorOf: key => errors[key] ?? null,
 
     answer: (item, id, text, then) => run(item.key, then, async () => {
