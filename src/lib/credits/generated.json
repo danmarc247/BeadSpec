@@ -514,7 +514,7 @@
     },
     {
       "name": "@types/hast",
-      "version": "3.0.4",
+      "version": "3.0.5",
       "license": "MIT",
       "url": "https://github.com/DefinitelyTyped/DefinitelyTyped"
     },
@@ -2184,21 +2184,24 @@
       "version": "0.2.17",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/rust-random/getrandom",
-      "author": "The Rand Project Developers"
+      "author": "The Rand Project Developers",
+      "direct": true
     },
     {
       "name": "getrandom",
       "version": "0.3.4",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/rust-random/getrandom",
-      "author": "The Rand Project Developers"
+      "author": "The Rand Project Developers",
+      "direct": true
     },
     {
       "name": "getrandom",
       "version": "0.4.4",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/rust-random/getrandom",
-      "author": "The Rand Project Developers"
+      "author": "The Rand Project Developers",
+      "direct": true
     },
     {
       "name": "gio",
