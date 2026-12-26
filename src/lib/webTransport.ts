@@ -52,6 +52,7 @@ export function createWebTransport(config: WebTransportConfig) {
       headers: authHeaders(config.token),
       credentials: 'omit',
     })
+    if (res.status === 401) throw new Error('This token was rejected. Copy a current token from the server and try again.')
     if (!res.ok) {
       throw new Error(`Companion health check failed (${res.status})`)
     }

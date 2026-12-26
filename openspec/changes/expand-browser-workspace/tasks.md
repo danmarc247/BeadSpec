@@ -9,3 +9,5 @@
 - [x] 2.3 Require meaningful network probes and check the container against candidate code.
 - [x] 2.4 Refresh documentation, screenshots and run the quality gates.
 - [x] 2.5 Verify scoped Git, Gas City and saved cost summaries and install the candidate on AILAB.
+- [x] 2.6 Explain how to sign in without a saved link and test narrow screens and rejected credentials.
+- [ ] 2.7 Separate CLI, detail and list refresh costs in the large-project benchmark.

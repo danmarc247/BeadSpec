@@ -31,3 +31,7 @@ Git, Gas City and saved cost summaries SHALL be restricted to project roots supp
 #### Scenario: An observer adds a folder
 - **WHEN** a browser adds another folder to its observer list
 - **THEN** the folder does not gain access to scoped metadata
+
+#### Scenario: Opening the server without a private link
+- **WHEN** a visitor opens Web View without credentials
+- **THEN** the page explains where to get access on WSL, Linux and desktop, and keeps pasted private URLs out of authentication requests

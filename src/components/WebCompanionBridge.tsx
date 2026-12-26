@@ -57,7 +57,11 @@ export function WebCompanionBridge() {
 
   const connect = async () => {
     const candidate = input.trim()
-    if (!candidate) return
+    if (!candidate || checking) return
+    if (/^https?:\/\//i.test(candidate) || candidate.startsWith('#token=')) {
+      setError('That looks like a private link. Open the full link in your address bar or paste only the token here.')
+      return
+    }
     setChecking(true)
     setError(null)
     try {
@@ -114,24 +118,23 @@ export function WebCompanionBridge() {
   return (
     <div
       data-testid="web-companion-auth"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-(--color-bg) p-6 text-(--color-fg)"
+      className="fixed inset-0 z-50 flex overflow-y-auto bg-(--color-bg) p-3 sm:p-6 text-(--color-fg)"
     >
-      <div className="w-full max-w-md space-y-4 rounded-xl border border-(--color-border) bg-(--color-surface) p-6">
+      <div className="m-auto w-full min-w-0 max-w-lg space-y-4 rounded-xl border border-(--color-border) bg-(--color-surface) p-4 sm:p-6">
         <div className="flex items-center gap-2">
           <Icon name="Globe" size="md" className="text-(--color-accent-text)" />
           <h1 className="text-base font-semibold">Connect to BeadSpec+ Web View</h1>
         </div>
         <p className="text-xs leading-relaxed text-(--color-fg-muted)">
-          Paste the reader or editor token from your server, or the reader token from Settings. The token stays in{' '}
-          <code className="font-mono">sessionStorage</code> for this browser tab only.
+          Paste your reader or editor token. It stays in this tab. If you have a private link, open it in your browser’s address bar to sign in.
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <input
             type="password"
             aria-label="Session bearer token"
             placeholder="64-character session token"
             value={input}
-            onChange={e => setInput(e.target.value)}
+            onChange={e => { setInput(e.target.value); setError(null) }}
             onKeyDown={e => {
               if (e.key === 'Enter') void connect()
             }}
@@ -142,6 +145,18 @@ export function WebCompanionBridge() {
           </Button>
         </div>
         {error && <p role="alert" className="text-xs text-(--color-danger)">{error}</p>}
+        <div className="space-y-2 border-t border-(--color-border) pt-4 text-xs leading-relaxed text-(--color-fg-muted)">
+          <h2 className="font-semibold text-(--color-fg)">Where do I get a token?</h2>
+          <p><strong>WSL or Linux service</strong> · Run this in the terminal where you installed BeadSpec+. Paste the output above for read-only access.</p>
+          <code className="block rounded-md bg-(--color-bg) p-2 font-mono break-all select-all">cat ~/.config/beadspec-server/token</code>
+          <p><strong>Desktop app</strong> · Copy the token from Settings → Environments &amp; Web View.</p>
+          <details>
+            <summary className="cursor-pointer text-(--color-accent-text)">Need to edit issues?</summary>
+            <p className="my-2">If the service has editing enabled, run this on the host and open the private link it prints.</p>
+            <code className="block rounded-md bg-(--color-bg) p-2 font-mono break-all select-all">~/.local/share/beadspec-server/current/headless.sh editor-link</code>
+          </details>
+          <p>Keep tokens and private links out of chats and screenshots.</p>
+        </div>
       </div>
     </div>
   )

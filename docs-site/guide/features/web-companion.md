@@ -6,6 +6,18 @@ Open your projects in a browser while BeadSpec+ runs on the computer that stores
 
 ![Environments & Web View companion server settings](../../public/screenshots/environments-web.webp)
 
+## Where do I get a token?
+
+The plain server address opens a sign-in screen. If you have the full private link, open it in your browser’s address bar. It signs you in automatically.
+
+- **WSL or Linux service** — In the account that installed the service, run `cat ~/.config/beadspec-server/token`. Paste the output into the token field and choose **Connect** for read-only access.
+- **Desktop** — Open **Settings → Environments & Web View** and copy the session token from the running server.
+- **Editor access in the 0.7 preview** — If editing is enabled, run `~/.local/share/beadspec-server/current/headless.sh editor-link` on the host. Open the link it prints.
+
+If someone else runs the server, ask them for a private link. Keep it out of chats, logs and screenshots.
+
+![Web View sign-in help in the 0.7 preview](../../public/screenshots/web-connect.webp)
+
 ## What it shows
 
 In 0.6.1, pick a project from the top of the page. Open **All**, **Focus**, **Ready** or **Board** to find issues and inspect their details, dependencies and activity. **Progress** shows how work is moving. **OpenSpec** shows plans and specifications.

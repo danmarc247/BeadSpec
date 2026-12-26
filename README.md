@@ -149,6 +149,8 @@ Install headless BeadSpec+ here, so that I can open it in my web browser.
 3. Check it with `bash headless.sh status`, then give me the link that `bash headless.sh link` prints.
 ```
 
+**Seeing a token prompt?** Run `~/.local/share/beadspec-server/current/headless.sh link` in the WSL or Linux account that installed the service. Open the full link in your browser. Keep it private. See [Web View sign-in help](./docs-site/guide/features/web-companion.md#where-do-i-get-a-token) for other options.
+
 If you use systemd, the installer restores the previous service and settings if an upgrade fails its health check. Access defaults to read-only. The 0.7 preview container bundles the Beads CLI for embedded projects. See [Installation](./docs-site/guide/installation.md#option-c-in-the-browser-for-wsl-and-linux-servers).
 
 To run the desktop build in server mode, replace `/path/to/repo` with your project folder.
