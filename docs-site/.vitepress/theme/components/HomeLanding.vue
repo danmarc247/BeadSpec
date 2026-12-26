@@ -390,8 +390,8 @@ onBeforeUnmount(() => {
             <div class="exp-stage-dots" aria-hidden="true">
               <span /><span /><span />
             </div>
-            <span class="exp-stage-title">BeadSpec+ · harbor · OLED Black</span>
-            <span class="exp-stage-badge">100% Local &amp; Repo-Owned</span>
+            <span class="exp-stage-title">BeadSpec+ · harbor · Live Control Plane</span>
+            <span class="exp-stage-badge">Local · WSL · SSH · Web View</span>
           </div>
           <img
             :src="withBase('/screenshots/progress.webp')"
@@ -514,14 +514,95 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <!-- 3. CURSOR-SPOTLIGHT GALLERY -->
+    <!-- 3. MOBILE & REMOTE ACCESS VIA LOOPBACK WEB VIEW -->
+    <section class="exp-mobile-band">
+      <div class="exp-container">
+        <div class="exp-story-header exp-reveal">
+          <span class="exp-tag"><span class="exp-tag-dot" />REMOTE &amp; MOBILE ACCESS</span>
+          <h2 class="exp-section-heading">Steer your factory from your phone, laptop, WSL, or SSH</h2>
+          <p class="exp-section-sub">
+            Start the opt-in loopback Web View companion or headless <code>beadspec --server</code> on your dev machine and reach it securely from your phone over Tailscale Serve or an SSH tunnel. Answer blocking agent decisions, check plan progress, and inspect issues anywhere — without exposing a public port.
+          </p>
+        </div>
+
+        <div class="exp-phone-grid exp-reveal">
+          <figure class="exp-phone-card">
+            <div class="exp-phone-bezel">
+              <div class="exp-phone-bar">
+                <span>127.0.0.1:43173</span>
+                <span>Needs you</span>
+              </div>
+              <img
+                :src="withBase('/screenshots/mobile-needs-you.webp')"
+                alt="BeadSpec+ Needs You inbox accessed from a mobile phone browser"
+                loading="lazy"
+              />
+            </div>
+            <figcaption>
+              <strong>Unblock agents on the go</strong>
+              <span>Answer waiting decisions and permissions from your phone so autonomous work keeps moving.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="exp-phone-card">
+            <div class="exp-phone-bezel">
+              <div class="exp-phone-bar">
+                <span>127.0.0.1:43173</span>
+                <span>Progress</span>
+              </div>
+              <img
+                :src="withBase('/screenshots/mobile-progress.webp')"
+                alt="BeadSpec+ Progress dashboard accessed from a mobile phone browser"
+                loading="lazy"
+              />
+            </div>
+            <figcaption>
+              <strong>Follow live plan progress</strong>
+              <span>Check active specs, completion bars, and recent activity across one or multiple projects.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="exp-phone-card">
+            <div class="exp-phone-bezel">
+              <div class="exp-phone-bar">
+                <span>127.0.0.1:43173</span>
+                <span>Work</span>
+              </div>
+              <img
+                :src="withBase('/screenshots/mobile-work.webp')"
+                alt="BeadSpec+ Unified Work issue list accessed from a mobile phone browser"
+                loading="lazy"
+              />
+            </div>
+            <figcaption>
+              <strong>Inspect work &amp; switch views</strong>
+              <span>Responsive bottom navigation gives one-thumb access to All, Focus, Ready, Board, Costs, and OpenSpec.</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="exp-remote-strip exp-reveal">
+          <div>
+            <span class="exp-eco-k">HEADLESS CLI SERVER</span>
+            <code>beadspec --server --port 43173 --project /path/to/repo</code>
+          </div>
+          <div>
+            <span class="exp-eco-k">PRIVATE PHONE ACCESS (TAILSCALE)</span>
+            <code>tailscale serve --bg http://127.0.0.1:43173</code>
+          </div>
+          <a class="exp-inline-cta" :href="withBase('/guide/features/web-companion')">Web View &amp; Remote Access Guide →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. CURSOR-SPOTLIGHT GALLERY -->
     <section class="exp-gallery">
       <div class="exp-container">
         <div class="exp-story-header exp-reveal">
-          <span class="exp-tag"><span class="exp-tag-dot" />INSIDE THE WORKSPACE</span>
-          <h2 class="exp-section-heading">Every view engineered for clarity in true OLED black</h2>
+          <span class="exp-tag"><span class="exp-tag-dot" />FULL-STACK INTEGRATION</span>
+          <h2 class="exp-section-heading">Every tool in your workflow, integrated in one workspace</h2>
           <p class="exp-section-sub">
-            Switch to Light, Dark, or Cream anytime. Keyboard shortcuts, split tabs, and responsive sidebar/rail navigation stay consistent across every screen.
+            Connect Beads, OpenSpec, Gas City, GitNexus, Ruflo, and external issue trackers across local repos, WSL distros, and SSH hosts — with keyboard-first navigation and split tabs.
           </p>
         </div>
 

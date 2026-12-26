@@ -746,7 +746,103 @@
   text-decoration: underline !important;
 }
 
-/* 3. CURSOR-SPOTLIGHT GALLERY */
+/* 3. MOBILE & REMOTE ACCESS SHOWCASE */
+.exp-mobile-band {
+  padding: 132px 0;
+  border-bottom: 1px solid var(--bs-hairline);
+  background: var(--bs-surface-1);
+}
+
+.exp-phone-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 44px;
+  align-items: start;
+}
+
+.exp-phone-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.exp-phone-bezel {
+  border: 1px solid var(--bs-hairline-strong);
+  border-top: 2px solid var(--bs-accent);
+  border-radius: 24px;
+  background: #000000;
+  padding: 10px;
+  box-shadow: var(--bs-shot-shadow);
+  overflow: hidden;
+  max-width: 310px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.exp-phone-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 10px 8px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 10.5px;
+  color: var(--vp-c-text-3);
+}
+
+.exp-phone-bezel img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--bs-hairline);
+}
+
+.exp-phone-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+  max-width: 310px;
+  margin: 0 auto;
+}
+
+.exp-phone-card figcaption strong {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--vp-c-text-1);
+}
+
+.exp-phone-card figcaption span {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--vp-c-text-2);
+}
+
+.exp-remote-strip {
+  margin-top: 56px;
+  padding: 24px 28px;
+  border: 1px solid var(--bs-hairline);
+  background: var(--bs-surface-0);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+
+.exp-remote-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.exp-remote-strip code {
+  font-size: 12.5px;
+  color: var(--vp-c-text-1);
+}
+
+/* 4. CURSOR-SPOTLIGHT GALLERY */
 .exp-gallery,
 .exp-fit-band,
 .exp-ecosystem,
@@ -986,7 +1082,8 @@
   }
 
   .exp-spotlight-grid,
-  .exp-eco-grid {
+  .exp-eco-grid,
+  .exp-phone-grid {
     grid-template-columns: 1fr;
   }
 

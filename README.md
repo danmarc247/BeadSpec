@@ -77,12 +77,18 @@ Surface questions, agent permissions, and stuck work sorted by downstream impact
 |---|---|
 | ![Needs You decision inbox](docs-site/public/screenshots/needs-you.webp) | ![Gas City overview](docs-site/public/screenshots/gas-city.webp) |
 
-### Dependency-Ordered Tool Setup & Loopback Web View
-Install, update, and align project-pinned CLI versions locally, in WSL, or over SSH — and optionally run the full React app or Multi-Project Observer over the strictly loopback (`127.0.0.1`) Web View companion or headless `beadspec --server`.
+### Dependency-Ordered Tool Setup & Remote Web View (Desktop + Phone)
+Install, update, and align project-pinned CLI versions locally, in WSL, or over SSH — and run the full React app or Multi-Project Observer over the strictly loopback (`127.0.0.1`) Web View companion or headless `beadspec --server`. Pair with `tailscale serve` or an SSH tunnel to steer work and unblock agents directly from your phone.
 
 | Tools & Updates | Environments & Web View |
 |---|---|
 | ![Tools & Updates with pinned versions](docs-site/public/screenshots/tools-updates.webp) | ![Environments & Web View companion server](docs-site/public/screenshots/environments-web.webp) |
+
+#### Simulated Mobile Phone Access (Loopback Web View)
+
+| Needs You (Unblock Agents) | Live Progress Dashboard | Unified Work (Mobile Nav) |
+|---|---|---|
+| <img src="docs-site/public/screenshots/mobile-needs-you.webp" alt="Needs You inbox on a phone" width="240" /> | <img src="docs-site/public/screenshots/mobile-progress.webp" alt="Progress dashboard on a phone" width="240" /> | <img src="docs-site/public/screenshots/mobile-work.webp" alt="Unified Work list on a phone" width="240" /> |
 
 ---
 
