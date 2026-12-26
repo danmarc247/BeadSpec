@@ -314,18 +314,13 @@ pub(crate) fn summaries_from_snapshot(
             continue;
         };
         let mut links = Vec::with_capacity(row.links.len());
-        let mut dependencies = Vec::with_capacity(row.links.len());
         for link in &row.links {
             links.push(TaskLink {
                 id: link.target.clone(),
                 kind: link.kind.clone(),
                 outgoing: true,
             });
-            if !dependencies.contains(&link.target) {
-                dependencies.push(link.target.clone());
-            }
         }
-        let mut dependents = Vec::new();
         for (dep_row, kind) in snapshot.dependents(id) {
             if dep_row.is_deleted() {
                 continue;
@@ -335,10 +330,8 @@ pub(crate) fn summaries_from_snapshot(
                 kind: kind.to_owned(),
                 outgoing: false,
             });
-            if !dependents.contains(&dep_row.task.id) {
-                dependents.push(dep_row.task.id.clone());
-            }
         }
+        let (dependencies, dependents) = dependency_ids(&links);
         tasks.push(TaskSummary {
             id: row.task.id.clone(),
             title: row.task.title.clone(),
@@ -494,17 +487,19 @@ pub async fn get_issue_revision(
     Ok(source.check_for_changes().await?.revision)
 }
 
-pub(crate) fn dependency_ids(edges: &[Value], issue_id: &str) -> (Vec<String>, Vec<String>) {
+/// Keep the first occurrence of each neighbour in each direction, even on hubs
+/// with many kinds of link to the same issue.
+fn dependency_ids(links: &[TaskLink]) -> (Vec<String>, Vec<String>) {
     let mut dependencies = Vec::new();
     let mut dependents = Vec::new();
-    for edge in edges {
-        let from = edge["issue_id"].as_str().unwrap_or_default();
-        let to = edge["depends_on_id"].as_str().unwrap_or_default();
-        if from == issue_id && !dependencies.iter().any(|id| id == to) {
-            dependencies.push(to.to_string());
-        }
-        if to == issue_id && !dependents.iter().any(|id| id == from) {
-            dependents.push(from.to_string());
+    let mut seen = HashSet::new();
+    for link in links {
+        if seen.insert((link.outgoing, link.id.as_str())) {
+            if link.outgoing {
+                dependencies.push(link.id.clone());
+            } else {
+                dependents.push(link.id.clone());
+            }
         }
     }
     (dependencies, dependents)
@@ -527,19 +522,25 @@ pub async fn load_task_detail(
     source: &BeadsDataSource,
     issue_id: &str,
 ) -> Result<TaskDetail, String> {
-    let issue = source.get_issue(issue_id).await?;
-    // Keep raw outbound targets (including missing/external issues). The detail
-    // read already requests incoming neighbors through include_dependents.
-    let edges = source.dependencies(&[issue_id.to_owned()]).await?;
-    let (dependencies, mut dependents) = dependency_ids(&edges, issue_id);
-    for dependent in issue["dependents"].as_array().into_iter().flatten() {
-        if let Some(id) = dependent["id"].as_str() {
-            if !dependents.iter().any(|existing| existing == id) {
-                dependents.push(id.to_owned());
-            }
-        }
-    }
+    let issue = source.detail_issue(issue_id).await?;
+    // A missing dependencies array alone is ambiguous: bd omits unresolvable
+    // targets but still counts them. Skip opening the embedded database again
+    // only when the issue explicitly declares no outbound edges.
+    let no_edges = issue["dependency_count"].as_u64() == Some(0)
+        && issue
+            .get("dependencies")
+            .is_none_or(|deps| deps.as_array().is_some_and(Vec::is_empty))
+        && issue
+            .get("unresolvable_dependencies")
+            .is_none_or(|count| count.as_u64() == Some(0))
+        && IssueField::Parent.read(&issue).is_none();
+    let edges = if no_edges {
+        Vec::new()
+    } else {
+        source.dependencies(&[issue_id.to_owned()]).await?
+    };
     let links = links_of(&issue, &edges, issue_id);
+    let (dependencies, dependents) = dependency_ids(&links);
     let task = task_from_issue(&issue);
     Ok(TaskDetail {
         id: task.id,
@@ -588,16 +589,17 @@ fn links_of(issue: &Value, edges: &[Value], issue_id: &str) -> Vec<TaskLink> {
     let others = others.map(|edge| (&edge["issue_id"], &edge["type"], false));
     let dependents = issue["dependents"].as_array().into_iter().flatten();
     let dependents = dependents.map(|other| (&other["id"], &other["dependency_type"], false));
-    let mut links: Vec<TaskLink> = Vec::new();
+    let mut links = Vec::new();
+    let mut seen = HashSet::new();
     for (id, kind, outgoing) in own.chain(others).chain(dependents) {
         let Some(id) = id.as_str() else { continue };
-        let link = TaskLink {
-            id: id.to_owned(),
-            kind: kind.as_str().unwrap_or("blocks").to_owned(),
-            outgoing,
-        };
-        if !links.contains(&link) {
-            links.push(link);
+        let kind = kind.as_str().unwrap_or("blocks");
+        if seen.insert((id, kind, outgoing)) {
+            links.push(TaskLink {
+                id: id.to_owned(),
+                kind: kind.to_owned(),
+                outgoing,
+            });
         }
     }
     links
@@ -1133,9 +1135,66 @@ mod tests {
             {"issue_id":"B-task","depends_on_id":"B-epic","type":"parent-child"},
             {"issue_id":"B-child","depends_on_id":"B-task","type":"blocks"}
         ]);
-        let (dependencies, dependents) = dependency_ids(edges.as_array().unwrap(), "B-task");
+        let links = links_of(&Value::Null, edges.as_array().unwrap(), "B-task");
+        let (dependencies, dependents) = dependency_ids(&links);
         assert_eq!(dependencies, ["other:missing", "B-epic"]);
         assert_eq!(dependents, ["B-child"]);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn detail_skips_a_second_database_open_only_for_confirmed_empty_edges() {
+        let fake = crate::bd::fake::FakeBd::new();
+        let source = fake.connect().await;
+        fake.answer("show", &json!([{
+            "id":"B-task","title":"Updated externally","description":"Body","dependency_count":0,
+            "dependents":[{"id":"B-child","dependency_type":"parent-child"}]
+        }]));
+        let detail = load_task_detail(&source, "B-task").await.unwrap();
+        assert_eq!(detail.title, "Updated externally");
+        assert_eq!(detail.description.as_deref(), Some("Body"));
+        assert_eq!(detail.dependents, ["B-child"]);
+        assert_eq!(
+            fake.calls(),
+            ["show B-task --json --brief-deps --include-dependents --readonly"]
+        );
+
+        fake.answer("edges", &json!([{"issue_id":"B-task","depends_on_id":"external:other:missing","type":"blocks"}]));
+        for issue in [
+            json!({"id":"B-task"}),
+            json!({"id":"B-task","dependency_count":1}),
+            json!({"id":"B-task","dependency_count":0,"unresolvable_dependencies":1}),
+            json!({"id":"B-task","dependency_count":0,"dependencies":[{"id":"B-other"}]}),
+            json!({"id":"B-task","dependency_count":0,"parent":"B-epic"}),
+        ] {
+            fake.answer("show", &issue);
+            let detail = load_task_detail(&source, "B-task").await.unwrap();
+            assert_eq!(detail.dependencies, ["external:other:missing"]);
+        }
+        assert_eq!(fake.count("dep list"), 5);
+    }
+
+    #[test]
+    fn hub_links_keep_order_type_and_direction_while_deduplicating() {
+        let mut dependents: Vec<_> = (0..10_000)
+            .map(|n| json!({"id":format!("B-{n}"),"dependency_type":"blocks"}))
+            .collect();
+        dependents.push(json!({"id":"B-0","dependency_type":"related"}));
+        let issue = json!({"dependents":dependents});
+        let edges = [
+            json!({"issue_id":"B-hub","depends_on_id":"B-0","type":"blocks"}),
+            json!({"issue_id":"B-0","depends_on_id":"B-hub","type":"blocks"}),
+        ];
+        let links = links_of(&issue, &edges, "B-hub");
+        assert_eq!(links.len(), 10_002);
+        assert!(links[0].outgoing);
+        assert!(!links[1].outgoing);
+        assert_eq!(links.last().unwrap().kind, "related");
+        let (dependencies, dependents) = dependency_ids(&links);
+        assert_eq!(dependencies, ["B-0"]);
+        assert_eq!(dependents.len(), 10_000);
+        assert_eq!(dependents[0], "B-0");
+        assert_eq!(dependents[9_999], "B-9999");
     }
 
     #[test]

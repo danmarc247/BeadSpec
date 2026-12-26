@@ -139,6 +139,16 @@ async fn check_for_changes_uses_commit_fingerprint_and_reloads_when_commit_or_ep
     // Commit moves with unchanged rows => reloads list but preserves revision.
     fake.answer("commit", &json!({"branch":"main","commit":"c2"}));
     let third = source.check_for_changes().await.unwrap();
+    assert_eq!(
+        fake.count("vc status --json --readonly"),
+        3,
+        "one fingerprint per refresh"
+    );
+    assert!(fake
+        .calls()
+        .iter()
+        .filter(|cmd| cmd.starts_with("list "))
+        .all(|cmd| cmd.ends_with(" --readonly")));
     assert_eq!(fake.count("list"), 2);
     assert_eq!(third.revision, first.revision);
 
@@ -576,4 +586,36 @@ fn only_an_unknown_command_is_a_missing_one() {
     ] {
         assert!(!lacks_command(passing), "{passing}");
     }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn fallback_edges_skip_confirmed_leaves_but_keep_unknown_counts() {
+    let fake = crate::bd::fake::FakeBd::new();
+    let mut rows: Vec<_> = (0..1000)
+        .map(|n| json!({"id":format!("B-{n}"),"dependency_count":0}))
+        .collect();
+    rows.extend([
+        json!({"id":"B-linked","dependency_count":1}),
+        json!({"id":"B-unknown"}),
+        json!({"id":"B-child","dependency_count":0,"parent":"B-0"}),
+    ]);
+    fake.answer("list", &Value::Array(rows));
+    fake.answer(
+        "edges",
+        &json!([
+            {"issue_id":"B-linked","depends_on_id":"external:other:missing","type":"blocks"},
+            {"issue_id":"B-child","depends_on_id":"B-0","type":"parent-child"},
+        ]),
+    );
+    let source = fake.connect().await;
+    let snapshot = source.snapshot().await.unwrap();
+    assert_eq!(snapshot.len(), 1003);
+    assert_eq!(
+        snapshot.edges("B-linked")[0].target,
+        "external:other:missing"
+    );
+    assert_eq!(snapshot.edges("B-child")[0].target, "B-0");
+    assert_eq!(fake.count("dep list"), 1);
+    assert_eq!(fake.count("dep list B-linked B-unknown B-child --json"), 1);
 }

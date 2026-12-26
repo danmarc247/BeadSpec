@@ -556,6 +556,18 @@ impl BeadsDataSource {
     pub async fn run_cli(&self, args: &[&str]) -> Result<String, String> {
         self.run_cli_with(args, None, SHORT).await
     }
+    /// Avoid the write-side startup work of opening an embedded store. Use
+    /// only for pure reads: ready, for instance, may wake expired deferrals.
+    async fn run_query(&self, args: &[&str]) -> Result<String, String> {
+        if self.is_embedded() {
+            let mut query = args.to_vec();
+            query.push("--readonly");
+            self.run_cli(&query).await
+        } else {
+            self.run_cli(args).await
+        }
+    }
+
     /// `input` is what bd reads from its standard input.
     pub async fn run_cli_with(
         &self,
@@ -821,34 +833,47 @@ impl BeadsDataSource {
     }
 
     pub async fn get_issue(&self, id: &str) -> Result<Value, String> {
+        self.read_issue(id, true).await
+    }
+
+    /// The detail panel loads history separately and only needs the identity of neighbours.
+    pub(crate) async fn detail_issue(&self, id: &str) -> Result<Value, String> {
+        self.read_issue(id, false).await
+    }
+
+    async fn read_issue(&self, id: &str, full: bool) -> Result<Value, String> {
         if !self.is_http() || !self.has_capability("issues.get").await {
-            let value = parse_json(
-                &self
-                    .run_cli(&[
-                        "show",
-                        id,
-                        "--json",
-                        "--include-comments",
-                        "--include-dependents",
-                    ])
-                    .await?,
-            )?;
-            return if let Some(array) = value.as_array() {
-                array.first().cloned().ok_or("Issue not found".into())
+            let option = if full {
+                "--include-comments"
             } else {
-                Ok(value)
+                "--brief-deps"
+            };
+            let args = ["show", id, "--json", option, "--include-dependents"];
+            let text = if full {
+                self.run_cli(&args).await?
+            } else {
+                self.run_query(&args).await?
+            };
+            return match parse_json(&text)? {
+                Value::Array(array) => array.into_iter().next().ok_or("Issue not found".into()),
+                value => Ok(value),
             };
         }
-        let value = self
+        let option = if full {
+            "include_comments"
+        } else {
+            "brief_deps"
+        };
+        let mut value = self
             .get_json(
                 &format!("/issues/{}", encode_segment(id)),
                 &[
-                    ("include_comments", "true".into()),
+                    (option, "true".into()),
                     ("include_dependents", "true".into()),
                 ],
             )
             .await?;
-        Ok(value.get("issue").cloned().unwrap_or(value))
+        Ok(value.get_mut("issue").map(Value::take).unwrap_or(value))
     }
     pub async fn dependencies(&self, ids: &[String]) -> Result<Vec<Value>, String> {
         let mut result = Vec::new();
@@ -1423,7 +1448,7 @@ mod tests {
 shift 4
 printf '%s\n' "$*" >> calls
 case "$*" in
-  'show B-task --json --include-comments --include-dependents')
+  'show B-task --json --brief-deps --include-dependents --readonly')
     printf '%s\n' '[{"id":"B-task","title":"Task","dependents":[{"id":"B-child","dependency_type":"blocks"},{"id":"B-child","dependency_type":"related"},{"id":"B-closed","status":"closed","dependency_type":"parent-child"}]}]' ;;
   'dep list B-task B-task --json')
     printf '%s\n' '[{"issue_id":"B-task","depends_on_id":"other:missing","type":"related"},{"issue_id":"B-task","depends_on_id":"B-epic","type":"parent-child"}]' ;;

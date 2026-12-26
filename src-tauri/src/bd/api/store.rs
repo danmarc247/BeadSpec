@@ -350,8 +350,8 @@ impl BeadsDataSource {
             Some(cursor) => self.journal_since(cursor).await.ok(),
             None => None,
         };
-        if usable {
-            let patched = match (&records, &cursor) {
+        let patched = usable
+            && match (&records, &cursor) {
                 // An own write that left no record was not journaled after all. The poller may
                 // have applied its record already.
                 (Some(records), Some(cursor)) => {
@@ -360,17 +360,28 @@ impl BeadsDataSource {
                 }
                 _ => !written && cursor.is_none(),
             };
-            let enough = records.is_some() && !check;
-            if patched && (enough || self.fingerprint_unchanged().await) {
-                let mut state = store.state();
-                state.covers = writes;
-                state.renew();
-                return state.current.clone().ok_or("Project was closed".into());
-            }
+        // A successful journal patch suffices for ordinary readers. Otherwise
+        // take one fingerprint *before* listing. A changed commit both triggers
+        // a reload and serves as its baseline without opening the database twice.
+        let journal_suffices = patched && records.is_some() && !check;
+        let fingerprint = if journal_suffices {
+            None
+        } else {
+            self.fingerprint().await
+        };
+        if journal_suffices || (patched && self.fingerprint_unchanged(fingerprint.as_ref()).await) {
+            let mut state = store.state();
+            state.covers = writes;
+            state.renew();
+            return state.current.clone().ok_or("Project was closed".into());
         }
 
-        let fingerprint = self.fingerprint().await;
-        let mut next = IssueSnapshot::new(self.listed_rows().await?.into_iter().map(|l| l.row));
+        let rows = self.listed_rows().await?;
+        let mut next = tokio::task::spawn_blocking(move || {
+            IssueSnapshot::new(rows.into_iter().map(|l| l.row))
+        })
+        .await
+        .map_err(|error| format!("Cannot index Beads issues: {error}"))?;
         if self.inner.closed.load(Ordering::Acquire) {
             return Err("Project is disconnected".into());
         }
@@ -398,6 +409,7 @@ impl BeadsDataSource {
         if links_missing_from_rows(&rows) {
             let ids: Vec<_> = rows
                 .iter()
+                .filter(|listed| listed.may_have_outgoing)
                 .map(|listed| listed.row.task.id.clone())
                 .collect();
             attach_links(&mut rows, &self.dependencies(&ids).await?);
@@ -409,10 +421,10 @@ impl BeadsDataSource {
     pub async fn list_issues(&self) -> Result<Vec<Value>, String> {
         self.list_rows().await
     }
-    async fn list_rows<T: DeserializeOwned>(&self) -> Result<Vec<T>, String> {
+    async fn list_rows<T: DeserializeOwned + Send + 'static>(&self) -> Result<Vec<T>, String> {
         if !self.is_http() || !self.has_capability("issues.list").await {
             let text = self
-                .run_cli(&[
+                .run_query(&[
                     "list",
                     "--json",
                     "--all",
@@ -423,7 +435,10 @@ impl BeadsDataSource {
                     "--include-infra",
                 ])
                 .await?;
-            return parse_page(&text).map(|page| page.items);
+            // The CLI returns the entire database in a single JSON document.
+            return tokio::task::spawn_blocking(move || parse_page(&text).map(|page| page.items))
+                .await
+                .map_err(|error| format!("Cannot parse Beads issues: {error}"))?;
         }
         let mut result = Vec::new();
         let mut cursor = String::new();
@@ -468,7 +483,7 @@ impl BeadsDataSource {
         }
         let is_embedded = self.is_embedded();
         let answer = if is_embedded {
-            self.run_cli(&["vc", "status", "--json"]).await
+            self.run_query(&["vc", "status", "--json"]).await
         } else {
             self.run_cli(&["sql", "--json", DATABASE_HASH]).await
         };
@@ -500,7 +515,7 @@ impl BeadsDataSource {
         }
         Some(!self.is_joined())
     }
-    fn is_embedded(&self) -> bool {
+    pub(super) fn is_embedded(&self) -> bool {
         field(&self.inner.context, "dolt_mode") == "embedded"
     }
     async fn cli_value(&self, args: &[&str]) -> Option<Value> {
@@ -509,12 +524,11 @@ impl BeadsDataSource {
     /// Whether nothing at all changed since the current snapshot was read in full. After a change
     /// with a journal record the answer is no, although the snapshot has it: a pull or `bd sql`
     /// leaves no record, and could be a part of the difference.
-    async fn fingerprint_unchanged(&self) -> bool {
+    async fn fingerprint_unchanged(&self, now: Option<&Fingerprint>) -> bool {
         let Some(before) = self.inner.store.state().fingerprint.clone() else {
             return false;
         };
-        let now = self.fingerprint().await;
-        if now.as_ref() != Some(&before) {
+        if now != Some(&before) {
             return false;
         }
         if matches!(before, Fingerprint::Database(_)) {
@@ -552,7 +566,10 @@ impl BeadsDataSource {
             }
         }
         let usable = store.state().is_complete();
-        let included = usable && self.fingerprint_unchanged().await;
+        let included = usable
+            && self
+                .fingerprint_unchanged(self.fingerprint().await.as_ref())
+                .await;
         let mut state = store.state();
         state.following = Some(Following {
             cursor: cursor.clone(),

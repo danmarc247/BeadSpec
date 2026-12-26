@@ -338,16 +338,19 @@ pub(super) struct ListedRow {
     pub row: IssueRow,
     has_links: bool,
     counts_links: bool,
+    pub(super) may_have_outgoing: bool,
 }
 impl ListedRow {
     fn from_value(value: &Value) -> Self {
         let counts = |key: &str| value[key].as_i64().unwrap_or(0) > 0;
+        let parent = value["parent"].as_str().is_some_and(|id| !id.is_empty());
         Self {
             row: IssueRow::from_value(value),
             has_links: value.get("dependencies").is_some(),
-            counts_links: value["parent"].as_str().is_some_and(|id| !id.is_empty())
-                || counts("dependency_count")
-                || counts("dependent_count"),
+            counts_links: parent || counts("dependency_count") || counts("dependent_count"),
+            // Missing counts are ambiguous on older transports. Only skip
+            // confirmed leaves when fetching raw outbound edges in batches.
+            may_have_outgoing: parent || value["dependency_count"].as_u64() != Some(0),
         }
     }
 }
