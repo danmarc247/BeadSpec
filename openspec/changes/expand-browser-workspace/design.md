@@ -33,3 +33,5 @@ The Linux release-profile server used 16 local code generation units and Beads 1
 The full issue response still transfers about 38.6 MB. BEADSPEC-kw61v tracks faster first results and edit refresh. The browser test separately verifies that late issue and change matches remain reachable.
 
 The Linux browser smoke test creates an issue in an isolated project, changes priority, verifies persistence through bd after shutdown, rejects reader writes and opens a synthetic Gas City configuration. The live WSL check verified reader continuity and project-specific editor decisions without writing to user projects.
+
+The Linux candidate container and browser smoke tests passed in [CI run 52013758609](https://github.com/danmarc247/BeadSpecPlus/actions/runs/52013758609).
