@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentRunEnvelope } from '../../../../bindings'
 import {
-  buildDraftFromNotes,
   defaultLimitsForMode,
   describeToolAction,
+  draftPrompt,
+  planningContext,
   projectRunEvents,
 } from '../agentSessionUtils'
 
@@ -92,28 +93,39 @@ describe('agentSessionUtils', () => {
       },
     ]
 
-    const projected = projectRunEvents(
-      envelopes,
-      [{ id: 'u1', title: 'Keep offline support', body: null, status: 'open', source: 'user' }],
-      new Set(['d1']),
-    )
+    const projected = projectRunEvents(envelopes)
 
     expect(projected.messages).toHaveLength(1)
-    expect(projected.notes).toHaveLength(2)
+    expect(projected.notes).toHaveLength(1)
     expect(projected.questions[0].answered).toBe('24 hours')
     expect(projected.questions[0].prompt).toBe('Which cut-off window?')
-    expect(projected.decisions[0].confirmed_by_user).toBe(true)
     expect(projected.usage.turns).toBe(2)
     expect(projected.usage.cost_usd_estimate).toBe(0.04)
+  })
 
-    const draft = buildDraftFromNotes(
-      '2026-12-24-cancel-berth',
-      projected.notes,
-      projected.decisions,
-      projected.questions,
-    )
-    expect(draft.files.map(f => f.path)).toEqual(['proposal.md', 'design.md', 'tasks.md'])
-    expect(draft.files[0].content).toContain('Keep cancelled history')
+  it('collects what several runs found, without mixing up entries that share an id', () => {
+    const decision = (title: string, confirmed_by_user: boolean): AgentRunEnvelope => ({
+      run_id: 'r', seq: 1, event: { kind: 'decision', id: 'd1', title, why: null, confirmed_by_user, ts_ms: 1 },
+    })
+    const question = (prompt: string, answered: string | null): AgentRunEnvelope => ({
+      run_id: 'r', seq: 2, event: { kind: 'question', request_id: 'q1', question_id: 'q', prompt, why: null, options: [], recommended: null, answered, ts_ms: 2 },
+    })
+    const context = planningContext([
+      { runId: 'r1', isCurrent: false, projection: projectRunEvents([decision('Keep history', true), question('Old and open', null)]) },
+      { runId: 'r2', isCurrent: false, projection: projectRunEvents([decision('Send mails', false), question('Which window?', '24 hours')]) },
+      { runId: 'r3', isCurrent: true, projection: projectRunEvents([decision('Keep history', false), question('Who pays?', null)]) },
+    ], [{ id: 'mine', title: 'Works offline', body: null }], new Set(['d1\nSend mails']))
+
+    expect(context.decisions.map(({ title, confirmed_by_user }) => [title, confirmed_by_user])).toEqual([['Keep history', true], ['Send mails', true]])
+    expect(context.questions.map(({ prompt }) => prompt)).toEqual(['Which window?', 'Who pays?'])
+    expect(new Set(context.questions.map(({ request_id }) => request_id)).size).toBe(2)
+    expect(draftPrompt('cancel-berth', context)).toBe([
+      'Draft proposal, specs, design, and tasks for cancel-berth.',
+      'Notes:\n- Works offline',
+      'Decisions:\n- Keep history (confirmed)\n- Send mails (confirmed)',
+      'Answered questions:\n- Which window? Answer: 24 hours',
+      'Open questions:\n- Who pays?',
+    ].join('\n\n'))
   })
 
   it('formats tool actions and defaults safely', () => {

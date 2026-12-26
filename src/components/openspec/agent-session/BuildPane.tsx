@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type {
-  AgentDriverKind,
   AgentRunEnvelope,
   AgentRunSummary,
   ChangeWorktree,
@@ -17,7 +16,6 @@ import { Icon } from '../../ui/Icon'
 import { WorktreePanel } from '../WorktreePanel'
 import { Chip, Notice, Section } from '../parts'
 import {
-  DRIVER_LABELS,
   PERMISSION_LABELS,
   describeToolAction,
   type SessionMessage,
@@ -34,14 +32,10 @@ interface BuildPaneProps {
   activeWorktree: ChangeWorktree | null
   onWorktreeChange: (worktree: ChangeWorktree | null) => void
   activeRun: AgentRunSummary | null
-  driver: AgentDriverKind
-  onDriverChange: (driver: AgentDriverKind) => void
   permissionMode: PermissionMode
   onPermissionModeChange: (mode: PermissionMode) => void
   limits: RunLimits
   onLimitsChange: (limits: RunLimits) => void
-  externalConfirmed: boolean
-  onExternalConfirmedChange: (confirmed: boolean) => void
   messages: readonly SessionMessage[]
   toolRequests: readonly SessionToolRequest[]
   questions: readonly SessionQuestion[]
@@ -66,14 +60,10 @@ export function BuildPane({
   activeWorktree,
   onWorktreeChange,
   activeRun,
-  driver,
-  onDriverChange,
   permissionMode,
   onPermissionModeChange,
   limits,
   onLimitsChange,
-  externalConfirmed,
-  onExternalConfirmedChange,
   messages,
   toolRequests,
   questions,
@@ -92,8 +82,7 @@ export function BuildPane({
   const hasGasCity = useModuleSettingsStore(state => state.enableGasCity)
 
   const isRunning = activeRun?.status === 'running' || activeRun?.status === 'waiting_for_input'
-  const isExternal = DRIVER_LABELS[driver].external
-  const canStart = canWrite && !isBusy && !isRunning && (!isExternal || externalConfirmed)
+  const canStart = canWrite && !isBusy && !isRunning
   const pendingTools = toolRequests.filter(req => req.resolved === null)
   const resolvedTools = toolRequests.filter(req => req.resolved !== null)
   const openQuestions = questions.filter(q => q.answered === null)
@@ -111,9 +100,9 @@ export function BuildPane({
               onChoose={() => setWorkerKind('local')}
             >
               <span className="min-w-0 flex-1">
-                <span className="block font-medium text-(--color-fg)">Local agent in worktree</span>
+                <span className="block font-medium text-(--color-fg)">Test run in the worktree</span>
                 <span className="block text-xs text-(--color-fg-muted)">
-                  Runs with Rust permission checks, duration and budget limits, and a Stop control.
+                  The local test driver tries out permissions, limits and Stop. It does not build the change.
                 </span>
               </span>
             </Choice>
@@ -172,37 +161,20 @@ export function BuildPane({
             <div className="min-w-0 space-y-5">
               {/* Configuration card */}
               <div className="space-y-4 rounded-lg border border-(--color-border) bg-(--color-surface) p-4">
-                <div className="grid gap-3 @lg:grid-cols-2">
-                  <label className="block text-xs font-medium text-(--color-fg)">
-                    Agent driver
-                    <select
-                      aria-label="Build agent driver"
-                      value={driver}
-                      disabled={isRunning}
-                      onChange={event => onDriverChange(event.target.value as AgentDriverKind)}
-                      className="mt-1 block h-8 w-full rounded-md border border-(--color-border-control) bg-(--color-bg) px-2.5 text-sm text-(--color-fg) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent)"
-                    >
-                      {(Object.keys(DRIVER_LABELS) as AgentDriverKind[]).map(key => (
-                        <option key={key} value={key}>{DRIVER_LABELS[key].label}</option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="block text-xs font-medium text-(--color-fg)">
-                    Permission mode
-                    <select
-                      aria-label="Build permission mode"
-                      value={permissionMode}
-                      disabled={isRunning}
-                      onChange={event => onPermissionModeChange(event.target.value as PermissionMode)}
-                      className="mt-1 block h-8 w-full rounded-md border border-(--color-border-control) bg-(--color-bg) px-2.5 text-sm text-(--color-fg) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent)"
-                    >
-                      {(Object.keys(PERMISSION_LABELS) as PermissionMode[]).map(mode => (
-                        <option key={mode} value={mode}>{PERMISSION_LABELS[mode].label}</option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
+                <label className="block text-xs font-medium text-(--color-fg)">
+                  Permission mode
+                  <select
+                    aria-label="Build permission mode"
+                    value={permissionMode}
+                    disabled={isRunning}
+                    onChange={event => onPermissionModeChange(event.target.value as PermissionMode)}
+                    className="mt-1 block h-8 w-full rounded-md border border-(--color-border-control) bg-(--color-bg) px-2.5 text-sm text-(--color-fg) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent)"
+                  >
+                    {(Object.keys(PERMISSION_LABELS) as PermissionMode[]).map(mode => (
+                      <option key={mode} value={mode}>{PERMISSION_LABELS[mode].label}</option>
+                    ))}
+                  </select>
+                </label>
 
                 <p className="text-xs text-(--color-fg-muted)">
                   {PERMISSION_LABELS[permissionMode].description}
@@ -258,24 +230,6 @@ export function BuildPane({
                   </label>
                 </div>
 
-                {isExternal && !isRunning && (
-                  <Notice tone="warning">
-                    <p className="font-medium text-(--color-fg)">Opt-in external agent confirmation</p>
-                    <p className="mt-0.5 text-xs text-(--color-fg-muted)">{DRIVER_LABELS[driver].note}</p>
-                    <label className="mt-2 flex items-center gap-2 text-xs text-(--color-fg)">
-                      <input
-                        type="checkbox"
-                        checked={externalConfirmed}
-                        onChange={event => onExternalConfirmedChange(event.target.checked)}
-                        className="accent-(--color-accent)"
-                      />
-                      <span>
-                        I confirm starting this external agent with {PERMISSION_LABELS[permissionMode].label}, ${limits.max_cost_usd_estimate} budget limit, and {Math.round(limits.max_duration_secs / 60)} min time limit.
-                      </span>
-                    </label>
-                  </Notice>
-                )}
-
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-(--color-border) pt-3">
                   <div className="flex flex-wrap items-center gap-2">
                     {isRunning ? (
@@ -296,7 +250,7 @@ export function BuildPane({
                         leadingIcon={<Icon name="Play" size="sm" />}
                         onClick={onStartBuild}
                       >
-                        Start build run
+                        Start test run
                       </Button>
                     )}
                     <Button
@@ -417,7 +371,7 @@ export function BuildPane({
               >
                 {messages.length === 0 && resolvedTools.length === 0 ? (
                   <p className="rounded-lg border border-(--color-border) bg-(--color-surface) p-4 text-sm text-(--color-fg-muted)">
-                    No build output yet. Configure permissions and limits above, then click Start build run.
+                    No build output yet. Configure permissions and limits above, then choose Start test run.
                   </p>
                 ) : (
                   <div className="space-y-2 rounded-lg border border-(--color-border) bg-(--color-surface) p-3.5 text-sm">

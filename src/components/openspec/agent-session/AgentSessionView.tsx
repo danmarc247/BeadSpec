@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { listen } from '@tauri-apps/api/event'
 import type {
-  AgentDriverKind,
   AgentRunAnswer,
   AgentRunEnvelope,
+  AgentRunLog,
   AgentRunMode,
   AgentRunSummary,
-  ChangeSource,
   ChangeWorktree,
   PermissionMode,
   RunLimits,
@@ -15,7 +14,10 @@ import type {
 import { commands, unwrap } from '../../../ipc'
 import { cn } from '../../../lib/cn'
 import { isSshProject } from '../../../lib/projectPath'
+import { updateSessionMemory, useSessionMemory } from '../../../stores/agentSession'
 import { openChangePrompt } from '../../../stores/changePrompt'
+import { openCityDispatch } from '../../../stores/cityDispatch'
+import { useModuleSettingsStore } from '../../../stores/moduleSettings'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { useToast } from '../../ui/useToast'
@@ -24,17 +26,12 @@ import { Chip, Notice } from '../parts'
 import { BuildPane } from './BuildPane'
 import { DraftPane } from './DraftPane'
 import { ExplorePane } from './ExplorePane'
-import {
-  defaultLimitsForMode,
-  projectRunEvents,
-  type SessionNote,
-} from './agentSessionUtils'
+import { defaultLimitsForMode, draftPrompt, planningContext, projectRunEvents } from './agentSessionUtils'
 
 export interface AgentSessionViewProps {
   project: string
   change: string
   slug: string
-  source: ChangeSource | undefined
   canWrite: boolean
 }
 
@@ -44,11 +41,17 @@ const MODES: { id: AgentRunMode; label: string; icon: 'MessageSquare' | 'FileTex
   { id: 'build', label: 'Build', icon: 'Hammer' },
 ]
 
+const NO_EVENTS: readonly AgentRunEnvelope[] = []
+const loadedLogs = (results: UseQueryResult<AgentRunLog>[]) => results.flatMap(({ data }) => (data ? [data] : []))
+
+function inOrder(saved: readonly AgentRunEnvelope[], live: readonly AgentRunEnvelope[]): AgentRunEnvelope[] {
+  return [...new Map([...saved, ...live].map(envelope => [envelope.seq, envelope])).values()].sort((a, b) => a.seq - b.seq)
+}
+
 export default function AgentSessionView({
   project,
   change,
   slug,
-  source,
   canWrite,
 }: AgentSessionViewProps) {
   const client = useQueryClient()
@@ -56,15 +59,12 @@ export default function AgentSessionView({
   const remote = isSshProject(project)
 
   const [mode, setMode] = useState<AgentRunMode>('explore')
-  const [driver, setDriver] = useState<AgentDriverKind>('fake')
   const [permissionMode, setPermissionMode] = useState<PermissionMode>('ask_before_write')
   const [limits, setLimits] = useState<RunLimits>(() => defaultLimitsForMode('build'))
-  const [externalConfirmed, setExternalConfirmed] = useState(false)
-  const [selectedRunId, setSelectedRunId] = useState<string | null>(null)
   const [liveEventsByRun, setLiveEventsByRun] = useState<Record<string, AgentRunEnvelope[]>>({})
-  const [userNotes, setUserNotes] = useState<SessionNote[]>([])
-  const [confirmedDecisions, setConfirmedDecisions] = useState<Set<string>>(() => new Set())
   const [runError, setRunError] = useState<string | null>(null)
+  const memory = useSessionMemory(project, change)
+  const hasGasCity = useModuleSettingsStore(state => state.enableGasCity)
 
   const runsKey = useMemo(() => ['openspec-agent-runs', project, change] as const, [project, change])
 
@@ -82,12 +82,16 @@ export default function AgentSessionView({
 
   const activeWorktree: ChangeWorktree | null = worktreesQuery.data?.[0] ?? null
   const runs = useMemo(() => runsQuery.data ?? [], [runsQuery.data])
-  const currentRunId = selectedRunId ?? runs[0]?.run_id ?? null
+  // Every mode shows its own latest run, so that a draft or a build does not hide what was explored.
+  const activeRunId = runs.find(run => run.mode === mode)?.run_id ?? null
 
-  const logQuery = useQuery({
-    queryKey: ['openspec-agent-run-log', currentRunId],
-    queryFn: () => unwrap(commands.getAgentRunLog(currentRunId!)),
-    enabled: !remote && currentRunId !== null,
+  const logs = useQueries({
+    queries: runs.filter(run => run.mode !== 'build' || run.run_id === activeRunId).map(({ run_id }) => ({
+      queryKey: ['openspec-agent-run-log', run_id],
+      queryFn: () => unwrap(commands.getAgentRunLog(run_id)),
+      enabled: !remote,
+    })),
+    combine: loadedLogs,
   })
 
   // Listen to normalized agent-run-event updates from Rust or Demo backend.
@@ -118,25 +122,25 @@ export default function AgentSessionView({
     }
   }, [client, remote, runsKey])
 
-  const activeRun: AgentRunSummary | null = useMemo(() => {
-    if (!currentRunId) return null
-    return logQuery.data?.run ?? runs.find(r => r.run_id === currentRunId) ?? null
-  }, [currentRunId, logQuery.data?.run, runs])
+  /** Oldest run first. */
+  const projections = useMemo(() => runs.map(run => {
+    const log = logs.find(entry => entry.run.run_id === run.run_id)
+    const events = inOrder(log?.events ?? NO_EVENTS, liveEventsByRun[run.run_id] ?? NO_EVENTS)
+    return { run: log?.run ?? run, events, projection: projectRunEvents(events) }
+  }).reverse(), [liveEventsByRun, logs, runs])
 
-  const mergedEnvelopes = useMemo(() => {
-    if (!currentRunId) return []
-    const persisted = logQuery.data?.events ?? []
-    const live = liveEventsByRun[currentRunId] ?? []
-    const bySeq = new Map<number, AgentRunEnvelope>()
-    for (const env of persisted) bySeq.set(env.seq, env)
-    for (const env of live) bySeq.set(env.seq, env)
-    return [...bySeq.values()].sort((a, b) => a.seq - b.seq)
-  }, [currentRunId, liveEventsByRun, logQuery.data?.events])
+  const active = projections.find(entry => entry.run.run_id === activeRunId)
+  const activeRun: AgentRunSummary | null = active?.run ?? null
+  const projection = useMemo(() => active?.projection ?? projectRunEvents(NO_EVENTS), [active])
 
-  const projection = useMemo(
-    () => projectRunEvents(mergedEnvelopes, userNotes, confirmedDecisions),
-    [confirmedDecisions, mergedEnvelopes, userNotes],
-  )
+  const context = useMemo(() => planningContext(
+    projections.filter(({ run }) => run.mode !== 'build').map(({ run, projection: found }) => ({
+      runId: run.run_id, projection: found, isCurrent: run.run_id === runs.find(({ mode: of }) => of === 'explore')?.run_id,
+    })),
+    memory.notes, new Set(memory.confirmed),
+  ), [memory.confirmed, memory.notes, projections, runs])
+
+  const drafted = [...projections].reverse().find(entry => entry.projection.draft)
 
   const startMutation = useMutation({
     mutationFn: (params: {
@@ -144,24 +148,23 @@ export default function AgentSessionView({
       prompt: string
       runPermission: PermissionMode
       runLimits: RunLimits
-      scenario?: string
     }) =>
       unwrap(commands.startAgentRun({
         project_path: project,
         change_name: change,
         worktree_path: params.runMode === 'build' ? (activeWorktree?.path ?? null) : null,
         mode: params.runMode,
-        driver,
+        driver: 'fake',
         permission_mode: params.runPermission,
         limits: params.runLimits,
         prompt: params.prompt,
-        external_confirmed: driver === 'fake' ? false : externalConfirmed,
-        scenario: driver === 'fake' ? (params.scenario ?? params.runMode) : null,
+        external_confirmed: false,
+        scenario: params.runMode,
         custom_command: null,
       })),
     onSuccess: started => {
       setRunError(null)
-      setSelectedRunId(started.run_id)
+      client.setQueryData<AgentRunSummary[]>(runsKey, old => [started, ...(old ?? []).filter(run => run.run_id !== started.run_id)])
       void client.invalidateQueries({ queryKey: runsKey })
       void client.invalidateQueries({ queryKey: ['openspec-agent-run-log', started.run_id] })
     },
@@ -189,11 +192,6 @@ export default function AgentSessionView({
     },
     onError: error => setRunError(String(error)),
   })
-
-  const handleDriverChange = (next: AgentDriverKind) => {
-    setDriver(next)
-    setExternalConfirmed(false)
-  }
 
   const isRunActive = activeRun?.status === 'running' || activeRun?.status === 'waiting_for_input'
 
@@ -274,6 +272,18 @@ export default function AgentSessionView({
         </div>
       </div>
 
+      <Notice
+        tone="info" className="mx-4 mt-3 shrink-0"
+        action={hasGasCity && (
+          <Button size="xs" onClick={() => openCityDispatch({ project, change: slug, issues: [], title: slug })}>Send to Gas City…</Button>
+        )}
+      >
+        <p className="font-medium">Local test driver</p>
+        <p className="mt-0.5 text-xs text-(--color-fg-muted)">
+          Real coding agents are not connected yet. Runs here answer with fixed sample text and cost nothing. To work with an agent, use Copy prompt{hasGasCity && ' or Send to Gas City'}.
+        </p>
+      </Notice>
+
       {runError && (
         <Notice tone="danger" role="alert" className="mx-4 mt-3 shrink-0">
           {runError}
@@ -284,14 +294,10 @@ export default function AgentSessionView({
         <ExplorePane
           change={change}
           activeRun={activeRun}
-          driver={driver}
-          onDriverChange={handleDriverChange}
-          externalConfirmed={externalConfirmed}
-          onExternalConfirmedChange={setExternalConfirmed}
           messages={projection.messages}
-          notes={projection.notes}
-          questions={projection.questions}
-          decisions={projection.decisions}
+          notes={context.notes}
+          questions={context.questions}
+          decisions={context.decisions}
           warnings={projection.warnings}
           isBusy={startMutation.isPending || answerMutation.isPending}
           onStartExplore={prompt =>
@@ -300,7 +306,6 @@ export default function AgentSessionView({
               prompt,
               runPermission: 'plan_only',
               runLimits: defaultLimitsForMode('explore'),
-              scenario: 'explore',
             })}
           onSendMessage={text => {
             if (!activeRun) return
@@ -314,13 +319,11 @@ export default function AgentSessionView({
             })
           }}
           onAddUserNote={(title, body) => {
-            setUserNotes(prev => [
-              ...prev,
-              { id: `user-note-${Date.now()}`, title, body: body || null, status: 'open', source: 'user' },
-            ])
+            const note = { id: crypto.randomUUID(), title, body: body || null }
+            updateSessionMemory(project, change, ({ notes }) => ({ notes: [...notes, note] }))
           }}
           onConfirmDecision={id => {
-            setConfirmedDecisions(prev => new Set(prev).add(id))
+            updateSessionMemory(project, change, ({ confirmed }) => ({ confirmed: [...confirmed, id] }))
           }}
           onOpenDraft={() => setMode('draft')}
         />
@@ -330,22 +333,17 @@ export default function AgentSessionView({
         <DraftPane
           project={project}
           change={change}
-          source={source}
           canWrite={canWrite}
-          driver={driver}
-          externalConfirmed={externalConfirmed}
-          agentDraft={projection.draft}
-          notes={projection.notes}
-          decisions={projection.decisions}
-          questions={projection.questions}
-          isBusy={startMutation.isPending}
+          draft={drafted?.projection.draft ?? null}
+          runId={drafted?.run.run_id ?? null}
+          warnings={projection.warnings}
+          isBusy={startMutation.isPending || isRunActive}
           onGenerateDraft={() =>
             startMutation.mutate({
               runMode: 'draft',
-              prompt: `Draft proposal, specs, design, and tasks for ${change} from current notes and decisions.`,
+              prompt: draftPrompt(change, context),
               runPermission: 'plan_only',
               runLimits: defaultLimitsForMode('draft'),
-              scenario: 'draft',
             })}
           onOpenBuild={() => setMode('build')}
         />
@@ -360,20 +358,16 @@ export default function AgentSessionView({
           activeWorktree={activeWorktree}
           onWorktreeChange={wt => client.setQueryData(worktreesKey(project, change), wt ? [wt] : [])}
           activeRun={activeRun}
-          driver={driver}
-          onDriverChange={handleDriverChange}
           permissionMode={permissionMode}
           onPermissionModeChange={setPermissionMode}
           limits={limits}
           onLimitsChange={setLimits}
-          externalConfirmed={externalConfirmed}
-          onExternalConfirmedChange={setExternalConfirmed}
           messages={projection.messages}
           toolRequests={projection.toolRequests}
           questions={projection.questions}
           warnings={projection.warnings}
           usage={projection.usage}
-          envelopes={mergedEnvelopes}
+          envelopes={active?.events ?? NO_EVENTS}
           isBusy={startMutation.isPending || answerMutation.isPending || stopMutation.isPending}
           onStartBuild={() =>
             startMutation.mutate({
@@ -381,7 +375,6 @@ export default function AgentSessionView({
               prompt: `Build open tasks for ${change} in the change worktree.`,
               runPermission: permissionMode,
               runLimits: limits,
-              scenario: 'build',
             })}
           onStopRun={() => {
             if (activeRun) stopMutation.mutate(activeRun.run_id)

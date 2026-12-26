@@ -145,9 +145,7 @@ export function createAgentRunHandlers(repoName: string): Pick<
     },
 
     startAgentRun: async (request) => {
-      if (request.driver !== 'fake' && !request.external_confirmed) {
-        return fail('External coding agents require explicit user confirmation before starting.')
-      }
+      if (request.driver !== 'fake') return fail('Real coding agents are not connected yet. Only the local test driver can run.')
       const now = Date.now()
       const runId = `demo-run-${runCounter++}`
       const limits = request.limits ?? {
@@ -186,7 +184,7 @@ export function createAgentRunHandlers(repoName: string): Pick<
         driver: request.driver,
         mode: request.mode,
         permission_mode: request.permission_mode,
-        model: request.driver === 'fake' ? 'fake-agent-1' : request.driver,
+        model: 'fake-agent-1',
         ts_ms: now,
       })
 

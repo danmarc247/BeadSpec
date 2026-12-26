@@ -138,7 +138,6 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
                   project={project}
                   change={change}
                   slug={slug}
-                  source={review.source}
                   canWrite={canWrite}
                 />
               </Suspense>

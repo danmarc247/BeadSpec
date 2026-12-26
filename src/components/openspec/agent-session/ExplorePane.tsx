@@ -1,24 +1,14 @@
 import { useState } from 'react'
-import type { AgentDriverKind, AgentRunSummary } from '../../../bindings'
+import type { AgentRunSummary } from '../../../bindings'
 import { cn } from '../../../lib/cn'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { Chip, Notice } from '../parts'
-import {
-  DRIVER_LABELS,
-  type SessionDecision,
-  type SessionMessage,
-  type SessionNote,
-  type SessionQuestion,
-} from './agentSessionUtils'
+import type { SessionDecision, SessionMessage, SessionNote, SessionQuestion } from './agentSessionUtils'
 
 interface ExplorePaneProps {
   change: string
   activeRun: AgentRunSummary | null
-  driver: AgentDriverKind
-  onDriverChange: (driver: AgentDriverKind) => void
-  externalConfirmed: boolean
-  onExternalConfirmedChange: (confirmed: boolean) => void
   messages: readonly SessionMessage[]
   notes: readonly SessionNote[]
   questions: readonly SessionQuestion[]
@@ -39,10 +29,6 @@ const INPUT_CLASS =
 export function ExplorePane({
   change,
   activeRun,
-  driver,
-  onDriverChange,
-  externalConfirmed,
-  onExternalConfirmedChange,
   messages,
   notes,
   questions,
@@ -65,8 +51,6 @@ export function ExplorePane({
   const [customAnswers, setCustomAnswers] = useState<Record<string, string>>({})
 
   const isRunning = activeRun?.status === 'running' || activeRun?.status === 'waiting_for_input'
-  const isExternal = DRIVER_LABELS[driver].external
-  const canStart = !isBusy && (!isExternal || externalConfirmed)
   const openQuestions = questions.filter(q => q.answered === null)
   const settledQuestions = questions.filter(q => q.answered !== null)
 
@@ -75,7 +59,7 @@ export function ExplorePane({
     if (isRunning) {
       onSendMessage(text)
     } else {
-      if (!canStart) return
+      if (isBusy) return
       onStartExplore(text)
     }
     setComposer('')
@@ -354,20 +338,6 @@ export function ExplorePane({
                 <Icon name="ShieldCheck" size="sm" />
                 Plan only: read files, no edits
               </Chip>
-              <label className="inline-flex items-center gap-1.5 text-(--color-fg-muted)">
-                <span>Agent</span>
-                <select
-                  aria-label="Explore agent driver"
-                  value={driver}
-                  disabled={isRunning}
-                  onChange={event => onDriverChange(event.target.value as AgentDriverKind)}
-                  className="h-7 rounded border border-(--color-border-control) bg-(--color-bg) px-2 text-xs text-(--color-fg) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent)"
-                >
-                  {(Object.keys(DRIVER_LABELS) as AgentDriverKind[]).map(key => (
-                    <option key={key} value={key}>{DRIVER_LABELS[key].label}</option>
-                  ))}
-                </select>
-              </label>
             </div>
             <Button
               size="xs"
@@ -388,22 +358,6 @@ export function ExplorePane({
           )}
 
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
-            {isExternal && !isRunning && (
-              <Notice tone="warning">
-                <p className="font-medium text-(--color-fg)">External agent requires confirmation</p>
-                <p className="mt-0.5 text-xs text-(--color-fg-muted)">{DRIVER_LABELS[driver].note}</p>
-                <label className="mt-2 flex items-center gap-2 text-xs text-(--color-fg)">
-                  <input
-                    type="checkbox"
-                    checked={externalConfirmed}
-                    onChange={event => onExternalConfirmedChange(event.target.checked)}
-                    className="accent-(--color-accent)"
-                  />
-                  <span>I confirm starting this external agent in Plan-only mode within the shown limits.</span>
-                </label>
-              </Notice>
-            )}
-
             {warnings.map((warning, idx) => (
               <Notice key={`${warning}-${idx}`} tone="warning" role="status">
                 {warning}
@@ -420,12 +374,12 @@ export function ExplorePane({
                   <Button
                     size="sm"
                     variant="primary"
-                    disabled={!canStart}
+                    disabled={isBusy}
                     loading={isBusy}
                     leadingIcon={<Icon name="Play" size="sm" />}
                     onClick={() => onStartExplore(`Explore open questions and trade-offs for ${change}.`)}
                   >
-                    Start explore session
+                    Start test session
                   </Button>
                 </div>
               </div>
@@ -472,7 +426,7 @@ export function ExplorePane({
                 type="submit"
                 variant="primary"
                 size="md"
-                disabled={isRunning ? !composer.trim() : !canStart}
+                disabled={isRunning ? !composer.trim() : isBusy}
                 leadingIcon={<Icon name="Send" size="sm" />}
               >
                 {isRunning ? 'Send' : 'Start'}

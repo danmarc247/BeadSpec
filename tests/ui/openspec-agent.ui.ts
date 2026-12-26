@@ -56,8 +56,9 @@ test.describe('OpenSpec worktrees and Explore / Draft / Build agent workflow', (
     const session = page.locator('[data-tour="openspec-agent-session"]')
     await expect(session).toBeVisible()
 
-    // 1. Explore with fake agent
-    await session.getByRole('button', { name: 'Start explore session' }).click()
+    // 1. Explore with the test driver. No real agent is offered.
+    await expect(session.getByText('Real coding agents are not connected yet')).toBeVisible()
+    await session.getByRole('button', { name: 'Start test session' }).click()
     await expect(session.getByText('Reviewed the existing specs for add-berth-reservations')).toBeVisible()
 
     const sidebar = session.locator('[data-tour="openspec-agent-notes-sidebar"]').first()
@@ -82,13 +83,32 @@ test.describe('OpenSpec worktrees and Explore / Draft / Build agent workflow', (
     // 2. Draft / Outline preview and apply
     await session.getByRole('tab', { name: 'Draft / Outline' }).click()
     const draft = session.locator('[data-tour="openspec-agent-draft"]')
-    await expect(draft.getByText('Nothing has been written yet')).toBeVisible()
+    await expect(draft.getByText('There is no draft yet')).toBeVisible()
     await draft.getByRole('button', { name: 'Generate draft from notes' }).click()
     await expect(draft.getByText('Draft documents generated for add-berth-reservations.')).toBeVisible()
-    await draft.getByRole('button', { name: /Apply selected/ }).click()
-    await expect(draft.getByText(/Saved .* inside/)).toBeVisible()
+    await expect(draft.getByText('Nothing has been written yet')).toBeVisible()
 
-    // 3. Build mode: create worktree, configure limits, gate external agent, run fake build, approve, Stop
+    // The proposal exists, so it is not ticked, and replacing it shows the differences first.
+    const proposal = draft.getByLabel('Include proposal.md')
+    await expect(proposal).toBeEnabled()
+    await expect(proposal).not.toBeChecked()
+    await proposal.check()
+    await draft.getByRole('button', { name: /Apply selected/ }).click()
+    const question = page.locator('[data-tour="openspec-draft-replace"]')
+    await expect(question.getByText('Replace proposal.md?')).toBeVisible()
+    await expect(question.getByRole('region', { name: 'proposal.md' }).getByText('Removed', { exact: true }).first()).toBeAttached()
+    await question.getByRole('button', { name: 'Keep my file' }).click()
+    await expect(question).toBeHidden()
+    await draft.getByRole('button', { name: /Apply selected/ }).click()
+    await question.getByRole('button', { name: 'Replace file' }).click()
+    await expect(draft.getByText(/Saved .*proposal\.md/)).toBeVisible()
+
+    // What was explored is still there.
+    await session.getByRole('tab', { name: 'Explore' }).click()
+    await expect(sidebar.getByText('Keep storm alerts prioritized')).toBeVisible()
+    await expect(sidebar.getByText('Daily waiting list runs at 06:00')).toBeVisible()
+
+    // 3. Build mode: create worktree, configure limits, run the test driver, approve, Stop
     await session.getByRole('tab', { name: 'Build' }).click()
     const build = session.locator('[data-tour="openspec-agent-build"]')
     await expect(build).toBeVisible()
@@ -96,17 +116,11 @@ test.describe('OpenSpec worktrees and Explore / Draft / Build agent workflow', (
     await build.getByRole('button', { name: 'Create worktree' }).click()
     await expect(build.getByText('change/add-berth-reservations')).toBeVisible()
 
-    // Verify external drivers remain strictly opt-in behind confirmation.
-    await build.getByLabel('Build agent driver').selectOption('claude')
-    await expect(build.getByText('Opt-in external agent confirmation')).toBeVisible()
-    await expect(build.getByRole('button', { name: 'Start build run' })).toBeDisabled()
-    await build.getByLabel('Build agent driver').selectOption('fake')
-
     // Adjust limits and start fake build run.
     await build.getByLabel('Time limit (minutes)').fill('10')
     await build.getByLabel('Budget limit (USD)').fill('3')
     await build.getByLabel('Turn limit').fill('6')
-    await build.getByRole('button', { name: 'Start build run' }).click()
+    await build.getByRole('button', { name: 'Start test run' }).click()
 
     const approvals = build.locator('[data-tour="openspec-agent-approvals"]')
     await expect(approvals).toBeVisible()
@@ -133,7 +147,7 @@ test.describe('OpenSpec worktrees and Explore / Draft / Build agent workflow', (
       await still(page)
 
       const session = page.locator('[data-tour="openspec-agent-session"]')
-      await session.getByRole('button', { name: 'Start explore session' }).click()
+      await session.getByRole('button', { name: 'Start test session' }).click()
       await expect(session.getByText('Reviewed the existing specs for add-berth-reservations')).toBeVisible()
       await still(page)
 
@@ -156,7 +170,7 @@ test.describe('OpenSpec worktrees and Explore / Draft / Build agent workflow', (
     await openTab(page, 'Explore & Build')
 
     const session = page.locator('[data-tour="openspec-agent-session"]')
-    await session.getByRole('button', { name: 'Start explore session' }).click()
+    await session.getByRole('button', { name: 'Start test session' }).click()
     await expect(session.getByText('Reviewed the existing specs for add-berth-reservations')).toBeVisible()
 
     // Narrow drawer toggle reveals Notes, Questions, and Decisions.

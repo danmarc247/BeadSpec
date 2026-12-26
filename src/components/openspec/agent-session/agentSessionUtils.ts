@@ -1,5 +1,4 @@
 import type {
-  AgentDriverKind,
   AgentRunEnvelope,
   AgentRunMode,
   DraftFilePreview,
@@ -9,6 +8,7 @@ import type {
   RunLimits,
   ToolAction,
 } from '../../../bindings'
+import type { OwnNote } from '../../../stores/agentSession'
 
 export interface SessionMessage {
   id: string
@@ -76,12 +76,8 @@ export interface SessionProjection {
   usage: SessionUsage
 }
 
-/** Projects a chronological list of agent envelopes into UI state for Explore, Draft, and Build. */
-export function projectRunEvents(
-  envelopes: readonly AgentRunEnvelope[],
-  userNotes: readonly SessionNote[] = [],
-  confirmedDecisionIds: ReadonlySet<string> = new Set(),
-): SessionProjection {
+/** Projects the events of one run, in order, into what Explore, Draft and Build show. */
+export function projectRunEvents(envelopes: readonly AgentRunEnvelope[]): SessionProjection {
   const messages: SessionMessage[] = []
   const notesMap = new Map<string, SessionNote>()
   const questionsMap = new Map<string, SessionQuestion>()
@@ -150,7 +146,7 @@ export function projectRunEvents(
           id: event.id,
           title: event.title,
           why: event.why,
-          confirmed_by_user: event.confirmed_by_user || confirmedDecisionIds.has(event.id),
+          confirmed_by_user: event.confirmed_by_user,
         })
         break
       }
@@ -196,15 +192,6 @@ export function projectRunEvents(
     }
   }
 
-  for (const note of userNotes) {
-    notesMap.set(note.id, note)
-  }
-  for (const [id, dec] of decisionsMap) {
-    if (confirmedDecisionIds.has(id) && !dec.confirmed_by_user) {
-      decisionsMap.set(id, { ...dec, confirmed_by_user: true })
-    }
-  }
-
   return {
     messages,
     notes: [...notesMap.values()],
@@ -217,68 +204,59 @@ export function projectRunEvents(
   }
 }
 
-/** Synthesizes draft files locally from accumulated notes and decisions when no agent draft exists yet. */
-export function buildDraftFromNotes(
-  change: string,
-  notes: readonly SessionNote[],
-  decisions: readonly SessionDecision[],
-  questions: readonly SessionQuestion[],
-): SessionDraft {
-  const slug = change.replace(/^\d{4}-\d\d-\d\d-/, '')
-  const settled = decisions.filter(d => d.confirmed_by_user)
-  const proposed = decisions.filter(d => !d.confirmed_by_user)
-  const openQuestions = questions.filter(q => q.answered === null)
+/** What was found out about a change, over all of its runs. */
+export interface PlanningContext {
+  notes: SessionNote[]
+  decisions: SessionDecision[]
+  questions: SessionQuestion[]
+}
 
-  const proposalLines = [
-    '## Why',
-    '',
-    notes[0]?.title
-      ? `${notes[0].title}${notes[0].body ? ` — ${notes[0].body}` : ''}`
-      : `Define and implement ${slug}.`,
-    '',
-    '## What Changes',
-    '',
-    ...(settled.length > 0
-      ? settled.map(d => `- ${d.title}`)
-      : proposed.length > 0
-        ? proposed.map(d => `- ${d.title} (pending confirmation)`)
-        : [`- Deliver the scoped behavior for ${slug}`]),
-  ]
+/** Agents reuse short ids in every run, so the title is needed to tell two entries apart. */
+const entryKey = (id: string, title: string) => `${id}\n${title}`
 
-  const designLines = [
-    '## Context',
-    '',
-    ...(notes.length > 0
-      ? notes.map(n => `- **${n.title}**${n.body ? `: ${n.body}` : ''}`)
-      : ['- Derived from the exploration session notes.']),
-    '',
-    '## Decisions',
-    '',
-    ...(decisions.length > 0
-      ? decisions.map(d => `- ${d.title}${d.why ? ` (${d.why})` : ''}`)
-      : ['- No settled decisions recorded yet.']),
-    ...(openQuestions.length > 0
-      ? ['', '## Open Questions', '', ...openQuestions.map(q => `- [ ] ${q.prompt}`)]
-      : []),
-  ]
-
-  const tasksLines = [
-    '## 1. Implementation',
-    '',
-    ...(decisions.length > 0
-      ? decisions.map((d, index) => `- [ ] 1.${index + 1} Implement: ${d.title}`)
-      : [`- [ ] 1.1 Implement ${slug}`]),
-  ]
-
-  return {
-    id: `local-draft-${slug}`,
-    summary: `Draft outline built from ${notes.length} notes and ${decisions.length} decisions.`,
-    files: [
-      { path: 'proposal.md', kind: 'changed', content: `${proposalLines.join('\n')}\n` },
-      { path: 'design.md', kind: 'changed', content: `${designLines.join('\n')}\n` },
-      { path: 'tasks.md', kind: 'changed', content: `${tasksLines.join('\n')}\n` },
-    ],
+/**
+ * Notes, decisions and answers of all runs, oldest run first, with those of the user. Of the questions
+ * of earlier runs only the answered ones are left, because nobody waits for the others any more.
+ */
+export function planningContext(
+  runs: readonly { runId: string; projection: SessionProjection; isCurrent: boolean }[],
+  ownNotes: readonly OwnNote[],
+  confirmed: ReadonlySet<string>,
+): PlanningContext {
+  const notes = new Map<string, SessionNote>()
+  const decisions = new Map<string, SessionDecision>()
+  const questions: SessionQuestion[] = []
+  for (const { runId, projection, isCurrent } of runs) {
+    for (const note of projection.notes) {
+      const id = entryKey(note.id, note.title)
+      notes.set(id, { ...note, id })
+    }
+    for (const decision of projection.decisions) {
+      const id = entryKey(decision.id, decision.title)
+      const isConfirmed = decision.confirmed_by_user || confirmed.has(id) || (decisions.get(id)?.confirmed_by_user ?? false)
+      decisions.set(id, { ...decision, id, confirmed_by_user: isConfirmed })
+    }
+    if (isCurrent) questions.push(...projection.questions)
+    else questions.push(...projection.questions.filter(q => q.answered !== null).map(q => ({ ...q, request_id: entryKey(runId, q.request_id) })))
   }
+  return {
+    notes: [...notes.values(), ...ownNotes.map((note): SessionNote => ({ ...note, status: 'open', source: 'user' }))],
+    decisions: [...decisions.values()],
+    questions,
+  }
+}
+
+/** The request for a draft, with everything that was found out so far. */
+export function draftPrompt(change: string, { notes, decisions, questions }: PlanningContext): string {
+  const list = (title: string, lines: readonly string[]) => (lines.length > 0 ? [`${title}:\n${lines.map(line => `- ${line}`).join('\n')}`] : [])
+  const withReason = (title: string, reason: string | null) => (reason ? `${title}: ${reason}` : title)
+  return [
+    `Draft proposal, specs, design, and tasks for ${change}.`,
+    ...list('Notes', notes.map(note => withReason(note.title, note.body))),
+    ...list('Decisions', decisions.map(({ title, why, confirmed_by_user }) => withReason(`${title} (${confirmed_by_user ? 'confirmed' : 'not confirmed yet'})`, why))),
+    ...list('Answered questions', questions.filter(q => q.answered !== null).map(q => `${q.prompt} Answer: ${q.answered}`)),
+    ...list('Open questions', questions.filter(q => q.answered === null).map(q => withReason(q.prompt, q.why))),
+  ].join('\n\n')
 }
 
 /** Formats a ToolAction into a readable single-line summary. */
@@ -293,34 +271,6 @@ export function describeToolAction(action: ToolAction): string {
     case 'other':
       return `${action.name}: ${action.detail}`
   }
-}
-
-export const DRIVER_LABELS: Record<AgentDriverKind, { label: string; external: boolean; note: string }> = {
-  fake: {
-    label: 'Fake agent (local test harness)',
-    external: false,
-    note: 'Runs the local fake agent over stdio with no network calls and zero cost.',
-  },
-  claude: {
-    label: 'Claude Code (opt-in external)',
-    external: true,
-    note: 'Uses your installed Claude Code CLI with user-only settings and asking permissions.',
-  },
-  codex: {
-    label: 'Codex (opt-in external)',
-    external: true,
-    note: 'Uses your installed Codex app-server with untrusted approval policy.',
-  },
-  acp: {
-    label: 'ACP CLI (opt-in external)',
-    external: true,
-    note: 'Uses a configured ACP-compatible CLI (Gemini, OpenCode, or Copilot) with project config off.',
-  },
-  custom: {
-    label: 'Custom CLI (opt-in external)',
-    external: true,
-    note: 'Runs a user-specified binary speaking the BeadSpec+ JSON-lines protocol.',
-  },
 }
 
 export const PERMISSION_LABELS: Record<PermissionMode, { label: string; description: string }> = {
