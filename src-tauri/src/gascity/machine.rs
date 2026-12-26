@@ -160,7 +160,7 @@ mod tests {
             at("gc"),
             "#!/bin/sh\ncase \"$*\" in version*) echo '{\"ok\":true,\"version\":\"1.5.3\"}';;\n\
              supervisor*) echo '{\"ok\":true,\"running\":false}';;\n\
-             metrics*) echo \"{\\\"ok\\\":true,\\\"state\\\":\\\"enabled$DO_NOT_TRACK\\\",\\\"endpoint_hostname\\\":\\\"events.example\\\"}\";; esac\n",
+             metrics*) echo \"{\\\"ok\\\":true,\\\"state\\\":\\\"enabled${DO_NOT_TRACK:+-private}\\\",\\\"endpoint_hostname\\\":\\\"events.example\\\"}\";; esac\n",
         )
         .unwrap();
         std::fs::set_permissions(at("gc"), std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -171,7 +171,12 @@ mod tests {
         let seen = gas.machine(None).await.unwrap();
         assert_eq!((seen.running, seen.installed), (Some(false), Some(false)));
         // The setting of the user, not the one that keeps the calls of the app out of it.
-        assert_eq!(seen.metrics.unwrap().state, "enabled");
+        let expected = if std::env::var_os("DO_NOT_TRACK").is_some_and(|v| !v.is_empty()) {
+            "enabled-private"
+        } else {
+            "enabled"
+        };
+        assert_eq!(seen.metrics.unwrap().state, expected);
 
         std::fs::create_dir_all(at(SERVICE_FILES[0]).parent().unwrap()).unwrap();
         std::fs::write(at(SERVICE_FILES[0]), "[Service]\n").unwrap();
