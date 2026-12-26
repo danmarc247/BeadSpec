@@ -6,6 +6,7 @@ import { useChangeHistory, type IssueEntry, type ProjectRef } from '../stores/ch
 import { isWebCompanionBrowser } from './ipcTransport'
 import { errorMessage } from './errorMessage'
 import { noUndoReason, seenIssue, valuesOf, type IssueInfo, type ShownValues } from './issueChanges'
+import { issueListKey } from './issueCache'
 
 /** Issues per call: small enough to show progress and to stop soon, and still one read for all of them. */
 export const CHUNK = 5
@@ -106,7 +107,7 @@ export async function showValues(client: QueryClient, project: string, states: r
     // A load that is under way would bring the old values back.
     await client.cancelQueries({ predicate: ({ queryKey }) => queryKey[1] === project && (queryKey[0] === 'tasks' || queryKey[0] === 'task') })
     // With these values the list is of no revision that the backend knows, so the next refresh loads it.
-    client.setQueryData<TasksResponse>(['tasks', project], old => old && { ...old, revision: 0, tasks: old.tasks.map(patch) })
+    client.setQueryData<TasksResponse>(issueListKey(project), old => old && { ...old, revision: 0, tasks: old.tasks.map(patch) })
     for (const id of byId.keys()) client.setQueryData<TaskDetail>(['task', project, id], old => old && patch(old))
   }
 }

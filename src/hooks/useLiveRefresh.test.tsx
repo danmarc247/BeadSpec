@@ -75,14 +75,14 @@ describe('useLiveRefresh', () => {
   it('immediately invalidates Beads and OpenSpec queries when toggled ON and ticks at intervalMs', async () => {
     const tasksSpy = vi.fn(async () => ['task-1'])
     const changesSpy = vi.fn(async () => ['change-1'])
-    const specsSpy = vi.fn(async () => ['spec-1'])
+    const progressSpy = vi.fn(async () => ['spec-1'])
     const otherSpy = vi.fn(async () => ['other'])
 
     function Observers() {
       useLiveRefresh(PROJECT)
       useQuery({ queryKey: ['tasks', PROJECT], queryFn: tasksSpy })
       useQuery({ queryKey: ['openspec-changes', PROJECT], queryFn: changesSpy })
-      useQuery({ queryKey: ['openspec-specs', PROJECT], queryFn: specsSpy })
+      useQuery({ queryKey: ['openspec-progress', PROJECT], queryFn: progressSpy })
       useQuery({ queryKey: ['tasks', OTHER_PROJECT], queryFn: otherSpy })
       return null
     }
@@ -91,7 +91,7 @@ describe('useLiveRefresh', () => {
     // Initial mount fetches each query once.
     expect(tasksSpy).toHaveBeenCalledTimes(1)
     expect(changesSpy).toHaveBeenCalledTimes(1)
-    expect(specsSpy).toHaveBeenCalledTimes(1)
+    expect(progressSpy).toHaveBeenCalledTimes(1)
     expect(otherSpy).toHaveBeenCalledTimes(1)
 
     // Toggle OFF -> ON triggers an immediate refresh.
@@ -102,7 +102,7 @@ describe('useLiveRefresh', () => {
 
     expect(tasksSpy).toHaveBeenCalledTimes(2)
     expect(changesSpy).toHaveBeenCalledTimes(2)
-    expect(specsSpy).toHaveBeenCalledTimes(2)
+    expect(progressSpy).toHaveBeenCalledTimes(2)
     expect(otherSpy).toHaveBeenCalledTimes(1)
     expect(useLiveModeStore.getState().lastSyncedAt).toBe(Date.now())
 
@@ -113,7 +113,7 @@ describe('useLiveRefresh', () => {
 
     expect(tasksSpy).toHaveBeenCalledTimes(3)
     expect(changesSpy).toHaveBeenCalledTimes(3)
-    expect(specsSpy).toHaveBeenCalledTimes(3)
+    expect(progressSpy).toHaveBeenCalledTimes(3)
     expect(otherSpy).toHaveBeenCalledTimes(1)
 
     // Changing cadence to 15s pauses ticks until 15s elapses.

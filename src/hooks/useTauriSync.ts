@@ -7,6 +7,7 @@ import { invalidateChangedTasks } from './projectInvalidation'
 import { getIssueRevision } from '../ipc'
 import { isWebCompanionBrowser } from '../lib/ipcTransport'
 import type { ProjectBackendStatus, TasksResponse } from '../bindings'
+import { issueListKey } from '../lib/issueCache'
 
 interface TasksChangedPayload {
   project: string
@@ -16,7 +17,7 @@ interface TasksChangedPayload {
 /** Read the highest cached issue revision we already have on screen for `project`. */
 function cachedRevision(queryClient: ReturnType<typeof useQueryClient>, project: string): number | null {
   let highest: number | null = null
-  for (const [, data] of queryClient.getQueriesData<TasksResponse>({ queryKey: ['tasks', project] })) {
+  for (const [, data] of queryClient.getQueriesData<TasksResponse>({ queryKey: issueListKey(project) })) {
     if (data && typeof data.revision === 'number' && data.revision > 0) {
       highest = highest === null ? data.revision : Math.max(highest, data.revision)
     }

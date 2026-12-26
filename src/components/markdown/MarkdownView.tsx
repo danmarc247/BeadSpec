@@ -18,6 +18,7 @@ import { splitLargeChecklist, type ChecklistItem } from './largeChecklist'
 import { InsideLinkContext, IssueIndex, MarkdownContext } from './markdownContext'
 import { extractCandidateSymbols, rehypeReferences } from './references'
 import { SymbolMention } from './SymbolMention'
+import { issueListKey } from '../../lib/issueCache'
 
 interface Props {
   /** Markdown source. It is shown read-only and is never rewritten. */
@@ -156,7 +157,7 @@ function useSymbols(source: string, project: string | null) {
 
 function useIssueIndex(project: string | null) {
   const client = useQueryClient()
-  const lists = client.getQueriesData<{ tasks: Task[] }>({ queryKey: ['tasks', project] })
+  const lists = client.getQueriesData<{ tasks: Task[] }>({ queryKey: issueListKey(project) })
     .flatMap(([, page]) => page ? [page.tasks] : [])
   const last = useRef<{ lists: Task[][]; index: IssueIndex }>(undefined)
   const same = last.current?.lists.length === lists.length && lists.every((list, i) => list === last.current?.lists[i])

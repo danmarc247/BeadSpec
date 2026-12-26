@@ -100,6 +100,8 @@ Key layers:
 
 **Import rule**: `src/lib`, `src/stores`, `src/hooks`, `src/contexts` and `src/utils` do not import from `src/components`. Move what both need into one of these folders. `src/test/layers.test.ts` checks this.
 
+**Reload rule**: a query with data of one project starts with its name and the project path. `src/hooks/projectInvalidation.ts` lists the names to reload after an issue changed, `src/hooks/useSpecReview.ts` those to reload after a spec file changed. `src/test/queryFamilies.test.ts` fails for a new name until you add it to one of these lists or give the reason why it needs no reload.
+
 **Multi-project**: each project path has its own Beads connection. There is no global one.
 
 ---

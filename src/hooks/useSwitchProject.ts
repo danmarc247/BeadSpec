@@ -1,7 +1,7 @@
 import { useCallback, useContext } from 'react'
 import { QueryClientContext } from '@tanstack/react-query'
 import { commands } from '../ipc'
-import type { ProjectMeta, Task, TaskDetail } from '../bindings'
+import type { ProjectMeta, TaskDetail } from '../bindings'
 import { useSetAppState } from '../contexts/HashStateContext'
 import { whenProjectIsIdle } from '../lib/changeRunner'
 import { NEW_PROJECT_STATE } from '../lib/hashState'
@@ -11,6 +11,7 @@ import { useWorkspaceStore } from '../stores/workspace'
 import { writeGroupBy } from '../stores/layoutStore'
 import { useNavigationHistory } from './useNavigationHistory'
 import { connectProjectWithContext, useProjectStore } from './useProject'
+import { loadedIssueList } from '../lib/issueCache'
 
 export function connectError(e: unknown): Error {
   if (e instanceof Error) return e
@@ -88,7 +89,7 @@ export function useSwitchProject() {
     } = useProjectStore.getState()
     const dirtyIds = unsavedTaskIds(previous)
     if (dirtyIds.length > 0 && previous !== null) {
-      const cachedTasks = queryClient?.getQueryData<{ tasks: Task[] }>(['tasks', previous])?.tasks
+      const cachedTasks = queryClient && loadedIssueList(queryClient, previous)
       const byId = cachedTasks ? new Map(cachedTasks.map(task => [task.id, task])) : null
       // Skip stale drafts belonging to issues that were already deleted.
       const liveIds = byId ? dirtyIds.filter(id => byId.has(id)) : dirtyIds

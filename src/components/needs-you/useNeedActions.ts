@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { AnswerOutcome, AnswerThen, CityMessage, IssueChange, PutOffItem, SessionQuestion, Task, TaskDetail } from '../../bindings'
+import type { AnswerOutcome, AnswerThen, CityMessage, IssueChange, PutOffItem, SessionQuestion, TaskDetail } from '../../bindings'
 import { invalidateProjectData, refreshMentioned } from '../../hooks/projectInvalidation'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { useWebEditor } from '../../hooks/useWebEditor'
@@ -16,6 +16,7 @@ import { setRunningWrite, useNeedWrites, type RunningWrite } from '../../stores/
 import { useNeedsYouMemory } from '../../stores/needsYouMemory'
 import { useTextDrafts } from '../../stores/textDrafts'
 import { useToast } from '../../stores/toasts'
+import { loadedIssueList } from '../../lib/issueCache'
 
 /** `answer` is also the name under which earlier versions kept unsent answers. */
 export const draftKey = (project: string, id: string) => `answer\n${project}\n${id}`
@@ -148,7 +149,7 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
     new TooLate(`This was ${status === 'closed' ? 'closed' : 'answered'} in the meantime. ${what}`)
 
   const infoOf = (id: string, shown: Partial<IssueInfo> & Pick<IssueInfo, 'status'>): IssueInfo => {
-    const known = client.getQueryData<{ tasks: Task[] }>(['tasks', project])?.tasks.find(task => task.id === id)
+    const known = loadedIssueList(client, project)?.find(task => task.id === id)
       ?? client.getQueryData<TaskDetail>(['task', project, id])
     const { title = id, priority = 2, assignee = null, labels = [], task_type = 'task' } = known ?? {}
     return { id, title, priority, assignee, labels, task_type, ...shown }

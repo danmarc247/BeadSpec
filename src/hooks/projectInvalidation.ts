@@ -1,22 +1,30 @@
 import type { Query, QueryClient } from '@tanstack/react-query'
 import type { TasksResponse, TraceSubject } from '../bindings'
 import type { Changes } from './changeCollector'
+import { issueListKey } from '../lib/issueCache'
 
 const PER_TASK_FAMILIES = new Set([
   'task', 'task-history', 'doltHistory',
 ])
 
-const ISSUE_QUERY_FAMILIES = new Set([
-  'tasks', 'ready', 'task', 'task-history', 'doltHistory', 'task-summaries', 'task-counts', 'store-health',
-  'search', 'breadcrumb-titles', 'lineage-deps', 'lineage-dependents', 'dep-graph',
+/** Everything that shows issues, or plans together with their issues. */
+export const ISSUE_QUERY_FAMILIES: ReadonlySet<string> = new Set([
+  'tasks', 'ready', 'task', 'task-history', 'doltHistory', 'task-summaries', 'store-health',
+  'search', 'breadcrumb-titles', 'dep-graph',
   'epicSnapshot', 'epicChildren',
-  'ready-issues', 'progress', 'progress-dashboard', 'reviews',
-  'openspec-change-summaries', 'openspec-beads-progress', 'openspec-dependencies',
-  'openspec-progress', 'openspec-changes', 'openspec-artifact', 'openspec-doc', 'openspec-specs',
+  'progress', 'reviews',
+  'openspec-change-summaries', 'openspec-beads-progress',
+  'openspec-progress', 'openspec-changes', 'openspec-artifact', 'openspec-doc',
   'spec-change', 'spec-review', 'spec-plan', 'spec-differences', 'spec-list',
   'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'needs-you', 'needs-you-replies', 'needs-you-waiting', 'tracker-beads',
   'unseen-issues', 'unseen-plans',
 ])
+
+/**
+ * The open issues that commits mention. Reading them searches the whole git history, so they are
+ * loaded again only after a change made here, and when one of the listed issues changed elsewhere.
+ */
+export const MENTION_FAMILIES: ReadonlySet<string> = new Set(['needs-you-mentioned', 'merged-orphans'])
 
 export function isProjectDataQuery(project: string, queryKey: readonly unknown[]): boolean {
   return queryKey[1] === project && ISSUE_QUERY_FAMILIES.has(String(queryKey[0]))
@@ -44,19 +52,24 @@ export function invalidateProjectData(client: QueryClient, project: string) {
 export function refreshProjectData(client: QueryClient, project: string, revision: number) {
   const isCurrent = ({ state }: Query) => revision > 0 && state.status === 'success' && !state.isInvalidated
     && (state.data as TasksResponse).revision === revision
-  const kept = new Set(client.getQueryCache().findAll({ queryKey: ['tasks', project], predicate: isCurrent }))
+  const kept = new Set(client.getQueryCache().findAll({ queryKey: issueListKey(project), predicate: isCurrent }))
   for (const { queryKey, state } of kept) client.setQueryData(queryKey, state.data)
   return client.invalidateQueries({
     predicate: query => isProjectDataQuery(project, query.queryKey) && !kept.has(query),
   })
 }
 
-/**
- * The open issues that commits mention. Reading them searches the whole git history, so this is
- * left to changes made here, instead of every change of an issue.
- */
+/** Loads the open issues that commits mention again, after a change made here. */
 export const refreshMentioned = (client: QueryClient, project: string) =>
-  client.invalidateQueries({ queryKey: ['needs-you-mentioned', project] })
+  client.invalidateQueries({
+    predicate: ({ queryKey: [family, owner] }) => owner === project && MENTION_FAMILIES.has(String(family)),
+  })
+
+/** An issue that is listed because of a commit may be closed now. Other changes cannot make this list wrong. */
+function mentionsOneOf(changed: ReadonlySet<string>, { queryKey, state }: Query): boolean {
+  if (!MENTION_FAMILIES.has(String(queryKey[0])) || !Array.isArray(state.data)) return false
+  return (state.data as { id?: string; issue_id?: string }[]).some(row => changed.has(row.id ?? row.issue_id ?? ''))
+}
 
 /**
  * Reconcile after issues changed elsewhere: refreshes list and summary queries, and the
@@ -68,7 +81,7 @@ export function invalidateChangedTasks(client: QueryClient, project: string, { i
     refetchType: how === 'mark' ? 'none' : 'active',
     predicate: query => {
       if (query.queryKey[1] !== project) return false
-      if (isLinkedCodeOf(ids, query.queryKey)) return true
+      if (isLinkedCodeOf(ids, query.queryKey) || mentionsOneOf(ids, query)) return true
       const family = String(query.queryKey[0])
       if (!ISSUE_QUERY_FAMILIES.has(family)) return false
       if (PER_TASK_FAMILIES.has(family) && !everything) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import type { Task, TaskDetail } from '../../bindings'
+import type { TaskDetail } from '../../bindings'
 import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
@@ -37,6 +37,7 @@ import { showSettings } from '../../stores/settingsWindow'
 import { useViewTopic } from '../help/useHelp'
 import { useToast } from '../../stores/toasts'
 import { useCurrentIssue } from './uiState'
+import { loadedIssueList } from '../../lib/issueCache'
 
 /** Views that show issues in tabs. Only there an action can be about the open or ticked issues. */
 export const WORK_VIEWS = new Set(['all', 'focus', 'ready', 'board'])
@@ -52,7 +53,7 @@ const NO_ISSUES: readonly IssueInfo[] = []
 function loadedIssues(client: QueryClient, project: string, ids: Iterable<string>): IssueInfo[] {
   const wanted = new Set(ids)
   if (wanted.size === 0) return []
-  const listed = client.getQueryData<{ tasks: Task[] }>(['tasks', project])?.tasks ?? []
+  const listed = loadedIssueList(client, project) ?? []
   const found = new Map<string, IssueInfo>()
   for (const task of listed) if (wanted.has(task.id)) found.set(task.id, task)
   return [...wanted].flatMap(id => found.get(id) ?? client.getQueryData<TaskDetail>(['task', project, id]) ?? [])
@@ -222,7 +223,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       canUndo: useChangeHistory.getState().entries.length > 0 || saved.length > 0,
       today: new Date(),
       known: () => {
-        const listed = (project && client.getQueryData<{ tasks: Task[] }>(['tasks', project])?.tasks) || []
+        const listed = loadedIssueList(client, project) ?? []
         const assignees = new Set<string>()
         const labels = new Set<string>()
         for (const task of listed) {

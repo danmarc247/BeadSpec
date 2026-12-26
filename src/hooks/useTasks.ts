@@ -12,6 +12,7 @@ import { useChangedOnly } from '../stores/changedOnly'
 import { isGitContextKey, useGitViews } from '../stores/moduleSettings'
 import { useActiveProject, useHasBeads, useProjectStore, useWorkspaceContext } from './useProject'
 import { useUnseenIssues } from './useUnseen'
+import { issueListKey } from '../lib/issueCache'
 
 const NO_TASKS: Task[] = []
 const NO_READY: ReadyIssue[] = []
@@ -27,7 +28,7 @@ function useTasksQuery() {
   const project = useActiveProject()
   const hasBeads = useHasBeads()
   return {
-    queryKey: ['tasks', project],
+    queryKey: issueListKey(project),
     queryFn: () => unwrap(commands.listTasks(project!, null, null, null, null, null)),
     enabled: !!project && hasBeads,
     staleTime: 30_000,

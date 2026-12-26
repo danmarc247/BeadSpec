@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { Task, TaskDetail } from '../bindings'
+import type { TaskDetail } from '../bindings'
 import { useIssueSearch } from '../hooks/useIssueSearch'
 import { useActiveProject, useHasBeads } from '../hooks/useProject'
 import {
@@ -18,6 +18,7 @@ import { Button } from './ui/Button'
 import { Dialog } from './ui/Dialog'
 import { Icon, type IconName } from './ui/Icon'
 import { Kbd } from './ui/Kbd'
+import { loadedIssueList } from '../lib/issueCache'
 
 interface Item {
   key: string
@@ -311,7 +312,7 @@ function useMainGroups(
       return entry ? [toItem(entry, 'recent:')] : []
     }
     if (item.project !== project || !context.hasBeads) return []
-    const title = client.getQueryData<{ tasks: Task[] }>(['tasks', project])?.tasks.find(task => task.id === item.id)?.title
+    const title = loadedIssueList(client, project)?.find(task => task.id === item.id)?.title
       ?? client.getQueryData<TaskDetail>(['task', project, item.id])?.title
     return [{
       key: `recent:issue:${item.id}`, label: title ?? item.id, detail: title && item.id, icon: 'CircleDot', score: 1,

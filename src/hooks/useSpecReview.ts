@@ -17,10 +17,16 @@ const changeKey = (project: string, change: string) => ['spec-change', project, 
 const reviewKey = (project: string, change: string) => ['spec-review', project, change]
 const planKey = (project: string, change: string) => ['spec-plan', project, change]
 
+/** Everything that is read from the project's openspec folder. */
+export const SPEC_QUERY_FAMILIES: ReadonlySet<string> = new Set([
+  'openspec-home', 'spec-change', 'spec-plan', 'spec-differences', 'spec-list', 'spec-coverage',
+  'openspec-changes', 'openspec-change-summaries', 'openspec-progress', 'openspec-artifact', 'openspec-doc',
+  'unseen-plans', 'openspec-presets', 'openspec-lifecycle', 'openspec-lifecycle-actions',
+])
+
 /** Reload everything that comes from the project's openspec folder. */
 export const invalidateSpecs = (client: QueryClient, project: string) => client.invalidateQueries({
-  predicate: ({ queryKey: [family, owner] }) =>
-    owner === project && ['openspec-home', 'spec-change', 'spec-plan', 'spec-differences', 'spec-list', 'openspec-changes', 'openspec-change-summaries', 'openspec-progress', 'unseen-plans', 'openspec-presets', 'openspec-lifecycle', 'openspec-lifecycle-actions'].includes(String(family)),
+  predicate: ({ queryKey: [family, owner] }) => owner === project && SPEC_QUERY_FAMILIES.has(String(family)),
 })
 
 /** Follows edits by agents, editors and other windows. */

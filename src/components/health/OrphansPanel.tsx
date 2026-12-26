@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { invalidateProjectData } from '../../hooks/projectInvalidation'
+import { invalidateProjectData, refreshMentioned } from '../../hooks/projectInvalidation'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { closeTask, listMergedOrphans } from '../../ipc'
@@ -92,7 +92,7 @@ export function OrphansPanel({ project }: { project: string }) {
     if (closedCount > 0) {
       await Promise.all([
         invalidateProjectData(queryClient, project),
-        queryClient.invalidateQueries({ queryKey: ['merged-orphans', project] }),
+        refreshMentioned(queryClient, project),
       ])
     }
   }

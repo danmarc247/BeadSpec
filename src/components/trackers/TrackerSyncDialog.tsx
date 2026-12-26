@@ -8,6 +8,7 @@ import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Icon } from '../ui/Icon'
+import { issueListKey } from '../../lib/issueCache'
 
 interface TrackerSyncDialogProps {
   open: boolean
@@ -84,7 +85,7 @@ export function TrackerSyncDialog({ open, onOpenChange, project, facts }: Tracke
       setResult(next)
       if (next.succeeded) {
         await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ['tasks', project] }),
+          queryClient.invalidateQueries({ queryKey: issueListKey(project) }),
           queryClient.invalidateQueries({ queryKey: ['ready', project] }),
           queryClient.invalidateQueries({ queryKey: ['tracker-beads', project] }),
         ])
