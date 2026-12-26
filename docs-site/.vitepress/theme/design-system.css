@@ -1211,3 +1211,19 @@
     padding: 24px;
   }
 }
+
+/* The links of the header need about 960px. Up to there, tablets get the menu button of phones. */
+@media (min-width: 768px) and (max-width: 959px) {
+  .VPNavBar .VPNavBarMenu,
+  .VPNavBar .VPNavBarExtra {
+    display: none !important;
+  }
+
+  .VPNavBar .VPNavBarHamburger {
+    display: flex !important;
+  }
+
+  .VPNavScreen {
+    display: block !important;
+  }
+}
