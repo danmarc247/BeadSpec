@@ -70,7 +70,7 @@ export function SessionDetail({ item, actions }: DetailProps<NeedItem & { kind: 
               <Button disabled={isBusy} loading={name === 'refuse'} onClick={() => answer(false)}>Do not allow</Button>
             </>
           )}
-          <OpenCityButton path={city.path} tab="agents">Show the agent</OpenCityButton>
+          {!actions.webEditor && <OpenCityButton path={city.path} tab="agents">Show the agent</OpenCityButton>}
         </div>
         {canAnswer && !actions.isViewOnly && <p className="text-xs text-(--color-fg-muted)">Your answer goes to Gas City at once and cannot be taken back. It counts for this one request only.</p>}
       </>

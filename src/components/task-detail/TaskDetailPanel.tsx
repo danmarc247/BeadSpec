@@ -39,6 +39,7 @@ import { ReviewsSection } from "../reviews/ReviewsSection";
 import { useFeatureFlag } from "../../contexts/SettingsContext";
 import { useAppStateValue, useSetAppState } from "../../contexts/HashStateContext";
 import { useProjectIntegrations } from "../../hooks/useProjectIntegrations";
+import { useWebEditor } from "../../hooks/useWebEditor";
 import { useIsViewOnly } from "../../hooks/useProjectPermission";
 import { viewOnlyExplanation } from "../../lib/projectGovernance";
 import { useModuleSettingsStore } from "../../stores/moduleSettings";
@@ -71,7 +72,8 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   const hidden = useModuleSettingsStore((s) => s.hidden);
   const { tabProps, menu: tabMenu } = useTabMenu();
   const { git: enableGitCodeViews, gitnexus: enableGitnexus } = useProjectIntegrations(project);
-  const isViewOnly = useIsViewOnly(project);
+  const editor = useWebEditor(project);
+  const isViewOnly = useIsViewOnly(project) && !editor;
 
   // Per-tab inner sub-tab state (task 6.2): keyed by paneId:taskId.
   const storedTab = useWorkspaceStore(state => state.innerSubTab[`${paneId}:${taskId}`]) ?? "details";

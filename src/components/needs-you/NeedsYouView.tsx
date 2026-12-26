@@ -91,7 +91,10 @@ function ProjectNeeds({ needs, project }: { needs: NeedsYouList; project: string
   }, [focusTurn])
 
   const current = selected && all.find(item => item.key === selected.key)
-  const shown = current ?? selected
+  // A reader must never inherit an editor's open agent prompt after disconnect.
+  const lostCity = selected?.kind === 'session' && !needs.sources.some(source => source.id === 'city')
+  if (lostCity) select(null)
+  const shown = lostCity ? null : current ?? selected
   const isGone = selected !== null && !current && hasAnswered(needs, sourceOf(selected))
   const position = shown ? visible.findIndex(row => row.item.key === shown.key) : -1
 

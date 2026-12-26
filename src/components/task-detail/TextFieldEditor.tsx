@@ -1,6 +1,7 @@
 import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { FIELD_LABELS, type TextField } from '../../lib/issueFields'
+import { useWebEditor } from '../../hooks/useWebEditor'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { formatCombo, isMac } from '../../lib/shortcuts'
@@ -31,7 +32,8 @@ interface Props {
 /** Shows a text of an issue as markdown, and edits its source as plain text. An empty one is offered elsewhere, except for the description. */
 export function TextFieldEditor({ task, project, field, focusOnOpen = false, onOpenImpact }: Props) {
   const editing = useFieldDraft(task, project, field)
-  const isViewOnly = useIsViewOnly(project)
+  const editor = useWebEditor(project) && field === 'description'
+  const isViewOnly = useIsViewOnly(project) && !editor
   const { draft, current } = editing
   const label = FIELD_LABELS[field]
   const editButton = useRef<HTMLButtonElement>(null)

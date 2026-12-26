@@ -10,6 +10,7 @@ import {
   fromCity, fromIssue, fromMentioned, fromPlans, fromReply, mergeNeeds, parseMentioned, type MentionedIssue, type NeedItem,
 } from '../lib/needs-you/items'
 import { isHidden, useNeedsYouMemory } from '../stores/needsYouMemory'
+import { useWebEditor } from './useWebEditor'
 import { useActiveProject, useProjectCapabilities } from './useProject'
 import { useProjectIntegrations } from './useProjectIntegrations'
 
@@ -66,10 +67,12 @@ export function useNeedsYou(): NeedsYouList {
   const hasPlans = project !== null && openspecOn && (capabilities?.has_openspec ?? true)
   const mentionsIssues = hasBeads && gitOn && (capabilities?.has_git ?? true)
   const usesCity = project !== null && gasCityOn && (hasBeads || (capabilities?.has_gas_city ?? true))
-  // The server of the Web View has no commands for these two.
+  // Browser editors can answer agent questions only at the granted city root.
   const isBrowser = isWebCompanionBrowser()
   const hasCommits = mentionsIssues && !isBrowser
   const mayHaveCity = usesCity && !isBrowser
+  const webEditor = useWebEditor(project)
+  const webCity = webEditor && usesCity && capabilities?.has_gas_city && project
 
   const issues = useQuery({
     queryKey: ['needs-you', project],
@@ -109,10 +112,11 @@ export function useNeedsYou(): NeedsYouList {
   const context = useProjectCity(mayHaveCity ? project : null)
   // In several cities at once, the first one is the project's own.
   const match = mayHaveCity ? context.data?.matches[0] : undefined
+  const cityPath = webCity || match?.city_path
   const city = useQuery({
-    queryKey: [GAS_CITY_KEY, 'needs', match?.city_path],
-    queryFn: () => unwrap(commands.getCityNeeds(match!.city_path)),
-    enabled: match !== undefined,
+    queryKey: [GAS_CITY_KEY, 'needs', cityPath],
+    queryFn: () => unwrap(commands.getCityNeeds(cityPath!)),
+    enabled: cityPath !== undefined,
     // Every request adds a line to gc's own log, so only ask a city that runs.
     refetchInterval: query => query.state.data?.info.state === 'running' ? MINUTE : false,
     retry: false,
@@ -120,7 +124,7 @@ export function useNeedsYou(): NeedsYouList {
 
   const rig = match?.rig_name ?? null
   const found = useMemo(() => {
-    const cityItems = city.data && match ? fromCity(city.data, rig) : { items: [], elsewhere: 0 }
+    const cityItems = city.data && cityPath ? fromCity(city.data, rig) : { items: [], elsewhere: 0 }
     const all = [
       ...(hasBeads ? issues.data?.items ?? [] : []).map(fromIssue),
       ...(hasBeads ? replies.data?.items ?? [] : []).map(fromReply),
@@ -129,7 +133,7 @@ export function useNeedsYou(): NeedsYouList {
       ...cityItems.items,
     ]
     return { all, elsewhere: cityItems.elsewhere }
-  }, [hasBeads, hasPlans, hasCommits, issues.data, replies.data, plans.data, commits.data, city.data, match, rig])
+  }, [hasBeads, hasPlans, hasCommits, issues.data, replies.data, plans.data, commits.data, city.data, cityPath, rig])
   // First without what is hidden: behind a reply that was read, the same issue can be stuck.
   const items = useMemo(() => mergeNeeds(found.all.filter(item => !isHidden(memory, item))), [found, memory])
 
@@ -142,7 +146,7 @@ export function useNeedsYou(): NeedsYouList {
     ...(hasBeads ? [source('issues', 'Questions and stuck issues', issues), source('replies', 'Replies', replies)] : []),
     ...(hasPlans ? [source('plans', 'Finished plans', plans, plans.data?.beads_error ? [plans.data.beads_error] : [])] : []),
     ...(hasCommits ? [source('commits', 'Issues mentioned in commits', commits)] : []),
-    ...(match ? [source('city', 'Gas City', city, cityProblems(city.data, context.data?.matches.length ?? 1))]
+    ...(cityPath ? [source('city', 'Gas City', city, cityProblems(city.data, context.data?.matches.length ?? 1))]
       : mayHaveCity && context.error ? [source('city', 'Gas City', context)] : []),
   ]
 
@@ -154,7 +158,7 @@ export function useNeedsYou(): NeedsYouList {
     waitingTotal: hasBeads ? issues.data?.waiting_total ?? 0 : 0,
     elsewhere: found.elsewhere,
     uncheckedReplies: hasBeads ? replies.data?.unchecked ?? 0 : 0,
-    onlyInApp: isBrowser ? [...(mentionsIssues ? ['issues mentioned in commits'] : []), ...(usesCity ? ['Gas City'] : [])] : [],
+    onlyInApp: isBrowser ? [...(mentionsIssues ? ['issues mentioned in commits'] : []), ...(usesCity ? [webCity ? 'Gas City mail and failed work' : 'Gas City'] : [])] : [],
   }
 }
 

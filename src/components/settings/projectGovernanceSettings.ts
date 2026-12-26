@@ -1,10 +1,12 @@
 import { useCallback } from 'react'
 import type { ProjectPermission } from '../../bindings'
 import { useSettings } from '../../contexts/SettingsContext'
+import { useWebEditor } from '../../hooks/useWebEditor'
 import { useActiveProject } from '../../hooks/useProject'
 import { useIsSharedServer } from '../../hooks/useProjectBackendStatus'
 import { isWebCompanionBrowser } from '../../lib/ipcTransport'
 import {
+  WEB_EDITOR_EXPLANATION,
   defaultProjectPermission,
   hasExplicitProjectPermission,
   isIntegrationEnabled,
@@ -155,7 +157,7 @@ export interface ProjectPermissionState {
   isViewOnly: boolean
   isExplicit: boolean
   isRemote: boolean
-  /** The Web View only shows projects, whatever is set. */
+  /** Only the server can grant browser access. */
   isLocked: boolean
   reason: string | null
   setPermission: (next: ProjectPermission) => void
@@ -169,6 +171,7 @@ export function useProjectPermission(explicitProject?: string | null): ProjectPe
   const { settings, updateSettings } = useSettings()
   const sharedServer = useIsSharedServer(project)
 
+  const editor = useWebEditor(project)
   const isRemote = project ? isRemoteProject(project) || sharedServer : false
   const defaultPermission = project ? defaultProjectPermission(project, { sharedServer }) : 'normal'
   const permission = resolveProjectPermission(settings, project, { sharedServer })
@@ -198,7 +201,7 @@ export function useProjectPermission(explicitProject?: string | null): ProjectPe
     isExplicit,
     isRemote,
     isLocked: isWebCompanionBrowser(),
-    reason: isViewOnly ? viewOnlyExplanation() : null,
+    reason: editor ? WEB_EDITOR_EXPLANATION : isViewOnly ? viewOnlyExplanation() : null,
     setPermission,
     resetToDefault,
   }

@@ -13,9 +13,12 @@ export const VIEW_ONLY_EXPLANATION =
   'This project is set to View only. Change its permission in Project settings to make edits.'
 
 export const WEB_VIEW_EXPLANATION =
-  'The Web View only shows this project. Make changes in the BeadSpec+ app or in a terminal.'
+  'This link does not allow this action. Use the BeadSpec+ app or a terminal.'
 
-/** Why the open project cannot be changed here. The server of the Web View has no commands that write. */
+export const WEB_EDITOR_EXPLANATION =
+  'You can edit issue titles and descriptions, comment, and answer questions in Needs you. Other changes require the desktop app.'
+
+/** Explains the default restriction for commands outside the browser editor’s scope. */
 export function viewOnlyExplanation(): string {
   return isWebCompanionBrowser() ? WEB_VIEW_EXPLANATION : VIEW_ONLY_EXPLANATION
 }

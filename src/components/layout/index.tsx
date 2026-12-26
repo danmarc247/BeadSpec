@@ -25,8 +25,9 @@ import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject, useHasBeads, useProjectCapabilities, useProjectStore } from '../../hooks/useProject'
 import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { useWebEditor } from '../../hooks/useWebEditor'
 import { isWebCompanionBrowser, NOT_IN_WEB_VIEW } from '../../lib/ipcTransport'
-import { viewOnlyExplanation } from '../../lib/projectGovernance'
+import { WEB_EDITOR_EXPLANATION, viewOnlyExplanation } from '../../lib/projectGovernance'
 import { openSettingsPage } from '../settings/SettingsDialog'
 import { useThemeEffect } from '../../lib/theme'
 import { cn } from '../../lib/cn'
@@ -240,6 +241,8 @@ const TopBar = memo(function TopBar({ onOpenDrawer, drawerOpen }: { onOpenDrawer
   const { settings } = useSettings()
   const project = useActiveProject()
   const { gascity: enableGasCity, gitnexus: enableGitnexus } = useProjectIntegrations(project)
+  const editor = useWebEditor(project)
+  const accessLabel = editor ? 'Editor' : 'View only'
   const isViewOnly = useIsViewOnly(project)
   const capabilities = useProjectCapabilities()
   const hasBeads = useHasBeads()
@@ -270,17 +273,17 @@ const TopBar = memo(function TopBar({ onOpenDrawer, drawerOpen }: { onOpenDrawer
           {!isMobile && <div className="w-px h-5 bg-(--color-surface-hi)" />}
           <ProjectSwitcher />
           {isViewOnly && (
-            <Tooltip label="View only" description={viewOnlyExplanation()}>
+            <Tooltip label={accessLabel} description={editor ? WEB_EDITOR_EXPLANATION : viewOnlyExplanation()}>
               <Button
                 variant="secondary"
                 size="xs"
                 data-testid="project-permission-pill"
-                aria-label="Project permission: View only"
-                leadingIcon={<Icon name="Eye" size="sm" />}
+                aria-label={`Project permission: ${accessLabel}`}
+                leadingIcon={<Icon name={editor ? "Pencil" : "Eye"} size="sm" />}
                 onClick={() => openSettingsPage('view', 'Project permission')}
                 className="text-(--color-fg-muted)"
               >
-                View only
+                {accessLabel}
               </Button>
             </Tooltip>
           )}

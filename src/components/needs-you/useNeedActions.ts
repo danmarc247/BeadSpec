@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { AnswerThen, CityMessage, IssueChange, PutOffItem, SessionQuestion, Task, TaskDetail } from '../../bindings'
+import type { AnswerOutcome, AnswerThen, CityMessage, IssueChange, PutOffItem, SessionQuestion, Task, TaskDetail } from '../../bindings'
 import { invalidateProjectData, refreshMentioned } from '../../hooks/projectInvalidation'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
+import { useWebEditor } from '../../hooks/useWebEditor'
+import { getWebCompanionToken } from '../../lib/ipcTransport'
+import { createWebTransport } from '../../lib/webTransport'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { dropIssue, dropSession, useRefreshCity } from '../../hooks/useNeedsYou'
 import { commands, unwrap } from '../../ipc'
@@ -46,6 +49,7 @@ export interface NeedActions {
   running: RunningWrite | null
   /** Nothing can be written to the project. Items can still be hidden from the list. */
   isViewOnly: boolean
+  webEditor: boolean
   errorOf: (key: string) => string | null
   answer: (item: NeedItem, id: string, text: string, then: AnswerThen) => Promise<void>
   closeUnanswered: (item: NeedItem, id: string) => Promise<void>
@@ -73,7 +77,8 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
   const refreshCity = useRefreshCity()
   const { toast } = useToast()
   const { apply } = useIssueChanges()
-  const isViewOnly = useIsViewOnly(project)
+  const webEditor = useWebEditor(project)
+  const isViewOnly = useIsViewOnly(project) && !webEditor
   const { hide: hideItem, unhide } = useNeedsYouMemory.getState()
   const { setDraft } = useTextDrafts.getState()
   const running = useNeedWrites(s => s.running[project]) ?? null
@@ -165,19 +170,25 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
   return {
     running,
     isViewOnly,
+    webEditor,
     errorOf: key => errors[key] ?? null,
 
     answer: (item, id, text, then) => run(item.key, then, async () => {
       const saved = savedKey(project, id)
       const isSaved = useTextDrafts.getState().drafts[saved] === text
-      const outcome = await inTurn(project, () => unwrap(commands.answerQuestion(project, id, text, then, isSaved)))
+      const outcome = await inTurn(project, () => webEditor
+        ? createWebTransport({ baseUrl: '', token: getWebCompanionToken() }).invoke<AnswerOutcome>('answerQuestion', {
+            projectPath: project, issueId: id, text, then, commentAdded: isSaved, expectedUpdatedAt: item.since,
+          })
+        : unwrap(commands.answerQuestion(project, id, text, then, isSaved)))
       if (outcome.kind === 'comment_only') {
         setDraft(saved, text)
+        if (webEditor) void refresh()
         throw new Error(`Your answer is saved as a comment, but ${then === 'close' ? 'the issue is still open' : 'it is still marked as a question'}: ${outcome.error}. Trying again will not write the comment twice.`)
       }
       if (outcome.kind === 'not_waiting') throw tooLate(outcome.status, 'Your answer was not sent.')
       return then === 'close'
-        ? { message: `Answered and closed ${id}.`, action: reopen(id) }
+        ? { message: `Answered and closed ${id}.`, action: webEditor ? undefined : reopen(id) }
         : { message: `Answered. ${id} is open for work again.` }
     }, settled(item, id)),
 

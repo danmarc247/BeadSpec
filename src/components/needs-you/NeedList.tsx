@@ -214,7 +214,7 @@ function PutOffRow({ item, actions }: { item: PutOffItem; actions: NeedActions }
         <p className="text-xs text-(--color-fg-muted)">{item.until ? `Until ${formatUntil(item.until)}` : 'Without a date, so it does not come back automatically'}</p>
         {error && <p role="alert" className="mt-1 text-xs text-(--color-danger-fg)">{error}</p>}
       </div>
-      {!actions.isViewOnly && <Button
+      {!actions.isViewOnly && !actions.webEditor && <Button
         size="xs" disabled={actions.running !== null} loading={actions.running?.key === `put-off:${item.id}`}
         aria-label={`Bring back now: ${item.title}`} onClick={() => void actions.bringBack(item)}
       >

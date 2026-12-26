@@ -1,4 +1,5 @@
 import type { TaskDetail } from '../../bindings'
+import { useWebEditor } from '../../hooks/useWebEditor'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { Button } from '../ui/Button'
@@ -13,7 +14,8 @@ interface Props {
 
 export function InlineTitle({ task, project }: Props) {
   const editing = useFieldDraft(task, project, 'title')
-  const isViewOnly = useIsViewOnly(project)
+  const editor = useWebEditor(project)
+  const isViewOnly = useIsViewOnly(project) && !editor
 
   if (!isViewOnly && isTyping(editing)) return <LineInput field="title" editing={editing} className="grow basis-64 text-base font-semibold leading-snug" />
 

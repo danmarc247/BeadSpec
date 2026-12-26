@@ -36,7 +36,7 @@ export function IssueDetail({ item, project, actions }: DetailProps<IssueItem>) 
   const [text, setText] = useTextDraft(draftKey(project, id))
   const isBusy = actions.running !== null
   const name = actions.running?.key === item.key ? actions.running.name : null
-  const { isViewOnly } = actions
+  const { isViewOnly, webEditor } = actions
   const canWrite = !isViewOnly && (item.kind === 'reply' || item.kind === 'quiet' || item.kind === 'blocked')
   const send = () => { if (text.trim() && !isBusy) void actions.comment(item, id, text.trim()) }
 
@@ -70,8 +70,8 @@ export function IssueDetail({ item, project, actions }: DetailProps<IssueItem>) 
         <div className="flex flex-wrap items-center gap-2">
           {canWrite && <Button variant="primary" disabled={!text.trim() || isBusy} loading={name === 'comment'} onClick={send}>{item.kind === 'reply' ? 'Send reply' : 'Add comment'}</Button>}
           {/* Marking a reply as read only changes this list. */}
-          {(!isViewOnly || item.kind === 'reply') && own[item.kind]}
-          {!isViewOnly && item.kind !== 'reply' && item.kind !== 'circle' && item.kind !== 'mentioned' && (
+          {((!isViewOnly && !webEditor) || item.kind === 'reply') && own[item.kind]}
+          {!isViewOnly && !webEditor && item.kind !== 'reply' && item.kind !== 'circle' && item.kind !== 'mentioned' && (
             <PutOffMenu disabled={isBusy} loading={name === 'put_off'} onChoose={until => change({ kind: 'put_off', until })()} />
           )}
           {(item.kind === 'finished' || item.kind === 'mentioned' || item.kind === 'circle') && (

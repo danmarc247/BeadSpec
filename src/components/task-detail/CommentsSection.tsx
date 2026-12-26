@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import type { HistoryEntry } from '../../bindings'
 import { errorMessage } from '../../lib/errorMessage'
+import { useWebEditor } from '../../hooks/useWebEditor'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { formatAbsolute } from '../../lib/format/date'
@@ -31,7 +32,8 @@ export function CommentsSection({ taskId, project }: Props) {
   const [submitting, setSubmitting] = useState(false)
   const { toast } = useToast()
   const queryClient = useQueryClient()
-  const isViewOnly = useIsViewOnly(project)
+  const editor = useWebEditor(project)
+  const isViewOnly = useIsViewOnly(project) && !editor
 
   const [draft, setDraft] = useTextDraft(`comment\n${project}\n${taskId}`)
 

@@ -8,6 +8,7 @@ import {
   subscribeWebCompanionEvents,
 } from '../lib/ipcTransport'
 import { createWebTransport, type StreamState } from '../lib/webTransport'
+import { useCheckWebEditor } from '../hooks/useWebEditor'
 import { Button } from './ui/Button'
 import { Icon } from './ui/Icon'
 
@@ -26,6 +27,8 @@ const LABELS: Record<Exclude<StreamState, 'refused'> | 'connecting', string> = {
 export function WebCompanionBridge() {
   const queryClient = useQueryClient()
   const [token, setToken] = useState(() => getWebCompanionToken())
+  const [session, setSession] = useState(0)
+  useCheckWebEditor(token, session)
   const [input, setInput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [state, setState] = useState<keyof typeof LABELS>('connecting')
@@ -60,6 +63,7 @@ export function WebCompanionBridge() {
     try {
       await createWebTransport({ baseUrl: '', token: candidate }).health()
       setWebCompanionToken(candidate)
+      setSession(previous => previous + 1)
       setToken(candidate)
       setInput('')
       await queryClient.invalidateQueries()
@@ -118,8 +122,7 @@ export function WebCompanionBridge() {
           <h1 className="text-base font-semibold">Connect to BeadSpec+ Web View</h1>
         </div>
         <p className="text-xs leading-relaxed text-(--color-fg-muted)">
-          Paste the per-session bearer token printed by <code className="font-mono">beadspec --server</code> or shown in{' '}
-          <strong>Settings → Environments &amp; Web View</strong>. The token stays in{' '}
+          Paste the reader or editor token from your server, or the reader token from Settings. The token stays in{' '}
           <code className="font-mono">sessionStorage</code> for this browser tab only.
         </p>
         <div className="flex items-center gap-2">

@@ -66,7 +66,7 @@ async function wasUsedBefore(): Promise<boolean> {
 
 /** Call once when the app starts: opens the setup for new people, and goes on with one that was interrupted. */
 export async function offerSetup() {
-  // The Web View only reads, so there is nothing to set up from there.
+  // Web View projects and access are set up on the host.
   if (isWebCompanionBrowser()) return
   const { started, finished, skipped } = useOnboarding.getState()
   if (started ? finished || skipped : await wasUsedBefore()) return

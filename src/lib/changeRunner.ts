@@ -3,6 +3,7 @@ import type { ChangeOutcome, IssueChange, IssueState, Task, TaskDetail, TasksRes
 import { invalidateProjectData, refreshMentioned } from '../hooks/projectInvalidation'
 import { commands, unwrap } from '../ipc'
 import { useChangeHistory, type IssueEntry, type ProjectRef } from '../stores/changeHistory'
+import { isWebCompanionBrowser } from './ipcTransport'
 import { errorMessage } from './errorMessage'
 import { noUndoReason, seenIssue, valuesOf, type IssueInfo, type ShownValues } from './issueChanges'
 
@@ -66,6 +67,8 @@ export function runChange(client: QueryClient, { project, issues, change, signal
     await refresh(client, project.path, change, results.flatMap(({ outcome }) =>
       outcome.kind === 'changed' ? [outcome.after] : outcome.kind === 'conflict' && outcome.now ? [outcome.now] : []))
 
+    // The browser supports a checked edit, but has no undo command.
+    if (isWebCompanionBrowser()) return { results, entry: null }
     const steps = results.flatMap(({ issue, outcome }) =>
       outcome.kind === 'changed' && noUndoReason([issue], change) === null ? [{ before: outcome.before, after: outcome.after }] : [])
     return { results, entry: steps.length > 0 ? useChangeHistory.getState().add<IssueEntry>({ kind: 'issues', project, change, steps }) : null }
