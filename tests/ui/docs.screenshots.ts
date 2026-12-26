@@ -92,14 +92,6 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    name: 'setup-tools',
-    query: { scenario: 'first-run', gitnexus: 'off' },
-    prepare: async page => {
-      await walkSetup(page, 'developer', 'Tools for this project')
-      await expect(page.getByRole('button', { name: 'Show ready work' })).toBeVisible()
-    },
-  },
-  {
     name: 'first-setup',
     query: { scenario: 'first-run' },
     prepare: async page => {

@@ -71,23 +71,6 @@ test('a developer gets through with the keyboard alone', async ({ page, openDemo
   await expect(mainNav(page).getByRole('button', { name: 'Gas City' })).toHaveCount(0)
 })
 
-for (const role of ['developer', 'manager'] as const) {
-  test(`${role} can start work from Tools and resume setup later`, async ({ page, openDemo }) => {
-    await openDemo(FIRST)
-    const developer = role === 'developer'
-    const tools = developer ? 'Tools for this project' : 'This computer has what you need'
-    await walkSetup(page, role, tools)
-    await tabTo(page, developer ? /^Show ready work$/ : /^Open Progress$/)
-    await page.keyboard.press('Enter')
-    await expect(setup(page)).toHaveCount(0)
-    await expect(mainNav(page).getByRole('button', { name: developer ? 'Ready' : 'Progress', exact: true })).toHaveAttribute('aria-current', 'page')
-    await page.keyboard.press('ControlOrMeta+k')
-    await typeText(page, 'set up beadspec')
-    await page.keyboard.press('Enter')
-    await expect(heading(page)).toHaveText(tools)
-  })
-}
-
 test('a manager ends on Progress', async ({ page, openDemo }) => {
   await openDemo(FIRST)
   await walkSetup(page, 'manager', 'Setup finished')

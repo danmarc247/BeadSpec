@@ -1,8 +1,4 @@
 import { useState } from 'react'
-import { useSetAppState } from '../../../contexts/HashStateContext'
-import { leaveSetup } from '../../../stores/onboarding'
-import { useViews } from '../../layout/useViews'
-import { viewSelectionState } from '../../layout/viewSelection'
 import type { ProjectCapabilities, ToolStatus } from '../../../bindings'
 import { useActiveProject, useProjectCapabilities } from '../../../hooks/useProject'
 import { useToolsReport } from '../../../hooks/useTools'
@@ -48,10 +44,6 @@ const showWhole = (panel: HTMLElement | null) => panel?.scrollIntoView({ block: 
 export function ToolsStep() {
   const { role } = useSetup()
   const project = useActiveProject()
-  const setState = useSetAppState()
-  const { views } = useViews()
-  const destination = role === 'manager' ? 'progress' : 'ready'
-  const canStart = project && views.some(view => view.id === destination)
   const capabilities = useProjectCapabilities()
   const { data: report, error, refetch } = useToolsReport(project)
   const [open, setOpen] = useState<{ id: string; action: 'install' | 'update' } | null>(null)
@@ -65,11 +57,6 @@ export function ToolsStep() {
   return (
     <StepPage
       title={title}
-      secondary={canStart && !open && !missing && report && (
-        <Button size="lg" onClick={() => { setState(viewSelectionState(destination)); leaveSetup() }}>
-          {role === 'manager' ? 'Open Progress' : 'Show ready work'}
-        </Button>
-      )}
       lead={lead}
       context={role === 'manager'
         ? 'This check verifies whether the required helper program is ready on this computer. Optional parts can be added later.'
