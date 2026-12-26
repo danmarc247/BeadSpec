@@ -59,6 +59,7 @@ export function isolatedEnv(home: string, base: NodeJS.ProcessEnv = process.env)
     GIT_CONFIG_GLOBAL: join(home, '.gitconfig'),
     GIT_CONFIG_NOSYSTEM: '1',
     BD_NON_INTERACTIVE: '1',
+    BD_DISABLE_METRICS: '1',
     DO_NOT_TRACK: '1',
     OPENSPEC_TELEMETRY: '0',
     OPENSPEC_NO_UPDATE_CHECK: '1',

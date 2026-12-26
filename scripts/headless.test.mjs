@@ -10,6 +10,7 @@ import { packHeadless } from './release-files.mjs'
 
 const script = fileURLToPath(new URL('./headless.sh', import.meta.url))
 const TOKEN = 'a'.repeat(64)
+const health = { status: 'ok', service: 'beadspec-web-companion', observed_projects: 1, spa_available: true }
 let home, calls, server
 
 const program = (path, text) => {
@@ -17,7 +18,7 @@ const program = (path, text) => {
   chmodSync(path, 0o755)
 }
 const run = async (...args) => {
-  const env = { HOME: home, PATH: `${join(home, 'bin')}:/usr/bin:/bin`, LANG: 'C' }
+  const env = { HOME: home, PATH: `${join(home, 'bin')}:/usr/bin:/bin`, LANG: 'C', http_proxy: 'http://127.0.0.1:0' }
   try {
     const { stdout, stderr } = await promisify(execFile)('bash', [script, ...args], { env })
     return { code: 0, stdout, stderr }
@@ -52,13 +53,13 @@ const withSystemd = async () => {
         fi
         file="$HOME/.config/beadspec-server/token"
         if [ ! -f "$file" ]; then echo ${TOKEN} > "$file"; fi
-        if [ -f "$HOME/fail-health" ]; then rm "$HOME/fail-health"; echo invalid > "$file"; fi
+        if [ -f "$HOME/fail-health" ]; then rm "$HOME/fail-health"; echo ${'b'.repeat(64)} > "$file"; fi
         ;;
     esac`)
   program(join(home, 'bin/sleep'), 'exit 0')
   server = createServer((request, response) => {
     response.statusCode = request.headers.authorization === `Bearer ${TOKEN}` ? 200 : 401
-    response.end()
+    response.end(JSON.stringify(health))
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   return String(server.address().port)
@@ -104,6 +105,47 @@ describe.runIf(process.platform === 'linux')('the script that installs BeadSpec+
       expect(existsSync(join(home, path)), path).toBe(false)
     }
     expect(existsSync(join(home, 'projects/app'))).toBe(true)
+  }, 30_000)
+
+  it('ignores curl configuration and rejects redirects, other services and missing web files', async () => {
+    const port = await withSystemd()
+    writeFileSync(join(home, '.curlrc'), 'proxy = "http://127.0.0.1:0"\nheader = "Authorization: invalid"\n')
+    expect((await run('install', '--port', port, '--archive', archive('1.0.0'))).code).toBe(0)
+    server.removeAllListeners('request')
+    for (const [status, data] of [[302, health], [200, { ...health, service: 'other' }], [200, { ...health, spa_available: false }]]) {
+      server.once('request', (_, response) => {
+        response.writeHead(status)
+        response.end(JSON.stringify(data))
+      })
+      expect((await run('status')).code).toBe(1)
+    }
+  }, 30_000)
+
+  it('refuses concurrent mutations and preserves unrelated files and recovery backups', async () => {
+    const port = await withSystemd()
+    const base = join(home, '.local/share/beadspec-server')
+    const first = archive('1.0.0')
+    const second = archive('1.0.1')
+    expect((await run('install', '--port', port, '--archive', first)).code).toBe(0)
+    for (const name of ['new.backup', '1.0.2', 'notes']) mkdirSync(join(base, name))
+    const pending = new Promise(resolve => {
+      server.removeAllListeners('request')
+      server.once('request', (_, response) => resolve(response))
+    })
+    const update = run('update', '--archive', second)
+    const response = await pending
+    try {
+      for (const args of [['install', '--archive', first], ['update', '--archive', first], ['uninstall']]) {
+        expect((await run(...args)).stderr).toContain('in progress')
+      }
+    } finally {
+      response.end(JSON.stringify(health))
+    }
+    expect((await update).code).toBe(0)
+    expect((await run('update', '--archive', archive('1.0.2'))).stderr).toContain('unknown folder')
+    for (const name of ['new.backup', '1.0.2', 'notes']) expect(existsSync(join(base, name))).toBe(true)
+    expect(existsSync(join(base, '1.0.0'))).toBe(false)
+    expect(readFileSync(join(base, 'current/dist/index.html'), 'utf8')).toBe('1.0.1')
   }, 30_000)
 
   it.each([

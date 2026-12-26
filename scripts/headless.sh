@@ -96,18 +96,20 @@ download() {
 }
 
 is_answering() {
-  # The token goes through a file, because everyone on this computer can read arguments.
-  local header; header=$(mktemp)
-  printf 'Authorization: Bearer %s\n' "$(cat "$TOKEN" 2>/dev/null)" > "$header"
-  local result=0
-  curl -fsS -o /dev/null --max-time 5 -H "@$header" "http://127.0.0.1:$(port)/api/health" 2>/dev/null || result=1
-  rm -f "$header"
-  return $result
+  local token reply
+  read -r token 2>/dev/null < "$TOKEN" || [ -n "${token:-}" ] || return 1
+  [[ $token =~ ^[0-9a-fA-F]{64,}$ ]] || return 1
+  # Keep the token out of argv, curl configuration and proxy requests.
+  reply=$(curl -q --noproxy '*' -fsS --max-time 5 --max-filesize 4096 -H @- -w '%{http_code}' \
+    "http://127.0.0.1:$(port)/api/health" 2>/dev/null <<< "Authorization: Bearer $token") || return 1
+  # The server serializes this small, flat object without whitespace.
+  [[ $reply == '{'*'}200' && $reply == *'"status":"ok"'* &&
+     $reply == *'"service":"beadspec-web-companion"'* && $reply == *'"spa_available":true'* ]]
 }
 
 wait_for_server() {
   for _ in $(seq 40); do
-    if is_answering; then return 0; fi
+    if systemctl --user is-active --quiet "$NAME" && is_answering; then return 0; fi
     sleep 0.5
   done
   return 1
@@ -168,9 +170,21 @@ restore_installation() {
   exit "$result"
 }
 
+valid_version() {
+  [[ $1 =~ ^[0-9]+[.][0-9]+[.][0-9]+([-+][a-zA-Z0-9.+-]+)?$ ]]
+}
+
+installed_release() {
+  valid_version "$1" && [ ! -L "$PROGRAM_DIR/$1" ] &&
+    [ -x "$PROGRAM_DIR/$1/$NAME" ] && [ -f "$PROGRAM_DIR/$1/dist/index.html" ]
+}
+
 put_in_place() {
   local archive=$1 version=$2 work new
   mkdir -p "$PROGRAM_DIR"
+  if [ -e "$PROGRAM_DIR/current" ] && [ ! -L "$PROGRAM_DIR/current" ]; then
+    fail "refusing to replace an unknown file or folder at $PROGRAM_DIR/current"
+  fi
   # Global, so that it is also removed when the script fails later.
   WORK=$(mktemp -d "$PROGRAM_DIR/new.XXXXXX"); work=$WORK
   trap 'rm -rf "$WORK"' EXIT
@@ -180,7 +194,10 @@ put_in_place() {
   [ -f "$work/files/dist/index.html" ] || fail "the archive has no web files"
   new=$("$work/files/$NAME" --version) || fail "the program does not start on this system"
   new=${new##* }
-  [[ $new =~ ^[0-9]+[.][0-9]+[.][0-9]+([-+][a-zA-Z0-9.+-]+)?$ ]] || fail "invalid server version"
+  valid_version "$new" || fail "invalid server version"
+  if [ -e "$PROGRAM_DIR/$new" ] || [ -L "$PROGRAM_DIR/$new" ]; then
+    installed_release "$new" || fail "refusing to replace an unknown folder at $PROGRAM_DIR/$new"
+  fi
   INSTALLED=$new
   save_installation
   if [ -e "$PROGRAM_DIR/$new" ]; then mv "$PROGRAM_DIR/$new" "$WORK/replaced"; fi
@@ -259,16 +276,22 @@ install_command() {
   fi
   start
   trap - EXIT
-  # Older programs are not needed any more.
-  find "$PROGRAM_DIR" -mindepth 1 -maxdepth 1 ! -name current ! -name "$INSTALLED" -exec rm -rf {} +
+  # Only retire the previous release. Recovery backups and unrelated files stay.
+  local previous
+  previous=$(readlink "$WORK/current" || true)
+  if [ "$previous" != "$INSTALLED" ] && installed_release "$previous"; then
+    rm -rf "${PROGRAM_DIR:?}/$previous"
+  fi
+  rm -rf "${WORK:?}"
 }
 
 status_command() {
   [ -x "$PROGRAM" ] || fail "BeadSpec+ is not installed here"
   "$PROGRAM" --version
-  if is_answering; then echo "It answers on http://localhost:$(port)"; else echo "It does not answer on port $(port)"; fi
+  local result=0
+  if is_answering; then echo "It answers on http://localhost:$(port)"; else echo "It does not answer on port $(port)"; result=1; fi
   echo "Projects:$(project_options for_shell)"
-  is_answering
+  return "$result"
 }
 
 uninstall_command() {
@@ -282,6 +305,14 @@ uninstall_command() {
 main() {
   local command=${1:-help}
   [ $# = 0 ] || shift
+  case $command in
+    install|update|uninstall)
+      # Outside the program directory so uninstall never unlinks a held lock.
+      mkdir -p "${PROGRAM_DIR%/*}"
+      exec 9>>"$PROGRAM_DIR.lock"
+      flock -n 9 || fail "another BeadSpec+ installation or removal is in progress"
+      ;;
+  esac
   case $command in
     install) install_command "$@" ;;
     update) [ -d "$CONFIG_DIR" ] || fail "BeadSpec+ is not installed here"; install_command "$@" ;;
