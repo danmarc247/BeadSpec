@@ -132,7 +132,7 @@ test('a project from the dialog is open in the setup afterwards', async ({ page,
   await expect(addProject(page)).toHaveCount(0)
   await expect(setup(page).getByRole('radio', { name: /^lighthouse/ })).toBeChecked()
   await setup(page).getByRole('button', { name: 'Continue' }).click()
-  await expect(setup(page).getByText('They have to be installed where the project is.')).toBeVisible()
+  await expect(setup(page).getByText('Install tools on the machine that hosts the project.')).toBeVisible()
 })
 
 test('an empty folder becomes a project with one agreed command', async ({ page, openDemo }) => {

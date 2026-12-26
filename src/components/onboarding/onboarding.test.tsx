@@ -255,7 +255,7 @@ describe('tools', () => {
     await toTools('developer', without('gitnexus'))
     expect(setup()!.textContent).toContain('Noncommercial use only')
     expect(setup()!.textContent).toContain('Tracks issues, also called beads.')
-    expect(setup()!.textContent).toContain('A Dolt database (Dolt keeps versions of data, as Git does of files), normally in the project’s .beads folder.')
+    expect(setup()!.textContent).toContain('Beads stores issues in a Dolt database, usually in .beads.')
     const more = find('button', 'More about Beads', setup()!)
     more.focus()
     await click(more)
