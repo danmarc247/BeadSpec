@@ -5,6 +5,7 @@ import { useToast } from '../components/ui/useToast'
 import { useFeatureFlag } from '../contexts/SettingsContext'
 import { commands, unwrap } from '../ipc'
 import { errorMessage } from '../lib/errorMessage'
+import { isWebCompanionBrowser } from '../lib/ipcTransport'
 import { oncePer } from '../lib/oncePer'
 import { addIssueNews, addPlanNews, type IssueNews, type PlanNews } from '../lib/unseen'
 import { useActiveProject, useHasBeads } from './useProject'
@@ -29,7 +30,7 @@ function useUnseenIssuesQuery() {
   return useQuery({
     queryKey: issuesKey(project),
     queryFn: () => unwrap(commands.getUnseenIssues(project!)),
-    enabled: project !== null && hasBeads,
+    enabled: !isWebCompanionBrowser() && project !== null && hasBeads,
     staleTime: 30_000,
   })
 }
@@ -51,7 +52,7 @@ export function useUnseenPlans(): ReadonlyMap<string, UnseenPlan> {
   const { data } = useQuery({
     queryKey: plansKey(project),
     queryFn: () => unwrap(commands.getUnseenPlans(project!)),
-    enabled: project !== null && openspec,
+    enabled: !isWebCompanionBrowser() && project !== null && openspec,
     staleTime: 30_000,
   })
   return useMemo(() => (data?.length ? new Map(data.map(plan => [plan.slug, plan])) : NO_PLANS), [data])
@@ -162,7 +163,7 @@ export function useVisits() {
   const hasBeads = useHasBeads()
 
   useEffect(() => {
-    if (!project || !hasBeads) return
+    if (!project || !hasBeads || isWebCompanionBrowser()) return
     let sentAt = -Infinity
     const sign = () => {
       if (Date.now() - sentAt < SIGN_MS) return

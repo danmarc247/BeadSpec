@@ -3,6 +3,7 @@ import { getStore } from '../lib/storeCache'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ProjectMeta } from '../bindings'
 import { commands, unwrap } from '../ipc'
+import { getWebCompanionToken, isWebCompanionBrowser } from '../lib/ipcTransport'
 import { isSshProject, mergeProjects } from '../lib/projectPath'
 import { useSwitchProject } from './useSwitchProject'
 
@@ -25,7 +26,12 @@ const orNone = (projects: Promise<ProjectMeta[]>) => projects.catch((error: unkn
 export function useProjectList(): ProjectMeta[] {
   const { data } = useQuery({
     queryKey: PROJECTS_KEY,
-    queryFn: async () => mergeProjects(...await Promise.all([orNone(unwrap(commands.listProjects())), orNone(readSaved())])),
+    queryFn: async () => {
+      // The bridge invalidates this query after connecting. Avoid a request
+      // before sign-in and never mix desktop project history into a web session.
+      if (isWebCompanionBrowser()) return getWebCompanionToken() ? orNone(unwrap(commands.listProjects())) : []
+      return mergeProjects(...await Promise.all([orNone(unwrap(commands.listProjects())), orNone(readSaved())]))
+    },
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   })

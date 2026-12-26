@@ -42,7 +42,16 @@ export function PrioritySelector({ task, project }: Props) {
         </Button>
       </Popover.Trigger>
 
-      <Popover.Content align="start" className="flex min-w-[140px] flex-col py-1">
+      <Popover.Content
+        align="start"
+        className="flex min-w-[140px] flex-col py-1"
+        onCloseAutoFocus={event => {
+          // The exit animation can finish after the next field has received focus.
+          // Leave that field alone, but still return keyboard users to the trigger.
+          const active = document.activeElement
+          if (active && active !== document.body && !(event.currentTarget instanceof Node && event.currentTarget.contains(active))) event.preventDefault()
+        }}
+      >
         {PRIORITIES.map(({ value: p, name }) => (
           <Button
             key={p}
