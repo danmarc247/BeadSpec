@@ -15,12 +15,12 @@ const cityFormula = { name: 'review', description: 'Check changes', local: true,
   { name: 'strict', description: 'Reject warnings', default_value: 'false', required: false, choices: ['true', 'false'] },
 ] }
 
-async function open(answer: (args: Record<string, unknown>) => unknown, stopped = false, more: Parameters<typeof mockCommands>[0] = {}) {
+async function open(answer: (args: Record<string, unknown>) => unknown, stopped = false, more: Parameters<typeof mockCommands>[0] = {}, path = city.path) {
   const calls = mockCommands({ list_city_formulas: answer, ...more })
   const { host } = await renderApp(
     <HashStateProvider>
       <CityContext.Provider value={{
-        city: stopped ? { ...city, state: 'stopped' } : city, gc, dashboardUrl: null, consent: 'none',
+        city: { ...city, path, ...(stopped && { state: 'stopped' }) }, gc, dashboardUrl: null, consent: 'none',
         project: null, allow: () => {}, openTab: () => {},
       }}>
         <FormulasTab />
@@ -53,6 +53,13 @@ describe('workflow formulas', () => {
     expect(calls.filter(call => call.command === 'list_city_formulas').map(call => call.args.rig)).toEqual([null, 'alpha'])
     expect(host.textContent).toContain('No workflow formulas in this scope.')
     expect(host.textContent).not.toContain('Check changes')
+  })
+
+  it('changes no formula in a city that is View only, and says why', async () => {
+    await open(() => ({ info, formulas: [cityFormula], total: 1 }), false, {}, 'ssh://box/city')
+    for (const name of ['New formula…', 'Edit… review', 'Delete… review']) {
+      expect(button(name)).toMatchObject({ disabled: true, title: expect.stringContaining('View only') })
+    }
   })
 
   it('distinguishes an unavailable catalogue from an empty one', async () => {

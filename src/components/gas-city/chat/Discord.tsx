@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { CityChat } from '../../../bindings'
+import { useViewOnlyProps } from '../../../hooks/useProjectPermission'
 import { formatAbsolute, formatRelative } from '../../../lib/format/date'
 import { openChatSetup } from '../../../stores/chatSettings'
 import { HelpLink } from '../../help/HelpLink'
@@ -40,6 +41,7 @@ export function DiscordAddressNote({ chat }: { chat: CityChat }) {
 /** The Discord pack of the city on screen: its bots, channels and commands. */
 export function Discord({ chat }: { chat: CityChat }) {
   const { city } = useCity()
+  const viewOnly = useViewOnlyProps(city.path)
   const [open, setOpen] = useState<'restart' | 'remove' | null>(null)
   const { pack, setup } = chat.discord
   const done = discordParts(chat)
@@ -60,7 +62,7 @@ export function Discord({ chat }: { chat: CityChat }) {
         {setup && !done.bot && (
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-(--color-fg-muted)">The city has the Discord pack, but no bot yet.</p>
-            <Button variant="primary" disabled={chat.blocker !== null} onClick={() => openChatSetup(city.path, 'discord', 'discord')}>Continue the setup</Button>
+            <Button variant="primary" disabled={chat.blocker !== null} onClick={() => openChatSetup(city.path, 'discord', 'discord')} {...viewOnly}>Continue the setup</Button>
           </div>
         )}
         {setup && setup.bots.length > 0 && (

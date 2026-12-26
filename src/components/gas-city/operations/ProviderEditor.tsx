@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ProviderSettings } from '../../../bindings'
+import { useViewOnlyProps } from '../../../hooks/useProjectPermission'
 import { commands, unwrap } from '../../../ipc'
 import { Button } from '../../ui/Button'
 import { useCity } from '../shared/cityContext'
@@ -23,6 +24,7 @@ const args = (value: string) => value === '[]' ? [] : value ? value.split('\n') 
 
 export function ProviderEditor({ provider }: { provider?: string }) {
   const { city } = useCity()
+  const viewOnly = useViewOnlyProps(city.path)
   const id = useId()
   const client = useQueryClient()
   const [stage, show] = useState<'closed' | 'edit' | 'review'>('closed')
@@ -39,7 +41,7 @@ export function ProviderEditor({ provider }: { provider?: string }) {
     },
   })
   if (stage === 'closed') return <div>
-    <Button size="sm" onClick={() => { save.reset(); show('edit') }}>{provider ? 'Edit launch settings…' : 'New custom provider…'}</Button>
+    <Button size="sm" onClick={() => { save.reset(); show('edit') }} {...viewOnly}>{provider ? 'Edit launch settings…' : 'New custom provider…'}</Button>
     {save.isSuccess && <p role="status">Launch settings saved.</p>}
   </div>
   const settings = { command: draft.command.trim(), acp_command: draft.acp_command.trim(), args: args(draft.args), acp_args: args(draft.acp_args), env: env ?? {} }

@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import { act } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import catalogue from '../../../../src-tauri/src/cli/openspec.json'
 import type { OpenSpecPlaces, PlanningHomeState } from '../../../bindings'
+import * as governance from '../../../lib/projectGovernance'
 import { useCliRuns } from '../../../stores/cliRuns'
 import { useWorksetTools } from '../../../stores/worksetTools'
 import { button, cleanupApps, click, mockCommands, renderApp, settle, type } from '../../../test/renderApp'
 import { StoreBanner, StoreLine } from '../PlanningStore'
 import { StoreControls } from '../StoreControls'
+
+vi.mock('../../../lib/projectGovernance', { spy: true })
 
 const project = '/home/dev/code/harbor'
 const PLACES: OpenSpecPlaces = {
@@ -45,7 +48,10 @@ beforeEach(() => {
   useCliRuns.setState({ runs: [] })
   useWorksetTools.setState({ used: {}, last: null })
 })
-afterEach(cleanupApps)
+afterEach(async () => {
+  await cleanupApps()
+  vi.restoreAllMocks()
+})
 
 describe('stores', () => {
   it('works in a chosen store and goes back to the project', async () => {
@@ -110,6 +116,8 @@ describe('stores', () => {
 
   it('offers no folder dialog for a project on another computer', async () => {
     setup()
+    // Such a project starts as View only.
+    vi.mocked(governance.isProjectViewOnly).mockReturnValue(false)
     await renderApp(<StoreControls project="ssh://box/srv/app" />)
     await settle()
     await click(button('Create a store…'))

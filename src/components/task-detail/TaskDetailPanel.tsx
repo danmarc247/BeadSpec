@@ -40,7 +40,7 @@ import { useFeatureFlag } from "../../contexts/SettingsContext";
 import { useAppStateValue, useSetAppState } from "../../contexts/HashStateContext";
 import { useProjectIntegrations } from "../../hooks/useProjectIntegrations";
 import { useIsViewOnly } from "../../hooks/useProjectPermission";
-import { VIEW_ONLY_EXPLANATION } from "../../lib/projectGovernance";
+import { viewOnlyExplanation } from "../../lib/projectGovernance";
 import { useModuleSettingsStore } from "../../stores/moduleSettings";
 import { useTasksValue } from "../../hooks/useTasks";
 import { useIssueCosts } from "../../hooks/useWorkCosts";
@@ -238,7 +238,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
             className="mt-(--space-inline) flex items-center gap-(--space-inline) rounded-md border border-(--color-border) bg-(--color-surface) px-(--space-inline) py-(--space-tight) text-xs text-(--color-fg-muted)"
           >
             <Icon name="Eye" size="sm" className="shrink-0" />
-            <span>{VIEW_ONLY_EXPLANATION}</span>
+            <span>{viewOnlyExplanation()}</span>
           </p>
         )}
       </div>
@@ -378,7 +378,7 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
           data-tour="issue-claim"
           onClick={() => claim.mutate()}
           disabled={claim.isPending || isViewOnly}
-          title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+          title={isViewOnly ? viewOnlyExplanation() : undefined}
         >
           Claim
         </Button>
@@ -388,7 +388,7 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
         size="xs"
         data-tour="issue-close"
         disabled={isViewOnly}
-        title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+        title={isViewOnly ? viewOnlyExplanation() : undefined}
         onClick={() => void apply(project, [task], statusChange("closed"))}
       >
         Close

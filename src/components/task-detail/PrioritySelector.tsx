@@ -3,7 +3,7 @@ import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { PRIORITIES, priorityLabel, priorityName } from '../../lib/priority'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { Popover } from '../ui/Popover'
 import { Button } from '../ui/Button'
 import { PriorityChip } from '../ui/PriorityChip'
@@ -31,7 +31,7 @@ export function PrioritySelector({ task, project }: Props) {
           variant="ghost"
           size="xs"
           disabled={isViewOnly}
-          title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+          title={isViewOnly ? viewOnlyExplanation() : undefined}
           aria-label={`Priority: ${priorityLabel(task.priority)}`}
           className="h-auto gap-1.5 border-0 rounded px-1.5 py-1 text-(--color-fg-subtle) hover:text-(--color-fg) hover:bg-(--color-surface-hi)/60"
         >

@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CityEdit, CityPack, CitySummary, PackChange, PackPreview, PackRun, PackScope } from '../../../bindings'
+import { useViewOnlyProps } from '../../../hooks/useProjectPermission'
 import { commands, unwrap } from '../../../ipc'
 import { errorMessage } from '../../../lib/errorMessage'
 import { PatchView } from '../../code-changes/PatchView'
@@ -74,6 +75,7 @@ export function PackChangeDialog({ request, city, rows, onClose, onBack }: Props
     },
   })
 
+  const viewOnly = useViewOnlyProps(city.path)
   const running = apply.isPending
   const result = apply.data
   const shown = preview.data
@@ -138,7 +140,7 @@ export function PackChangeDialog({ request, city, rows, onClose, onBack }: Props
                 <Button disabled={running} onClick={onClose}>Cancel</Button>
                 {apply.isError || preview.isError
                   ? <Button variant="primary" onClick={again}>Try again</Button>
-                  : <Button variant={request.kind === 'remove' ? 'danger' : 'primary'} disabled={!ready} loading={running} onClick={() => apply.mutate(shown!.id)}>{verbOf(request, city)}</Button>}
+                  : <Button variant={request.kind === 'remove' ? 'danger' : 'primary'} disabled={!ready} loading={running} onClick={() => apply.mutate(shown!.id)} {...viewOnly}>{verbOf(request, city)}</Button>}
               </>
             ))}
         </Dialog.Footer>

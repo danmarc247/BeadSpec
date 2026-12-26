@@ -25,11 +25,13 @@ import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject, useHasBeads, useProjectCapabilities, useProjectStore } from '../../hooks/useProject'
 import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { isWebCompanionBrowser, NOT_IN_WEB_VIEW } from '../../lib/ipcTransport'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { openSettingsPage } from '../settings/SettingsDialog'
 import { useThemeEffect } from '../../lib/theme'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
+import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { Logo } from '../ui/Logo'
@@ -61,6 +63,9 @@ const RigBadge = onDemand(async () => (await import('../gas-city/RigBadge')).Rig
 const GitnexusBadge = onDemand(async () => (await import('../gitnexus/GitnexusBadge')).GitnexusBadge)
 /** Views that need the issues of the project. */
 const ISSUE_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'focus', 'ready', 'board', 'health'])
+
+/** Views the server of the Web View has the data for. The others would look empty there, or not set up. */
+const WEB_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'focus', 'board', 'progress', 'changes'])
 
 /** Share of the issue list, in percent. */
 const LIST_WIDTH = { min: 15, max: 60, usual: 30, step: 5 }
@@ -210,6 +215,8 @@ export function AppLayout() {
             <div className="flex-1 overflow-hidden">
               <ConnectionFailed failure={failure} />
             </div>
+          ) : isWebCompanionBrowser() && !WEB_VIEWS.has(activeView) ? (
+            <ErrorState title={NOT_IN_WEB_VIEW} />
           ) : project && needsSetup ? (
             <div className="flex-1 overflow-hidden">
               <BeadsSetup key={project} project={project} view={activeView} />
@@ -263,7 +270,7 @@ const TopBar = memo(function TopBar({ onOpenDrawer, drawerOpen }: { onOpenDrawer
           {!isMobile && <div className="w-px h-5 bg-(--color-surface-hi)" />}
           <ProjectSwitcher />
           {isViewOnly && (
-            <Tooltip label="View only" description={VIEW_ONLY_EXPLANATION}>
+            <Tooltip label="View only" description={viewOnlyExplanation()}>
               <Button
                 variant="secondary"
                 size="xs"

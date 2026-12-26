@@ -175,18 +175,22 @@ export function YourViewPage() {
               <span className="flex flex-wrap items-center gap-1.5">
                 <span className="font-medium text-(--color-fg-muted)">{projectName}</span>
                 {projectOrigin && <Badge variant="muted">{projectOrigin}</Badge>}
-                <span>
-                  {projectPerm.isRemote
-                    ? 'Remote projects default to View only.'
-                    : 'Local and WSL projects default to Normal.'}
-                </span>
+                {!projectPerm.isLocked && (
+                  <span>
+                    {projectPerm.isRemote
+                      ? 'Remote projects default to View only.'
+                      : 'Local and WSL projects default to Normal.'}
+                  </span>
+                )}
               </span>
             ) : (
               'Open a project to change its permission level.'
             )
           }
         >
-          {projectPerm.project ? (
+          {projectPerm.project && projectPerm.isLocked ? (
+            <p className="text-xs text-(--color-fg-muted)" data-testid="project-permission-locked">{projectPerm.reason}</p>
+          ) : projectPerm.project ? (
             <div className="flex flex-col gap-2" data-testid="project-permission-control">
               <div className="flex flex-wrap items-center gap-2">
                 <Options

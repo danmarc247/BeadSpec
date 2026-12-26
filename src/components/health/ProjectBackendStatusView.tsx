@@ -9,7 +9,11 @@ const UPDATES: Record<ProjectBackendStatus['live_update_mode'], string> = {
   reconnecting: 'BeadSpec+ is connecting to the live updates of this project. Until then, changes can take a little longer.',
 }
 
-export function ProjectBackendStatusView({ backend, enabling, onEnable }: { backend: ProjectBackendStatus; enabling: boolean; onEnable: () => void }) {
+export function ProjectBackendStatusView({ backend, enabling, onEnable, refusal }: {
+  backend: ProjectBackendStatus; enabling: boolean; onEnable: () => void
+  /** Why live updates cannot be turned on here. */
+  refusal?: string
+}) {
   return (
     <>
       <p className="text-sm text-(--color-fg)">{UPDATES[backend.live_update_mode]}</p>
@@ -23,7 +27,7 @@ export function ProjectBackendStatusView({ backend, enabling, onEnable }: { back
           <p className="text-xs text-pretty text-(--color-fg-muted)">
             Live updates are faster. Turning them on changes the project’s journal configuration and connects to Beads again.
           </p>
-          <Button variant="secondary" size="sm" className="shrink-0" loading={enabling} onClick={onEnable}>Turn on live updates</Button>
+          <Button variant="secondary" size="sm" className="shrink-0" loading={enabling} disabled={refusal !== undefined} title={refusal} onClick={onEnable}>Turn on live updates</Button>
         </div>
       )}
       <RawOutput>

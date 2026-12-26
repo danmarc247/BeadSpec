@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { CliCommand, CliFlag } from '../../bindings'
 import { useCliRuns } from '../../stores/cliRuns'
 import { button, cleanupApps, click, mockCommands, renderApp, settle, type } from '../../test/renderApp'
-import { CommandAction } from './CommandAction'
+import { CommandAction, CommandDialog } from './CommandAction'
 
 const flag = (name: string, rest: Partial<CliFlag> = {}): CliFlag => ({ name, short: null, kind: 'switch', many: false, value_name: null, default: null, help: `About ${name}`, risk: null, mode: null, choices: [], ...rest })
 const REMOVE: CliCommand = {
@@ -28,6 +28,20 @@ beforeEach(() => useCliRuns.setState({ runs: [] }))
 afterEach(cleanupApps)
 
 describe('one command in its place', () => {
+  it('is not offered where the city is View only, and says why', async () => {
+    const calls = setup()
+    const remote = { ...place, cityPath: 'ssh://box/city' }
+    await renderApp(<>
+      <CommandAction program="gc" command="rig remove" place={remote} preset={{ args: { name: 'app' } }}>Remove…</CommandAction>
+      <CommandDialog program="gc" command="rig remove" place={remote} preset={{ args: { name: 'app' } }} fields={['reason']} onClose={() => {}} />
+    </>)
+    await settle()
+    expect(button('Remove…')).toMatchObject({ disabled: true, title: expect.stringContaining('View only') })
+    expect(dialog()!.textContent).toContain('set to View only')
+    expect(button('Review…')).toHaveProperty('disabled', true)
+    expect(calls.some(call => call.command === 'preview_cli_command')).toBe(false)
+  })
+
   it('shows only the chosen fields, then the question, then the result', async () => {
     const calls = setup()
     let done = 0

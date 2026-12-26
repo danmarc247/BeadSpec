@@ -2,7 +2,7 @@ import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { HUMAN_LABEL } from '../../lib/actions/issueActions'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { Tooltip } from '../ui/Tooltip'
 import { Button } from '../ui/Button'
 
@@ -20,12 +20,12 @@ export function HumanQueueToggle({ task, project }: Props) {
   if (!isHuman) return null
 
   return (
-    <Tooltip label={isViewOnly ? 'View only' : 'Remove human decision flag'} description={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}>
+    <Tooltip label={isViewOnly ? 'View only' : 'Remove human decision flag'} description={isViewOnly ? viewOnlyExplanation() : undefined}>
       <Button
         variant="secondary"
         size="xs"
         disabled={isViewOnly}
-        title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+        title={isViewOnly ? viewOnlyExplanation() : undefined}
         onClick={() => void apply(project, [task], { kind: 'remove_label', label: HUMAN_LABEL })}
         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-(--color-warning-subtle) border border-(--color-warning)/40 text-(--color-warning-fg) hover:border-(--color-warning) transition-colors"
       >

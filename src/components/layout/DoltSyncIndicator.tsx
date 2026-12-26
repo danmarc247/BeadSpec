@@ -6,7 +6,7 @@ import { useActiveProject, useHasBeads } from '../../hooks/useProject'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { getDoltSyncStatus, runDoltSync } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { HelpLink } from '../help/HelpLink'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -103,7 +103,7 @@ export const DoltSyncIndicator = memo(function DoltSyncIndicator() {
         </div>
 
         {isViewOnly && (
-          <p className="text-xs text-(--color-fg-muted)">{VIEW_ONLY_EXPLANATION}</p>
+          <p className="text-xs text-(--color-fg-muted)">{viewOnlyExplanation()}</p>
         )}
 
         {pendingAction ? (

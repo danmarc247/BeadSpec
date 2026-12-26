@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { connectProjectWithContext } from '../../hooks/useProject'
+import { useViewOnlyProps } from '../../hooks/useProjectPermission'
 import { useToolsReport } from '../../hooks/useTools'
 import { commands, unwrap } from '../../ipc'
 import type { TopLevelView } from '../../lib/tabs'
@@ -14,6 +15,7 @@ import { InstallStep, SetupCommand, SetupPage, SetupStep } from './SetupPage'
 /** For the views that list issues, in a project without Beads. */
 export function BeadsSetup({ project, view }: { project: string; view: TopLevelView }) {
   const manager = useModuleSettingsStore(s => s.role) === 'manager'
+  const viewOnly = useViewOnlyProps(project)
   const [open, setOpen] = useState(false)
   const isInstalled = useToolsReport(project).data?.tools.find(tool => tool.id === 'bd')?.installed ?? false
   const plan = useQuery({
@@ -34,8 +36,8 @@ export function BeadsSetup({ project, view }: { project: string; view: TopLevelV
             {plan.data?.beads_installed && <SetupCommand command={plan.data.command_preview} />}
             <p>{plan.data?.beads_installed && !manager ? 'Run it in the project folder. It creates an empty list there.' : 'It creates an empty list in the project folder.'}</p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <Button variant={isInstalled ? 'primary' : 'secondary'} size="lg" disabled={!isInstalled} onClick={() => setOpen(true)}>Set up Beads</Button>
-              <span className="text-xs">{isInstalled ? 'You see the command before it runs.' : 'This is possible once Beads is installed.'}</span>
+              <Button variant={isInstalled ? 'primary' : 'secondary'} size="lg" disabled={!isInstalled} onClick={() => setOpen(true)} {...viewOnly}>Set up Beads</Button>
+              <span className="text-xs">{viewOnly.title ?? (isInstalled ? 'You see the command before it runs.' : 'This is possible once Beads is installed.')}</span>
             </div>
           </>
         )}

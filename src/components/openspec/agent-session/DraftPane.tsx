@@ -19,6 +19,7 @@ interface DraftPaneProps {
   project: string
   change: string
   canWrite: boolean
+  isViewOnly: boolean
   /** `null` until a run has written one. */
   draft: SessionDraft | null
   /** The run that wrote it. */
@@ -48,7 +49,7 @@ function stateOf(entry: Entry): { label: string; tone: Tone } {
   return entry.current ? { label: 'Replaces a file', tone: 'warning' } : { label: 'New', tone: 'success' }
 }
 
-export function DraftPane({ project, change, canWrite, draft, runId, warnings, isBusy, onGenerateDraft, onOpenBuild }: DraftPaneProps) {
+export function DraftPane({ project, change, canWrite, isViewOnly, draft, runId, warnings, isBusy, onGenerateDraft, onOpenBuild }: DraftPaneProps) {
   const client = useQueryClient()
   const { toast } = useToast()
   const { ticks } = useSessionMemory(project, change)
@@ -106,7 +107,7 @@ export function DraftPane({ project, change, canWrite, draft, runId, warnings, i
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              size="xs" variant="secondary" disabled={isBusy} loading={isBusy}
+              size="xs" variant="secondary" disabled={isViewOnly || isBusy} loading={isBusy}
               leadingIcon={<Icon name="WandSparkles" size="sm" />}
               onClick={() => { apply.reset(); onGenerateDraft() }}
             >
@@ -114,7 +115,7 @@ export function DraftPane({ project, change, canWrite, draft, runId, warnings, i
             </Button>
             {canWrite && draft && (
               <Button
-                size="xs" variant="primary" disabled={chosen.length === 0 || apply.isPending} loading={apply.isPending}
+                size="xs" variant="primary" disabled={isViewOnly || chosen.length === 0 || apply.isPending} loading={apply.isPending}
                 leadingIcon={<Icon name="Check" size="sm" />}
                 onClick={() => (chosen.some(({ current }) => current) ? setReplacing(chosen) : apply.mutate(chosen))}
               >

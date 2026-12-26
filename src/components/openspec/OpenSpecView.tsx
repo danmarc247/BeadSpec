@@ -6,7 +6,7 @@ import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { usePlanningHome } from '../../hooks/usePlanningHome'
 import { useSpecEvents } from '../../hooks/useSpecReview'
 import { isSample } from '../../lib/learn/sample'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { cn } from '../../lib/cn'
 import { openProjectPrompt } from '../../stores/changePrompt'
 import { ChangesBrowser } from '../changes-browser/ChangesBrowser'
@@ -77,7 +77,7 @@ function ProjectOpenSpec({ project }: { project: string }) {
             size="xs"
             data-tour="openspec-new-change"
             disabled={isViewOnly}
-            title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+            title={isViewOnly ? viewOnlyExplanation() : undefined}
             leadingIcon={<Icon name="Plus" size="sm" />}
             onClick={() => setDialog('new')}
           >

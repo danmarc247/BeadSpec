@@ -8,7 +8,7 @@ import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { getTaskSummaries } from '../../ipc'
 import { cn } from '../../lib/cn'
 import { dueLong, isOverdue } from '../../lib/dueDate'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { errorMessage } from '../../lib/errorMessage'
 import { formatUntil } from '../../lib/format/date'
 import { dayAfter, dueChoices, putOffChoices, type NamedDay } from '../../lib/issueChanges'
@@ -195,7 +195,7 @@ export function IssueFacts({ task, project, onWrite, onShowLinks }: Props) {
           <Button
             ref={addButton} variant="ghost" size="xs" className="-ml-2"
             disabled={isViewOnly}
-            title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+            title={isViewOnly ? viewOnlyExplanation() : undefined}
             leadingIcon={<Icon name="Plus" size="sm" />}
           >
             Add a field
@@ -245,7 +245,7 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
 function ValueButton({ name, isUrgent = false, disabled = false, children, ...props }: { name: string; isUrgent?: boolean; disabled?: boolean; children: string; onClick?: () => void }) {
   return (
     <Button
-      variant="ghost" size="xs" disabled={disabled} title={disabled ? VIEW_ONLY_EXPLANATION : undefined} aria-label={`${name}: ${children}. Change`} {...props}
+      variant="ghost" size="xs" disabled={disabled} title={disabled ? viewOnlyExplanation() : undefined} aria-label={`${name}: ${children}. Change`} {...props}
       className={cn('h-auto min-h-6 max-w-full justify-start border-0 px-1.5 text-left text-sm font-normal whitespace-normal text-(--color-fg) [overflow-wrap:anywhere]', isUrgent && 'text-(--color-warning-fg)')}
       leadingIcon={isUrgent ? <Icon name="TriangleAlert" size="sm" className="shrink-0" /> : undefined}
     >
@@ -274,7 +274,7 @@ function DayButton({ name, value, isUrgent, disabled = false, open, onOpenChange
     <Popover.Root open={!disabled && open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
         <Button
-          variant="ghost" size="xs" disabled={disabled} title={disabled ? VIEW_ONLY_EXPLANATION : undefined} aria-label={value ? `${name}: ${value}. Change` : `${name}: choose a day`}
+          variant="ghost" size="xs" disabled={disabled} title={disabled ? viewOnlyExplanation() : undefined} aria-label={value ? `${name}: ${value}. Change` : `${name}: choose a day`}
           className={cn('h-auto min-h-6 max-w-full justify-start border-0 px-1.5 text-left text-sm font-normal whitespace-normal text-(--color-fg)', isUrgent && 'text-(--color-warning-fg)')}
           leadingIcon={isUrgent ? <Icon name="TriangleAlert" size="sm" className="shrink-0" /> : undefined}
         >

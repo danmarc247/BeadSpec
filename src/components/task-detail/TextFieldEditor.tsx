@@ -2,7 +2,7 @@ import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { FIELD_LABELS, type TextField } from '../../lib/issueFields'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { formatCombo, isMac } from '../../lib/shortcuts'
 import type { FieldDraft } from '../../stores/fieldDrafts'
 import { MarkdownView } from '../markdown/MarkdownView'
@@ -54,7 +54,7 @@ export function TextFieldEditor({ task, project, field, focusOnOpen = false, onO
           <Button
             ref={editButton} variant="ghost" size="xs" className="ml-auto"
             disabled={isViewOnly}
-            title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+            title={isViewOnly ? viewOnlyExplanation() : undefined}
             onClick={editing.start} leadingIcon={<Icon name="Pencil" size="sm" />}
             aria-label={field === 'description' ? undefined : `Edit ${label.toLowerCase()}`}
           >
@@ -73,7 +73,7 @@ export function TextFieldEditor({ task, project, field, focusOnOpen = false, onO
         <Button
           ref={editButton} variant="secondary" size="sm"
           disabled={isViewOnly}
-          title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+          title={isViewOnly ? viewOnlyExplanation() : undefined}
           onClick={editing.start} leadingIcon={<Icon name="Plus" size="sm" />}
         >
           Add a description

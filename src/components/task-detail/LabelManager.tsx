@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { isGitContextLabel, useGitViews } from '../../stores/moduleSettings'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
@@ -82,7 +82,7 @@ export function LabelManager({ task, project }: Props) {
           variant="ghost"
           size="xs"
           disabled={isViewOnly}
-          title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+          title={isViewOnly ? viewOnlyExplanation() : undefined}
           onClick={() => setAdding(true)}
           className="h-auto border-0 px-0 py-0 text-xs font-normal text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
         >

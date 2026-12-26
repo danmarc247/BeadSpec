@@ -1,4 +1,4 @@
-import { VIEW_ONLY_EXPLANATION } from '../projectGovernance'
+import { viewOnlyExplanation } from '../projectGovernance'
 import { APP_ACTIONS } from './appActions'
 import { ISSUE_ACTIONS } from './issueActions'
 import { TOOL_ACTION_LIST } from './toolActions'
@@ -41,7 +41,7 @@ function isMutatingAction(action: Action): boolean {
 export function offer(action: Action, context: ActionContext): OfferedAction | null {
   if (action.module && !context.modules[action.module]) return null
   if (action.applies && !action.applies(context)) return null
-  const reason = action.unavailable?.(context) ?? (context.isViewOnly && isMutatingAction(action) ? VIEW_ONLY_EXPLANATION : null)
+  const reason = action.unavailable?.(context) ?? (context.isViewOnly && isMutatingAction(action) ? viewOnlyExplanation() : null)
   return { action, label: actionLabel(action, context.audience), reason }
 }
 

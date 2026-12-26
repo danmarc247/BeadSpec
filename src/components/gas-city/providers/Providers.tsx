@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CityProvider, ProviderCheck, ProviderState } from '../../../bindings'
+import { useViewOnlyProps } from '../../../hooks/useProjectPermission'
 import { commands, unwrap } from '../../../ipc'
 import { errorMessage } from '../../../lib/errorMessage'
 import { CommandAction } from '../../cli/CommandAction'
@@ -119,6 +120,7 @@ function SignIn({ check: { name, display_name: label, state, sign_in: command } 
 
 function Defaults({ provider }: { provider: CityProvider }) {
   const { city } = useCity()
+  const viewOnly = useViewOnlyProps(city.path)
   const client = useQueryClient()
   const [isOpen, setOpen] = useState(false)
   const [values, setValues] = useState<Record<string, string>>({})
@@ -133,7 +135,7 @@ function Defaults({ provider }: { provider: CityProvider }) {
   const close = () => { if (!save.isPending) setOpen(false) }
   return (
     <>
-      <Button size="sm" aria-label={`Change defaults of ${provider.display_name}`} onClick={() => { save.reset(); setValues({}); setOpen(true) }}>Change defaults…</Button>
+      <Button size="sm" aria-label={`Change defaults of ${provider.display_name}`} onClick={() => { save.reset(); setValues({}); setOpen(true) }} {...viewOnly}>Change defaults…</Button>
       {isOpen && (
         <Dialog.Root open onOpenChange={open => { if (!open) close() }}>
           <Dialog.Content aria-describedby={undefined}>

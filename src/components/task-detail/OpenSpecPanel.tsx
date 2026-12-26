@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { useShallow } from 'zustand/react/shallow'
 import { Tooltip } from '../ui/Tooltip'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { errorMessage } from '../../lib/errorMessage'
 import { parsePausedNote } from '../../lib/parsePausedNote'
@@ -175,12 +176,13 @@ function ValidateSection({
   const [err, setErr] = useState<string | null>(null)
   const [notRecorded, setNotRecorded] = useState<string | null>(null)
   const { available: rufloAvailable } = useRufloAvailable()
+  const isViewOnly = useIsViewOnly(projectRoot)
   const queryClient = useQueryClient()
 
   /** Keeps the result in the project's notes. A failure must not hide the result itself. */
   async function record(outcome: ValidationResult) {
     setNotRecorded(null)
-    if (!rufloAvailable) return
+    if (!rufloAvailable || isViewOnly) return
     try {
       await recordOpenspecValidation(projectRoot, changeName, JSON.stringify(outcome))
       await queryClient.invalidateQueries({ queryKey: ['validation-history', projectRoot, changeName] })

@@ -18,7 +18,7 @@ import { useActiveProject, useWorkspaceContext } from '../../hooks/useProject'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { useMarkAllSeen } from '../../hooks/useUnseen'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { isGitContextLabel, useGitViews } from '../../stores/moduleSettings'
 import { PRIORITIES, priorityLabel } from '../../lib/priority'
 import { DUE_GROUPS, DUE_GROUP_LABELS } from '../../lib/dueDate'
@@ -198,8 +198,8 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
           shortcut={shortcutLabel('newIssue')}
           data-tour="new-issue-button"
           disabled={isViewOnly}
-          title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
-          aria-description={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+          title={isViewOnly ? viewOnlyExplanation() : undefined}
+          aria-description={isViewOnly ? viewOnlyExplanation() : undefined}
           onClick={() => openNewIssue(project)}
         >
           <Icon name="Plus" size="sm" />

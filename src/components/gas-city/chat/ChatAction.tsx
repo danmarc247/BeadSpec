@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import type { ChatAction, ChatPlan, ChatResult } from '../../../bindings'
+import { useViewOnlyProps } from '../../../hooks/useProjectPermission'
 import { errorMessage } from '../../../lib/errorMessage'
 import { CommandText } from '../../tools/parts'
 import { Badge } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { Skeleton } from '../../ui/Skeleton'
+import { useCity } from '../shared/cityContext'
 import { useChatAction, useKeepChat } from './useChat'
 
 /** Everything an action does, before it runs. */
@@ -57,6 +59,7 @@ export function ChatActionDialog({ action, token, title, label, place, danger = 
   onDone?: () => void
   onClose: (isDone: boolean) => void
 }) {
+  const viewOnly = useViewOnlyProps(useCity().city.path)
   const { plan, run } = useChatAction(action, { token, isHeld: true })
   const keep = useKeepChat()
   // The new state can take the form away that opened this dialog, so it waits until the result was read.
@@ -85,6 +88,7 @@ export function ChatActionDialog({ action, token, title, label, place, danger = 
                 <Button
                   variant={danger ? 'danger' : 'primary'} disabled={!plan.data} loading={run.isPending}
                   onClick={() => { if (plan.data) run.mutate(plan.data.command, { onSuccess: result => { if (result.succeeded) onDone?.() } }) }}
+                  {...viewOnly}
                 >
                   {run.data ? 'Try again' : label}
                 </Button>

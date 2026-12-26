@@ -1,4 +1,5 @@
 import type { GitnexusError, GitnexusStatus } from '../../bindings'
+import { useViewOnlyProps } from '../../hooks/useProjectPermission'
 import { openHelp, topicPage } from '../../stores/help'
 import { useHelpAudience } from '../help/useHelp'
 import { Button } from '../ui/Button'
@@ -12,10 +13,11 @@ export function AnalyzeButton({ project, label, analyzing, rebuild = false, disa
   disabled?: boolean
   size?: 'sm' | 'lg'
 }) {
+  const viewOnly = useViewOnlyProps(project)
   const analyze = useGitnexusAnalyze(project)
   const busy = analyzing || analyze.isPending
   return (
-    <Button variant="primary" size={size} loading={busy} disabled={disabled} onClick={() => analyze.mutate({ rebuild })}>
+    <Button variant="primary" size={size} loading={busy} disabled={disabled} onClick={() => analyze.mutate({ rebuild })} {...viewOnly}>
       {busy ? 'Indexing…' : label}
     </Button>
   )

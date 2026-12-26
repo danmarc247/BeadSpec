@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { CityFormula } from '../../../bindings'
+import { useViewOnlyProps } from '../../../hooks/useProjectPermission'
 import { commands, unwrap } from '../../../ipc'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
@@ -21,6 +22,7 @@ type Open = { kind: 'edit' | 'delete'; path: string; name: string } | { kind: 'n
 
 export function FormulasTab() {
   const { city } = useCity()
+  const viewOnly = useViewOnlyProps(city.path)
   const [scope, setScope] = useState('')
   const [open, setOpen] = useState<Open | null>(null)
   const [search, setSearch] = useState('')
@@ -41,7 +43,7 @@ export function FormulasTab() {
         </select>
         <div className="flex flex-wrap items-center gap-2">
           <SearchField label="Search formulas" value={search} onChange={setSearch} />
-          {!rig && <Button size="sm" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setOpen({ kind: 'new', path: city.path })}>New formula…</Button>}
+          {!rig && <Button size="sm" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setOpen({ kind: 'new', path: city.path })} {...viewOnly}>New formula…</Button>}
         </div>
       </div>
       <CitySection query={query} what="formulas">
@@ -67,8 +69,8 @@ export function FormulasTab() {
                     )}
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="primary" aria-label={`Preview and start… ${f.name}`} onClick={() => setOpen({ kind: 'start', path: city.path, formula: f })}>Preview and start…</Button>
-                      {f.local && <Button size="sm" aria-label={`Edit… ${f.name}`} onClick={() => setOpen({ kind: 'edit', path: city.path, name: f.name })}>Edit…</Button>}
-                      {f.local && <Button size="sm" variant="ghost" aria-label={`Delete… ${f.name}`} onClick={() => setOpen({ kind: 'delete', path: city.path, name: f.name })}>Delete…</Button>}
+                      {f.local && <Button size="sm" aria-label={`Edit… ${f.name}`} onClick={() => setOpen({ kind: 'edit', path: city.path, name: f.name })} {...viewOnly}>Edit…</Button>}
+                      {f.local && <Button size="sm" variant="ghost" aria-label={`Delete… ${f.name}`} onClick={() => setOpen({ kind: 'delete', path: city.path, name: f.name })} {...viewOnly}>Delete…</Button>}
                     </div>
                     {!f.local && !rig && <p className="text-xs text-(--color-fg-muted)">This formula comes from a pack and cannot be edited here.</p>}
                     <Runs name={f.name} rig={rig} />

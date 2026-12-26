@@ -29,6 +29,7 @@ interface BuildPaneProps {
   change: string
   slug: string
   canWrite: boolean
+  isViewOnly: boolean
   activeWorktree: ChangeWorktree | null
   onWorktreeChange: (worktree: ChangeWorktree | null) => void
   activeRun: AgentRunSummary | null
@@ -57,6 +58,7 @@ export function BuildPane({
   change,
   slug,
   canWrite,
+  isViewOnly,
   activeWorktree,
   onWorktreeChange,
   activeRun,
@@ -82,7 +84,7 @@ export function BuildPane({
   const hasGasCity = useModuleSettingsStore(state => state.enableGasCity)
 
   const isRunning = activeRun?.status === 'running' || activeRun?.status === 'waiting_for_input'
-  const canStart = canWrite && !isBusy && !isRunning
+  const canStart = canWrite && !isViewOnly && !isBusy && !isRunning
   const pendingTools = toolRequests.filter(req => req.resolved === null)
   const resolvedTools = toolRequests.filter(req => req.resolved !== null)
   const openQuestions = questions.filter(q => q.answered === null)
@@ -290,13 +292,13 @@ export function BuildPane({
                       </pre>
                       <p className="text-xs text-(--color-fg-muted)">{req.reason}</p>
                       <div className="flex flex-wrap gap-2">
-                        <Button size="xs" variant="secondary" onClick={() => onApproveTool(req.request_id, true, false)}>
+                        <Button size="xs" variant="secondary" disabled={isViewOnly} onClick={() => onApproveTool(req.request_id, true, false)}>
                           Allow once
                         </Button>
-                        <Button size="xs" variant="secondary" onClick={() => onApproveTool(req.request_id, true, true)}>
+                        <Button size="xs" variant="secondary" disabled={isViewOnly} onClick={() => onApproveTool(req.request_id, true, true)}>
                           Allow in this run
                         </Button>
-                        <Button size="xs" variant="danger" onClick={() => onApproveTool(req.request_id, false, false)}>
+                        <Button size="xs" variant="danger" disabled={isViewOnly} onClick={() => onApproveTool(req.request_id, false, false)}>
                           Deny
                         </Button>
                       </div>
@@ -342,7 +344,7 @@ export function BuildPane({
                         <Button
                           size="xs"
                           variant="primary"
-                          disabled={!selected}
+                          disabled={isViewOnly || !selected}
                           onClick={() => onAnswerQuestion(q.request_id, selected)}
                         >
                           Answer

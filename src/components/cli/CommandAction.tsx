@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { CliCommand, CliOutcome, CliProgram } from '../../bindings'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { commands, unwrap } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
 import { useCliRuns } from '../../stores/cliRuns'
@@ -10,9 +11,9 @@ import { Button, type ButtonProps } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Field, TextInput } from '../ui/Field'
 import { ArgumentField, OptionField, QuestionButton, QuestionText } from './CommandForm'
-import { isNeeded, missing, opensTerminal, toRequest, type CliDraft, type CliPlace } from './form'
+import { addressOf, isNeeded, missing, opensTerminal, toRequest, type CliDraft, type CliPlace } from './form'
 import { RunResult } from './RunResult'
-import { useCommandRun } from './useCommandRun'
+import { useCommandRun, useRefusal } from './useCommandRun'
 
 interface NextStep {
   label: string
@@ -53,9 +54,14 @@ interface CommandActionProps extends Pick<ButtonProps, 'variant' | 'size' | 'cla
 /** A button for one command of the list, in the place where it is needed. */
 export function CommandAction({ program, command, place, preset, fields = [], suggested, needed, choices, folders, confirm, intro, next, onDone, children, ...button }: CommandActionProps) {
   const [open, setOpen] = useState(false)
+  const refusalOf = useRefusal(place)
+  const listed = useListedCommand(program, command, useIsViewOnly(addressOf(place))).command
+  // An option that is asked for can still make it a command that only reads.
+  const canRead = listed?.flags.some(flag => fields.includes(flag.name) && flag.risk === 'read')
+  const refusal = listed && !canRead ? refusalOf(listed, { args: { ...preset?.args }, flags: { ...preset?.flags } }) : null
   return (
     <>
-      <Button size="sm" {...button} onClick={() => setOpen(true)}>{children}</Button>
+      <Button size="sm" {...button} {...(refusal && { disabled: true, title: refusal })} onClick={() => setOpen(true)}>{children}</Button>
       {open && <CommandDialog {...{ program, command, place, preset, fields, suggested, needed, choices, folders, confirm, intro, next, onDone }} onClose={() => setOpen(false)} />}
     </>
   )
@@ -63,10 +69,14 @@ export function CommandAction({ program, command, place, preset, fields = [], su
 
 type CommandDialogProps = Omit<CommandActionProps, keyof ButtonProps> & { onClose: () => void }
 
+function useListedCommand(program: CliProgram, name: string, enabled = true) {
+  const list = useQuery({ queryKey: ['cli-commands', program], queryFn: () => commands.listCliCommands(program), staleTime: Infinity, enabled })
+  return { list, command: list.data?.commands.find(other => other.path.join(' ') === name) }
+}
+
 /** The same without the button, for a menu or a dialog that opens it. */
 export function CommandDialog({ command: name, ...props }: CommandDialogProps) {
-  const list = useQuery({ queryKey: ['cli-commands', props.program], queryFn: () => commands.listCliCommands(props.program), staleTime: Infinity })
-  const command = list.data?.commands.find(other => other.path.join(' ') === name)
+  const { list, command } = useListedCommand(props.program, name)
   if (command) return <Steps command={command} {...props} />
   return (
     <Dialog.Root open onOpenChange={open => { if (!open) props.onClose() }}>
@@ -100,6 +110,9 @@ function Steps({ program, command: listed, place, preset, fields = [], suggested
   const hasFields = args.length + flags.length > 0
   const isTerminal = opensTerminal(command, draft)
   const isBusy = check.isPending || terminal.isPending
+  const refusalOf = useRefusal(place)
+  const after = (step: NextStep): CliDraft => ({ args: { ...draft.args, ...step.preset.args }, flags: { ...draft.flags, ...step.preset.flags } })
+  const refusal = refusalOf(command, following ? after(following) : draft)
   const change = (kind: 'args' | 'flags', name: string, value: string) => setEntered(now => ({ ...now, [kind]: { ...now[kind], [name]: value } }))
   const start = () => {
     const reason = missing(command, draft, isTerminal)
@@ -109,7 +122,7 @@ function Steps({ program, command: listed, place, preset, fields = [], suggested
   // With nothing to enter, the question is the first step.
   const wasStarted = useRef(false)
   useEffect(() => {
-    if (hasFields || wasStarted.current) return
+    if (hasFields || refusal || wasStarted.current) return
     wasStarted.current = true
     start()
   })
@@ -117,7 +130,7 @@ function Steps({ program, command: listed, place, preset, fields = [], suggested
   const goOn = (step: NextStep) => {
     reset()
     setFollowing(step)
-    check.mutate(toRequest(program, command, { args: { ...draft.args, ...step.preset.args }, flags: { ...draft.flags, ...step.preset.flags } }, place))
+    check.mutate(toRequest(program, command, after(step), place))
   }
   const about = <div className="text-(--color-fg-muted)">{(following ? following.intro : intro) ?? <p className="whitespace-pre-line">{command.description.split('\n\n')[0]}</p>}</div>
   const isOver = result !== undefined || terminal.isSuccess
@@ -163,6 +176,7 @@ function Steps({ program, command: listed, place, preset, fields = [], suggested
                 {line && (command.mode === 'agent' || terminal.isError) && <CopyCommand command={line} />}
               </form>
             )}
+          {refusal && !isOver && <Notice tone="info">{refusal}</Notice>}
           {isTerminal && command.why && !isOver && <Notice tone="info">{command.why}</Notice>}
         </Dialog.Body>
         <Dialog.Footer>
@@ -170,17 +184,17 @@ function Steps({ program, command: listed, place, preset, fields = [], suggested
             <>
               {hasFields && result?.state !== 'running' && <Button onClick={back}>Back</Button>}
               <Button variant={nextSteps.length > 0 ? 'secondary' : 'primary'} onClick={onClose}>Close</Button>
-              {nextSteps.map(step => <Button key={step.label} variant="danger" onClick={() => goOn(step)}>{step.label}</Button>)}
+              {nextSteps.map(step => <Button key={step.label} variant="danger" disabled={refusalOf(command, after(step)) !== null} title={refusalOf(command, after(step)) ?? undefined} onClick={() => goOn(step)}>{step.label}</Button>)}
             </>
           ) : question ? (
             <>
               <Button disabled={isBusy} onClick={() => (hasFields && !following ? setQuestion(null) : onClose())}>{hasFields && !following ? 'Back' : 'Cancel'}</Button>
-              <QuestionButton question={question} isOpening={terminal.isPending} disabled={confirm !== undefined && typed.trim() !== confirm} onRun={() => void run(question)} onTerminal={() => terminal.mutate(question)} />
+              <QuestionButton question={question} isOpening={terminal.isPending} disabled={refusal !== null || (confirm !== undefined && typed.trim() !== confirm)} onRun={() => void run(question)} onTerminal={() => terminal.mutate(question)} />
             </>
           ) : (
             <>
               <Button disabled={isBusy} onClick={onClose}>Cancel</Button>
-              <Button type={following ? 'button' : 'submit'} form={id} onClick={following ? () => goOn(following) : undefined} variant="primary" loading={check.isPending}>{command.risk === 'read' && !isTerminal ? 'Run' : 'Review…'}</Button>
+              <Button type={following ? 'button' : 'submit'} form={id} onClick={following ? () => goOn(following) : undefined} variant="primary" disabled={refusal !== null} loading={check.isPending}>{command.risk === 'read' && !isTerminal ? 'Run' : 'Review…'}</Button>
             </>
           )}
         </Dialog.Footer>

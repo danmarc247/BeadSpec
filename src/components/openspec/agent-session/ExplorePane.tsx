@@ -9,6 +9,8 @@ import type { SessionDecision, SessionMessage, SessionNote, SessionQuestion } fr
 interface ExplorePaneProps {
   change: string
   activeRun: AgentRunSummary | null
+  /** Agents run here, but they get no orders. */
+  isViewOnly: boolean
   messages: readonly SessionMessage[]
   notes: readonly SessionNote[]
   questions: readonly SessionQuestion[]
@@ -29,6 +31,7 @@ const INPUT_CLASS =
 export function ExplorePane({
   change,
   activeRun,
+  isViewOnly,
   messages,
   notes,
   questions,
@@ -214,7 +217,7 @@ export function ExplorePane({
                     <Button
                       size="xs"
                       variant="primary"
-                      disabled={!current || (current === '__custom__' && !(customAnswers[q.request_id] ?? '').trim())}
+                      disabled={isViewOnly || !current || (current === '__custom__' && !(customAnswers[q.request_id] ?? '').trim())}
                       onClick={() => submitQuestion(q)}
                     >
                       Submit answer
@@ -374,7 +377,7 @@ export function ExplorePane({
                   <Button
                     size="sm"
                     variant="primary"
-                    disabled={isBusy}
+                    disabled={isViewOnly || isBusy}
                     loading={isBusy}
                     leadingIcon={<Icon name="Play" size="sm" />}
                     onClick={() => onStartExplore(`Explore open questions and trade-offs for ${change}.`)}
@@ -426,7 +429,7 @@ export function ExplorePane({
                 type="submit"
                 variant="primary"
                 size="md"
-                disabled={isRunning ? !composer.trim() : isBusy}
+                disabled={isViewOnly || (isRunning ? !composer.trim() : isBusy)}
                 leadingIcon={<Icon name="Send" size="sm" />}
               >
                 {isRunning ? 'Send' : 'Start'}

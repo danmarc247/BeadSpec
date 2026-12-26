@@ -1,14 +1,24 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CliCommand, CliOutcome, CliPreview, CliProgram, CliRequest_Deserialize } from '../../bindings'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { commands, unwrap } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { useCliRuns } from '../../stores/cliRuns'
+import { addressOf, riskOf, type CliDraft, type CliPlace } from './form'
 
 /** A command that asks before it runs. It was checked, and its token runs exactly this. */
 export interface CommandQuestion {
   preview: CliPreview
   request: CliRequest_Deserialize
+}
+
+/** Says why a command cannot run where the project or city is View only, or null. */
+export function useRefusal(place: CliPlace) {
+  const isViewOnly = useIsViewOnly(addressOf(place))
+  return (command: CliCommand, draft: CliDraft) =>
+    isViewOnly && command.scope !== 'machine' && command.mode !== 'agent' && riskOf(command, draft) !== 'read' ? viewOnlyExplanation() : null
 }
 
 /**

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import { listen } from '@tauri-apps/api/event'
 import type {
   AgentRunAnswer,
   AgentRunEnvelope,
@@ -11,7 +10,9 @@ import type {
   PermissionMode,
   RunLimits,
 } from '../../../bindings'
+import { useIsViewOnly } from '../../../hooks/useProjectPermission'
 import { commands, unwrap } from '../../../ipc'
+import { onAppEvent } from '../../../lib/appEvents'
 import { cn } from '../../../lib/cn'
 import { isSshProject } from '../../../lib/projectPath'
 import { updateSessionMemory, useSessionMemory } from '../../../stores/agentSession'
@@ -57,6 +58,7 @@ export default function AgentSessionView({
   const client = useQueryClient()
   const { toast } = useToast()
   const remote = isSshProject(project)
+  const isViewOnly = useIsViewOnly(project)
 
   const [mode, setMode] = useState<AgentRunMode>('explore')
   const [permissionMode, setPermissionMode] = useState<PermissionMode>('ask_before_write')
@@ -98,7 +100,7 @@ export default function AgentSessionView({
   useEffect(() => {
     if (remote) return
     let active = true
-    const unlisten = listen<AgentRunEnvelope>('agent-run-event', ({ payload }) => {
+    const stopListening = onAppEvent<AgentRunEnvelope>('agent-run-event', payload => {
       if (!active) return
       setLiveEventsByRun(prev => {
         const list = prev[payload.run_id] ?? []
@@ -118,7 +120,7 @@ export default function AgentSessionView({
     })
     return () => {
       active = false
-      void unlisten.then(stop => stop()).catch(() => {})
+      stopListening()
     }
   }, [client, remote, runsKey])
 
@@ -292,6 +294,7 @@ export default function AgentSessionView({
 
       {mode === 'explore' && (
         <ExplorePane
+          isViewOnly={isViewOnly}
           change={change}
           activeRun={activeRun}
           messages={projection.messages}
@@ -331,6 +334,7 @@ export default function AgentSessionView({
 
       {mode === 'draft' && (
         <DraftPane
+          isViewOnly={isViewOnly}
           project={project}
           change={change}
           canWrite={canWrite}
@@ -351,6 +355,7 @@ export default function AgentSessionView({
 
       {mode === 'build' && (
         <BuildPane
+          isViewOnly={isViewOnly}
           project={project}
           change={change}
           slug={slug}

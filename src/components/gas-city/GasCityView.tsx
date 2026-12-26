@@ -5,8 +5,11 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import type { CitySummary, GasCityContext, GasCityList } from '../../bindings'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useActiveProject } from '../../hooks/useProject'
+import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { useChatSettings } from '../../stores/chatSettings'
 import { CommandDialog } from '../cli/CommandAction'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
+import { Notice } from '../openspec/parts'
 import { LearnButton } from '../learn/LearnButton'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
@@ -122,6 +125,7 @@ function chooseCity(cities: CitySummary[], chosen: string | undefined, project: 
 function City({ city, list, project, updatedAt }: { city: CitySummary; list: GasCityList; project: GasCityContext | null; updatedAt: number }) {
   const { state, setState } = useAppState()
   const queryClient = useQueryClient()
+  const isViewOnly = useIsViewOnly(city.path)
   const [consent, allow] = useState<Consent>('none')
   // It covered a city that was off. When it stops again, the databases would too.
   if (city.state === 'running' && consent !== 'none') allow('none')
@@ -168,6 +172,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
           {tabs.map(({ id, Component }) => (
             <Tabs.Content key={id} value={id} data-tour={`gas-city-${id}`} className="min-h-0 flex-1 overflow-y-auto">
               <div className={cn('space-y-4 px-(--space-page-x) py-(--space-page-y)', id === 'overview' ? 'max-w-(--container-ultra)' : 'max-w-6xl')}>
+                {isViewOnly && !FOR_ALL_CITIES.includes(id) && <Notice>{viewOnlyExplanation()}</Notice>}
                 {!FOR_ALL_CITIES.includes(id) && <CityBanner />}
                 {(city.state !== 'missing' || FOR_ALL_CITIES.includes(id)) && <Component />}
               </div>

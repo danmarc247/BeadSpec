@@ -1,4 +1,5 @@
 import type { ProjectPermission } from '../bindings'
+import { isWebCompanionBrowser } from './ipcTransport'
 import { isRecord } from './isRecord'
 import type { PersistedModuleSettings } from '../stores/moduleSettings'
 import type { AppSettings } from '../stores/settingsStore'
@@ -10,6 +11,14 @@ export const PROJECT_PERMISSIONS: readonly ProjectPermission[] = ['view_only', '
 /** Calm explanation shown in the UI and returned by the backend when writes are blocked. */
 export const VIEW_ONLY_EXPLANATION =
   'This project is set to View only. Change its permission in Project settings to make edits.'
+
+export const WEB_VIEW_EXPLANATION =
+  'The Web View only shows this project. Make changes in the BeadSpec+ app or in a terminal.'
+
+/** Why the open project cannot be changed here. The server of the Web View has no commands that write. */
+export function viewOnlyExplanation(): string {
+  return isWebCompanionBrowser() ? WEB_VIEW_EXPLANATION : VIEW_ONLY_EXPLANATION
+}
 
 export const INTEGRATION_IDS = ['openspec', 'gascity', 'gitnexus', 'ruflo', 'git', 'trackers'] as const
 export type IntegrationId = (typeof INTEGRATION_IDS)[number]
@@ -60,13 +69,14 @@ export function isIntegrationId(value: string): value is IntegrationId {
   return (INTEGRATION_IDS as readonly string[]).includes(value)
 }
 
-/** Effective permission for a project path, combining explicit setting and remote/local defaults. */
+/** Effective permission for a project path: the explicit setting, or the default. In the Web View always View only. */
 export function resolveProjectPermission(
   settings: Pick<AppSettings, 'projectPermissions'>,
   projectPath: string | null | undefined,
   context?: PermissionContext,
 ): ProjectPermission {
   if (!projectPath) return 'normal'
+  if (isWebCompanionBrowser()) return 'view_only'
   const explicit = lookupProjectKey(settings.projectPermissions, projectPath)
   if (isProjectPermission(explicit)) return explicit
   return defaultProjectPermission(projectPath, context)

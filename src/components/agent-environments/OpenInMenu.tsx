@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useViewOnlyProps } from '../../hooks/useProjectPermission'
 import { ENVIRONMENTS } from '../../lib/agentEnvironments/facts'
 import { issuePrompt, openAction } from '../../lib/agentEnvironments/open'
 import type { Environment } from '../../lib/agentEnvironments/types'
@@ -51,6 +52,7 @@ function Choices({ issue, project, environments, close }: {
   close: () => void
 }) {
   const { open } = useOpenIn()
+  const viewOnly = useViewOnlyProps(project)
   const products = environments.flatMap(environment => environment.products.map(product => ({ environment, product })))
   const hasT3Code = products.some(({ product }) => product.app === 't3code')
   const { data: repository = null, isLoading } = useGithubRepository(project, hasT3Code)
@@ -77,6 +79,7 @@ function Choices({ issue, project, environments, close }: {
                   aria-label={`${action.label} in ${product.name}`}
                   loading={action.request.kind === 'draft' && isLoading}
                   onClick={() => { close(); void open(action) }}
+                  {...(action.request.kind === 'worktree' ? viewOnly : {})}
                 >
                   {action.label}
                 </Button>

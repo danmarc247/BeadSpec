@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { Tooltip } from '../ui/Tooltip'
 import { Button } from '../ui/Button'
 
@@ -61,12 +61,12 @@ export function AssigneePicker({ task, project }: Props) {
   }
 
   return (
-    <Tooltip label={isViewOnly ? 'View only' : 'Edit assignee'} description={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}>
+    <Tooltip label={isViewOnly ? 'View only' : 'Edit assignee'} description={isViewOnly ? viewOnlyExplanation() : undefined}>
       <Button
         variant="ghost"
         size="xs"
         disabled={isViewOnly}
-        title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+        title={isViewOnly ? viewOnlyExplanation() : undefined}
         onClick={() => setEditing(true)}
         className="h-auto border-0 px-0 py-0 text-xs font-normal text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
       >

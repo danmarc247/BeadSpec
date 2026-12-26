@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import type { CityChat } from '../../../bindings'
+import { useViewOnlyProps } from '../../../hooks/useProjectPermission'
 import { commands, unwrap } from '../../../ipc'
 import { errorMessage } from '../../../lib/errorMessage'
 import { Button } from '../../ui/Button'
@@ -64,6 +65,7 @@ export function useSlackValues(chat: CityChat) {
 export function SlackValuesForm({ chat, form }: { chat: CityChat; form: ReturnType<typeof useSlackValues> }) {
   const id = useId()
   const { city } = useCity()
+  const viewOnly = useViewOnlyProps(city.path)
   const keep = useKeepChat()
   const [problem, setProblem] = useState<string | null>(null)
   const { values } = chat.slack
@@ -107,7 +109,7 @@ export function SlackValuesForm({ chat, form }: { chat: CityChat; form: ReturnTy
         </p>
         {!values.private && <p className="text-(--color-warning-fg)">Other users of this computer can read the file at the moment. Saving corrects that.</p>}
         {(values.bot_token || values.app_token) && (
-          <Button size="sm" className="self-start" onClick={() => void forget()}>Delete the stored tokens</Button>
+          <Button size="sm" className="self-start" onClick={() => void forget()} {...viewOnly}>Delete the stored tokens</Button>
         )}
       </div>
     </div>

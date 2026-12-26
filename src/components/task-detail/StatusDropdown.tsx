@@ -4,7 +4,7 @@ import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { statusChange } from '../../lib/actions/issueActions'
 import { STATUS_PALETTE } from '../../lib/palettes'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
@@ -53,7 +53,7 @@ export function StatusDropdown({ task, project }: Props) {
             variant="ghost"
             size="xs"
             disabled={isViewOnly}
-            title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+            title={isViewOnly ? viewOnlyExplanation() : undefined}
             className={`h-auto gap-1 rounded-full border px-2 py-0.5 text-xs font-medium cursor-pointer hover:opacity-80 ${colorClass}`}
           >
             <Icon name={STATUS_ICONS[task.status as Status] ?? 'Circle'} size="sm" className="h-3 w-3" />

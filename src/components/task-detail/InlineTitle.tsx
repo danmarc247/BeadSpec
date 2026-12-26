@@ -1,6 +1,6 @@
 import type { TaskDetail } from '../../bindings'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { Button } from '../ui/Button'
 import { Tooltip } from '../ui/Tooltip'
 import { isTyping, LineInput } from './LineInput'
@@ -20,7 +20,7 @@ export function InlineTitle({ task, project }: Props) {
   if (isViewOnly) {
     return (
       <h1
-        title={VIEW_ONLY_EXPLANATION}
+        title={viewOnlyExplanation()}
         className="min-w-0 grow basis-64 text-base font-semibold leading-snug text-(--color-fg) select-text [overflow-wrap:anywhere]"
       >
         {task.title}

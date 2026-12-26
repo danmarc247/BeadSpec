@@ -4,7 +4,7 @@ import { commands, unwrap } from '../../ipc'
 import type { HistoryEntry } from '../../bindings'
 import { errorMessage } from '../../lib/errorMessage'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { formatAbsolute } from '../../lib/format/date'
 import { formatCombo, isMac } from '../../lib/shortcuts'
 import { useTextDraft } from '../../stores/textDrafts'
@@ -94,7 +94,7 @@ export function CommentsSection({ taskId, project }: Props) {
 
       {/* Composer */}
       <p id={noteId} className="text-xs text-(--color-fg-subtle)">
-        {isViewOnly ? VIEW_ONLY_EXPLANATION : 'A comment cannot be changed or deleted after sending.'}
+        {isViewOnly ? viewOnlyExplanation() : 'A comment cannot be changed or deleted after sending.'}
       </p>
       <div className="flex gap-2 mt-2">
         <textarea
@@ -113,7 +113,7 @@ export function CommentsSection({ taskId, project }: Props) {
           variant="primary"
           onClick={submit}
           disabled={isViewOnly || submitting || !draft.trim()}
-          title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+          title={isViewOnly ? viewOnlyExplanation() : undefined}
           className="self-end"
         >
           {submitting ? '…' : 'Send'}

@@ -6,7 +6,7 @@ import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import type { useTaskView } from '../../hooks/useTasks'
 import { useUnseenIssues } from '../../hooks/useUnseen'
 import { hasActiveFilters } from '../../lib/filterParser'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { formatCombo, isMac } from '../../lib/shortcuts'
 import type { ListState } from '../../lib/taskView'
 import { useChangedOnly } from '../../stores/changedOnly'
@@ -110,14 +110,14 @@ function ListPlaceholder({ state, view }: { state: Exclude<ListState, 'list'>; v
           icon={<Icon name="Inbox" size="sm" />}
           title="No issues yet"
           description={isViewOnly
-            ? VIEW_ONLY_EXPLANATION
+            ? viewOnlyExplanation()
             : `Add the first one here, or from anywhere with ${formatCombo(settings.quickCaptureShortcut, isMac())}.`}
           action={(
             <Button
               variant="primary"
               size="sm"
               disabled={isViewOnly}
-              title={isViewOnly ? VIEW_ONLY_EXPLANATION : undefined}
+              title={isViewOnly ? viewOnlyExplanation() : undefined}
               onClick={() => openNewIssue(project)}
             >
               New issue

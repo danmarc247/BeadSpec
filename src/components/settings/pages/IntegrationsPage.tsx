@@ -20,7 +20,7 @@ import {
   getGlobalIntegrationEnabled,
   getIntegrationOverride,
   INTEGRATION_IDS,
-  VIEW_ONLY_EXPLANATION,
+  viewOnlyExplanation,
   type IntegrationId,
   type IntegrationOverrideMode,
 } from '../../../lib/projectGovernance'
@@ -526,7 +526,7 @@ export function IntegrationsPage() {
                   className="flex items-start gap-1.5 rounded-md border border-(--color-border) bg-(--color-info-subtle) px-3 py-2 text-xs text-(--color-info-fg)"
                 >
                   <Icon name="Eye" size="sm" className="mt-0.5 shrink-0" />
-                  <span>{VIEW_ONLY_EXPLANATION}</span>
+                  <span>{viewOnlyExplanation()}</span>
                 </div>
               )}
 

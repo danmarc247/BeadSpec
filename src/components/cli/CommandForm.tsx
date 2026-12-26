@@ -9,8 +9,8 @@ import { Notice } from '../openspec/parts'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Field, TextInput } from '../ui/Field'
-import { NO_DRAFT, RISKS, isLongText, isNeeded, labelOf, missing, needsOf, opensTerminal, toRequest, type CliDraft, type CliPlace } from './form'
-import { useCommandRun, type CommandQuestion } from './useCommandRun'
+import { NO_DRAFT, RISKS, addressOf, isLongText, isNeeded, labelOf, missing, needsOf, opensTerminal, toRequest, type CliDraft, type CliPlace } from './form'
+import { useCommandRun, useRefusal, type CommandQuestion } from './useCommandRun'
 
 const VIEWS: Record<string, string> = {
   overview: 'Overview', agents: 'Agents', rigs: 'Rigs', convoys: 'Convoys', orders: 'Orders', formulas: 'Formulas', waits: 'Waits & loops',
@@ -36,6 +36,7 @@ export function CommandForm({ program, command, place, rigs, onOpenView }: Comma
   const [rig, setRig] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const isTerminal = opensTerminal(command, draft)
+  const refusal = useRefusal(place)(command, draft)
   const start = (inTerminal = false) => {
     const reason = missing(command, draft, inTerminal || isTerminal)
     setProblem(reason)
@@ -79,14 +80,15 @@ export function CommandForm({ program, command, place, rigs, onOpenView }: Comma
           <div className="space-y-3 border-t border-(--color-border) p-3">{options}</div>
         </details>
       ))}
-      <InstalledHelp program={program} command={command} address={place.context ? null : place.cityPath ?? place.projectPath} />
+      <InstalledHelp program={program} command={command} address={addressOf(place)} />
       {problem && <p role="alert" className="text-(--color-danger-fg)">{problem}</p>}
       {check.error && <Notice tone="danger" role="alert">{errorMessage(check.error)}</Notice>}
+      {refusal && <Notice tone="info">{refusal}</Notice>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant={command.risk === 'read' && command.mode === 'run' ? 'primary' : 'secondary'} loading={check.isPending}>
+        <Button type="submit" disabled={refusal !== null} variant={command.risk === 'read' && command.mode === 'run' ? 'primary' : 'secondary'} loading={check.isPending}>
           {command.mode === 'agent' ? 'Show command' : isTerminal ? 'Open in terminal…' : command.risk === 'read' ? 'Run' : 'Review…'}
         </Button>
-        {!isTerminal && command.mode === 'run' && <Button variant="ghost" disabled={check.isPending} onClick={() => start(true)}>Open in terminal…</Button>}
+        {!isTerminal && command.mode === 'run' && <Button variant="ghost" disabled={check.isPending || refusal !== null} onClick={() => start(true)}>Open in terminal…</Button>}
       </div>
       {terminal.isSuccess && <p role="status">The command is open in your terminal.</p>}
       {terminal.error && <Notice tone="danger" role="alert">{errorMessage(terminal.error)}</Notice>}

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CityChat, ExternalChat as External, ExternalChatChange, ExternalConversationRow, ExternalGroupChange } from '../../../bindings'
+import { useViewOnlyProps } from '../../../hooks/useProjectPermission'
 import { commands, unwrap } from '../../../ipc'
 import { errorMessage } from '../../../lib/errorMessage'
 import { formatAbsolute, formatRelative } from '../../../lib/format/date'
@@ -41,6 +42,7 @@ export function ExternalChat({ chat }: { chat: CityChat }) {
 
 function Conversations({ chat }: { chat: CityChat }) {
   const { city } = useCity()
+  const viewOnly = useViewOnlyProps(city.path)
   const client = useQueryClient()
   const key = [GAS_CITY_KEY, 'external-chat', city.path]
   const list = useQuery({ queryKey: [...key, 'list'], queryFn: () => unwrap(commands.listExternalChat(city.path)), retry: false, refetchOnWindowFocus: false })
@@ -94,7 +96,7 @@ function Conversations({ chat }: { chat: CityChat }) {
           </Dialog.Body>
           <Dialog.Footer>
             <Button disabled={apply.isPending} onClick={() => setQuestion(undefined)}>Cancel</Button>
-            <Button variant={question.isDangerous ? 'danger' : 'primary'} loading={apply.isPending} onClick={() => apply.mutate(question)}>{question.label}</Button>
+            <Button variant={question.isDangerous ? 'danger' : 'primary'} loading={apply.isPending} onClick={() => apply.mutate(question)} {...viewOnly}>{question.label}</Button>
           </Dialog.Footer>
         </Dialog.Content>
       </Dialog.Root>}

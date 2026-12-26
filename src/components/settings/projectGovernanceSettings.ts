@@ -1,8 +1,9 @@
 import { useCallback } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import type { ProjectBackendStatus, ProjectPermission } from '../../bindings'
+import type { ProjectPermission } from '../../bindings'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject } from '../../hooks/useProject'
+import { useIsSharedServer } from '../../hooks/useProjectBackendStatus'
+import { isWebCompanionBrowser } from '../../lib/ipcTransport'
 import {
   defaultProjectPermission,
   hasExplicitProjectPermission,
@@ -10,7 +11,7 @@ import {
   isRemoteProject,
   lookupProjectKey,
   resolveProjectPermission,
-  VIEW_ONLY_EXPLANATION,
+  viewOnlyExplanation,
   type GlobalModuleSwitches,
   type IntegrationId,
   type IntegrationOverrideMode,
@@ -154,6 +155,8 @@ export interface ProjectPermissionState {
   isViewOnly: boolean
   isExplicit: boolean
   isRemote: boolean
+  /** The Web View only shows projects, whatever is set. */
+  isLocked: boolean
   reason: string | null
   setPermission: (next: ProjectPermission) => void
   resetToDefault: () => void
@@ -164,10 +167,7 @@ export function useProjectPermission(explicitProject?: string | null): ProjectPe
   const activeProject = useActiveProject()
   const project = explicitProject !== undefined ? explicitProject : activeProject
   const { settings, updateSettings } = useSettings()
-  const queryClient = useQueryClient()
-  const sharedServer = Boolean(
-    project && queryClient.getQueryData<ProjectBackendStatus>(['project-backend-status', project])?.shared_server,
-  )
+  const sharedServer = useIsSharedServer(project)
 
   const isRemote = project ? isRemoteProject(project) || sharedServer : false
   const defaultPermission = project ? defaultProjectPermission(project, { sharedServer }) : 'normal'
@@ -197,7 +197,8 @@ export function useProjectPermission(explicitProject?: string | null): ProjectPe
     isViewOnly,
     isExplicit,
     isRemote,
-    reason: isViewOnly ? VIEW_ONLY_EXPLANATION : null,
+    isLocked: isWebCompanionBrowser(),
+    reason: isViewOnly ? viewOnlyExplanation() : null,
     setPermission,
     resetToDefault,
   }

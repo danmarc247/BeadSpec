@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { CityChat } from '../../../bindings'
+import { useViewOnlyProps } from '../../../hooks/useProjectPermission'
 import { explainBlocker, finishedParts } from '../../../lib/chat/problems'
 import { USE_CASES } from '../../../lib/chat/useCases'
 import { errorMessage } from '../../../lib/errorMessage'
@@ -75,6 +76,7 @@ function Blocker({ chat }: { chat: CityChat }) {
 
 function Introduction({ chat }: { chat: CityChat }) {
   const { city } = useCity()
+  const viewOnly = useViewOnlyProps(city.path)
   return (
     <section aria-labelledby="chat-intro" data-tour="chat-intro" className="mx-auto flex max-w-2xl flex-col gap-6 py-6">
       <div>
@@ -94,7 +96,7 @@ function Introduction({ chat }: { chat: CityChat }) {
       </ul>
       <p className="text-sm text-(--color-fg-muted)">If you work alone at this computer, you do not need it. Needs you shows the same questions.</p>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <Button variant="primary" size="lg" disabled={chat.blocker !== null} onClick={() => openChatSetup(city.path)}>Set up chat</Button>
+        <Button variant="primary" size="lg" disabled={chat.blocker !== null} onClick={() => openChatSetup(city.path)} {...viewOnly}>Set up chat</Button>
         <HelpLink topic="gas-city.chat" text="Help" />
       </div>
     </section>
@@ -105,6 +107,7 @@ type Open = 'restart' | 'remove' | null
 
 function Slack({ chat }: { chat: CityChat }) {
   const { city } = useCity()
+  const viewOnly = useViewOnlyProps(city.path)
   const [open, setOpen] = useState<Open>(null)
   const { slack } = chat
   const { pack, values, last_message: last } = slack
@@ -134,7 +137,7 @@ function Slack({ chat }: { chat: CityChat }) {
         </dl>
         <div className="flex flex-wrap items-center gap-2 border-t border-(--color-border) px-4 py-3">
           <Button size="sm" onClick={() => openChatSetup(city.path, 'test')}>Try it</Button>
-          <Button size="sm" onClick={() => openChatSetup(city.path, 'tokens')}>Change the values</Button>
+          <Button size="sm" onClick={() => openChatSetup(city.path, 'tokens')} {...viewOnly}>Change the values</Button>
           <Button size="sm" disabled={!chat.city_running} onClick={() => setOpen('restart')}>Restart the service</Button>
           <Button size="sm" variant="ghost" onClick={() => setOpen('remove')}>Remove</Button>
           <span className="ml-auto"><HelpLink topic="gas-city.chat" text="Help" /></span>
@@ -176,6 +179,7 @@ const Fact = ({ name, children }: { name: string; children: React.ReactNode }) =
 
 function Unfinished({ chat }: { chat: CityChat }) {
   const { city } = useCity()
+  const viewOnly = useViewOnlyProps(city.path)
   const done = finishedParts(chat)
   const parts = [
     { done: done.tokens, label: 'Tokens and workspace ID are stored' },
@@ -192,7 +196,7 @@ function Unfinished({ chat }: { chat: CityChat }) {
             </li>
           ))}
         </ul>
-        <Button variant="primary" disabled={chat.blocker !== null} onClick={() => openChatSetup(city.path)}>Continue the setup</Button>
+        <Button variant="primary" disabled={chat.blocker !== null} onClick={() => openChatSetup(city.path)} {...viewOnly}>Continue the setup</Button>
       </div>
     </Panel>
   )
@@ -200,11 +204,12 @@ function Unfinished({ chat }: { chat: CityChat }) {
 
 function Another({ chat }: { chat: CityChat }) {
   const { city } = useCity()
+  const viewOnly = useViewOnlyProps(city.path)
   const missing = chat.slack.state === 'not_set_up' ? 'Slack' : 'Discord'
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-(--color-fg-muted)">
       <p>The city can use {missing} as well.</p>
-      <Button size="sm" onClick={() => openChatSetup(city.path, 'app', missing === 'Slack' ? 'slack' : 'discord')}>{`Set up ${missing}`}</Button>
+      <Button size="sm" onClick={() => openChatSetup(city.path, 'app', missing === 'Slack' ? 'slack' : 'discord')} {...viewOnly}>{`Set up ${missing}`}</Button>
     </div>
   )
 }

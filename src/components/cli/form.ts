@@ -50,6 +50,21 @@ export function opensTerminal(command: CliCommand, draft: CliDraft): boolean {
   return inUse.some(flag => flag.mode === 'terminal') || (command.mode === 'terminal' && !inUse.some(flag => flag.mode === 'run'))
 }
 
+const LEVELS: readonly CliRisk[] = ['read', 'change', 'cost', 'publish', 'destructive']
+const isWorse = (one: CliRisk, other: CliRisk) => LEVELS.indexOf(one) > LEVELS.indexOf(other)
+
+/** What the command can do with these values. The same rules as in the backend, which decides. */
+export function riskOf(command: CliCommand, draft: CliDraft): CliRisk {
+  // With arguments, a script of a pack can do something else.
+  if (command.scope === 'pack' && command.args.some(arg => values(arg, draft.args[arg.name] ?? '').length > 0)) return 'destructive'
+  const risks = command.flags.filter(flag => draft.flags[flag.name] && draft.flags[flag.name] !== 'false').flatMap(flag => flag.risk ?? [])
+  const safest = risks.filter(risk => isWorse(command.risk, risk)).reduce((one, other) => (isWorse(one, other) ? other : one), command.risk)
+  return risks.filter(risk => !isWorse(command.risk, risk)).reduce((one, other) => (isWorse(other, one) ? other : one), safest)
+}
+
+/** The project or city whose permission counts. A saved remote city has none. */
+export const addressOf = (place: CliPlace) => place.context ? null : place.cityPath ?? place.projectPath
+
 export function toRequest(program: CliProgram, command: CliCommand, draft: CliDraft, place: CliPlace, terminal = false): CliRequest_Deserialize {
   return {
     program,

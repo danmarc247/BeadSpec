@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CliCommand, CliFlag } from '../../bindings'
-import { missing, readable, toRequest } from './form'
+import { missing, readable, riskOf, toRequest } from './form'
 
 const flag = (name: string, kind: CliFlag['kind'], many = false): CliFlag => ({ name, kind, many, short: null, value_name: null, default: null, help: '', risk: null, mode: null, choices: [] })
 const command: CliCommand = {
@@ -32,6 +32,17 @@ describe('the form of a command', () => {
     expect(missing(needy, draft('', {}), true)).toBeNull()
     expect(missing(needy, draft('', { all: 'true', message: 'm' }))).toBeNull()
     expect(missing(needy, draft('a', { message: 'm' }))).toBeNull()
+  })
+  it('counts the worst option in use as its risk, and a safer one only alone', () => {
+    const risky: CliCommand = { ...command, flags: [{ ...flag('dry-run', 'switch'), risk: 'read' }, { ...flag('force', 'switch'), risk: 'destructive' }] }
+    const risk = (flags: Record<string, string>, of = risky, args = {}) => riskOf(of, { args, flags })
+    expect(risk({})).toBe('change')
+    expect(risk({ 'dry-run': 'true' })).toBe('read')
+    expect(risk({ 'dry-run': 'false' })).toBe('change')
+    expect(risk({ 'dry-run': 'true', force: 'true' })).toBe('destructive')
+    const script: CliCommand = { ...risky, scope: 'pack', risk: 'read' }
+    expect(risk({}, script)).toBe('read')
+    expect(risk({}, script, { to: 'x' })).toBe('destructive')
   })
   it('formats JSON and lines of JSON, and nothing else', () => {
     expect(readable('{"a":1}')).toBe('{\n  "a": 1\n}')

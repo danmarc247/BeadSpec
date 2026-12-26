@@ -5,7 +5,7 @@ import { useOpenTask } from '../../hooks/useOpenTask'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { closeTask, listMergedOrphans } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { visibleText } from '../../lib/visibleText'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -162,7 +162,7 @@ export function OrphansPanel({ project }: { project: string }) {
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-(--color-border) pt-3">
               {isViewOnly ? (
-                <p className="text-xs text-(--color-fg-muted)">{VIEW_ONLY_EXPLANATION}</p>
+                <p className="text-xs text-(--color-fg-muted)">{viewOnlyExplanation()}</p>
               ) : confirming ? (
                 <div data-testid="orphans-close-confirm" className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-(--color-fg)">

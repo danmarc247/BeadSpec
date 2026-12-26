@@ -6,7 +6,7 @@ import { useChangeReview, useChangeValidation, useReviewActions } from '../../ho
 import { useOpenPlanNews } from '../../hooks/useUnseen'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { listChanges } from '../../ipc'
-import { VIEW_ONLY_EXPLANATION } from '../../lib/projectGovernance'
+import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { planNewsSentence } from '../../lib/unseen'
 import { openChangePrompt } from '../../stores/changePrompt'
 import { isSshProject } from '../../lib/projectPath'
@@ -86,7 +86,7 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
         {news && <NewsNote className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">{planNewsSentence(news)}</NewsNote>}
         {isViewOnly && (
           <Notice tone="info" className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">
-            {VIEW_ONLY_EXPLANATION}
+            {viewOnlyExplanation()}
           </Notice>
         )}
         {isSshProject(project) && !isViewOnly && (
