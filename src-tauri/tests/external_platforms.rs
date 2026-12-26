@@ -176,16 +176,17 @@ fn all_six_platform_catalogues_are_populated_and_safe() {
 #[test]
 fn all_four_issue_tracker_platforms_support_dry_run_sync_and_block_secret_flags() {
     let trackers = [
-        (TrackerKind::Linear, "linear"),
-        (TrackerKind::Jira, "jira"),
-        (TrackerKind::Github, "github"),
-        (TrackerKind::Gitlab, "gitlab"),
+        (TrackerKind::Linear, "linear", "--pull", "--push"),
+        (TrackerKind::Jira, "jira", "--pull", "--push"),
+        // bd names them differently here.
+        (TrackerKind::Github, "github", "--pull-only", "--push-only"),
+        (TrackerKind::Gitlab, "gitlab", "--pull-only", "--push-only"),
     ];
 
-    for (kind, subcmd) in trackers {
+    for (kind, subcmd, pull, push) in trackers {
         for (dir, expected_flag) in [
-            (TrackerSyncDirection::Pull, "--pull"),
-            (TrackerSyncDirection::Push, "--push"),
+            (TrackerSyncDirection::Pull, pull),
+            (TrackerSyncDirection::Push, push),
             (TrackerSyncDirection::Both, ""),
         ] {
             let dry_args = build_sync_args(kind, dir, true);
@@ -204,7 +205,10 @@ fn all_four_issue_tracker_platforms_support_dry_run_sync_and_block_secret_flags(
             CliProgram::Bd,
             &[subcmd, "sync"],
             &[],
-            vec![flag("pull", &[]), flag("dry-run", &[])],
+            vec![
+                flag(pull.trim_start_matches("--"), &[]),
+                flag("dry-run", &[]),
+            ],
             None,
         );
         let cmd = req

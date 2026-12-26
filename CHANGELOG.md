@@ -4,13 +4,6 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
-### Fixed
-- **Live updates:** they go on after a short connection error or after another worktree of the same project is closed. BeadSpec+ no longer reads the whole journal again after an error, and reads the full issue list less often
-- **OpenSpec tasks on SSH hosts and in WSL:** all task files are read with one command, and only for changes with linked issues. A host that does not answer no longer holds back live updates, and failed ticks are tried again. In WSL, a file that somebody edited in the meantime is no longer overwritten
-- **SSH:** a host that hangs no longer blocks projects on other hosts
-- Going back to a project while its last change was still running could close its new connection
-- A `git` command that hangs no longer holds up the app while OpenSpec tasks are ticked
-
 ## [0.6.1] - 2026-12-26
 
 ### Added
@@ -52,6 +45,11 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Local cost logs:** Claude Code messages and cached or reasoning tokens of Codex are counted once, cache writes have their own price, and newer models have the right one. A model without a known price counts as unpriced
 - **Local cost logs:** projects with the same folder name are no longer mixed, logs of other projects no longer use up the limit, and a refresh reads only what was added
 - **Explore & Build:** a run ends when its agent ends, also if a background process keeps running. Git and OpenSpec commands that can change something, such as `git branch -D` or `git diff --output`, ask first
+- **Live updates:** they go on after a short connection error or after another worktree of the same project is closed. BeadSpec+ no longer reads the whole journal again after an error, and reads the full issue list less often
+- **OpenSpec tasks on SSH hosts and in WSL:** all task files are read with one command, and only for changes with linked issues. A host that does not answer no longer holds back live updates, and failed ticks are tried again. In WSL, a file that somebody edited in the meantime is no longer overwritten
+- **SSH:** a host that hangs no longer blocks projects on other hosts
+- Going back to a project while its last change was still running could close its new connection
+- A `git` command that hangs no longer holds up the app while OpenSpec tasks are ticked
 
 ## [0.6.0] - 2026-12-26
 
