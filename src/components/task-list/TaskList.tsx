@@ -4,7 +4,7 @@ import type { Task } from '../../bindings'
 import { useActiveProject } from '../../hooks/useProject'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useTasks } from '../../hooks/useTasks'
-import { useWorkCosts } from '../../hooks/useWorkCosts'
+import { useIssueCosts } from '../../hooks/useWorkCosts'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
 import type { WorkCost } from '../../lib/workCosts'
 import { useUnseenIssues } from '../../hooks/useUnseen'
@@ -332,7 +332,7 @@ export function TaskList({ tasks, runs, isSearching, readyNotes }: TaskListProps
 
   const [sortField, setSortField] = useState<SortField>('priority')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
-  const workCosts = useWorkCosts(project, tasks)
+  const costByIssue = useIssueCosts(project)
   // Rows are remembered by key, because a refresh can move them while they are in use.
   const [lastClickedKey, setLastClickedKey] = useState<string | null>(null)
   const [focusedRow, setFocusedRow] = useState<{ key: string; index: number } | null>(null)
@@ -730,7 +730,7 @@ export function TaskList({ tasks, runs, isSearching, readyNotes }: TaskListProps
                     height={DENSITY_ROW_HEIGHT[density] - ROW_BORDER}
                     isStep={item.isStep}
                     note={readyNotes?.get(item.task.id)}
-                    cost={workCosts.byIssue.get(item.task.id)}
+                    cost={costByIssue.get(item.task.id)}
                     news={unseen.get(item.task.id)}
                     isActive={activeTaskId === item.task.id}
                     isFocused={focusedFlatIdx === item.flatIndex}

@@ -1,8 +1,10 @@
 import type { ChangeSummary, Task } from '../bindings'
-import { hasWorkCostData, totalTokens, type AggregatedWorkCosts, type WorkCost } from './workCosts'
+import { changeSlugs, hasWorkCostData, totalTokens, type AggregatedWorkCosts, type WorkCost } from './workCosts'
 
 export interface SpecCostFinding {
   slug: string
+  /** The name that opens the change. An archived one has a date in front of the slug. */
+  folder: string
   title: string
   status: 'abandoned' | 'stalled' | 'paused' | 'active' | 'complete'
   cost: WorkCost
@@ -58,20 +60,36 @@ function humanizeSlug(slug: string): string {
     .join(' ')
 }
 
+/** A name can be used again after its change was archived. The open one counts, then the latest archived one. */
+const isNewer = (a: ChangeSummary['info'], b: ChangeSummary['info']) =>
+  (a.is_archived === b.is_archived ? a.name > b.name : !a.is_archived)
+
 export function analyzeWorkCosts(
   costs: AggregatedWorkCosts,
   tasks: readonly Pick<Task, 'id' | 'title' | 'status' | 'task_type' | 'labels'>[],
   changes: readonly ChangeSummary[],
 ): CostAnalysisReport {
   const taskById = new Map(tasks.map(task => [task.id, task]))
-  const changeBySlug = new Map(changes.map(change => [change.info.slug, change]))
+  const changeBySlug = new Map<string, ChangeSummary>()
+  for (const change of changes) {
+    const other = changeBySlug.get(change.info.slug)
+    if (!other || isNewer(change.info, other.info)) changeBySlug.set(change.info.slug, change)
+  }
+  const tasksBySlug = new Map<string, typeof tasks[number][]>()
+  for (const task of tasks) {
+    for (const slug of changeSlugs(task.labels)) {
+      const linked = tasksBySlug.get(slug)
+      if (linked) linked.push(task)
+      else tasksBySlug.set(slug, [task])
+    }
+  }
 
   // 1. Analyze OpenSpec changes with recorded spend/tokens
   const allSpecFindings: SpecCostFinding[] = []
   for (const [slug, cost] of costs.byChange) {
     if (!hasWorkCostData(cost)) continue
     const summary = changeBySlug.get(slug)
-    const linkedTasks = tasks.filter(task => task.labels.includes(`openspec:${slug}`))
+    const linkedTasks = tasksBySlug.get(slug) ?? []
     const hasPausedOrBlocked = linkedTasks.some(isBlockedOrPaused)
 
     const specDone = summary?.tasks.state === 'counted' ? summary.tasks.done : 0
@@ -103,6 +121,7 @@ export function analyzeWorkCosts(
 
     allSpecFindings.push({
       slug,
+      folder: summary?.info.name ?? slug,
       title: humanizeSlug(summary?.info.slug ?? slug),
       status,
       cost,

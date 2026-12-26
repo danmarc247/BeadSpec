@@ -4,12 +4,11 @@ import { commands, unwrap } from '../ipc'
 import type { AgentRunSummary, CityRunCosts, CityUsage, LocalAgentCost, Task } from '../bindings'
 import { useSettings } from '../contexts/SettingsContext'
 import { useProjectIntegrations } from './useProjectIntegrations'
-import { aggregateWorkCosts, type AggregatedWorkCosts } from '../lib/workCosts'
+import { aggregateWorkCosts, issueCosts, type AggregatedWorkCosts, type WorkCost } from '../lib/workCosts'
 
 const NO_RUN_COSTS: CityRunCosts['runs'] = []
 const NO_AGENT_RUNS: AgentRunSummary[] = []
 const NO_LOCAL_COSTS: LocalAgentCost[] = []
-const NO_TASKS: Pick<Task, 'id' | 'labels'>[] = []
 
 /**
  * Reads cost & token usage for the active project from:
@@ -19,10 +18,7 @@ const NO_TASKS: Pick<Task, 'id' | 'labels'>[] = []
  * 3. Opt-in local coding-agent token logs (`listLocalAgentCosts`), ONLY when
  *    `settings.localAgentCosts` is `true`.
  */
-export function useWorkCosts(
-  project: string | null,
-  tasks: readonly Pick<Task, 'id' | 'labels'>[] = NO_TASKS,
-): AggregatedWorkCosts {
+function useCostSources(project: string | null) {
   const { settings } = useSettings()
   const { gascity: gasCityEnabled, openspec: openspecEnabled } = useProjectIntegrations(project)
 
@@ -87,8 +83,20 @@ export function useWorkCosts(
   const localCosts = settings.localAgentCosts ? (localCostsQuery.data ?? NO_LOCAL_COSTS) : NO_LOCAL_COSTS
   const cityUsage = cityUsageQuery.data ?? null
 
+  return { runCosts, agentRuns, localCosts, cityUsage }
+}
+
+/** The costs of a project, its changes and its issues. Runs count when they belong to one of `tasks`. */
+export function useWorkCosts(project: string | null, tasks: readonly Pick<Task, 'id' | 'labels'>[]): AggregatedWorkCosts {
+  const { runCosts, agentRuns, localCosts, cityUsage } = useCostSources(project)
   return useMemo(
     () => aggregateWorkCosts(runCosts, agentRuns, tasks, cityUsage, localCosts),
     [runCosts, agentRuns, tasks, cityUsage, localCosts],
   )
+}
+
+/** The cost of single issues, by id. Unlike `useWorkCosts`, a change of the issues does not count it again. */
+export function useIssueCosts(project: string | null): ReadonlyMap<string, WorkCost> {
+  const { runCosts, localCosts } = useCostSources(project)
+  return useMemo(() => issueCosts(runCosts, localCosts), [runCosts, localCosts])
 }

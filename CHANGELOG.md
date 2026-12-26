@@ -8,6 +8,9 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Explore & Build** no longer overwrites your proposal, design or tasks with generated stubs. Only real drafts are offered, only new files are ticked, and BeadSpec+ shows the differences and asks before it replaces a file
 - Explore & Build only offers the local test driver, because real coding agents are not connected yet. Drafts now get your notes, decisions and answers, and these stay after a new run
 - Removed **Choose how work is done**. It reported success but added no files and started no workflow. Choose a formula in **Send to Gas City** or in the **Formulas** tab instead
+- **Costs** and **Progress** count only the Gas City runs of the open project, not those of the whole city, and open archived changes
+- The result of a Dolt pull or push stays with its project when you switch to another one
+- **Expand sidebar** works in windows between 800 and 1023 pixels wide, and no longer changes the sidebar of wide windows
 
 ## [0.6.1] - 2026-12-26
 

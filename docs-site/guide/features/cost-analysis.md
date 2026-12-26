@@ -27,7 +27,7 @@ Inside **Gas City → Overview → Usage**, click **Set cap** to set a daily USD
 
 BeadSpec+ combines up to three sources, all kept strictly on your machine:
 
-1. **Gas City runs** (`gc costs`) — recorded automatically when Gas City is enabled for the project.
+1. **Gas City runs** (`gc costs`) — recorded automatically when Gas City is enabled for the project. A city reports the runs of all its projects. Only runs of issues in this project are counted here. **Today, whole city** is the one figure that covers the other projects too.
 2. **BeadSpec+ agent runs** — recorded for Explore, Draft, and Build sessions started inside BeadSpec+.
 3. **Local coding-agent token logs** (optional, **off by default**) — when you switch on **Local logs: On** in the Costs view (or **Settings → Coding agents → Read local coding-agent token logs**), BeadSpec+ reads token counters and model names locally from:
    - `~/.claude/projects/**/*.jsonl` (Claude Code)

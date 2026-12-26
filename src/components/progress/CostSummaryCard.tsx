@@ -128,7 +128,7 @@ export const CostSummaryCard = memo(function CostSummaryCard({
 
         {costs.today && (
           <div className="rounded-md bg-(--color-surface-hi)/60 px-3.5 py-2.5">
-            <p className="text-2xs font-medium text-(--color-fg-subtle)">Today (Gas City)</p>
+            <p className="text-2xs font-medium text-(--color-fg-subtle)">Today, whole city</p>
             <p className="mt-0.5 text-lg font-semibold text-(--color-fg) tabular-nums">
               {money(costs.today.cost_usd)}
             </p>

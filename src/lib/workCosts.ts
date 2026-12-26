@@ -21,7 +21,9 @@ export interface AggregatedWorkCosts {
   byIssue: Map<string, WorkCost>
   byChange: Map<string, WorkCost>
   total: WorkCost
+  /** Of the whole city, with its other projects. */
   today: UsageWindow | null
+  /** Of the whole city, with its other projects. */
   last24h: UsageWindow | null
   hasAny: boolean
 }
@@ -114,14 +116,12 @@ export function fromLocalAgentCost(
 function addToMap(map: Map<string, WorkCost>, key: string, add: WorkCost) {
   if (!hasWorkCostData(add)) return
   const existing = map.get(key) ?? emptyWorkCost()
-  let next = existing
-  for (const source of add.sources) {
-    next = mergeWorkCost(next, add, source)
-  }
-  map.set(key, next)
+  const sources = [...new Set([...existing.sources, ...add.sources])]
+  map.set(key, { ...mergeWorkCost(existing, add, add.sources[0]), sources })
 }
 
-function extractChangeSlugs(labels: readonly string[]): string[] {
+/** The changes that an issue belongs to, by its labels. */
+export function changeSlugs(labels: readonly string[]): string[] {
   const slugs: string[] = []
   for (const label of labels) {
     if (label.startsWith('openspec:')) {
@@ -132,63 +132,55 @@ function extractChangeSlugs(labels: readonly string[]): string[] {
   return slugs
 }
 
+/** The cost of each issue. Also has entries for issues of other projects in the same city. */
+export function issueCosts(runCosts: readonly RunCost[], localCosts: readonly LocalAgentCost[]): Map<string, WorkCost> {
+  const costs = new Map<string, WorkCost>()
+  for (const run of runCosts) addToMap(costs, run.run_id, fromUsageWindow(run.usage, 'gas-city'))
+  for (const entry of localCosts) {
+    if (entry.issue_id) addToMap(costs, entry.issue_id, fromLocalAgentCost(entry))
+  }
+  return costs
+}
+
 /**
  * Combines Gas City per-run costs, BeadSpec+ agent run usage, and opt-in local
  * coding-agent token logs into per-issue, per-OpenSpec-change, and project-wide totals.
+ * A city reports the runs of all its projects, so only runs of the given issues count.
  */
 export function aggregateWorkCosts(
-  runCosts: readonly RunCost[],
+  cityRuns: readonly RunCost[],
   agentRuns: readonly AgentRunSummary[],
   tasks: readonly Pick<Task, 'id' | 'labels'>[],
   cityUsage?: CityUsage | null,
   localCosts: readonly LocalAgentCost[] = [],
 ): AggregatedWorkCosts {
-  const byIssue = new Map<string, WorkCost>()
+  const withCost = new Set([...cityRuns.map(run => run.run_id), ...localCosts.flatMap(entry => entry.issue_id ?? [])])
+  const labelsById = new Map<string, readonly string[]>()
+  if (withCost.size > 0) {
+    for (const { id, labels } of tasks) if (withCost.has(id)) labelsById.set(id, labels)
+  }
+  const runCosts = cityRuns.filter(run => labelsById.has(run.run_id))
+  const byIssue = issueCosts(runCosts, localCosts)
   const byChange = new Map<string, WorkCost>()
   let total = emptyWorkCost()
 
-  const changesByTask = new Map<string, string[]>()
-  for (const task of tasks) {
-    const slugs = extractChangeSlugs(task.labels)
-    if (slugs.length > 0) changesByTask.set(task.id, slugs)
+  for (const [id, cost] of byIssue) {
+    for (const slug of changeSlugs(labelsById.get(id) ?? [])) addToMap(byChange, slug, cost)
   }
-
   for (const run of runCosts) {
     const cost = fromUsageWindow(run.usage, 'gas-city')
-    if (!hasWorkCostData(cost)) continue
-    addToMap(byIssue, run.run_id, cost)
-    total = mergeWorkCost(total, cost, 'gas-city')
-    const slugs = changesByTask.get(run.run_id)
-    if (slugs) {
-      for (const slug of slugs) {
-        addToMap(byChange, slug, cost)
-      }
-    }
+    if (hasWorkCostData(cost)) total = mergeWorkCost(total, cost, 'gas-city')
   }
-
   for (const run of agentRuns) {
     const cost = fromAgentRun(run)
     if (!hasWorkCostData(cost)) continue
     total = mergeWorkCost(total, cost, 'agent-runs')
     const slug = run.change_name.replace(/^\d{4}-\d\d-\d\d-/, '')
-    if (slug) {
-      addToMap(byChange, slug, cost)
-    }
+    if (slug) addToMap(byChange, slug, cost)
   }
-
   for (const entry of localCosts) {
     const cost = fromLocalAgentCost(entry)
-    if (!hasWorkCostData(cost)) continue
-    total = mergeWorkCost(total, cost, 'local-agents')
-    if (entry.issue_id) {
-      addToMap(byIssue, entry.issue_id, cost)
-      const slugs = changesByTask.get(entry.issue_id)
-      if (slugs) {
-        for (const slug of slugs) {
-          addToMap(byChange, slug, cost)
-        }
-      }
-    }
+    if (hasWorkCostData(cost)) total = mergeWorkCost(total, cost, 'local-agents')
   }
 
   const today = cityUsage?.today ?? null

@@ -167,11 +167,21 @@ export function ProgressView() {
     [openDoc, openEpic, openTask],
   )
 
+  /** The folder of a change that was archived has a date in front of its name. */
+  const folderBySlug = useMemo(() => {
+    const folders = new Map<string, string>()
+    for (const { slug, folder } of overview?.closed_plans ?? []) {
+      if (folder > (folders.get(slug) ?? '')) folders.set(slug, folder)
+    }
+    for (const { slug } of overview?.pieces ?? []) if (slug) folders.set(slug, slug)
+    return folders
+  }, [overview])
+
   const handleOpenOpenSpecChange = useCallback(
     (slug: string) => {
-      setState({ view: 'changes', openspec: { change: slug } })
+      setState({ view: 'changes', openspec: { change: folderBySlug.get(slug) ?? slug } })
     },
-    [setState],
+    [folderBySlug, setState],
   )
 
   const handleOpenActivePlan = useCallback(

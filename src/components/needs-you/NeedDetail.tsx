@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
-import { useWorkCosts } from '../../hooks/useWorkCosts'
+import { useIssueCosts } from '../../hooks/useWorkCosts'
 import { formatWorkCostBadge, formatWorkCostDetail } from '../../lib/workCosts'
 import type { NeedItem } from '../../lib/needs-you/items'
 import { ACTION_LABELS, holdsText, reasonOf, sinceText } from '../../lib/needs-you/words'
@@ -32,8 +32,8 @@ export function NeedDetail({ item, project, actions, isGone, headingRef }: Detai
   const holds = holdsText(item.holds)
   const issue = 'issue' in item ? item.issue : item.kind === 'reply' ? item.reply : null
   const assignee = 'issue' in item ? item.issue.assignee : null
-  const workCosts = useWorkCosts(project)
-  const itemCost = item.issueId ? workCosts.byIssue.get(item.issueId) : undefined
+  const costByIssue = useIssueCosts(project)
+  const itemCost = item.issueId ? costByIssue.get(item.issueId) : undefined
 
   return (
     <article aria-labelledby="needs-you-title" data-tour="needs-you-detail" data-tour-item={item.issueId ?? item.key} className="flex h-full min-h-0 flex-col">

@@ -64,4 +64,30 @@ describe('costAnalysis', () => {
     // Cache hit ratio > 0
     expect(report.cacheHitRatio).toBeGreaterThan(0.2)
   })
+
+  it('names the folder of a change, which has a date once it is archived', () => {
+    const tasks = ['current', 'old', 'twice', 'gone'].map((slug): Pick<Task, 'id' | 'title' | 'status' | 'task_type' | 'labels'> =>
+      ({ id: `t-${slug}`, title: slug, status: 'open', task_type: 'task', labels: [`openspec:${slug}`] }))
+    const archived = (slug: string, date: string) => {
+      const summary = change(slug, 1, 4, true)
+      return { ...summary, info: { ...summary.info, name: `${date}-${slug}` } }
+    }
+    const changes = [change('current', 1, 4), archived('old', '2026-12-18'), archived('old', '2026-11-02'), change('twice', 1, 4), archived('twice', '2026-10-01')]
+    const { allSpecFindings } = analyzeWorkCosts(aggregateWorkCosts(tasks.map(({ id }) => run(id, 1, 100, 10)), [], tasks), tasks, changes)
+    expect(Object.fromEntries(allSpecFindings.map(({ slug, folder }) => [slug, folder]))).toEqual({
+      current: 'current', old: '2026-12-18-old', twice: 'twice', gone: 'gone',
+    })
+  })
+
+  it('reads the labels of every issue once, however many changes have costs', () => {
+    let reads = 0
+    const tasks = Array.from({ length: 200 }, (_, i) => ({
+      id: `t-${i}`, title: '', status: 'closed', task_type: 'task',
+      get labels() { reads++; return [`openspec:change-${i % 50}`] },
+    }))
+    const costs = aggregateWorkCosts(tasks.map(({ id }) => run(id, 1, 100, 10)), [], tasks)
+    reads = 0
+    expect(analyzeWorkCosts(costs, tasks, []).allSpecFindings).toHaveLength(50)
+    expect(reads).toBeLessThan(1_000)
+  })
 })

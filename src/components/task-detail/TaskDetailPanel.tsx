@@ -43,7 +43,7 @@ import { useIsViewOnly } from "../../hooks/useProjectPermission";
 import { VIEW_ONLY_EXPLANATION } from "../../lib/projectGovernance";
 import { useModuleSettingsStore } from "../../stores/moduleSettings";
 import { useTasksValue } from "../../hooks/useTasks";
-import { useWorkCosts } from "../../hooks/useWorkCosts";
+import { useIssueCosts } from "../../hooks/useWorkCosts";
 import { formatWorkCostBadge, formatWorkCostDetail } from "../../lib/workCosts";
 import { findScopeChangeChild } from "../../lib/findScopeChangeChild";
 import { errorMessage } from "../../lib/errorMessage";
@@ -112,8 +112,8 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   });
 
   const { available: rufloAvailable } = useRufloAvailable();
-  const workCosts = useWorkCosts(project);
-  const issueCost = workCosts.byIssue.get(taskId);
+  const costByIssue = useIssueCosts(project);
+  const issueCost = costByIssue.get(taskId);
   const news = useOpenIssueNews(taskId);
 
   // Git refs — pre-fetched so the branch badge shows before activity tab is opened

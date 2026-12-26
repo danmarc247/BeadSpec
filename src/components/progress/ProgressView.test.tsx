@@ -73,3 +73,19 @@ describe('due work', () => {
     expect(due()!.textContent).not.toContain('Login redirect loops')
   })
 })
+
+it('opens a finished plan with costs by the name of its folder', async () => {
+  const project = new DemoProject(options)
+  const [plan] = buildDemoProgressOverview(options, project, [0]).closed_plans
+  expect(plan.folder).not.toBe(plan.slug)
+  await renderApp({
+    hash: { view: 'progress' },
+    handlers: {
+      get_progress_overview: ({ slotStarts }) => buildDemoProgressOverview(options, project, slotStarts as number[]),
+      list_agent_runs: () => [{ run_id: 'r', change_name: plan.slug, cost_usd_estimate: 9, input_tokens: 10, output_tokens: 5, turns: 1 }],
+    },
+  })
+  await settle()
+  await click(document.querySelector('[data-tour="progress-costs"] li button')!)
+  expect(JSON.parse(decodeURIComponent(window.location.hash.slice(1)))).toMatchObject({ view: 'changes', openspec: { change: plan.folder } })
+})

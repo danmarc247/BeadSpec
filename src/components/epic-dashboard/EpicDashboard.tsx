@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useActiveProject } from '../../hooks/useProject'
+import { useTasksValue } from '../../hooks/useTasks'
 import { useWorkCosts } from '../../hooks/useWorkCosts'
 import { formatWorkCostBadge, formatWorkCostDetail } from '../../lib/workCosts'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
@@ -47,7 +48,7 @@ export function EpicDashboard({ change, epicId }: { change: string; epicId: stri
   })
   const taskFiles = useTaskFiles(project, change)
   const children = useMemo(() => (childQuery.data ?? []).filter(t => t.id !== epicId), [childQuery.data, epicId])
-  const workCosts = useWorkCosts(project, childQuery.data ?? [])
+  const workCosts = useWorkCosts(project, useTasksValue(tasks => tasks))
   const epicCost = workCosts.byChange.get(change) ?? workCosts.byIssue.get(epicId)
   const grouped = groupChildren(children, snapshot.data?.ready ?? [])
 

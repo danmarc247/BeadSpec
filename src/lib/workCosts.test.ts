@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentRunSummary, CityUsage, LocalAgentCost, RunCost, Task } from '../bindings'
-import { aggregateWorkCosts, formatWorkCostBadge, formatWorkCostDetail, totalTokens } from './workCosts'
+import { aggregateWorkCosts, issueCosts, formatWorkCostBadge, formatWorkCostDetail, totalTokens } from './workCosts'
 
 const runCost = (run_id: string, cost_usd: number, input_tokens: number, output_tokens: number, cache_tokens = 0): RunCost => ({
   run_id,
@@ -59,6 +59,21 @@ describe('workCosts', () => {
 
     expect(result.total.costUsd).toBeCloseTo(0.85)
     expect(totalTokens(result.total)).toBe(30_000)
+  })
+
+  it('leaves out runs of other projects in the same city', () => {
+    const runs = [runCost('harbor-1', 0.4, 1_000, 500), runCost('tides-1', 7, 90_000, 9_000), runCost('gc-order-3', 2, 5_000, 100)]
+    const result = aggregateWorkCosts(runs, [], [{ id: 'harbor-1', labels: ['openspec:berths'] }])
+    expect(result.total.costUsd).toBeCloseTo(0.4)
+    expect([...result.byIssue.keys()]).toEqual(['harbor-1'])
+    expect(result.byChange.get('berths')?.costUsd).toBeCloseTo(0.4)
+    expect(aggregateWorkCosts(runs.slice(1), [], [{ id: 'harbor-1', labels: [] }]).hasAny).toBe(false)
+  })
+
+  it('gives the cost of single issues without the issues of the project', () => {
+    const costs = issueCosts([runCost('harbor-1', 0.4, 1_000, 500), runCost('harbor-1', 0.1, 0, 0)], [])
+    expect(costs.get('harbor-1')?.costUsd).toBeCloseTo(0.5)
+    expect(costs.get('harbor-2')).toBeUndefined()
   })
 
   it('ignores zero-usage runs and still reports city usage when present', () => {

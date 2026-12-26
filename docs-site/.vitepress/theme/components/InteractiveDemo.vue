@@ -491,7 +491,7 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
             </div>
 
             <div class="sim-kpi-grid">
-              <div class="sim-panel"><div class="sim-muted sim-xs">Attributed spend</div><div class="sim-big">$7.47</div><div class="sim-muted sim-xs">Today (Gas City): $8.52</div></div>
+              <div class="sim-panel"><div class="sim-muted sim-xs">Attributed spend</div><div class="sim-big">$7.47</div><div class="sim-muted sim-xs">Today, whole city: $8.52</div></div>
               <div class="sim-panel"><div class="sim-muted sim-xs">Total tokens</div><div class="sim-big">1.2M tok</div><div class="sim-muted sim-xs">1.1M in / 97.8K out</div></div>
               <div class="sim-panel"><div class="sim-muted sim-xs">Prompt cache reuse</div><div class="sim-big">82%</div><div class="sim-muted sim-xs">5.2M cached tokens</div></div>
               <div class="sim-panel"><div class="sim-muted sim-xs">Avg per closed issue</div><div class="sim-big">$0.10</div><div class="sim-muted sim-xs">16.3K tok · 2 closed</div></div>

@@ -28,6 +28,9 @@ const LENSES: ReadonlyArray<{ id: Lens; label: string; question: string }> = [
   { id: 'stuck', label: 'Stuck & open burn', question: 'Where is budget tied up on open or blocked work?' },
 ]
 
+/** Rows of a list before the user asks for the others. */
+const FIRST_ROWS = 50
+
 const NO_CHANGES: ChangeSummary[] = []
 
 const SPEC_BADGE: Record<SpecCostFinding['status'], { label: string; variant: 'danger' | 'warning' | 'success' | 'info' | 'muted' }> = {
@@ -63,7 +66,7 @@ export function CostAnalysisView() {
     [costs, allTasks, changes],
   )
 
-  const openChange = (slug: string) => setState({ view: 'changes', openspec: { change: slug } })
+  const openChange = (folder: string) => setState({ view: 'changes', openspec: { change: folder } })
 
   if (!project) {
     return (
@@ -136,7 +139,7 @@ export function CostAnalysisView() {
               <KpiTile
                 label="Attributed spend"
                 value={formatCostShort(costs.total.costUsd)}
-                sub={costs.today ? `Today (Gas City): ${money(costs.today.cost_usd)}` : `${costs.byIssue.size} issues · ${costs.byChange.size} plans`}
+                sub={costs.today ? `Today, whole city: ${money(costs.today.cost_usd)}` : `${costs.byIssue.size} issues · ${costs.byChange.size} plans`}
               />
               <KpiTile
                 label="Total tokens"
@@ -178,6 +181,7 @@ export function CostAnalysisView() {
             {/* Pricey & abandoned / stalled specs */}
             {(lens === 'overview' || lens === 'abandoned') && (
               <SpecSection
+                key={`specs ${lens}`}
                 title="Pricey & abandoned or stalled specs"
                 subtitle="Plans with significant spend that are archived incomplete, blocked/paused, or below 35% completion."
                 specs={lens === 'abandoned' ? report.abandonedOrStalledSpecs : report.abandonedOrStalledSpecs.slice(0, 5)}
@@ -189,6 +193,7 @@ export function CostAnalysisView() {
             {/* Token-efficient quick wins */}
             {(lens === 'overview' || lens === 'quick-wins') && (
               <IssueSection
+                key={`wins ${lens}`}
                 title="Token-efficient quick wins"
                 subtitle="Closed issues ranked by lowest spend and token usage — examples of tight scope and strong cache reuse."
                 items={lens === 'quick-wins' ? report.quickWins : report.quickWins.slice(0, 5)}
@@ -201,6 +206,7 @@ export function CostAnalysisView() {
             {/* Stuck & open burn */}
             {(lens === 'overview' || lens === 'stuck') && (
               <IssueSection
+                key={`stuck ${lens}`}
                 title="Stuck & open burn"
                 subtitle="Open, blocked, or paused issues that have already accumulated spend without closing."
                 items={lens === 'stuck' ? report.stuckSpend : report.stuckSpend.slice(0, 5)}
@@ -245,9 +251,11 @@ function SpecSection({
   subtitle: string
   specs: readonly SpecCostFinding[]
   emptyText: string
-  onOpenChange: (slug: string) => void
+  onOpenChange: (folder: string) => void
 }) {
-  const maxUsd = Math.max(...specs.map(s => s.cost.costUsd), 0.01)
+  const [showsAll, setShowsAll] = useState(false)
+  const shown = showsAll ? specs : specs.slice(0, FIRST_ROWS)
+  const maxUsd = Math.max(...shown.map(s => s.cost.costUsd), 0.01)
   return (
     <section aria-label={title} className="rounded-lg border border-(--color-border) bg-(--color-surface) p-4 shadow-(--shadow-panel)">
       <div className="mb-3">
@@ -258,7 +266,7 @@ function SpecSection({
         <p className="border-t border-(--color-border) pt-3 text-xs text-(--color-fg-subtle)">{emptyText}</p>
       ) : (
         <ul className="divide-y divide-(--color-border) border-t border-(--color-border)">
-          {specs.map(spec => {
+          {shown.map(spec => {
             const badge = SPEC_BADGE[spec.status]
             const pct = Math.max(8, Math.round((spec.cost.costUsd / maxUsd) * 100))
             return (
@@ -266,7 +274,7 @@ function SpecSection({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => onOpenChange(spec.slug)}
+                  onClick={() => onOpenChange(spec.folder)}
                   title={formatWorkCostDetail(spec.cost)}
                   className="group flex h-auto w-full items-start justify-between gap-4 border-0 px-0 py-0 text-left font-normal hover:bg-transparent active:bg-transparent"
                 >
@@ -294,6 +302,7 @@ function SpecSection({
           })}
         </ul>
       )}
+      {shown.length < specs.length && <ShowAll count={specs.length} onClick={() => setShowsAll(true)} />}
     </section>
   )
 }
@@ -313,7 +322,9 @@ function IssueSection({
   emptyText: string
   onOpenTask: (id: string) => void
 }) {
-  const maxVal = Math.max(...items.map(item => item.cost.costUsd || item.tokens), 0.01)
+  const [showsAll, setShowsAll] = useState(false)
+  const shown = showsAll ? items : items.slice(0, FIRST_ROWS)
+  const maxVal = Math.max(...shown.map(item => item.cost.costUsd || item.tokens), 0.01)
   return (
     <section aria-label={title} className="rounded-lg border border-(--color-border) bg-(--color-surface) p-4 shadow-(--shadow-panel)">
       <div className="mb-3">
@@ -324,7 +335,7 @@ function IssueSection({
         <p className="border-t border-(--color-border) pt-3 text-xs text-(--color-fg-subtle)">{emptyText}</p>
       ) : (
         <ul className="divide-y divide-(--color-border) border-t border-(--color-border)">
-          {items.map(item => {
+          {shown.map(item => {
             const val = item.cost.costUsd || item.tokens
             const pct = Math.max(8, Math.round((val / maxVal) * 100))
             return (
@@ -359,9 +370,14 @@ function IssueSection({
           })}
         </ul>
       )}
+      {shown.length < items.length && <ShowAll count={items.length} onClick={() => setShowsAll(true)} />}
     </section>
   )
 }
+
+const ShowAll = ({ count, onClick }: { count: number; onClick: () => void }) => (
+  <Button variant="ghost" size="xs" className="mt-2" onClick={onClick}>Show all {count.toLocaleString()}</Button>
+)
 
 function BreakdownCard({ title, rows }: { title: string; rows: readonly CostBreakdownRow[] }) {
   const maxUsd = Math.max(...rows.map(r => r.costUsd), 0.01)
