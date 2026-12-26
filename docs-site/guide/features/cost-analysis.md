@@ -1,19 +1,27 @@
-# Cost Analysis
+# Cost Analysis & Spend Control
 
-The **Costs** view analyzes spend and token efficiency across OpenSpec plans, Beads issues, Gas City agent runs, and optional local coding-agent token logs.
+The **Costs** view tracks token usage and USD spend across OpenSpec plans, Beads issues, Gas City agent runs, and optional local coding-agent token logs — helping you see where money went before it turns into a surprise bill.
+
+![Cost Analysis view showing spend, cache efficiency, pricey stalled specs, and quick wins](../../public/screenshots/costs.webp)
 
 ## What questions it answers
 
-Use the four lenses at the top of the view to focus on specific decisions:
+Use the four lenses at the top of the view to focus on specific questions:
 
 | Lens | Question answered |
 |---|---|
-| **Overview** | Total spend, total tokens, breakdown by source, and top findings across the project |
+| **Overview** | Total spend, total tokens, cache reuse, breakdown by source, and top findings across the project |
 | **Pricey & stalled specs** | Which OpenSpec plans consumed significant budget and were abandoned, paused, or stalled |
-| **Token-efficient quick wins** | Which completed issues delivered results with the fewest tokens |
+| **Token-efficient quick wins** | Which completed issues shipped results with the fewest tokens |
 | **Stuck & open burn** | Where budget is currently tied up in open or blocked work |
 
 Click any spec or issue row to jump straight to its OpenSpec change or issue detail panel.
+
+## Active Cost Control: Daily Spend Guardrails
+
+Analysis tells you what happened; **Daily spend guardrails** help stop runaway spend while agents are running.
+
+Inside **Gas City → Overview → Usage**, click **Set cap** to set a daily USD cap for a city and optionally switch on **Auto-suspend city when daily cap is reached**. Because Gas City itself has no built-in spending cap, BeadSpec+ tracks daily city spend while open, warns at 80%, shows a one-click **Suspend city** banner at 100%, and runs `gc suspend` automatically once per day when auto-suspend is enabled. See [Gas City Spend Guardrails](./gas-city.md#spend-guardrails).
 
 ## Where cost data comes from
 
@@ -35,5 +43,5 @@ BeadSpec+ combines up to three sources, all kept strictly on your machine:
 ## Related views
 
 - [Progress](./views.md#progress) shows delivery pace and remaining work alongside spend.
-- [Gas City](./gas-city.md#spend-guardrails) lets you set a daily spend cap and optional auto-suspend guardrail per city.
+- [Gas City Spend Guardrails](./gas-city.md#spend-guardrails) sets a daily spend cap and optional auto-suspend per city.
 - [Privacy](../privacy.md) explains every local-only boundary.

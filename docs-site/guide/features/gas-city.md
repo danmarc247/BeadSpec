@@ -16,6 +16,14 @@ The overview answers three questions, always in the same order:
 
 Below the map, **Usage** lists city totals and an estimated breakdown across live sessions. Gas City reports aggregate totals only, so the per-session figures are estimates.
 
+### Spend guardrails
+
+Gas City itself does not enforce a spending limit. Inside the **Usage** card on the Overview tab, BeadSpec+ provides a **Daily spend cap** guardrail:
+
+- Click **Set cap** to enter a daily USD limit and view a live usage progress bar (`ok`, warning at `≥ 80%`, and exceeded at `≥ 100%`).
+- When the cap is approached or reached, an alert banner offers a one-click **Suspend city** action.
+- Enable **Auto-suspend city when daily cap is reached** to let BeadSpec+ run `gc suspend` automatically once per day while the app is open (always set a hard budget limit with your model provider too).
+
 ## Before you start a city
 
 **Create a city…** asks for a folder, a template and the coding tool, shows the command and runs `gc init`. Files that are already in the folder are kept. **Add an existing city…** puts the folder of a city on the list and starts it. Both are in the setup steps and later in the tab **Computer**.

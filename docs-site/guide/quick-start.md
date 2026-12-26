@@ -1,14 +1,18 @@
 # Quick Start
 
-This guide opens a project in BeadSpec+ and creates a first issue.
+This guide gets you from opening BeadSpec+ to tracking your first real project — or exploring safely in the bundled **Harbor** sample project first.
 
 ## Prerequisites
 
-- `bd` installed and on your `PATH` (see [Installation](./installation.md))
-- BeadSpec+ installed
+- BeadSpec+ installed or built from source (see [Installation & Build from Source](./installation.md))
+- `bd` installed and on your `PATH` when working on your own repositories (not needed to try the bundled Harbor sample project)
+
+::: tip Want to look around first?
+You can explore the [browser simulation](/demo) without installing anything, or open the bundled **Harbor** sample project inside BeadSpec+ without touching your own repositories.
+:::
 
 ::: tip Optional tools
-BeadSpec+ needs only `bd`. **OpenSpec** adds written plans with requirements and tasks. **Ruflo** adds the notes that coding agents save. Both can be switched on or off in **Settings → Your view**. See [Optional Integrations](./integrations.md).
+BeadSpec+ needs only `bd`. **OpenSpec**, **Gas City**, **GitNexus**, **Ruflo**, and **Issue Trackers** are all optional and can be toggled in **Settings → Your view** or **Settings → Integrations**. See [Optional Integrations](./integrations.md).
 :::
 
 ## 1. Create or open a Beads project

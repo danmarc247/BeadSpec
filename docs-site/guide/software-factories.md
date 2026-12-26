@@ -44,6 +44,7 @@ BeadSpec+ does **not** lock your project into a proprietary database or hosted S
 
 ## Next steps
 
-- [Install or Build BeadSpec+ from Source](./installation.md)
-- [How the Tools Fit Together](./how-the-tools-fit.md)
-- [Explore all Integrated Tools](./integrations.md)
+- Not sure if you need this yet? Take the honest 5-question [Do I need a software factory?](/fit-check) check
+- Want to click around first? [Try the browser simulation](/demo)
+- Ready to run it locally? [Install or Build BeadSpec+ from Source](./installation.md)
+- Deep dive: [How the Tools Fit Together](./how-the-tools-fit.md) and [All Integrated Tools](./integrations.md)

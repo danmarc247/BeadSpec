@@ -149,7 +149,7 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
         <a class="sim-back-link" :href="withBase('/')">← BeadSpec+</a>
         <span class="sim-divider" aria-hidden="true">|</span>
         <strong>Conceptual Simulation</strong>
-        <span class="sim-muted"> — Lightweight browser walkthrough with fixed sample data (simplified from the native desktop app).</span>
+        <span class="sim-muted"> — Lightweight browser preview with fixed Harbor sample data (simplified from the native desktop app).</span>
       </div>
       <div class="sim-banner-actions">
         <button type="button" class="sim-btn sim-btn-ghost" @click="isDark = !isDark">
@@ -649,9 +649,10 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
   gap: 12px;
   margin-bottom: 12px;
   padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--bs-card-border);
-  background: var(--bs-card-bg);
+  border-radius: 0;
+  border: 1px solid var(--bs-hairline);
+  border-top: 2px solid var(--bs-accent);
+  background: var(--bs-surface-1);
   font-size: 13px;
 }
 
@@ -663,10 +664,10 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
 }
 
 .sim-shell {
-  border: 1px solid var(--bs-card-border);
-  border-radius: 14px;
+  border: 1px solid var(--bs-hairline);
+  border-radius: 0;
   overflow: hidden;
-  background: var(--vp-c-bg);
+  background: var(--bs-surface-0);
   box-shadow: var(--bs-shot-shadow);
 }
 
@@ -677,8 +678,8 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--bs-card-border);
-  background: var(--bs-card-bg);
+  border-bottom: 1px solid var(--bs-hairline);
+  background: var(--bs-surface-1);
   font-size: 13px;
 }
 
@@ -695,9 +696,9 @@ const navGroups: Array<{ label: string; items: Array<{ id: DemoViewId; label: st
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
-  background: var(--vp-c-brand-1);
-  color: #060a12;
+  border-radius: 2px;
+  background: var(--bs-accent);
+  color: #ffffff;
   font-size: 11px;
   font-weight: 700;
 }

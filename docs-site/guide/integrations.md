@@ -17,7 +17,7 @@ BeadSpec+ can install Beads, OpenSpec, Gas City, GitNexus and Ruflo from this pa
 
 If you do not want to use a tool, **Hide this tab** at the end of the page removes its tab from the navigation. See [Hiding tabs](./features/settings.md#tabs).
 
-GitNexus and Ruflo cannot be used in SSH projects. The page then says so and has no steps. Gas City does not run on Windows: open a project inside WSL to get its steps. BeadSpec+ does not show a city inside WSL yet.
+Ruflo is local and WSL only; in SSH projects its setup page explains why it is unavailable. **GitNexus** works locally, in WSL, and over SSH (when `gitnexus` is installed on the remote host). **Gas City** runs on macOS, Linux, and inside **WSL** (on Windows, open a project inside WSL to discover and manage its cities; live local supervisor controls remain local-only).
 
 ## Enabling and disabling
 
@@ -49,7 +49,7 @@ Changes can be read without the `openspec` program. It is needed to validate, cr
 - **Impact**: upstream callers, downstream calls, affected flows, and risk levels in the **Impact** tab of an issue.
 - **Code links**: changed symbols above diffs in **Code changes** and symbol popovers in issue descriptions.
 
-GitNexus is licensed for noncommercial use only and is not available in SSH projects. See [GitNexus](./features/gitnexus.md).
+GitNexus is licensed for noncommercial use only and works locally, in WSL, and over SSH when installed on the target host. See [GitNexus](./features/gitnexus.md).
 
 ## Ruflo
 
@@ -62,7 +62,7 @@ If the `ruflo` program is not found, Memory shows [how to install it](#the-setup
 
 ## Issue trackers
 
-BeadSpec+ can show the Linear, Jira, GitHub or GitLab issues that belong to your beads. It only reads them, and it is off at first. See [Issue Trackers](./features/issue-trackers.md).
+BeadSpec+ maps Linear, Jira, GitHub, and GitLab issues to your beads. It reads by default and never modifies either side without confirmation; when you click **Sync…**, it previews the exact `bd` `--dry-run` plan before running Pull, Push, or Two-way sync. Off at first. See [Issue Trackers](./features/issue-trackers.md).
 
 ## Past sessions
 

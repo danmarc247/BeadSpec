@@ -22,6 +22,11 @@ The collapsible left sidebar (grouped into **Work**, **Planning**, **Automation*
 
 In a project without Beads, the views OpenSpec, Gas City and Code flows appear only if the project has the data for them.
 
+## Unified Work mode & Dolt sync indicator
+
+- **Inline Work mode bar:** At the top of **All**, **Focus**, **Ready**, and **Board**, an inline mode bar lets you switch directly between all four work modes without leaving your current screen. In **Settings → Your view**, you can also turn on **Unified Work sidebar** to collapse those four sidebar items into a single **Work** entry.
+- **Dolt sync indicator:** When a Beads project has a configured Dolt remote (and Advanced mode is enabled), a quiet **Dolt** pill in the top bar summarizes ahead/behind status and offers confirmed **Pull** and **Push** actions.
+
 ## Search and filters
 
 Progress, Needs you, Activity, Memory, Code flows, OpenSpec, the tracker and the lists in Health have the same bar above their list:

@@ -115,7 +115,16 @@ Only **Beads (`bd`)** is required for issue tracking. Every other tool is option
 
 ### Option A (Recommended): Build from Source
 
-Prerequisites: [Git](https://git-scm.com), stable [Rust (`rustup`)](https://rustup.rs), [Bun `1.2+`](https://bun.sh), and [`bd` `1.3+`](https://github.com/gastownhall/beads/releases) (on Ubuntu/Debian also install `libwebkit2gtk-4.1-dev build-essential libssl-dev libayatana-appindicator3-dev librsvg2-dev pkg-config libxdo-dev`).
+**Fastest way — Tell this to your agent (Claude Code, Codex, OpenCode…):**
+
+```text
+Clone https://github.com/danmarc247/BeadSpecPlus.git and build BeadSpec+ locally for my OS.
+1. Check prerequisites first (git, rustc/cargo via rustup, bun >= 1.2, bd >= 1.3, and on Linux the WebKitGTK/Tauri system dev packages). Ask before running sudo or installing system packages.
+2. Run `bun install` and `bun run tauri build`.
+3. When the build finishes, tell me the exact path to the built app bundle or installer, and how to launch it (or run `beadspec --server` for loopback Web View).
+```
+
+**Or build manually:** Prerequisites are [Git](https://git-scm.com), stable [Rust (`rustup`)](https://rustup.rs), [Bun `1.2+`](https://bun.sh), and [`bd` `1.3+`](https://github.com/gastownhall/beads/releases) (on Ubuntu/Debian also install `libwebkit2gtk-4.1-dev build-essential libssl-dev libayatana-appindicator3-dev librsvg2-dev pkg-config libxdo-dev`).
 
 ```bash
 git clone https://github.com/danmarc247/BeadSpecPlus.git

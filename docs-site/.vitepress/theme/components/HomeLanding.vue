@@ -154,8 +154,15 @@ cd BeadSpecPlus
 bun install
 bun run tauri build`
 
+const AGENT_BUILD_PROMPT = `Clone https://github.com/danmarc247/BeadSpecPlus.git and build BeadSpec+ locally for my OS.
+1. Check prerequisites first (git, rustc/cargo via rustup, bun >= 1.2, bd >= 1.3, and on Linux the WebKitGTK/Tauri system dev packages). Ask before running sudo or installing system packages.
+2. Run \`bun install\` and \`bun run tauri build\`.
+3. When the build finishes, tell me the exact path to the built app bundle or installer, and how to launch it (or run \`beadspec --server\` for loopback Web View).`
+
 const SERVER_CMD = 'beadspec --server --port 43173 --project /path/to/repo'
 const TAILSCALE_CMD = 'tailscale serve --bg http://127.0.0.1:43173'
+
+const buildTab = ref<'agent' | 'manual'>('agent')
 
 const activeChapter = ref(0)
 const heroCanvas = ref<HTMLCanvasElement | null>(null)
@@ -681,23 +688,30 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="exp-spotlight-grid">
-          <a
+          <article
             v-for="item in SPOTLIGHTS"
             :key="item.title"
-            :href="withBase(item.link)"
             class="exp-spot-card exp-reveal"
             @mousemove="onSpotlightMove"
           >
-            <div class="exp-spot-img">
+            <button
+              type="button"
+              class="exp-spot-img"
+              :aria-label="`Inspect ${item.title} screenshot full size`"
+              @click="openLightbox(item.shot, item.alt)"
+            >
               <img :src="withBase(item.shot)" :alt="item.alt" loading="lazy" />
-            </div>
+            </button>
             <div class="exp-spot-body">
               <span class="exp-spot-tag">{{ item.tag }}</span>
               <h3>{{ item.title }}</h3>
               <p>{{ item.desc }}</p>
-              <span class="exp-spot-more">Read guide →</span>
+              <div class="exp-spot-card-foot">
+                <a :href="withBase(item.link)" class="exp-spot-more">Read guide →</a>
+                <span class="exp-spot-zoom-hint">Click image to zoom</span>
+              </div>
             </div>
-          </a>
+          </article>
         </div>
       </div>
     </section>
@@ -833,12 +847,41 @@ onBeforeUnmount(() => {
 
           <div class="exp-code-box">
             <div class="exp-code-box-head">
-              <span>Build from source</span>
-              <button type="button" class="exp-copy-btn" @click="copyCmd('build', BUILD_CMD)">
-                {{ copiedKey === 'build' ? 'Copied' : 'Copy' }}
+              <div class="exp-code-tabs" role="tablist" aria-label="Build method">
+                <button
+                  type="button"
+                  role="tab"
+                  :aria-selected="buildTab === 'agent'"
+                  class="exp-code-tab"
+                  :class="{ active: buildTab === 'agent' }"
+                  @click="buildTab = 'agent'"
+                >
+                  Tell this to your agent
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  :aria-selected="buildTab === 'manual'"
+                  class="exp-code-tab"
+                  :class="{ active: buildTab === 'manual' }"
+                  @click="buildTab = 'manual'"
+                >
+                  Run manually
+                </button>
+              </div>
+              <button
+                type="button"
+                class="exp-copy-btn"
+                @click="copyCmd(buildTab === 'agent' ? 'agent-build' : 'build', buildTab === 'agent' ? AGENT_BUILD_PROMPT : BUILD_CMD)"
+              >
+                {{ copiedKey === (buildTab === 'agent' ? 'agent-build' : 'build') ? 'Copied' : (buildTab === 'agent' ? 'Copy prompt' : 'Copy commands') }}
               </button>
             </div>
-            <pre class="exp-closing-code"><code>{{ BUILD_CMD }}</code></pre>
+            <div v-if="buildTab === 'agent'" class="exp-agent-prompt-wrap">
+              <p class="exp-agent-hint">Paste this into Claude Code, Codex, OpenCode, or any coding agent:</p>
+              <pre class="exp-closing-code exp-closing-prompt"><code>{{ AGENT_BUILD_PROMPT }}</code></pre>
+            </div>
+            <pre v-else class="exp-closing-code"><code>{{ BUILD_CMD }}</code></pre>
           </div>
         </div>
       </div>

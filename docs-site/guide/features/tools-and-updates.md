@@ -95,6 +95,13 @@ The selected updates run one after another. If one fails, the next one still run
 
 After an update of a copy from npm, Bun, pnpm or Yarn, **Go back to** installs the version that was there before. The other installers cannot install a chosen older version. This is stated before the update.
 
+## Project-pinned tool versions
+
+When the open project specifies pinned tool versions in `.beadspec-tools.json`, `mise.toml`, or `.tool-versions` (checked in that order for local and WSL projects), **Tools & Updates** displays a **Pinned project versions** panel comparing each pinned version against what is installed:
+
+- Click **Align to project versions…** to preview the exact version-pinned install commands (`npm`, `bun`, `pnpm`, `yarn`) or manual instructions (Homebrew, `apt`, `dnf`, etc.) before confirming.
+- If SSH or WSL environments are also configured, a **Multi-environment drift** note links straight to **Environments & Web View** so you can verify remote hosts stay aligned.
+
 ## Check for new versions
 
 **Check for updates** requests the newest versions once.
