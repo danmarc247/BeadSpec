@@ -21,9 +21,8 @@ export default defineConfig({
     nav: [
       { text: 'Try the Simulation', link: '/demo' },
       { text: 'Do I Need This?', link: '/fit-check' },
-      { text: 'Software Factories', link: '/guide/software-factories' },
       { text: 'Install & Build', link: '/guide/installation' },
-      { text: 'Features', link: '/guide/features/views' },
+      { text: 'Docs', link: '/guide/software-factories' },
       { text: 'Tools', link: '/guide/integrations' },
       { text: 'Releases', link: 'https://github.com/danmarc247/BeadSpecPlus/releases' },
     ],
