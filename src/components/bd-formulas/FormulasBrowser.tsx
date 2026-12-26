@@ -14,7 +14,6 @@ import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { TaskRowSkeleton } from '../ui/Skeleton'
 import { StartFormulaDialog } from './StartFormulaDialog'
-import { WorkflowPickerButton } from '../workflows/WorkflowPickerButton'
 
 const DESCRIPTION = 'Templates for repeated work. Starting one creates its issues.'
 
@@ -135,7 +134,6 @@ function ProjectFormulas({ project }: { project: string }) {
         help="beads.formulas"
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <WorkflowPickerButton project={project} initialScope="issue" size="xs" />
             <Button
               variant="secondary"
               size="xs"

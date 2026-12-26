@@ -22,7 +22,6 @@ import { StoreBanner } from './PlanningStore'
 import { SpecsBrowser } from './SpecsBrowser'
 import { ValidateAllDialog } from './ValidateAllDialog'
 import { WorkspaceTools, type OpenSpecTool } from './WorkspaceTools'
-import { WorkflowPickerButton } from '../workflows/WorkflowPickerButton'
 
 /** The OpenSpec view: the list of changes, the main specs, and one open change. */
 export function OpenSpecView() {
@@ -73,7 +72,6 @@ function ProjectOpenSpec({ project }: { project: string }) {
           <LearnButton id="openspec" />
           {!isSample() && <Button variant="ghost" size="xs" onClick={() => setDialog({ tool: 'doctor' })}>OpenSpec tools</Button>}
           {!isSample() && <Button variant="ghost" size="xs" onClick={() => openProjectPrompt(project)}>Agent prompts</Button>}
-          <WorkflowPickerButton project={project} initialScope="change" variant="ghost" size="xs" />
           <Button variant="ghost" size="xs" data-tour="openspec-validate-all" leadingIcon={<Icon name="ListChecks" size="sm" />} onClick={() => setDialog('validate')}>Check all</Button>
           <Button
             size="xs"

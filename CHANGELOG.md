@@ -7,6 +7,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 ### Fixed
 - **Explore & Build** no longer overwrites your proposal, design or tasks with generated stubs. Only real drafts are offered, only new files are ticked, and BeadSpec+ shows the differences and asks before it replaces a file
 - Explore & Build only offers the local test driver, because real coding agents are not connected yet. Drafts now get your notes, decisions and answers, and these stay after a new run
+- Removed **Choose how work is done**. It reported success but added no files and started no workflow. Choose a formula in **Send to Gas City** or in the **Formulas** tab instead
 
 ## [0.6.1] - 2026-12-26
 

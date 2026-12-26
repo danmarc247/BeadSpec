@@ -16,7 +16,6 @@ import { FormulaEditor } from './FormulaEditor'
 import { FormulaRuns } from './FormulaRuns'
 import { StartFormula } from './StartFormula'
 import { selectClass, useCityFormulas } from './useCityFormulas'
-import { WorkflowPickerButton } from '../../workflows/WorkflowPickerButton'
 
 type Open = { kind: 'edit' | 'delete'; path: string; name: string } | { kind: 'new'; path: string } | { kind: 'start'; path: string; formula: CityFormula }
 
@@ -42,7 +41,6 @@ export function FormulasTab() {
         </select>
         <div className="flex flex-wrap items-center gap-2">
           <SearchField label="Search formulas" value={search} onChange={setSearch} />
-          <WorkflowPickerButton project={city.path} initialScope="issue" size="sm" />
           {!rig && <Button size="sm" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setOpen({ kind: 'new', path: city.path })}>New formula…</Button>}
         </div>
       </div>
