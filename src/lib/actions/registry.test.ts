@@ -87,6 +87,21 @@ describe('the action list', () => {
     expect(without.filter(id => id.startsWith('issue.') || id === 'create.issue' || id === 'app.undo')).toEqual([])
   })
 
+  it('limits browser shortcuts to the editor grant and a single issue', () => {
+    const reader = context({ isViewOnly: true })
+    const editor = { ...reader, webEditor: true }
+    const many = { ...editor, issues: [issue('H-1'), issue('H-2')] }
+    for (const id of ['create.issue', 'issue.priority', 'issue.assign', 'issue.addLabel', 'issue.status', 'issue.close']) {
+      const action = findAction(id)
+      expect(offer(action, reader)?.reason, id).toBeTruthy()
+      expect(offer(action, editor)?.reason, id).toBeNull()
+      if (id !== 'create.issue') expect(offer(action, many)?.reason, id).toBeTruthy()
+    }
+    for (const id of ['issue.claim', 'issue.putOff', 'app.undo', 'create.codeScan']) {
+      expect(offer(findAction(id), editor)?.reason, id).toBeTruthy()
+    }
+  })
+
   it('gives the reason when an action has to wait', () => {
     const reason = (id: string, more: Partial<ActionContext>) => offer(findAction(id), context(more))?.reason
     expect(reason('issue.close', { issues: [issue('H-1', { status: 'closed' })] })).toBe('Already closed.')

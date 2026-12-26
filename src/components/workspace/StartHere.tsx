@@ -4,6 +4,7 @@ import { useOpenTask } from '../../hooks/useOpenTask'
 import { useNeedsYou } from '../../hooks/useNeedsYou'
 import { useActiveProject, useHasBeads, useProjectStore } from '../../hooks/useProject'
 import { useReadyIssues, useTasks } from '../../hooks/useTasks'
+import { isWebCompanionBrowser } from '../../lib/ipcTransport'
 import { cn } from '../../lib/cn'
 import { formatRelative } from '../../lib/format/date'
 import { TONE_CLASSES, type Tone } from '../../lib/palettes'
@@ -18,6 +19,7 @@ import { useWorkspaceStore } from '../../stores/workspace'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
 import { Kbd } from '../ui/Kbd'
+import { WebGitSummary } from '../WebGitSummary'
 import { suggest, type Reason, type Suggestion } from './startSuggestions'
 
 const REASONS: Record<Reason, { icon: IconName; tone: Tone; action: string; why: (when: string) => string }> = {
@@ -36,7 +38,15 @@ export function StartHere({ paneId, isRoot }: { paneId: string; isRoot: boolean 
   return (
     <div className="@container h-full overflow-y-auto" data-tour="start-here">
       <div className="mx-auto flex max-w-xl flex-col items-start gap-5 px-6 py-8 @regular:pt-16">
-        {!project ? !connecting && (
+        {!project && !connecting && isWebCompanionBrowser() ? (
+          <>
+            <Heading title="Choose a project" text="Select No project at the top, then choose a workspace. The badge beside its name shows whether you can edit issues." />
+            <details className="text-sm text-(--color-fg-muted)">
+              <summary className="cursor-pointer text-(--color-fg)">Missing a project?</summary>
+              <p className="mt-2">On the Linux host or in WSL, start the server with <code>--projects-in ~/code</code> to discover Beads projects. Replace <code>~/code</code> with your projects folder, then reconnect.</p>
+            </details>
+          </>
+        ) : !project ? !connecting && (
           <>
             <Heading title="No project is open" text="Pick a project at the top to see its work, or add one." />
             <Actions>
@@ -50,9 +60,10 @@ export function StartHere({ paneId, isRoot }: { paneId: string; isRoot: boolean 
         ) : (
           <>
             <Heading title="Nothing is open" text="Open a document from OpenSpec to read it here. This project has no work list yet." />
-            <Button onClick={() => openAddProject({ address: project })}>Set up Beads</Button>
+            {!isWebCompanionBrowser() && <Button onClick={() => openAddProject({ address: project })}>Set up Beads</Button>}
           </>
         )}
+        {project && !connecting && isWebCompanionBrowser() && <WebGitSummary projectPath={project} />}
         {!isRoot && (
           <Button variant="secondary" onClick={event => { event.stopPropagation(); closePane(paneId) }}>Close pane</Button>
         )}

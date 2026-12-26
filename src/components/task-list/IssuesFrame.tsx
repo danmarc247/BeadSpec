@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject, useProjectStore } from '../../hooks/useProject'
-import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { useIsIssueViewOnly } from '../../hooks/useProjectPermission'
 import type { useTaskView } from '../../hooks/useTasks'
 import { useUnseenIssues } from '../../hooks/useUnseen'
 import { hasActiveFilters } from '../../lib/filterParser'
@@ -81,7 +81,7 @@ function ListPlaceholder({ state, view }: { state: Exclude<ListState, 'list'>; v
   const { settings } = useSettings()
   const setSwitcherOpen = useProjectStore(s => s.setSwitcherOpen)
   const project = useActiveProject()
-  const isViewOnly = useIsViewOnly(project)
+  const isViewOnly = useIsIssueViewOnly(project)
 
   switch (state) {
     case 'loading':

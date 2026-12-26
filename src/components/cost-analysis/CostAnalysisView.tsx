@@ -9,6 +9,7 @@ import { useTasksValue } from '../../hooks/useTasks'
 import { useWorkCosts } from '../../hooks/useWorkCosts'
 import { listChangeSummaries } from '../../ipc'
 import type { ChangeSummary } from '../../bindings'
+import { isWebCompanionBrowser } from '../../lib/ipcTransport'
 import { cn } from '../../lib/cn'
 import { analyzeWorkCosts, type CostBreakdownRow, type IssueCostFinding, type SpecCostFinding } from '../../lib/costAnalysis'
 import { formatCostShort, formatTokensShort, formatWorkCostDetail, totalTokens } from '../../lib/workCosts'
@@ -47,6 +48,7 @@ export function CostAnalysisView() {
   const { settings, updateSettings } = useSettings()
   const { openTask } = useOpenTask()
   const { gascity: gasCityEnabled, openspec: openSpecEnabled } = useProjectIntegrations(project)
+  const browser = isWebCompanionBrowser()
   const [lens, setLens] = useState<Lens>('overview')
 
   const allTasks = useTasksValue(tasks => tasks)
@@ -88,11 +90,11 @@ export function CostAnalysisView() {
     <div className="@container flex h-full flex-col overflow-hidden bg-(--color-bg)" data-tour="cost-analysis-main">
       <PanelHeader
         title="Cost analysis"
-        description="Analyze spend and token efficiency across specs and issues"
+        description={browser ? 'Saved BeadSpec+ agent runs for this project' : 'Analyze spend and token efficiency across specs and issues'}
         help="beadspec.costs"
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <Button
+            {!browser && <Button
               variant={settings.localAgentCosts ? 'primary' : 'secondary'}
               size="xs"
               aria-pressed={settings.localAgentCosts}
@@ -100,9 +102,9 @@ export function CostAnalysisView() {
               onClick={() => updateSettings({ localAgentCosts: !settings.localAgentCosts })}
             >
               {settings.localAgentCosts ? 'Local logs: On' : 'Local logs: Off'}
-            </Button>
+            </Button>}
             <Button variant="secondary" size="xs" onClick={() => setState({ view: 'progress' })}>Progress</Button>
-            {gasCityEnabled && (
+            {!browser && gasCityEnabled && (
               <Button variant="secondary" size="xs" onClick={() => setState({ view: 'gascity' })}>Gas City</Button>
             )}
           </div>
@@ -114,15 +116,15 @@ export function CostAnalysisView() {
           <EmptyState
             icon={<Icon name="BarChart3" size="lg" />}
             title="No cost or token usage recorded yet"
-            description="Cost analysis combines Gas City run costs (gc costs) and optional local coding-agent token logs (~/.claude, ~/.codex, OpenCode)."
+            description={browser ? 'Saved BeadSpec+ runs on the host supply token counts and estimated costs. Browser views do not scan personal agent logs.' : 'Cost analysis combines Gas City run costs (gc costs) and optional local coding-agent token logs (~/.claude, ~/.codex, OpenCode).'}
             action={(
               <div className="flex flex-wrap items-center justify-center gap-2">
-                {!settings.localAgentCosts && (
+                {!browser && !settings.localAgentCosts && (
                   <Button size="sm" onClick={() => updateSettings({ localAgentCosts: true })}>
                     Enable local agent logs
                   </Button>
                 )}
-                {gasCityEnabled && (
+                {!browser && gasCityEnabled && (
                   <Button size="sm" variant={settings.localAgentCosts ? 'primary' : 'secondary'} onClick={() => setState({ view: 'gascity' })}>
                     Open Gas City
                   </Button>

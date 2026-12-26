@@ -54,6 +54,13 @@ const choose = (more: Partial<ViewContext> = {}, requested?: Parameters<typeof c
 const ids = (views: ReadonlyArray<{ id: string }>) => views.map(view => view.id)
 
 describe('the views on offer', () => {
+  it('limits browser navigation and falls back from desktop links', () => {
+    const browser = choose({ browser: true, advancedMode: true }, 'activity')
+    expect(browser.activeView).toBe('all')
+    expect(ids(browser.reachable).sort()).toEqual(['all', 'board', 'changes', 'costs', 'focus', 'gascity', 'needs-you', 'progress', 'ready'])
+    expect(choose({ advancedMode: true }, 'activity').activeView).toBe('activity')
+  })
+
   it('leaves out the views of a part that is off, also for links', () => {
     const off = { openspecEnabled: false, gasCityEnabled: false, gitCodeViewsEnabled: false, rufloEnabled: false }
     expect(ids(getAvailableViews(context(off)))).toEqual(['needs-you', 'all', 'focus', 'ready', 'board', 'progress', 'costs', 'health', 'activity'])

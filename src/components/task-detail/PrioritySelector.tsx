@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
-import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { useIsIssueViewOnly } from '../../hooks/useProjectPermission'
 import { PRIORITIES, priorityLabel, priorityName } from '../../lib/priority'
 import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { Popover } from '../ui/Popover'
@@ -16,7 +16,7 @@ interface Props {
 export function PrioritySelector({ task, project }: Props) {
   const [open, setOpen] = useState(false)
   const { apply } = useIssueChanges()
-  const isViewOnly = useIsViewOnly(project)
+  const isViewOnly = useIsIssueViewOnly(project)
 
   const select = (priority: number) => {
     setOpen(false)

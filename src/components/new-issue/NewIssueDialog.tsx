@@ -5,6 +5,8 @@ import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { contextLabels, describeSaveProblem, useIssueForm } from '../../hooks/useIssueForm'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useActiveProject, useProjectCapabilities, useWorkspaceContext } from '../../hooks/useProject'
+import { useIsIssueViewOnly } from '../../hooks/useProjectPermission'
+import { isWebCompanionBrowser } from '../../lib/ipcTransport'
 import { useSimilarIssues } from '../../hooks/useSimilarIssues'
 import { listChanges } from '../../ipc'
 import { projectBaseName, projectOriginTag } from '../../lib/projectPath'
@@ -29,7 +31,8 @@ import { SimilarIssues } from './SimilarIssues'
 export function NewIssueDialog() {
   const openFor = useNewIssue(state => state.openFor)
   const active = useActiveProject()
-  const isHere = openFor !== null && openFor === active
+  const readOnly = useIsIssueViewOnly(openFor)
+  const isHere = openFor !== null && openFor === active && !readOnly
 
   // The draft is kept for when the user comes back to that project.
   useEffect(() => { if (openFor !== null && !isHere) closeNewIssue() }, [openFor, isHere])
@@ -54,7 +57,8 @@ function NewIssueForm({ project }: { project: string }) {
   // They keep the issue in the list, which shows this workspace only.
   const workspace = contextLabels(useWorkspaceContext()).filter(label => !draft.withoutLabels.includes(label))
   const form = useIssueForm(project, { ...draft, labels: [...workspace, ...draft.labels] })
-  const similar = useSimilarIssues(project, draft.title)
+  const browser = isWebCompanionBrowser()
+  const similar = useSimilarIssues(browser ? null : project, draft.title)
   const [created, setCreated] = useState<{ id: string; title: string } | null>(null)
   const [pickingParent, setPickingParent] = useState(false)
   const titleField = useRef<HTMLInputElement>(null)
@@ -112,7 +116,7 @@ function NewIssueForm({ project }: { project: string }) {
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-(--color-border) pr-5">
           <Dialog.Header className="min-w-0 border-0">New issue <span className="text-sm font-normal text-(--color-fg-subtle)">in {projectBaseName(project)}{origin && ` (${origin})`}</span></Dialog.Header>
-          <Button size="sm" variant="ghost" leadingIcon={<Icon name="ScanText" size="sm" />} onClick={() => { closeNewIssue(); openCodeScan(project) }}>Import from a code scan</Button>
+          {!browser && <Button size="sm" variant="ghost" leadingIcon={<Icon name="ScanText" size="sm" />} onClick={() => { closeNewIssue(); openCodeScan(project) }}>Import from a code scan</Button>}
         </div>
         <form className="flex min-h-0 flex-1 flex-col" noValidate onSubmit={event => void save(event)}>
           <fieldset disabled={form.saving} className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
@@ -167,16 +171,28 @@ function NewIssueForm({ project }: { project: string }) {
             />
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="flex min-w-0 flex-col gap-1">
-                <span className="text-sm font-medium text-(--color-fg)">Parent issue</span>
-                <div className="flex items-center gap-1">
-                  <Button className="min-w-0 flex-1 shrink justify-start font-normal" onClick={() => setPickingParent(true)} aria-label={draft.parent ? `Parent issue: ${draft.parent.id} · ${draft.parent.title}. Change` : 'Parent issue: None. Choose'}>
-                    <span className="truncate">{draft.parent ? `${draft.parent.id} · ${draft.parent.title}` : 'None'}</span>
-                  </Button>
-                  {draft.parent && <IconButton label="Remove the parent" onClick={() => edit({ parent: null })}><Icon name="X" size="sm" /></IconButton>}
+              {browser ? (
+                <Field id={`${id}-parent`} label="Parent issue ID" helper="Optional. Beads may also add the parent’s labels.">
+                  <TextInput
+                    id={`${id}-parent`} value={draft.parent?.id ?? ''} autoComplete="off"
+                    onChange={event => {
+                      const parentId = event.target.value.trim()
+                      edit({ parent: parentId ? { id: parentId, title: '' } : null })
+                    }}
+                  />
+                </Field>
+              ) : (
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="text-sm font-medium text-(--color-fg)">Parent issue</span>
+                  <div className="flex items-center gap-1">
+                    <Button className="min-w-0 flex-1 shrink justify-start font-normal" onClick={() => setPickingParent(true)} aria-label={draft.parent ? `Parent issue: ${draft.parent.id} · ${draft.parent.title}. Change` : 'Parent issue: None. Choose'}>
+                      <span className="truncate">{draft.parent ? `${draft.parent.id} · ${draft.parent.title}` : 'None'}</span>
+                    </Button>
+                    {draft.parent && <IconButton label="Remove the parent" onClick={() => edit({ parent: null })}><Icon name="X" size="sm" /></IconButton>}
+                  </div>
+                  {draft.parent && <p className="text-xs text-(--color-fg-subtle)">Beads may also add the labels of the parent.</p>}
                 </div>
-                {draft.parent && <p className="text-xs text-(--color-fg-subtle)">Beads may also add the labels of the parent.</p>}
-              </div>
+              )}
               <ChangeField id={`${id}-change`} project={project} value={draft.change} onChange={change => edit({ change })} />
             </div>
           </fieldset>

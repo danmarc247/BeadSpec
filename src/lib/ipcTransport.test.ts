@@ -29,6 +29,8 @@ describe('ipcTransport', () => {
   })
 
   it('maps positional command arguments into named wire payloads', () => {
+    const issue = { title: 'Review', issue_type: 'task', priority: 2, labels: [] }
+    expect(mapCommandArgs('createIssue', ['/repo/app', issue])).toEqual({ projectPath: '/repo/app', issue })
     expect(mapCommandArgs('getTask', ['/repo/app', 'BEAD-42'])).toEqual({
       projectPath: '/repo/app',
       issueId: 'BEAD-42',

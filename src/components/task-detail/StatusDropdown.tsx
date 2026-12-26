@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
-import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { useIsIssueViewOnly } from '../../hooks/useProjectPermission'
 import { statusChange } from '../../lib/actions/issueActions'
 import { STATUS_PALETTE } from '../../lib/palettes'
 import { viewOnlyExplanation } from '../../lib/projectGovernance'
@@ -36,7 +36,7 @@ function statusLabel(s: string) {
 export function StatusDropdown({ task, project }: Props) {
   const [open, setOpen] = useState(false)
   const { apply } = useIssueChanges()
-  const isViewOnly = useIsViewOnly(project)
+  const isViewOnly = useIsIssueViewOnly(project)
 
   const select = (status: Status) => {
     setOpen(false)

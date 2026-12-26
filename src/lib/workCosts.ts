@@ -142,6 +142,8 @@ export function issueCosts(runCosts: readonly RunCost[], localCosts: readonly Lo
   return costs
 }
 
+export type AgentCostCounters = Pick<AgentRunSummary, 'driver' | 'change_name' | 'turns' | 'input_tokens' | 'output_tokens' | 'cost_usd_estimate'>
+
 /**
  * Combines Gas City per-run costs, BeadSpec+ agent run usage, and opt-in local
  * coding-agent token logs into per-issue, per-OpenSpec-change, and project-wide totals.
@@ -149,7 +151,7 @@ export function issueCosts(runCosts: readonly RunCost[], localCosts: readonly Lo
  */
 export function aggregateWorkCosts(
   cityRuns: readonly RunCost[],
-  agentRuns: readonly AgentRunSummary[],
+  agentRuns: readonly AgentCostCounters[],
   tasks: readonly Pick<Task, 'id' | 'labels'>[],
   cityUsage?: CityUsage | null,
   localCosts: readonly LocalAgentCost[] = [],

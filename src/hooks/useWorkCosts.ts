@@ -1,10 +1,12 @@
+import { getWebCompanionToken, isWebCompanionBrowser } from '../lib/ipcTransport'
+import { createWebTransport } from '../lib/webTransport'
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
 import type { AgentRunSummary, CityRunCosts, CityUsage, LocalAgentCost, Task } from '../bindings'
 import { useSettings } from '../contexts/SettingsContext'
 import { useProjectIntegrations } from './useProjectIntegrations'
-import { aggregateWorkCosts, issueCosts, type AggregatedWorkCosts, type WorkCost } from '../lib/workCosts'
+import { aggregateWorkCosts, issueCosts, type AgentCostCounters, type AggregatedWorkCosts, type WorkCost } from '../lib/workCosts'
 
 const NO_RUN_COSTS: CityRunCosts['runs'] = []
 const NO_AGENT_RUNS: AgentRunSummary[] = []
@@ -22,10 +24,11 @@ function useCostSources(project: string | null) {
   const { settings } = useSettings()
   const { gascity: gasCityEnabled, openspec: openspecEnabled } = useProjectIntegrations(project)
 
+  const browser = isWebCompanionBrowser()
   const cityContext = useQuery({
     queryKey: ['gas-city', 'context', project],
     queryFn: () => unwrap(commands.getGasCityContext(project!)),
-    enabled: gasCityEnabled && !!project,
+    enabled: !browser && gasCityEnabled && !!project,
     staleTime: 5 * 60_000,
     retry: false,
   })
@@ -33,7 +36,7 @@ function useCostSources(project: string | null) {
   const cityList = useQuery({
     queryKey: ['gas-city', 'list', project],
     queryFn: () => unwrap(commands.listGasCities(project)),
-    enabled: gasCityEnabled && !!project,
+    enabled: !browser && gasCityEnabled && !!project,
     staleTime: 60_000,
     retry: false,
   })
@@ -62,10 +65,12 @@ function useCostSources(project: string | null) {
     retry: false,
   })
 
-  const agentRunsQuery = useQuery<AgentRunSummary[]>({
+  const agentRunsQuery = useQuery<AgentCostCounters[]>({
     queryKey: ['work-costs', 'agent-runs', project],
-    queryFn: () => unwrap(commands.listAgentRuns(project!, null)),
-    enabled: openspecEnabled && !!project,
+    queryFn: () => browser
+      ? createWebTransport({ baseUrl: '', token: getWebCompanionToken() }).invoke<AgentCostCounters[]>('webRunCosts', { projectPath: project })
+      : unwrap(commands.listAgentRuns(project!, null)),
+    enabled: (browser || openspecEnabled) && !!project,
     staleTime: 30_000,
     retry: false,
   })
@@ -73,7 +78,7 @@ function useCostSources(project: string | null) {
   const localCostsQuery = useQuery<LocalAgentCost[]>({
     queryKey: ['work-costs', 'local-agents', project],
     queryFn: () => unwrap(commands.listLocalAgentCosts(project!)),
-    enabled: settings.localAgentCosts && !!project,
+    enabled: !browser && settings.localAgentCosts && !!project,
     staleTime: 60_000,
     retry: false,
   })

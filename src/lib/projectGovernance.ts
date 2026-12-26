@@ -16,7 +16,7 @@ export const WEB_VIEW_EXPLANATION =
   'This link does not allow this action. Use the BeadSpec+ app or a terminal.'
 
 export const WEB_EDITOR_EXPLANATION =
-  'You can edit issue titles and descriptions, comment, and answer questions in Needs you. Other changes require the desktop app.'
+  'You can create and edit individual issues, change status, priority, assignee and labels, comment, and answer questions in Needs you. Other changes require the desktop app.'
 
 /** Explains the default restriction for commands outside the browser editor’s scope. */
 export function viewOnlyExplanation(): string {

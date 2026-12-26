@@ -327,6 +327,7 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
   const { toast } = useToast();
   const { apply } = useIssueChanges();
   const isViewOnly = useIsViewOnly(project);
+  const editor = useWebEditor(project);
   const [menuOpen, setMenuOpen] = useState(false);
   const taskKey = ["task", project, task.id] as const;
 
@@ -389,8 +390,8 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
         variant="secondary"
         size="xs"
         data-tour="issue-close"
-        disabled={isViewOnly}
-        title={isViewOnly ? viewOnlyExplanation() : undefined}
+        disabled={isViewOnly && !editor}
+        title={isViewOnly && !editor ? viewOnlyExplanation() : undefined}
         onClick={() => void apply(project, [task], statusChange("closed"))}
       >
         Close

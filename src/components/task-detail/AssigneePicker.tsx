@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
-import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { useIsIssueViewOnly } from '../../hooks/useProjectPermission'
 import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { Tooltip } from '../ui/Tooltip'
 import { Button } from '../ui/Button'
@@ -16,7 +16,7 @@ export function AssigneePicker({ task, project }: Props) {
   const [value, setValue] = useState(task.assignee ?? '')
   const inputRef = useRef<HTMLInputElement>(null)
   const { apply } = useIssueChanges()
-  const isViewOnly = useIsViewOnly(project)
+  const isViewOnly = useIsIssueViewOnly(project)
 
   useEffect(() => {
     setValue(task.assignee ?? '')

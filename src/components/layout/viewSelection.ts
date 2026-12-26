@@ -68,7 +68,11 @@ export const ALL_VIEWS: ViewItem[] = [
   { id: 'past-sessions', label: 'Past sessions', description: 'Search in earlier sessions of coding agents (CASS)', group: 'modules', sidebarGroup: 'automation', feature: 'sessions' },
 ]
 
+/** Views the server of the Web View has the data for. The others would look empty there, or not set up. */
+const WEB_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['needs-you', 'all', 'focus', 'ready', 'board', 'progress', 'changes', 'costs', 'gascity'])
+
 export interface ViewContext {
+  browser?: boolean
   hasProject: boolean
   openspecEnabled: boolean
   gasCityEnabled: boolean
@@ -110,6 +114,8 @@ export function getAvailableViews(ctx: ViewContext): AvailableView[] {
     !advancedMode && isAdvancedView(view.id) ? { ...view, unlisted: true } : view
 
   return ALL_VIEWS.flatMap((view): AvailableView[] => {
+    if (ctx.browser && !WEB_VIEWS.has(view.id)) return []
+    if (ctx.browser && view.id === 'gascity' && !capabilities?.has_gas_city) return []
     if (view.id === 'processes') return hasProject && gitnexusEnabled ? [withAdvanced(view)] : []
     if (view.feature && !isOn[view.feature]) return []
     switch (view.id) {

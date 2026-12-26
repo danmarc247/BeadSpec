@@ -26,13 +26,11 @@ import { useActiveProject, useHasBeads, useProjectCapabilities, useProjectStore 
 import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { useWebEditor } from '../../hooks/useWebEditor'
-import { isWebCompanionBrowser, NOT_IN_WEB_VIEW } from '../../lib/ipcTransport'
 import { WEB_EDITOR_EXPLANATION, viewOnlyExplanation } from '../../lib/projectGovernance'
 import { openSettingsPage } from '../settings/SettingsDialog'
 import { useThemeEffect } from '../../lib/theme'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
-import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { Logo } from '../ui/Logo'
@@ -65,8 +63,6 @@ const GitnexusBadge = onDemand(async () => (await import('../gitnexus/GitnexusBa
 /** Views that need the issues of the project. */
 const ISSUE_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'focus', 'ready', 'board', 'health'])
 
-/** Views the server of the Web View has the data for. The others would look empty there, or not set up. */
-const WEB_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['needs-you', 'all', 'focus', 'ready', 'board', 'progress', 'changes'])
 
 /** Share of the issue list, in percent. */
 const LIST_WIDTH = { min: 15, max: 60, usual: 30, step: 5 }
@@ -216,8 +212,6 @@ export function AppLayout() {
             <div className="flex-1 overflow-hidden">
               <ConnectionFailed failure={failure} />
             </div>
-          ) : isWebCompanionBrowser() && !WEB_VIEWS.has(activeView) ? (
-            <ErrorState title={NOT_IN_WEB_VIEW} />
           ) : project && needsSetup ? (
             <div className="flex-1 overflow-hidden">
               <BeadsSetup key={project} project={project} view={activeView} />

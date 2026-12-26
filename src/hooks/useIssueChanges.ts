@@ -8,6 +8,7 @@ import { undoImport } from '../lib/importRunner'
 import {
   changedText, countIssues, noUndoReason, willChange, withChange, withoutChange, seenIssue, type IssueInfo,
 } from '../lib/issueChanges'
+import { isWebCompanionBrowser } from '../lib/ipcTransport'
 import { FIELD_LABELS } from '../lib/issueFields'
 import { priorityLabel } from '../lib/priority'
 import { statusLabel } from '../lib/status'
@@ -111,7 +112,7 @@ export function useIssueChanges() {
           : `${issue.id} no longer exists.`, { duration: UNDO_MS })
         return false
       case 'failed':
-        if (outcome.refusal && change.kind === 'close') {
+        if (outcome.refusal && change.kind === 'close' && !isWebCompanionBrowser()) {
           useChangeDialog.getState().review({
             project, issues: [issue], change: { ...change, force: true }, refusals: new Map([[issue.id, outcome.refusal]]),
           })

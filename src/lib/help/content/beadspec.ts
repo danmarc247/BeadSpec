@@ -254,7 +254,7 @@ Sessions can contain private texts and secrets. BeadSpec+ does not store them, d
       title: 'Web View companion & headless --server mode',
       text: {
         manager: 'Lets you observe one or more projects in a browser on this computer, or privately over Tailscale Serve or SSH. Reader links show work without changing it. An editor link can also let you answer questions and update issue text for projects selected by the host.',
-        developer: 'Start the strictly loopback (`127.0.0.1`) HTTP/SSE companion server from **Settings > Environments & Web View**, or run headless with `beadspec --server --port 7788 --project /path/to/repo`. Reader links cannot write. The headless server can grant a separate editor token for specific projects. Editors can change issue titles and descriptions, comment, and answer questions in Needs you. Agent approvals require the city root itself.',
+        developer: 'Start the strictly loopback (`127.0.0.1`) HTTP/SSE companion server from **Settings > Environments & Web View**, or run headless with `beadspec --server --port 7788 --project /path/to/repo`. Reader links cannot write. The headless server can grant a separate editor token for specific projects. Editors can create, edit and triage individual issues, comment, and answer questions in Needs you. Agent approvals require the city root itself.',
       },
       keywords: ['web', 'companion', 'server', 'cli', 'headless', 'tailscale', 'ssh', 'tunnel', 'multi-project', 'loopback', 'browser'],
       related: ['beadspec.projects', 'beadspec.privacy'],

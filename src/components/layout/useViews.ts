@@ -1,3 +1,4 @@
+import { isWebCompanionBrowser } from '../../lib/ipcTransport'
 import { useMemo } from 'react'
 import { useAppStateValue } from '../../contexts/HashStateContext'
 import { useSettings } from '../../contexts/SettingsContext'
@@ -26,6 +27,7 @@ export function useViews(): ChosenViews {
 
   return useMemo(() => {
     const context: ViewContext = {
+      browser: isWebCompanionBrowser(),
       hasProject: Boolean(project),
       openspecEnabled: integrations.openspec,
       gasCityEnabled: integrations.gascity,

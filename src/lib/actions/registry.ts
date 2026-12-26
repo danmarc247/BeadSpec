@@ -37,11 +37,19 @@ function isMutatingAction(action: Action): boolean {
   return action.undo !== 'nothing' || EXTRA_MUTATING_ACTIONS.has(action.id)
 }
 
+const WEB_ISSUE_ACTIONS = new Set([
+  'issue.status', 'issue.priority', 'issue.assign', 'issue.addLabel', 'issue.removeLabel',
+  'issue.close', 'issue.edit', 'issue.comment', 'issue.newChild', 'issue.flag',
+])
+
 /** One action as it is offered here, or null when it makes no sense here or its module is off. */
 export function offer(action: Action, context: ActionContext): OfferedAction | null {
   if (action.module && !context.modules[action.module]) return null
   if (action.applies && !action.applies(context)) return null
-  const reason = action.unavailable?.(context) ?? (context.isViewOnly && isMutatingAction(action) ? viewOnlyExplanation() : null)
+  const allowedInEditor = context.webEditor && (action.id === 'create.issue'
+    || (context.issues.length === 1 && WEB_ISSUE_ACTIONS.has(action.id)))
+  const restricted = context.isViewOnly && !allowedInEditor && isMutatingAction(action)
+  const reason = action.unavailable?.(context) ?? (restricted ? viewOnlyExplanation() : null)
   return { action, label: actionLabel(action, context.audience), reason }
 }
 

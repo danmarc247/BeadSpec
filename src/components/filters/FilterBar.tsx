@@ -15,7 +15,7 @@ import {
 import { useAppState } from '../../contexts/HashStateContext'
 import { useGroupConfig } from '../../hooks/useGroupConfig'
 import { useActiveProject, useWorkspaceContext } from '../../hooks/useProject'
-import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { useIsIssueViewOnly } from '../../hooks/useProjectPermission'
 import { useMarkAllSeen } from '../../hooks/useUnseen'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { viewOnlyExplanation } from '../../lib/projectGovernance'
@@ -87,7 +87,7 @@ export function FilterBar({ view, layout = 'list' }: FilterBarProps) {
   const workspaceContext = useWorkspaceContext()
   const rufloEnabled = useFeatureFlag('ruflo')
   const enableGitCodeViews = useGitViews()
-  const isViewOnly = useIsViewOnly(project)
+  const isViewOnly = useIsIssueViewOnly(project)
 
   const workspaceScope = view.scopeApplied ? 'on' : 'off'
   const toggleWorkspaceScope = () => {

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
-import { useIsViewOnly } from '../../hooks/useProjectPermission'
+import { useIsIssueViewOnly } from '../../hooks/useProjectPermission'
 import { viewOnlyExplanation } from '../../lib/projectGovernance'
 import { isGitContextLabel, useGitViews } from '../../stores/moduleSettings'
 import { cn } from '../../lib/cn'
@@ -20,7 +20,7 @@ export function LabelManager({ task, project }: Props) {
   const [newLabel, setNewLabel] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const { apply } = useIssueChanges()
-  const isViewOnly = useIsViewOnly(project)
+  const isViewOnly = useIsIssueViewOnly(project)
   const enableGitCodeViews = useGitViews()
   const displayedLabels = enableGitCodeViews
     ? (task.labels ?? [])

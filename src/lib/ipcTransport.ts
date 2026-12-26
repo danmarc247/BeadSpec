@@ -18,6 +18,7 @@ const WEB_COMMAND_ARG_NAMES: Record<string, readonly string[]> = {
   detectProjectCapabilities: ['projectPath'],
   listTasks: ['projectPath', 'statusFilter', 'labelFilter', 'sortCol', 'sortDir', 'filters'],
   getTask: ['projectPath', 'issueId'],
+  createIssue: ['projectPath', 'issue'],
   changeIssues: ['projectPath', 'issues', 'change'],
   addComment: ['projectPath', 'issueId', 'body'],
   sendComment: ['projectPath', 'issueId', 'text'],

@@ -60,6 +60,8 @@ export interface ActionContext {
   hasBeads: boolean
   /** True when the active project is restricted to View only. */
   isViewOnly?: boolean
+  /** Limited exception for the single-issue controls served by the browser editor. */
+  webEditor?: boolean
   modules: Readonly<Record<ModuleId, boolean>>
   audience: Audience
   /** The user's own name in Beads. */

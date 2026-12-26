@@ -7,6 +7,7 @@ import { runChange, type ChangeRun, type IssueResult } from '../../lib/changeRun
 import {
   changedText, countIssues, describeChange, describeRefusal, noUndoReason, readable, willChange, type IssueInfo,
 } from '../../lib/issueChanges'
+import { isWebCompanionBrowser } from '../../lib/ipcTransport'
 import { storedValue } from '../../lib/issueFields'
 import { priorityLabel } from '../../lib/priority'
 import { projectOriginTag } from '../../lib/projectPath'
@@ -168,7 +169,7 @@ function Review({ issues, affected, change, refusals, noUndo, children }: Review
       )}
       {refusals && <p className="mt-3">Closing anyway ignores all of this. Work that waits for {affected.length === 1 ? 'this issue' : 'these issues'} can start at once.</p>}
       {children}
-      {affected.length > 0 && <p className="mt-3 text-xs">{noUndo ?? 'You can undo this until you close BeadSpec+, as long as the issues are not changed again.'}</p>}
+      {affected.length > 0 && <p className="mt-3 text-xs">{noUndo ?? (isWebCompanionBrowser() ? 'Undo is unavailable in the browser.' : 'You can undo this until you close BeadSpec+, as long as the issues are not changed again.')}</p>}
     </>
   )
 }
@@ -301,7 +302,7 @@ function ResultActions({ run, isHere, projectName, onClose, onUndo, onRetry, onF
   return (
     <>
       {run.entry && <Button variant="ghost" className="mr-auto" onClick={onUndo}>Undo {countIssues(run.entry.steps.length)}</Button>}
-      {refused.length > 0 && <Button onClick={() => onForce(refused)}>Close {refused.length === 1 ? 'it' : refused.length} anyway…</Button>}
+      {!isWebCompanionBrowser() && refused.length > 0 && <Button onClick={() => onForce(refused)}>Close {refused.length === 1 ? 'it' : refused.length} anyway…</Button>}
       {retry.length > 0 && <Button onClick={() => onRetry(retry)}>Retry {retry.length.toLocaleString()}</Button>}
       <Button ref={done} variant="primary" onClick={onClose}>Done</Button>
     </>

@@ -10,6 +10,7 @@ import { useOpenTask } from '../../hooks/useOpenTask'
 import { useMarkAllSeen } from '../../hooks/useUnseen'
 import { useActiveProject, useHasBeads, useProjectStore } from '../../hooks/useProject'
 import { useProjectIntegrations } from '../../hooks/useProjectIntegrations'
+import { useWebEditor } from '../../hooks/useWebEditor'
 import { useIsViewOnly } from '../../hooks/useProjectPermission'
 import { claimTask, commands, unwrap } from '../../ipc'
 import type { ActionContext, ActionServices } from '../../lib/actions/registry'
@@ -91,6 +92,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
   })
   const { openspec, gascity, git } = useProjectIntegrations(project)
   const isViewOnly = useIsViewOnly(project)
+  const webEditor = useWebEditor(project)
   const role = useModuleSettingsStore(state => state.role)
   const viewTopic = useViewTopic()
   const openChange = useAppStateValue(state => state.openspec?.change) ?? null
@@ -209,6 +211,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       project: project ? projectRef(project) : null,
       hasBeads,
       isViewOnly,
+      webEditor,
       modules: { openspec, gascity, git, ruflo: reachable.some(view => view.id === 'memory'), tracker: reachable.some(view => view.id === 'tracker'), sessions: reachable.some(view => view.id === 'past-sessions') },
       audience: role,
       actor,

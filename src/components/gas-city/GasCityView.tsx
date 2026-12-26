@@ -1,3 +1,5 @@
+import { isWebCompanionBrowser } from '../../lib/ipcTransport'
+import { BrowserCity } from './BrowserCity'
 import { RemoteCities } from './contexts/RemoteCities'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -43,6 +45,10 @@ const FOR_ALL_CITIES = ['about', 'contexts', 'computer']
 
 /** What the project's Gas City is doing, or how to get one. */
 export function GasCityView() {
+  return isWebCompanionBrowser() ? <BrowserCity /> : <DesktopCity />
+}
+
+function DesktopCity() {
   const project = useActiveProject()
   const list = useCityList(project)
   const context = useProjectCity(project)

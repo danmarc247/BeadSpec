@@ -29,7 +29,7 @@ export function describeSaveProblem({ message, mayExist }: SaveProblem): string 
 }
 
 /** Whether bd may have done its work although its answer did not arrive. */
-export const isAnswerLost = (message: string) => /uncertain|timed? ?out|connection|error sending request/i.test(message)
+export const isAnswerLost = (message: string) => /uncertain|timed? ?out|connection|error sending request|failed to fetch|networkerror|load failed|unexpected end of json/i.test(message)
 
 /**
  * What every form for new issues shares: checking the title and creating the issue once.

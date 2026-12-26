@@ -60,16 +60,19 @@ test('starts without Tauri, asks for the token and connects again', async ({ pag
 
   const bar = page.getByTestId('web-companion-bar')
   await expect(bar).toContainText('Trying again')
+  await page.getByText('Missing a project?').click()
+  await expect(page.getByText('--projects-in ~/code')).toBeVisible()
   await page.getByRole('button', { name: /^No project/ }).click()
   await page.getByText('harbor', { exact: true }).first().click()
 
-  // The server only reads, so the page offers no changes and says which views it has no data for.
+  // A reader cannot grant access. Desktop links fall back to a usable view.
   await page.getByTestId('project-permission-pill').click()
   await expect(page.getByTestId('project-permission-locked')).toHaveText(/^This link does not allow this action/)
   await expect(page.getByTestId('project-permission-control')).toHaveCount(0)
   await page.keyboard.press('Escape')
-  await page.goto(`/index.html#${encodeURIComponent(JSON.stringify({ view: 'costs' }))}`)
-  await expect(page.locator('main')).toHaveText('This is not available in the Web View. Open it in the BeadSpec+ app.')
+  await page.goto(`/index.html#${encodeURIComponent(JSON.stringify({ view: 'activity' }))}`)
+  await expect(page.locator('main')).not.toContainText('not available in the Web View')
+  await expect(page.getByTestId('project-permission-pill')).toBeVisible()
 
   isUp = false
   await expect(bar).toContainText('Trying again')
@@ -89,7 +92,7 @@ test('editor access follows the granted project and session, including stale dec
   const issue = {
     id: 'h-1', title: 'Choose a route', issue_type: 'task', task_type: 'task', status: 'open', assignee: null, priority: 2,
     since, kind: 'question', text: 'Which route?', holds: 0, circle: [], finished_children: 0,
-    created_at: since, updated_at: since, labels: [], dependencies: [], dependents: [], links: [], description: 'First draft',
+    created_at: since, updated_at: since, labels: [] as string[], dependencies: [], dependents: [], links: [], description: 'First draft',
   }
   const decision = { request_id: 'r1', kind: 'approval', prompt: 'Run checks?', command: 'bun run check', is_complete: true, tool: null, description: null }
   const writes: unknown[] = []
@@ -111,6 +114,8 @@ test('editor access follows the granted project and session, including stale dec
       case 'get_task_history': return ok([])
       case 'get_needs_you': return ok({ items: [issue], put_off: [], waiting_total: 0 })
       case 'list_replies': return ok({ items: [], unchecked: 0 })
+      case 'web_run_costs': return ok([{ driver: 'codex', change_name: 'harbor', input_tokens: 80, output_tokens: 20, turns: 2, cost_usd_estimate: 1.25 }])
+      case 'web_city_overview': return ok({ name: 'Harbor', agents: ['pilot'], providers: ['local'], rigs: ['board'] })
       case 'get_city_needs': return ok({
         info: { city_path: PROJECT, city_name: 'harbor', state: 'running', partial: false },
         questions: [{ id: 's1', title: 'Review checks', waiting_for: 'approval', last_active: since, rig: null }],
@@ -120,11 +125,23 @@ test('editor access follows the granted project and session, including stale dec
       case 'answer_city_session': writes.push(args); return ok('not_waiting')
       case 'answer_question': writes.push(args); return ok({ kind: 'not_waiting', status: 'closed' })
       case 'add_comment': writes.push(args); return ok(null)
+      case 'create_issue':
+        writes.push(args)
+        return args.issue.title === 'Lost reply' ? route.abort() : ok('h-2')
       case 'change_issues': {
         writes.push(args)
         const field = args.change.field === 'description' ? 'description' : 'title'
         const before = { ...issue, value: issue[field] }
-        issue[field] = args.change.value
+        const change = args.change
+        switch (change.kind) {
+          case 'edit': issue[field] = change.value; break
+          case 'priority': issue.priority = change.priority; break
+          case 'assignee': issue.assignee = change.assignee; break
+          case 'close': issue.status = 'closed'; break
+          case 'status': issue.status = change.status; break
+          case 'add_label': issue.labels.push(change.label); break
+          case 'remove_label': issue.labels = issue.labels.filter(label => label !== change.label); break
+        }
         return ok([{ id: issue.id, outcome: { kind: 'changed', before, after: { ...issue, value: issue[field] } } }])
       }
       default: return route.fulfill({ status: 400, json: { status: 'error', error: 'Unavailable' } })
@@ -163,9 +180,52 @@ test('editor access follows the granted project and session, including stale dec
   await page.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(page.getByLabel('Add a comment')).toHaveValue('')
   expect(writes.shift()).toEqual({ projectPath: PROJECT, issueId: issue.id, body: 'Updated' })
+  const changed = async (change: object) => {
+    await expect.poll(() => writes.length).toBe(1)
+    expect(writes.shift()).toMatchObject({ projectPath: PROJECT, issues: [{ id: issue.id }], change })
+  }
+  await page.getByRole('button', { name: /^Priority:/ }).click()
+  await page.getByRole('button', { name: /^Priority 1, high High$/i }).click()
+  await changed({ kind: 'priority', priority: 1 })
+  await page.getByRole('button', { name: '+ assignee' }).click()
+  const assignee = page.getByPlaceholder('Assignee…')
+  await assignee.fill('Alex')
+  await assignee.press('Enter')
+  await changed({ kind: 'assignee', assignee: 'Alex' })
+  await page.getByRole('button', { name: '+ Add label' }).click()
+  const label = page.getByLabel('New label')
+  await label.fill('urgent')
+  await label.press('Enter')
+  await changed({ kind: 'add_label', label: 'urgent' })
+  await page.getByRole('button', { name: 'Remove urgent' }).click()
+  await changed({ kind: 'remove_label', label: 'urgent' })
+  await page.locator('[data-tour="issue-close"]').click()
+  await changed({ kind: 'close', force: false })
+  await page.getByRole('button', { name: 'closed', exact: true }).click()
+  await page.getByRole('button', { name: 'open', exact: true }).click()
+  await changed({ kind: 'status', status: 'open' })
+  await page.getByRole('button', { name: 'All', exact: true }).first().click()
+  const newIssue = page.getByLabel('New issue', { exact: true })
+  await expect(newIssue).toBeEnabled()
+  await page.keyboard.press('n')
+  const dialog = page.getByRole('dialog')
+  const newTitle = dialog.getByLabel('Title', { exact: true })
+  await newTitle.fill('Lost reply')
+  await dialog.getByRole('button', { name: 'Create issue' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('The issue may have been created')
+  await expect(newTitle).toHaveValue('Lost reply')
+  expect(writes.shift()).toMatchObject({ projectPath: PROJECT, issue: { title: 'Lost reply' } })
+  expect(writes).toEqual([])
+  await newTitle.fill('Check the tide')
+  await dialog.getByLabel('Parent issue ID').fill(' h-1 ')
+  await dialog.getByRole('button', { name: 'Create issue' }).click()
+  await expect(dialog).toContainText('h-2 was created')
+  expect(writes.shift()).toMatchObject({ projectPath: PROJECT, issue: { title: 'Check the tide', issue_type: 'task', priority: 2, parent: 'h-1' } })
+  await dialog.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Project: harbor' }).click()
   await page.getByText('island', { exact: true }).first().click()
   await expect(access).toHaveText('View only')
+  await expect(newIssue).toBeDisabled()
   await page.getByRole('button', { name: 'Project: island' }).click()
   await page.getByText('harbor', { exact: true }).first().click()
   await expect(access).toHaveText('Editor')
@@ -180,6 +240,14 @@ test('editor access follows the granted project and session, including stale dec
   await expect(page.locator('article footer')).toContainText('This link does not allow this action')
   await expect(page.getByLabel('Your answer')).toHaveCount(0)
   await expect(page.getByText('Review checks', { exact: true })).toHaveCount(0)
+  await page.goto(`/index.html#${encodeURIComponent(JSON.stringify({ view: 'gascity' }))}`)
+  await expect(page.getByRole('heading', { name: 'Gas City · Harbor' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Agents', exact: true })).toContainText('pilot')
+  await expect(page.getByRole('region', { name: 'Rigs', exact: true })).toContainText('board')
+  await page.goto(`/index.html#${encodeURIComponent(JSON.stringify({ view: 'costs' }))}`)
+  await expect(page.getByText('Total tokens', { exact: true })).toBeVisible()
+  await expect(page.getByText('$1.25', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /Local logs/ })).toHaveCount(0)
   expect(writes).toEqual([])
   expect(unexpected).toEqual([])
 })

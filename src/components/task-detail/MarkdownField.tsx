@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { isWebCompanionBrowser } from '../../lib/ipcTransport'
 import { MarkdownView } from '../markdown/MarkdownView'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
@@ -80,9 +81,11 @@ export function MarkdownField({ id, label, value, onChange, project, placeholder
             <Icon name={icon} size="sm" />
           </IconButton>
         ))}
-        <IconButton type="button" label="Link an issue" disabled={preview} onMouseDown={keepFocus} onClick={() => setPickingIssue(true)} className={TOOL_CLASS}>
-          <Icon name="Link" size="sm" />
-        </IconButton>
+        {!isWebCompanionBrowser() && (
+          <IconButton type="button" label="Link an issue" disabled={preview} onMouseDown={keepFocus} onClick={() => setPickingIssue(true)} className={TOOL_CLASS}>
+            <Icon name="Link" size="sm" />
+          </IconButton>
+        )}
         <Button ref={previewButton} variant="ghost" size="xs" aria-pressed={preview} onMouseDown={keepFocus} onClick={togglePreview} onKeyDown={onKeyDown} className="ml-auto">
           Preview
         </Button>
